@@ -559,7 +559,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsSetupOpen()) << "Escape gave the panel up, not Setup under it";
         EXPECT_TRUE(CanvasShown("Setup"));
         PressKeyboard(SDLK_ESCAPE);
-        EXPECT_FALSE(_game->IsSetupOpen()) << "with no panel up, Escape is Setup's again";
+        EXPECT_TRUE(_game->IsHomeOpen()) << "with no panel up, Escape is Setup's again: it goes back to Home";
+        PressKeyboard(SDLK_ESCAPE);
+        EXPECT_FALSE(_game->IsSetupOpen());
     }
 
     TEST_F(MahjongOnlineSceneTest, BackGoesOnePageBackAsEscapeDoesAndAfterThePanelClosesSetup) {
@@ -585,7 +587,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsSetupOpen()) << "Back gave the panel up, not Setup under it";
         EXPECT_TRUE(CanvasShown("Setup"));
         EXPECT_TRUE(PressBack());
-        EXPECT_FALSE(_game->IsSetupOpen()) << "with no panel up, Back is Setup's again";
+        EXPECT_TRUE(_game->IsHomeOpen()) << "with no panel up, Back is Setup's again: it goes back to Home";
+        Draw();
+        EXPECT_TRUE(PressBack());
+        EXPECT_FALSE(_game->IsSetupOpen());
     }
 
     TEST_F(MahjongOnlineSceneTest, ASecondBackBeforeTheFrameThatClosesThePanelIsTakenAndSetupStays) {
@@ -1187,8 +1192,8 @@ namespace BECore::Mahjong::Tests {
 
         // The first screen again: the Online button, the Menu offers Return to the room of the slot
         Draw();
-        ASSERT_TRUE(_game->IsSetupOpen());
-        ASSERT_TRUE(ClickElement("Setup", "SetupOnline"));
+        ASSERT_TRUE(_game->IsHomeOpen());
+        ASSERT_TRUE(ClickElement("Home", "HomeOnline"));
         Draw();
         ASSERT_EQ(Screens().Page(), OnlinePage::Menu);
         EXPECT_TRUE(ItemShown(kOnline, "OnlineMenuReturn"));

@@ -14,6 +14,12 @@ namespace BECore::Mahjong {
         static constexpr auto compact = "ActionsCompact"_intern;
     };
 
+    /// The node of the root menu, `config/nodes/MahjongHome.xml`, and its element `Stage`, where the 3D table stands.
+    struct HomeNodes {
+        static constexpr auto home = "Home"_intern;
+        static constexpr auto stage = "Stage"_intern;
+    };
+
     /// The canvas on the node @p nodeName, a child of the root of @p scene; null when the scene has no such node or the node no canvas.
     [[nodiscard]] inline IntrusivePtr<UICanvasComponent> FindCanvasOf(Scene& scene, PoolString nodeName) {
         for (const auto& child : scene.GetRootNode().GetChildren()) {

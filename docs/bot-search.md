@@ -2610,7 +2610,7 @@ both ranges: the loss is not only in the wins.
   under level 8 (one level is 100).
 - **Verdict of the rollouts at equal time: worse.** `(N - 8) - (E - 8)` is -5.51 +- 0.68 on the decision range and -6.00 +- 0.66 on the
   confirmation (the half-interval of the two added in quadrature), below 0 on both beyond it. At the time a decision of `N` takes (12 to
-  13 ms against `8`'s 35 to 70 us), the search with Normal's rollouts is the stronger player by a margin that has nothing to do with the
+  13 ms against `8`'s 70 us, 105 with the load of the file), the search with Normal's rollouts is the stronger player by a margin that has nothing to do with the
   noise.
 - **`E` is outside the rule's verdict, and above `8` on both ranges** (+0.69 and +0.71 points a hand, paired, significant; the wins % are the
   network's own). It is the same proposal and Normal's rollouts with 31 worlds, at about 180 times the network's time a decision: a fact

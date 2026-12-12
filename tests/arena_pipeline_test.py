@@ -55,13 +55,14 @@ class ArenaPipelineTest(unittest.TestCase):
         self.job = self.pipeline["jobs"]["play"]
         self.project = arena_project.load_project(REPOSITORY)
 
-    def test_options_are_the_tasks_of_the_project(self):
-        self.assertEqual(sorted(self.param["options"]), arena_tasks.task_names(self.project))
+    def test_the_task_is_named_by_a_todo_entry_not_by_options(self):
+        self.assertNotIn("options", self.param)
+        self.assertEqual(self.param["default"], "")
 
-    def test_the_default_task_reserves_no_seeds(self):
-        self.assertIn(self.param["default"], self.param["options"])
-        task = arena_tasks.load_task(arena_tasks.open_catalog(self.project), self.param["default"])
-        self.assertEqual([held.name for held in task.ranges if held.judged], [])
+    def test_the_long_run_offers_the_arena_entries_of_this_game(self):
+        long_run = self.job["long-run"]
+        self.assertEqual(long_run["todo"], {"area": "mahjong", "tag": "arena"})
+        self.assertEqual(long_run["task"], "${params.task}")  # the CI refuses a todo key on any other spelling of the parameter
 
     def test_the_long_run_is_the_run_tool_of_the_rules_block(self):
         long_run = self.job["long-run"]

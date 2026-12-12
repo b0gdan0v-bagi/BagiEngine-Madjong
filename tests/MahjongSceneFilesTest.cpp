@@ -21,10 +21,11 @@ namespace BECore::Mahjong::Tests {
 
         /// The nodes of `MahjongScene` in scene order, which is the order of the references, the draw order and the input order.
         constexpr SceneNode kSceneNodes[] = {
-            {"Table", 0},     {"Bursts", 4},          {"Sound", 0},        {"BindingsHost", 0}, {"Hints", 5},         {"HintsButton", 6},      {"Actions", 10},   {"ActionsCompact", 10},
-            {"Hud", 10},      {"SeatPlates", 10},     {"CenterPanel", 10}, {"HudMenu", 10},     {"HintsWhy", 11},     {"Practice", 11},        {"TileHover", 12}, {"Handoff", 20},
-            {"HandOver", 25}, {"HandOverAction", 26}, {"MatchOver", 25},   {"Setup", 30},       {"Options", 31},      {"Stats", 31},           {"Online", 32},    {"OnlineEntry", 33},
-            {"Consent", 34},  {"Rules", 35},          {"RulesAction", 36}, {"Review", 37},      {"ReviewAction", 38}, {"TutorialScreen", 100},
+            {"HomeStage", 0}, {"Table", 0},           {"Bursts", 4},   {"Sound", 0},         {"BindingsHost", 0},     {"Hints", 5},        {"HintsButton", 6},
+            {"Actions", 10},  {"ActionsCompact", 10}, {"Hud", 10},     {"SeatPlates", 10},   {"CenterPanel", 10},     {"HudMenu", 10},     {"HintsWhy", 11},
+            {"Practice", 11}, {"TileHover", 12},      {"Handoff", 20}, {"HandOver", 25},     {"HandOverAction", 26},  {"MatchOver", 25},   {"Home", 29},
+            {"HomeTurn", 29}, {"Setup", 30},          {"Options", 31}, {"Stats", 31},        {"Online", 32},          {"OnlineEntry", 33}, {"Consent", 34},
+            {"Rules", 35},    {"RulesAction", 36},    {"Review", 37},  {"ReviewAction", 38}, {"TutorialScreen", 100},
         };
 
         String NodeFileStem(const char* name) {

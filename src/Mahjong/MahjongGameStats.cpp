@@ -106,7 +106,7 @@ namespace BECore::Mahjong {
     }
 
     bool MahjongGame::OpenStats() {
-        if (_setupOpen || _onlineOpen || _practice.IsOpen() || _tutorial.IsOpen()) {
+        if ((_setupOpen && !_homeOpen) || _onlineOpen || _practice.IsOpen() || _tutorial.IsOpen()) {
             return false;
         }
         CloseOptions();

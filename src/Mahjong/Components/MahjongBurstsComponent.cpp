@@ -4,6 +4,7 @@
 #include <BECore/Scene/Components/ParticleEmitterComponent.h>
 #include <BECore/Scene/SceneNode.h>
 #include <Generated/MahjongBurstsComponent.gen.hpp>
+#include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/MahjongGame.h>
@@ -62,6 +63,17 @@ namespace BECore::Mahjong {
         if (!_emittersSought) {
             FindEmitters();
         }
+        if (HomeStageOn(MahjongGame::GetActive())) {
+            // Particles are 2D and lie over Home's 3D table, and the table draws and tells nothing meanwhile: what is alive or waits goes once
+            if (!_underStage) {
+                _underStage = true;
+                ClearEmitters();
+                _waiting.clear();
+                _salute.reset();
+            }
+            return;
+        }
+        _underStage = false;
         const TableLayout& layout = table->GetLayout();
         FollowLayout(layout);
         TakeBatch(table->GetEventBatch());

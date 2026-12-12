@@ -13,14 +13,19 @@ title = "Mahjong: mahjong.bagiz.dev and the APK, after the tests"
 title = "The game for the browser"
 runs-on = ["macos"]
 timeout-minutes = 120
-steps = ["${python} engine/tools/web/web_target.py --target mahjong-web --no-tests"]
+# The page passes the browser smoke (the engine's Playwright venv of the machine, installed when missing) before its tar is handed on:
+# the gate and publish-web only get a page that started
+steps = ["${python} engine/tools/web/web_target.py --target mahjong-web --no-tests --smoke"]
 artifacts = { package = "build/web-target/mahjong-web.tar" }
 
 [pipelines.release.jobs.apk]
 title = "The signed APK"
 runs-on = ["macos"]
 timeout-minutes = 120
-steps = ["${python} engine/tools/mobile/apk_target.py --target BagiMahjong --area mahjong --label Mahjong --orientation all --no-tests"]
+steps = [
+    "${python} engine/tools/mobile/apk_target.py --target BagiMahjong --area mahjong --label Mahjong --orientation all --no-tests",
+    "${python} tools/android_notices.py verify --apk build/android-release/apk/BagiMahjong.apk",
+]
 artifacts = { apk = "build/android-release/apk/BagiMahjong.apk" }
 
 [pipelines.release.jobs.tests]
@@ -31,12 +36,22 @@ timeout-minutes = 180
 # --wait takes the result of a commit that was tested before
 steps = ["${python} engine/tools/alltests/alltests.py --main-checkout --commit ${sha} --area mahjong --wait --show-output"]
 
+# The same tar on the owner-only page mahjong-preview of engine.bagiz.dev, which the gate opens; it does not wait for the tests
+# (web_target.py). The page everybody sees is still published only by publish-web, behind the tests and the gate.
+[pipelines.release.jobs.preview]
+title = "To the page mahjong-preview"
+needs = ["web"]
+runs-on = ["macos"]
+branches = ["main"]
+env = { TODO_PUBLISH_FILE = "${artifacts.web.package}", TODO_BUILD_BRANCH = "${branch}", TODO_BUILD_SHA = "${sha}" }
+steps = ["${python} engine/tools/web/web_target.py --target mahjong-preview --publish-file"]
+
 # Needs only what is tried: the owner does not wait for the tests, the publish jobs do
 [pipelines.release.jobs.try]
-title = "Check the APK on the phone"
-needs = ["web", "apk"]
+title = "Check the page and the APK"
+needs = ["preview", "apk"]
 branches = ["main"]
-gate = "Download the APK, install it and play a hand. Approve: it goes to engine.bagiz.dev/mahjong-android and the page to mahjong.bagiz.dev, for every player, as soon as the tests are green."
+gate = { ask = "Open the preview page mahjong-preview (engine.bagiz.dev), download the APK, install it and play a hand each. The APK carries the NDK's licence texts in assets/THIRD_PARTY_NOTICES.txt (the build checks it). Online play is not tried in the preview: the room server lets in only mahjong.bagiz.dev. Approve: the page goes to mahjong.bagiz.dev and the APK to engine.bagiz.dev/mahjong-android, for every player, as soon as the tests are green.", files = ["apk.apk"] }
 
 # The variables the publish scripts read (TODO_PUBLISH_FILE, the branch and the commit of the build)
 [pipelines.release.jobs.publish-web]
@@ -125,8 +140,9 @@ steps = [
 ]
 
 # A long run of the bot arena (docs/arena-lab.md, "From build.bagiz.dev"). A run started from the page is a real one: it plays the
-# task's own seeds and claims the judged ones for good, so the default task reserves nothing. tests/arena_pipeline_test.py holds
-# the options to the task files and the tool to the rules block.
+# task's own seeds and claims the judged ones for good. tests/arena_pipeline_test.py holds the todo key to this game's area and
+# the tool to the rules block. The page's form offers the open todo entries of that area and tag that carry an arena task ("A task
+# from a todo entry"); the parameter has no options and an empty default, so a run names an entry.
 [pipelines.arena]
 title = "Mahjong: a long run of the bot arena"
 priority = "low"
@@ -134,8 +150,7 @@ cpu = 50
 
 [pipelines.arena.params.task]
 title = "Task (a run from this page is a real run: judged seeds are claimed for good)"
-default = "levels-scale"
-options = ["levels-scale", "net-vs-netsearch"]
+default = ""
 
 [pipelines.arena.jobs.play]
 runs-on = ["windows"]
@@ -146,7 +161,7 @@ steps = [
     "cmake --preset windows-clang-release",
     "cmake --build --preset windows-clang-release --target BagiMahjongArena",
 ]
-long-run = { tool = "${python} engine/tools/arena/arena.py --root .", task = "${params.task}" }
+long-run = { tool = "${python} engine/tools/arena/arena.py --root .", task = "${params.task}", todo = { area = "mahjong", tag = "arena" } }
 
 # Art and sounds from the GPU machine (engine/tools/artgen/ci/CLAUDE.md). The block is what `artgen.py pipeline --game-root . --title Mahjong`
 # prints from artgen/presets/; tests/artgen_pipeline_test.py fails when a preset is added or removed until it is printed again.

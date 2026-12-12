@@ -196,7 +196,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(game->CanReview());
     }
 
-    TEST_F(MahjongTutorialGameTest, EndingItOpensSetupWithTheOfferOfContinueAsItWas) {
+    TEST_F(MahjongTutorialGameTest, EndingItOpensHomeWithTheOfferOfContinueAsItWas) {
         // No saved match: the table `Start()` dealt is still nothing to lose, and nothing is offered
         game->Start();
         ASSERT_TRUE(Open());
@@ -204,6 +204,8 @@ namespace BECore::Mahjong::Tests {
         game->EndTutorial();
         ExpectTheLocalTable("EndTutorial");
         EXPECT_TRUE(game->IsSetupOpen());
+        EXPECT_TRUE(game->IsHomeOpen());
+        EXPECT_FALSE(game->IsTutorialOfferDue()) << "a guided hand that ran is not offered again over the Home it ends on";
         EXPECT_FALSE(game->CanContinue());
         EXPECT_TRUE(game->NothingToLose());
 
@@ -217,7 +219,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(game->CanContinue());
         EXPECT_FALSE(game->NothingToLose());
         game->EndTutorial();
-        EXPECT_TRUE(game->IsSetupOpen());
+        EXPECT_TRUE(game->IsHomeOpen());
         EXPECT_TRUE(game->CanContinue());
         EXPECT_EQ(game->GetLocalSession().Version(), version);
 

@@ -1,4 +1,5 @@
 #include <BECore/Time/Time.h>
+#include <CoreSDL/SDLEvents.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <tests/MahjongTableTestSupport.h>
 
@@ -19,6 +20,14 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             return alpha;
+        }
+
+        /// Whether the opaque `Backdrop` of `Home` (`top`: its colour at the top) was drawn in the last frame: a box that covers the view and has a vertex of that colour.
+        bool BackdropDrawn(const TurnRecordingRenderer& renderer, const Color& top) {
+            return std::any_of(renderer.calls.begin(), renderer.calls.end(), [&](const DrawCall& call) {
+                return (call.kind == DrawKind::Geometry || call.kind == DrawKind::Batch) && call.rect.w >= kDimMinShare * kViewWidth && call.rect.h >= kDimMinShare * kViewHeight &&
+                       std::any_of(call.vertices.begin(), call.vertices.end(), [&](const GeometryVertex& vertex) { return ColorsEqual(vertex.color, top); });
+            });
         }
 
     }  // namespace
@@ -81,19 +90,22 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongMotionTest, TheClosedPanelFreesTheScreenAtOnceAndIsGoneAfterTheHide) {
-        _game->OpenSetup();
+        _game->OpenHome();
         Draw();
         SettleTransitions();
-        ASSERT_TRUE(SetupShown());
+        ASSERT_TRUE(HomeShown());
+        const Color top = Require(Element("Home", "Backdrop")).color;
+        ASSERT_EQ(top.a, 255);
+        EXPECT_TRUE(BackdropDrawn(*_renderer, top)) << "Home is drawn once it is shown";
 
-        ASSERT_TRUE(ClickElement("Setup", "SetupClose"));
+        SDLEvents::KeyDownEvent::Emit(SDLK_ESCAPE, SDL_Keymod{SDL_KMOD_NONE}, false);
         Draw();
         EXPECT_FALSE(_game->IsSetupOpen());
-        EXPECT_FALSE(SetupShown()) << "a leaving modal frees the screen: input is released at once";
-        EXPECT_EQ(DimAlpha(*_renderer), kDimAlpha) << "the card is still drawn in the first frame of the hide";
+        EXPECT_FALSE(HomeShown()) << "a leaving modal frees the screen: input is released at once";
+        EXPECT_TRUE(BackdropDrawn(*_renderer, top)) << "the card is still drawn in the first frame of the hide";
 
         SettleTransitions();
-        EXPECT_FALSE(DimAlpha(*_renderer).has_value()) << "and not at all after it";
+        EXPECT_FALSE(BackdropDrawn(*_renderer, top)) << "and not at all after it";
     }
 
 }  // namespace BECore::Mahjong::Tests

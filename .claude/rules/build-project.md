@@ -43,7 +43,7 @@ The presets are the engine's (`CMakePresets.json` includes `engine/CMakePresets.
 ### Gotchas
 
 - A build never edits `engine/` (another repository): a missing engine feature is `needs engine change`, not a patch here.
-- The web presets (`web-release`, `web-release-single-thread`, `-local` ones in worker folders) and the Android presets (`android-debug`, `android-release`, `android-release-stats`; output `libBagiMahjong.so`) build `BagiMahjong` only: no tests, tools, arena or server. Web: `docs/web.md`; APK: `README.md`, "Android".
+- The web presets (`web-release`, `web-release-single-thread`; a worker folder uses the same ones: the SDK is the machine's) and the Android presets (`android-debug`, `android-release`, `android-release-stats`; output `libBagiMahjong.so`) build `BagiMahjong` only: no tests, tools, arena or server. Web: `docs/web.md`; APK: `README.md`, "Android".
 - `BagiMahjong` opens a window: never start it to check a build (the `run` skill launches it). The test executables open none.
 
 ### Tests

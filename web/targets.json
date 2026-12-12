@@ -9,12 +9,25 @@
       "access": "approved",
       "area": "mahjong"
     },
+    "mahjong-preview": {
+      "game": "BagiMahjong",
+      "preset": "web-release",
+      "site": "engine.bagiz.dev",
+      "page": "mahjong-preview",
+      "access": "owner",
+      "area": "mahjong"
+    },
     "mahjong-web": {
       "game": "BagiMahjong",
       "preset": "web-release",
       "service": "bagi-mahjong",
       "address": "mahjong.bagiz.dev",
-      "area": "mahjong"
+      "area": "mahjong",
+      "smoke": {
+        "expect": ["Initialized with \\d+ worker threads"],
+        "allow": [],
+        "click": false
+      }
     }
   }
 }

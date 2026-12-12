@@ -39,7 +39,7 @@ namespace BECore::Mahjong {
         void HashText(uint64_t& hash, StringView text) noexcept {
             for (const char character : text) {
                 hash ^= static_cast<uint8_t>(character);
-                hash *= StringUtils::hashPrime;
+                hash *= StringUtils::kHashPrime;
             }
         }
 
@@ -78,7 +78,7 @@ namespace BECore::Mahjong {
     }
 
     uint64_t RulesHash(const RuleSet& rules) noexcept {
-        uint64_t hash = StringUtils::hashOffset;
+        uint64_t hash = StringUtils::kHashOffset;
         HashFields(hash, rules);
         if (const ScoreRuleTable* table = ScoreTableOf(rules); table != nullptr && table->digest != kClassicScoreTableDigest) {
             HashText(hash, "table{");

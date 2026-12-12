@@ -1,11 +1,16 @@
 #include <BECore/Clipboard/FakeClipboard.h>
 #include <BECore/Profiler/Alloc/AllocTracker.h>
 #include <BECore/Scene/Components/ParticleEmitterComponent.h>
+#include <BECore/Scene/Components/TransformComponent.h>
 #include <BECore/Scene/SceneNode.h>
+#include <BECore/Scene/Spatial/MeshRendererComponent.h>
+#include <BECore/Time/FrameDemand.h>
 #include <Common/AllocCheck.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
+#include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
+#include <Mahjong/Components/MahjongHomeStageComponent.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
@@ -14,12 +19,16 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Save/MatchSave.h>
 #include <Mahjong/Table/Coach.h>
+#include <Mahjong/Table/HomeStage.h>
 #include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/RulesText.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/UploadPrefs.h>
+#include <cmath>
 #include <tests/ComputerTestSupport.h>
+#include <tests/MahjongControlTestSupport.h>
+#include <tests/MahjongHomeStageTestSupport.h>
 #include <tests/MahjongOnlineTableTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
@@ -1237,6 +1246,194 @@ namespace BECore::Mahjong::Tests {
         _game->GetStatsScreen().AskReset(_game->GetStats());
         Draw();
         ExpectSteadyScreen("Stats", "StatsErase");
+    }
+
+    // ----- the home screen, the root of the menus, over the same save folder -----
+
+    class MahjongHomeAllocTest : public MahjongStatsAllocTest {
+    protected:
+        void OpenHome() {
+            ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+            _game->OpenHome();
+            Draw();
+            ASSERT_TRUE(_game->IsHomeOpen());
+        }
+
+        void Press(const char* node, const char* element) {
+            SettleTransitions();
+            ASSERT_TRUE(ClickElement(node, element)) << node << " " << element;
+            Draw();
+        }
+    };
+
+    TEST_F(MahjongHomeAllocTest, HomeOverAMatchAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHome());
+        EXPECT_FALSE(_game->CanContinue());
+
+        ExpectSteadyScreen("Home", "HomePlay");
+    }
+
+    TEST_F(MahjongHomeAllocTest, HomeWithAMatchToContinueAllocatesNothingInTheWholeFrame) {
+        {
+            IntrusivePtr<MahjongGame> saver = New<MahjongGame>();
+            ASSERT_TRUE(ResetText(*saver->AsControllable(), R"({"seed": 5, "seats": "PCCC", "hands": 8})").has_value());
+            saver->FlushSave();
+        }
+        _game->Start();
+        Draw();
+        ASSERT_TRUE(_game->CanContinue());
+
+        ExpectSteadyScreen("Home", "HomeContinue");
+    }
+
+    TEST_F(MahjongHomeAllocTest, TheFormOpenedFromHomeAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHome());
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeSetup"));
+
+        ExpectSteadyScreen("Setup", "SetupClose");
+    }
+
+    TEST_F(MahjongHomeAllocTest, OptionsAndStatisticsOpenedFromHomeAllocateNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHome());
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeOptions"));
+        ExpectSteadyScreen("Options", "Back");
+        _game->CloseOptions();
+        Draw();
+        ASSERT_TRUE(_game->IsHomeOpen());
+
+        ASSERT_NO_FATAL_FAILURE(Press("Home", "HomeStats"));
+        ASSERT_TRUE(_game->IsStatsOpen());
+        ExpectSteadyScreen("Stats", "Title");
+    }
+
+    /// Home over the 3D table that turns: the stage is forced on (the renderer of the tests has no GPU device) with the 3D components asleep, as
+    /// `MahjongHomeStageTest` keeps them, since the engine logs an error at each 3D draw without a device
+    class MahjongHomeStageAllocTest : public MahjongHomeAllocTest {
+    protected:
+        void TearDown() override {
+            CoreManager::GetFrameDemand().SetLowPower(false);
+            CoreManager::GetFrameDemand().Reset();
+            SetHomeStageForced(std::nullopt);
+            MahjongHomeAllocTest::TearDown();
+        }
+
+        IntrusivePtr<SceneNode> StageNode(const char* name) const {
+            Scene* scene = TableScene();
+            return scene != nullptr ? FindNodeBelow(scene->GetRootNode(), PoolString::Intern(name)) : IntrusivePtr<SceneNode>();
+        }
+
+        void OpenHomeOverTheStage() {
+            Scene* scene = TableScene();
+            ASSERT_NE(scene, nullptr);
+            KeepTheStage3DAsleep(*scene);
+            // The decorative loop is held only on demand; the tests' default pacing (always) never holds it
+            CoreManager::GetFrameDemand().Reset();
+            CoreManager::GetFrameDemand().Configure({.mode = FramePacingMode::OnDemand});
+            SetHomeStageForced(true);
+            ASSERT_NO_FATAL_FAILURE(OpenHome());
+            SteadyFrame();  // the update that follows the draw switches the stage on
+            SteadyFrame();
+            const IntrusivePtr<SceneNode> root = StageNode("HomeStage3D");
+            ASSERT_TRUE(root && root->IsVisible()) << "the stage is on";
+        }
+
+        /// The yaw of `TableTurn` in degrees, as the node holds it
+        float YawNow() const {
+            return YawDegreesOf(TransformOf("TableTurn").GetRotation());
+        }
+
+        /// The scale of `TablePitch`: the entrance's
+        float ScaleNow() const {
+            return TransformOf("TablePitch").GetScale().x;
+        }
+
+        TransformComponent& TransformOf(const char* name) const {
+            const IntrusivePtr<SceneNode> node = StageNode(name);
+            EXPECT_TRUE(node) << name;
+            return Require(node ? node->GetComponent<TransformComponent>().Get() : nullptr);
+        }
+
+        void RunFrames(float seconds) {
+            for (int frames = static_cast<int>(seconds / kStepSeconds); frames > 0; --frames) {
+                SteadyFrame();
+            }
+        }
+    };
+
+    TEST_F(MahjongHomeStageAllocTest, HomeWithTheTurningTableAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOverTheStage());
+        MahjongHomeStageComponent* stage = MahjongHomeStageComponent::GetActive();
+        ASSERT_NE(stage, nullptr);
+
+        // At rest first: with the decorative loop held (low power, or the idle limit) the table stands, and a steady frame costs what a still Home's does
+        CoreManager::GetFrameDemand().SetLowPower(true);
+        RunFrames(kAutoTurnPauseSeconds + 1.0f);
+        const float restYaw = YawNow();
+        ExpectSteadyScreen("Home", "HomePlay");
+        EXPECT_EQ(YawNow(), restYaw) << "a held loop turns nothing";
+        CoreManager::GetFrameDemand().SetLowPower(false);
+
+        // By itself: past the pause after the last touch the table turns in every measured frame
+        RunFrames(kAutoTurnPauseSeconds + 1.0f);
+        const float turningYaw = YawNow();
+        ExpectSteadyScreen("Home", "HomePlay");
+        EXPECT_GT(std::abs(YawNow() - turningYaw), 1.0f) << "a case that turns nothing proves nothing";
+
+        // A drag held: each frame moves the yaw and writes the pose
+        stage->BeginDrag();
+        for (int frame = 0; frame < kWarmUpFrames; ++frame) {
+            stage->DragBy(1.0f, 0.0f);
+            SteadyFrame();
+        }
+        const float draggedYaw = YawNow();
+        const uint64_t version = CoreManager::GetUIVars().GetVersion();
+        AllocTracker::ResetZoneStats();
+        const uint64_t before = AllocTracker::GetThreadCounters().count;
+        for (int frame = 0; frame < kMeasuredFrames; ++frame) {
+            stage->DragBy(1.0f, 0.0f);
+            SteadyFrame();
+        }
+        const uint64_t allocations = AllocTracker::GetThreadCounters().count - before;
+        const String rows = allocations == 0 ? String() : AllocationRows();
+        EXPECT_EQ(allocations, 0u) << "a drag" << rows.c_str();
+        EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), version) << "a drag";
+        EXPECT_FALSE(_renderer->calls.empty()) << "a drag";
+        EXPECT_GT(std::abs(YawNow() - draggedYaw), 1.0f) << "the drag turned the table";
+        stage->EndDrag();
+    }
+
+    /// The entrance runs 0.7 s; the frames before the measured ones (the two that switch the stage on, Home's own show, the warm-up) and the measured ones end inside it, so
+    /// every measured frame moves the table's scale
+    TEST_F(MahjongHomeStageAllocTest, HomeWhileTheTableEntersAllocatesNothingInTheWholeFrame) {
+        constexpr int kShowFrames = 12;
+        constexpr int kEnteringFrames = 24;
+        static_assert((2 + kShowFrames + kEnteringFrames) * kStepSeconds < kEntranceSeconds);
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOverTheStage());
+        ASSERT_LT(ScaleNow(), 1.0f) << "the entrance began with the stage";
+        for (int frame = 0; frame < kShowFrames; ++frame) {
+            SteadyFrame();  // Home's own show and the lists getting their capacity
+        }
+        const float scale = ScaleNow();
+        ExpectNoAllocationsInFrames(kEnteringFrames, "the entrance");
+        EXPECT_GT(ScaleNow(), scale) << "a case that moves nothing proves nothing";
+        EXPECT_LT(ScaleNow(), 1.0f) << "the entrance was still running in the last measured frame";
+    }
+
+    /// A theme switched while Home is up: the backdrop's tint is written once at the next update, the frames after it allocate nothing
+    TEST_F(MahjongHomeStageAllocTest, HomeAfterASwitchOfTheThemeAllocatesNothingInTheWholeFrame) {
+        ASSERT_NO_FATAL_FAILURE(OpenHomeOverTheStage());
+        RunFrames(kEntranceSeconds + 0.2f);
+        const IntrusivePtr<SceneNode> backdrop = StageNode("HomeBackdrop3D");
+        ASSERT_TRUE(backdrop);
+        const Color before = Require(backdrop->GetComponent<MeshRendererComponent>().Get())._material.tint;
+        ASSERT_TRUE(_game->SetTheme("navy"_intern));
+        for (int frame = 0; frame < kWarmUpFrames; ++frame) {
+            SteadyFrame();  // the update that follows the switch writes the tint, the draw after it shows it
+        }
+        const Color after = Require(backdrop->GetComponent<MeshRendererComponent>().Get())._material.tint;
+        EXPECT_FALSE(SameColor(after, before)) << "the tint followed the theme: a case that writes nothing proves nothing";
+        EXPECT_TRUE(SameColor(after, MakeTablePalette(CoreManager::GetUIThemes()).stageBackdrop));
+        ExpectSteadyScreen("Home", "HomePlay");
     }
 
     /// A burst of the table: an emitter fills its lists at the burst, so the frames after the first one of a burst cost nothing while it

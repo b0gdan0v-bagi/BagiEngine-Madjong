@@ -93,7 +93,18 @@ namespace BECore::Mahjong::Tests {
 
         _game->OpenSetup();
         ASSERT_NO_FATAL_FAILURE(EmitAndExpectTheCall(kSetupClose));
-        EXPECT_FALSE(_game->IsSetupOpen());
+        EXPECT_TRUE(_game->IsSetupOpen()) << "the cross of the form goes back to Home";
+        EXPECT_TRUE(_game->IsHomeOpen());
+    }
+
+    // The root menu closes by Escape or a match, never by a cross: Home has none, and a late click of the form's must not close it
+    TEST_F(MahjongBindingsTest, TheCrossOfTheFormCallsNothingWhileHomeIsUp) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        Draw();
+        _game->OpenHome();
+        EmitAction(kSetupClose.action);
+        EXPECT_TRUE(_game->IsHomeOpen());
+        EXPECT_EQ(CallsOf(kSetupClose.binding), 0u);
     }
 
     // `CloseSetup` ends the practice and the tutorial too, so a click that comes late must not reach it

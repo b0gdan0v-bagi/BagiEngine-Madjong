@@ -24,6 +24,7 @@ namespace BECore::Mahjong {
         palette.seatPlateFrame = ColorOf(themes, "plateFrame");
         palette.seatPlateShadow = ColorOf(themes, "plateShadow");
         palette.seatPlateHighlight = ColorOf(themes, "plateHighlight");
+        palette.stageBackdrop = ColorOf(themes, "stageBackdrop");
         return palette;
     }
 

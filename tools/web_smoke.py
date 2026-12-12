@@ -7,7 +7,7 @@
     python tools/web_smoke.py --dist dist --tile-click 5,5      # deliberately wrong: has to exit 1
     python tools/web_smoke.py --check                           # the browser-free helpers; no Playwright, no build
 
-Standard library plus Playwright (a venv in build/web-venv, engine/tools/web/CLAUDE.md, "The browser smoke"). It imports
+Standard library plus Playwright (the machine's venv of engine/CI/scripts/setup_web_venv.py, engine/tools/web/tests/CLAUDE.md). It imports
 engine/tools/web/tests/web_smoke.py by path (that file is not edited) and uses its parts.
 
 Scenario 1: the engine's checks 1 to 8 (`main([...])` of the engine's script) with the click of check 3 on Don't send of the
@@ -15,9 +15,9 @@ upload question: the picture changes because the question leaves. `--stats`, for
 engine's check 9 (the profiler overlay and its trace download). Scenarios 2 and 3 have check numbers of their own.
 
 Scenario 2 (a second page load, the engine's helpers `served`, `launch_browser`, `poll`):
-  (5c) a fresh page offers the tutorial over Setup once the question is answered, and the offer takes every other click: a click on its
-      Skip changes the picture (scenario 3 does the same before its Start);
-  (6) a click on Start changes the picture;
+  (5c) a fresh page offers the tutorial over Home once the question is answered, and the offer takes every other click: a click on its
+      Skip changes the picture (scenario 3 does the same before its Play);
+  (6) a click on Play changes the picture;
   (7) the table stands still (no change for STILL_SECONDS): the computers have played until the person must act;
   (8) a click on the first tile of the person's hand changes the picture (the discarded tile flies out; a game that ignored the click
       would leave the table as it was). Judged against a shot taken right before the click, after the pointer was moved there.
@@ -31,31 +31,32 @@ Pass is as good: a person who claimed must discard.) Nothing is assumed about th
 
 The coordinates are in pixels from the top left of the canvas at the viewport VIEWPORT (1280x720 is the design size of the table,
 kViewWidth x kViewHeight of Table/TableLayout.h, so one design unit is one pixel; at 640x480 the viewer's hand is cut off at the bottom):
-  PLATE_REGION     the Plate of config/nodes/MahjongSetup.xml: 640 wide (x 320..960), at most 648 high (centred: y 36..684).
-  START_CLICK      the middle of Start: the last item of ButtonRow, the last row of the plate (padding 16, 64 high: y 604..668, middle
-                   636). The row inside the plate is x 336..944 and holds Continue (flex 1.5, hidden at a first start), Online (1.1,
-                   there only when MahjongOnlineConfig.xml names a server) and Start (1), 8 apart, so Start is at best x 704..944 (no
-                   Online, Continue shown) and at most 658..944 (Online, no Continue) whichever of them are there: x 860 is in it always.
+  PLATE_REGION     the Menu of config/nodes/MahjongHome.xml (read from ui_tree at 1280x720, scale 1): 420 wide (x 844..1264), 480 high
+                   (y 160..640). With a WebGL device the 3D table stands in the Stage left of it (its circle ends near x 680, held by
+                   MahjongHomeStageTest) and turns by itself, so the shots are clipped to this region, where only Continue's
+                   appearance changes the picture; a page without a device shows Home's still motif in the Stage instead.
+  START_CLICK      the middle of Play, the large button at the top of the Menu when Continue is hidden (a first start): x 844..1264,
+                   y 160..288, so the middle is (1054, 224).
   CONSENT_CLICK    the middle of "Don't send" of the question of the tester upload (config/nodes/MahjongConsent.xml), which a fresh
-                   page (an empty IndexedDB) shows over Setup at its first start: a box of 560 x 320 centred (x 360..920, y 200..520),
+                   page (an empty IndexedDB) shows over Home at its first start: a box of 560 x 320 centred (x 360..920, y 200..520),
                    two buttons in its last row (y 440..504), "Don't send" at x 376..636. The answer is saved, so it is asked once per
-                   browser profile: scenario 1 and 2 answer it before Start, scenario 3 before Start and not after the reload.
-  OFFER_SKIP_CLICK the middle of Skip of the plate of the tutorial's offer (config/nodes/MahjongTutorialScreen.xml): the plate hangs
-                   under the button `?` of Setup's title row (x 84..644, y 148..368), Skip is at x 96..342, y 300..356. The answer is
-                   saved like the one above.
-  CONTINUE_CLICK   the middle of Continue, the first of the row: x 336..582 with Online and 336..696 without, so x 459 is in it always.
+                   browser profile: scenario 1 and 2 answer it before Play, scenario 3 before Play and not after the reload.
+  OFFER_SKIP_CLICK the middle of Skip of the plate of the tutorial's offer (config/nodes/MahjongTutorialScreen.xml): the plate hangs by the
+                   button Learn of Home (x 844..1050, y 384..464), Skip is 246.4 x 56 at x 679..925.4, y 276..332 (read from ui_tree), so the
+                   middle is (802, 304). The answer is saved like the one above.
+  CONTINUE_CLICK   the middle of Continue, which takes the place of Play (the large slot of the Menu): (1054, 224).
   HAND_TILE_CLICK  the middle of the first tile of the viewer's hand (kViewerHandTileW x kViewerHandTileH = 48 x 64, the hand starts
                    at x 72, y 648).
   CLAIM_ANSWER_CLICKS  the buttons of config/nodes/MahjongActions.xml: ActionRow at x 724, y 460, three buttons of 132 x 56 per
                    row, 8 apart.
-`--start-click X,Y`, `--continue-click X,Y`, `--tile-click X,Y`, `--skip-click X,Y` replace them. **When the Setup screen changes,
+`--start-click X,Y`, `--continue-click X,Y`, `--tile-click X,Y`, `--skip-click X,Y` replace them. **When the Home screen changes,
 re-check START_CLICK, CONTINUE_CLICK, OFFER_SKIP_CLICK and PLATE_REGION:** take a screenshot at 1280x720 and read the middles of the
 buttons from it.
 
 Scenario 3 (a new browser context, so the site's IndexedDB is empty: the saved match of the page):
-  (9) Start, the table stands still (the frame that changed the table has flushed it), the page is RELOADED in the same context:
-      the Setup plate now has Continue and a narrower Start, so a shot of the plate region (PLATE_REGION: the table behind the
-      panel is random and does not count) differs from the shot of the first load; Continue is hidden at a first start;
+  (9) Play, the table stands still (the frame that changed the table has flushed it), the page is RELOADED in the same context:
+      the Home menu now has Continue, so a shot of the menu region (PLATE_REGION; the
+      turning table stands outside it) differs from the shot of the first load; Continue is hidden at a first start;
   (10) a click on Continue changes the picture: the saved table is shown.
 The engine's own smoke already covers a written file across a reload and a page whose IndexedDB fails (its check 8), and the game
 without a remembered store is covered by the tests (MahjongSaveGameTest), so neither is repeated here.
@@ -90,11 +91,11 @@ def load_engine_smoke():
 engine = load_engine_smoke()
 
 VIEWPORT = (1280, 720)
-PLATE_REGION = (320, 36, 640, 648)  # x, y, width, height of the Plate of Setup
-START_CLICK = (860.0, 636.0)
-CONTINUE_CLICK = (459.0, 636.0)
+PLATE_REGION = (844, 160, 420, 480)  # x, y, width, height of the Menu of Home
+START_CLICK = (1054.0, 224.0)  # Play
+CONTINUE_CLICK = (1054.0, 224.0)
 CONSENT_CLICK = (506.0, 472.0)
-OFFER_SKIP_CLICK = (219.0, 328.0)
+OFFER_SKIP_CLICK = (802.0, 304.0)
 HAND_TILE_CLICK = (95.0, 683.0)
 # The first two rows of the action buttons, three of 132 x 56 per row, left to right; the order puts the second place first (the
 # Pass of a window with one claim: Chow or Pung), then the third, then the first and the second row.
@@ -114,14 +115,14 @@ MOTION_SECONDS = 0.3
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Open the packaged Mahjong page in a headless Chromium-based browser: the engine's "
-                                                 "checks, then Start and a click on a tile of the person's hand.")
+                                                 "checks, then Play and a click on a tile of the person's hand.")
     parser.add_argument("--dist", type=Path, help="folder made by tools/web/package.py --game BagiMahjong")
     parser.add_argument("--check", action="store_true", help="run the browser-free checks of this script and exit")
     parser.add_argument("--stats", action="store_true",
                         help="the page is a web-release-stats build: scenario 1 also runs the engine's check 9 (the profiler overlay and "
                              "its trace download)")
     parser.add_argument("--start-click", type=engine.parse_point, default=START_CLICK, metavar="X,Y",
-                        help=f"the middle of Start, in pixels from the top left of the canvas (default: {START_CLICK[0]:g},{START_CLICK[1]:g})")
+                        help=f"the middle of Play, in pixels from the top left of the canvas (default: {START_CLICK[0]:g},{START_CLICK[1]:g})")
     parser.add_argument("--consent-click", type=engine.parse_point, default=CONSENT_CLICK, metavar="X,Y",
                         help=f"the middle of Don't send of the upload question (default: {CONSENT_CLICK[0]:g},{CONSENT_CLICK[1]:g})")
     parser.add_argument("--skip-click", type=engine.parse_point, default=OFFER_SKIP_CLICK, metavar="X,Y",
@@ -153,7 +154,7 @@ def format_point(point: tuple[float, float]) -> str:
 
 def engine_arguments(args: argparse.Namespace) -> list[str]:
     """The command line of the engine's smoke for scenario 1: the same page and browser, the click on Don't send of the upload question
-    (the first thing a fresh page asks; Start is under it)."""
+    (the first thing a fresh page asks; Play is under it)."""
     argv = ["--dist", str(args.dist), "--click", format_point(args.consent_click), "--viewport", f"{args.viewport[0]}x{args.viewport[1]}",
             "--timeout", f"{args.timeout:g}", "--settle", f"{args.settle:g}"]
     for option, values in (("--allow-console", args.allow_console), ("--expect-console", args.expect_console),
@@ -199,12 +200,12 @@ def wait_until_still(grab: Callable[[], bytes], differs: Callable[[bytes, bytes]
 
 
 def reload_problem(before: bytes, after: bytes, differs: Callable[[bytes, bytes], bool] = pictures_differ) -> str | None:
-    """Scenario 3's verdict on the shots of the Setup plate at the first load and after the reload: they must differ (Continue is
-    on the plate after the reload, hidden at a first start). None when they do."""
+    """Scenario 3's verdict on the shots of the Home menu at the first load and after the reload: they must differ (Continue is
+    in the menu after the reload, hidden at a first start). None when they do."""
     if differs(before, after):
         return None
-    return ("(9) the Setup plate is the same after the reload: no Continue, so the match was not kept in the browser "
-            "(the save did not reach IndexedDB, or the page did not read it; or PLATE_REGION is off: Setup moved?)")
+    return ("(9) the Home menu is the same after the reload: no Continue, so the match was not kept in the browser "
+            "(the save did not reach IndexedDB, or the page did not read it; or PLATE_REGION is off: Home moved?)")
 
 
 @dataclass
@@ -256,7 +257,7 @@ def answer_consent(page, canvas, box, run: TableRun, args: argparse.Namespace, s
 
 
 def skip_offer(page, canvas, box, run: TableRun, args: argparse.Namespace, sleep) -> bool:
-    """Declines the tutorial that a fresh page offers over Setup; False with the problem noted when the click changed nothing."""
+    """Declines the tutorial that a fresh page offers over Home; False with the problem noted when the click changed nothing."""
     if not click_changes_picture(page, canvas, box, args.skip_click, args.settle, CLICK_WINDOW_SECONDS, sleep):
         run.problems.append("(5c) the picture is the same after the click on Skip of the tutorial's offer "
                             "(OFFER_SKIP_CLICK may be off: its plate moved, or a fresh page no longer offers it?)")
@@ -274,10 +275,10 @@ def play_table(page, canvas, box, run: TableRun, args: argparse.Namespace) -> No
     if not answer_consent(page, canvas, box, run, args, sleep) or not skip_offer(page, canvas, box, run, args, sleep):
         return
     if not click_changes_picture(page, canvas, box, args.start_click, args.settle, CLICK_WINDOW_SECONDS, sleep):
-        run.problems.append("(6) the picture is the same after the click on Start: the seat choice did not close "
-                            "(START_CLICK may be off: Setup moved?)")
+        run.problems.append("(6) the picture is the same after the click on Play: Home did not close "
+                            "(START_CLICK may be off: Home moved?)")
         return
-    run.notes.append("ok: (6) a click on Start changed the picture")
+    run.notes.append("ok: (6) a click on Play changed the picture")
 
     started = time.monotonic()
     _, still = wait_until_still(canvas.screenshot, pictures_differ, STILL_SECONDS, STILL_TIMEOUT_SECONDS, sleep=sleep)
@@ -344,17 +345,17 @@ def play_reload(page, canvas, box, run: TableRun, args: argparse.Namespace) -> N
 
     canvas_box = box
 
-    def plate_shot() -> bytes:  # a clip in page coordinates: the Setup plate only, the table behind it is random
+    def plate_shot() -> bytes:  # a clip in page coordinates: the Home menu only (the 3D table that turns stands left of it)
         x, y, width, height = PLATE_REGION
         return page.screenshot(clip={"x": canvas_box["x"] + x, "y": canvas_box["y"] + y, "width": width, "height": height})
 
-    page.mouse.move(box["x"] + 2, box["y"] + 2)  # away from the plate: no hover in any shot
+    page.mouse.move(box["x"] + 2, box["y"] + 2)  # away from the menu: no hover in any shot
     before, still = wait_until_still(plate_shot, pictures_differ, STILL_SECONDS, STILL_TIMEOUT_SECONDS, sleep=sleep)
     if not still:
-        run.problems.append("(9) the Setup plate did not stand still at the first load")
+        run.problems.append("(9) the Home menu did not stand still at the first load")
         return
     if not click_changes_picture(page, canvas, box, args.start_click, args.settle, CLICK_WINDOW_SECONDS, sleep):
-        run.problems.append("(6) the picture is the same after the click on Start (START_CLICK may be off: Setup moved?)")
+        run.problems.append("(6) the picture is the same after the click on Play (START_CLICK may be off: Home moved?)")
         return
     _, still = wait_until_still(canvas.screenshot, pictures_differ, STILL_SECONDS, STILL_TIMEOUT_SECONDS, sleep=sleep)
     if not still:
@@ -367,14 +368,14 @@ def play_reload(page, canvas, box, run: TableRun, args: argparse.Namespace) -> N
         return
     page.mouse.move(canvas_box["x"] + 2, canvas_box["y"] + 2)
     after, still = wait_until_still(plate_shot, pictures_differ, STILL_SECONDS, STILL_TIMEOUT_SECONDS, sleep=sleep)
-    problem = reload_problem(before, after) if still else "(9) the Setup plate did not stand still after the reload"
+    problem = reload_problem(before, after) if still else "(9) the Home menu did not stand still after the reload"
     if problem:
         run.problems.append(problem)
         return
-    run.notes.append("ok: (9) after a reload the Setup plate differs from the first load (Continue is there)")
+    run.notes.append("ok: (9) after a reload the Home plate differs from the first load (Continue is there)")
 
     if not click_changes_picture(page, canvas, canvas_box, args.continue_click, args.settle, CLICK_WINDOW_SECONDS, sleep):
-        run.problems.append("(10) the picture is the same after the click on Continue (CONTINUE_CLICK may be off: Setup moved?)")
+        run.problems.append("(10) the picture is the same after the click on Continue (CONTINUE_CLICK may be off: Home moved?)")
         return
     run.notes.append("ok: (10) a click on Continue changed the picture (the saved table is shown)")
 
@@ -452,16 +453,11 @@ def run_checks() -> int:
     # the hand tile is on the first tile of the viewer's hand: 48 x 64 from (72, 648)
     assert 72 <= HAND_TILE_CLICK[0] < 72 + 48 and 648 <= HAND_TILE_CLICK[1] < 648 + 64
 
-    # the plate is in the view, centred, and Start and Continue are in its last row (padding 16, 64 high) with Continue left of Start;
-    # 860 and 459 stay in their buttons with or without the Online button (see the docstring)
+    # the Menu is in the view, at the right of it; Play and Continue share the large slot at the top of the Menu (128 high)
     plate_x, plate_y, plate_w, plate_h = PLATE_REGION
-    assert plate_x + plate_w <= VIEWPORT[0] and plate_y + plate_h <= VIEWPORT[1] and plate_x * 2 + plate_w == VIEWPORT[0]
-    assert plate_y * 2 + plate_h == VIEWPORT[1]
-    row_top, row_bottom = plate_y + plate_h - 16 - 64, plate_y + plate_h - 16
-    assert START_CLICK[1] == CONTINUE_CLICK[1] == (row_top + row_bottom) / 2
-    inner_left, inner_right = plate_x + 16, plate_x + plate_w - 16
-    assert inner_left < CONTINUE_CLICK[0] < 336 + 246 and inner_left + 360 > CONTINUE_CLICK[0]
-    assert 704 <= START_CLICK[0] < inner_right
+    assert plate_x + plate_w <= VIEWPORT[0] and plate_y + plate_h <= VIEWPORT[1]
+    for click in (START_CLICK, CONTINUE_CLICK):
+        assert plate_x <= click[0] < plate_x + plate_w and plate_y <= click[1] < plate_y + 128
 
     # parsing: the engine's point and size parsers, and the arguments handed to the engine's smoke
     parsed = build_parser().parse_args(["--dist", "dist", "--start-click", "10, 20", "--allow-console", "x", "--expect-console", "y",
@@ -471,9 +467,9 @@ def run_checks() -> int:
     assert build_parser().parse_args(["--continue-click", "1,2"]).continue_click == (1.0, 2.0)
     argv = engine_arguments(parsed)
     assert argv[:6] == ["--dist", "dist", "--click", format_point(CONSENT_CLICK), "--viewport", "1280x720"], argv
-    # Don't send is in the left button of the question's last row, which is over the plate and clear of Start's row
+    # Don't send is in the left button of the question's last row, which lies over Home and is answered before Play
     assert 376 <= CONSENT_CLICK[0] < 636 and 440 <= CONSENT_CLICK[1] < 504
-    assert 96 <= OFFER_SKIP_CLICK[0] < 342 and 300 <= OFFER_SKIP_CLICK[1] < 356
+    assert 679 <= OFFER_SKIP_CLICK[0] < 925 and 276 <= OFFER_SKIP_CLICK[1] < 332
     assert parsed.skip_click == OFFER_SKIP_CLICK
     assert ["--allow-console", "x"] == argv[argv.index("--allow-console"):][:2] and "--browser-channel" in argv
     options = engine.parse_options(argv)  # what the engine will read from it
@@ -544,11 +540,11 @@ def main(argv: list[str] | None = None) -> int:
     if code != engine.EXIT_PASSED:
         return code  # failed, or skipped (77): there is no page to play
     playwright_api = engine.load_playwright()
-    print("== scenario 2: Start, the table stands still, a click on a hand tile ==", flush=True)
+    print("== scenario 2: Play, the table stands still, a click on a hand tile ==", flush=True)
     code = run_scenario(args, playwright_api, play_table, "table scenario")
     if code != engine.EXIT_PASSED:
         return code
-    print("== scenario 3: Start, a reload, Continue is on the plate, a click on it ==", flush=True)
+    print("== scenario 3: Play, a reload, Continue is on the plate, a click on it ==", flush=True)
     return run_scenario(args, playwright_api, play_reload, "reload scenario")
 
 

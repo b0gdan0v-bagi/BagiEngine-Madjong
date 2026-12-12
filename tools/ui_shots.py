@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screenshots of the Mahjong UI for a review: seventeen scenes in the window size of the run, into a folder outside the repository.
+"""Screenshots of the Mahjong UI for a review: eighteen scenes in the window size of the run, into a folder outside the repository.
 
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before --window 720x1280
@@ -9,12 +9,12 @@
 Starts one BagiMahjong (--headless --control --manual-clock) and, for each scene, sets up the state through the control API, steps a few
 frames and writes `<NN>-<scene>-<W>x<H>.png` (the native output of the headless window) and a copy scaled down by `maxSize 640` (its longer
 side is 640: 640x360 for the default window, 360x640 for the 720x1280 one; a smaller output is never enlarged) into `<out>/<label>/`. The scenes: 01-fresh-table,
-02-claim-window, 03-score-table, 04-standings, 05-setup, 06-handoff, 07-options, 08-rules (the rules page: Options, then its Rules button),
-09-online (the online panel: New game, then the Online button of Setup; the panel opens without a server, it only shows its menu page),
+02-claim-window, 03-score-table, 04-standings, 05-setup (New game, then Set up match of Home), 06-handoff, 07-options, 08-rules (the rules page: Options, then its Rules button),
+09-online (the online panel: New game, Set up match, then the Online button of Setup; the panel opens without a server, it only shows its menu page),
 10-setup-rules (New game with the Hong Kong rules chosen in the dropdown of Setup, its list closed again), 11-online-host (the form of a room to host:
 09-online, then the Host button of the panel's menu), 12-stats (the screen Statistics: Options, then its Statistics button) and the particle bursts, each in its middle: 13-burst-win (a person wins a limit hand, the score
 table still held back), 14-burst-dragon (a person claims a kong of the red dragon), 15-burst-kong (the person declares a concealed kong),
-16-burst-confetti (a person wins the last hand of a match, over the standings) and 17-burst-salute (13-burst-win a moment later, over the score table).
+16-burst-confetti (a person wins the last hand of a match, over the standings), 17-burst-salute (13-burst-win a moment later, over the score table) and 18-home (New game: the home screen over the table).
 A scene that needs a particular state (a claim window, a won hand, the cover) tries the seeds `--seed .. --seed + 29` and prints the seed it
 used; the bursts are set by `set_state` and played on the manual clock.
 
@@ -22,7 +22,7 @@ used; the bursts are set by `set_state` and played on the manual clock.
 
 `--scenes a,b` (names without the NN- prefix) takes only those scenes and writes **only the small copy**: the set of the todo loop
 (`.claude/rules/qa-project.md`) compares small pictures, and the file name `<NN>-<scene>-<W>x<H>.png` with the small size is the pairing key
-of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all seventeen scenes are written, both copies.
+of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all eighteen scenes are written, both copies.
 
 The game keeps its saves in a temporary folder of the run (`BAGI_MAHJONG_SAVE_DIR`, removed at the end), so no scene reads or changes the
 saves of the machine. The folder starts with a copy of `tests/golden/stats/stats.save`: the numbers the scene `stats` shows.
@@ -313,12 +313,23 @@ def standings(client: BagiControlClient, seed: int) -> str:
     return f"seed {seed}"
 
 
-def setup_screen(client: BagiControlClient, seed: int) -> str:
+def home_screen(client: BagiControlClient, seed: int) -> str:
+    """The home screen: New game over the table."""
     reset(client, seed, "PCCC")
     settle(client)
     client.call("ui_click", {"name": "NewGame", "canvas": "HudMenu"})
     tree = settle(client, motion=True)
-    check(canvas_visible(tree, "Setup"), "New game did not open the seat choice")
+    check(canvas_visible(tree, "Home"), "New game did not open the home screen")
+    check(not canvas_visible(tree, "Setup"), "the seat choice is open over the home screen")
+    return f"seed {seed}"
+
+
+def setup_screen(client: BagiControlClient, seed: int) -> str:
+    """The seat choice: New game, then Set up match of Home."""
+    home_screen(client, seed)
+    client.call("ui_click", {"name": "HomeSetup", "canvas": "Home"})
+    tree = settle(client, motion=True)
+    check(canvas_visible(tree, "Setup"), "Set up match did not open the seat choice")
     return f"seed {seed}"
 
 
@@ -384,11 +395,8 @@ def rules_screen(client: BagiControlClient, seed: int) -> str:
 
 
 def online_screen(client: BagiControlClient, seed: int) -> str:
-    """The online panel over Setup: New game, then the Online button of Setup (hidden only in a browser build without a server address)."""
-    reset(client, seed, "PCCC")
-    settle(client)
-    client.call("ui_click", {"name": "NewGame", "canvas": "HudMenu"})
-    settle(client, motion=True)
+    """The online panel over Setup: New game, Set up match, then the Online button of Setup (hidden only in a browser build without a server address)."""
+    setup_screen(client, seed)
     client.call("ui_click", {"name": "SetupOnline", "canvas": "Setup"})
     tree = settle(client, motion=True)
     check(canvas_visible(tree, "Online"), "the button Online of Setup did not open the online panel")
@@ -431,6 +439,7 @@ SCENES = [
     ("15-burst-kong", burst_kong),
     ("16-burst-confetti", burst_confetti),
     ("17-burst-salute", burst_salute),
+    ("18-home", home_screen),
 ]
 
 
@@ -610,7 +619,7 @@ def main() -> int:
     parser.add_argument("--safe-area", type=parse_safe_area, default=None, metavar="T,R,B,L",
                         help="the insets of the window in window units, as a phone has them (default none)")
     parser.add_argument("--scenes", default=None, metavar="a,b",
-                        help="only these scenes (names without the NN- prefix), only the small copy; default all seventeen, both copies")
+                        help="only these scenes (names without the NN- prefix), only the small copy; default all eighteen, both copies")
     parser.add_argument("--theme", help="the theme id to choose in the page Options before the scenes (default: the theme the game starts with)")
     parser.add_argument("--seed", type=int, default=1, help="the first seed (scenes that need a state search from here)")
     args = parser.parse_args()

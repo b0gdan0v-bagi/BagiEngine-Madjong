@@ -34,7 +34,7 @@ An uncut recording is cut first with `bagi_qa.py shrink`, or the report says why
 | Invariants module | `tests/qa/invariants.py` |
 | Loop preset | `macos-release`; build it first: `cmake --build --preset macos-release --target BagiMahjong` |
 | Extra start flags | none |
-| First scene | the table with `Setup` open (an accepted action, a `reset` or a `set_state` closes it) |
+| First scene | the table with `Home` open (an accepted action, a `reset` or a `set_state` closes it) |
 | Known state | `reset(seed, seats, hands, level \| levels)`, all optional and kept (`seats` `"PCCC"`; `level` or `levels`, never both: `src/Mahjong/CLAUDE.md`); `set_state`: `tests/qa/positions.py` |
 | Out folder | `~/.claude/plans/qa/` |
 | Bug area | `mahjong` (`engine` when the cause is in the engine) |
@@ -57,10 +57,9 @@ python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/m
 PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" python3 <the session's script>
 ```
 
-- Worker: `export EM_CACHE="$PWD/build/emcache-web" EMSDK_PYTHON="$(command -v python3.14)"`, preset `web-debug-local`, package `build/web-debug-local/bin`.
 - `bagi_qa.py` takes the same `PATH` and absolute `BAGI_WEB_DIST`.
 - Exit 77 / `SKIPPED:`: the charter is skipped.
-- No `set_window` (`--window` / `--density` in `extra`), no `--editor`; fresh storage each launch (the tester question over `Setup`).
+- No `set_window` (`--window` / `--density` in `extra`), no `--editor`; fresh storage each launch (the tester question over `Home`).
 - A page slower than `DEFAULT_STARTUP_TIMEOUT` is an `engine` entry.
 - A finding is replayed on the desktop first; one only in the page: `bagi_qa.py replay --exe engine/tools/web/web_game.py` above, its scenario only in `bug-<short>-repro.md`, never `tests/scenarios/`; area `engine` if the cause is the bridge, page or engine.
 
@@ -77,11 +76,11 @@ Generic: `engine/tools/qa/CLAUDE.md`; the game's: `<invariants>` (its docstring 
 | Charter | Covers |
 |---------|--------|
 | Hot seat with two and with three people | `reset` `PPCC`, `PPPC`: the `Handoff` cover, `seat` follows the actor, no other hand shown |
-| A language switch on every screen | `LanguageRu` / `LanguageEn` (canvas `Options`) on the table, `Options`, `Setup`, the rules pages, the score table; `ui_findings`; a shot of each in both |
+| A language switch on every screen | `LanguageRu` / `LanguageEn` (canvas `Options`) on the table, `Home`, `Options`, `Setup`, the rules pages, the score table; `ui_findings`; a shot of each in both |
 | The rules pages in every window | `Options` > `OptionsRules`, `RulesNext` to the last page, `RulesBack`, `RulesClose` (canvas `RulesAction`), in each `set_window` size of `tests/CLAUDE.md` ("shape helpers") and `userScale` 1.5 |
 | A whole match of four computers at every level | `reset` `CCCC`, `level` 1 to 8, `next_hand` to `match_over`, points stay 4 x the start |
 | The claim and robbing windows | `set_state` from `positions.py` (`ROBBING_DEAL`, `LIMIT_DEAL`, the log with `until`): the window's buttons, `pendingTile`, a claim and a pass, the result's `source` |
-| The narrow windows | `set_window` 640 x 480 and 720 x 480 at `userScale` 1.5, 610 x 600 no inset (`ActionsCompact`), 360 x 780 at density 2.6; `QaSession(ui_every=0)`, `unexpected_ui_issues` after each, `Options`, `Rules`, `Setup` open |
+| The narrow windows | `set_window` 640 x 480 and 720 x 480 at `userScale` 1.5, 610 x 600 no inset (`ActionsCompact`), 360 x 780 at density 2.6; `QaSession(ui_every=0)`, `unexpected_ui_issues` after each, `Options`, `Rules`, `Home`, `Setup` open |
 | The editor: edit a node of the table and save into the overlay | `launch(exe=..., editor=True)`, `widen_left_dock`, `select_node(session, "CenterPanel")`, `set_number_field(session, LAYER_FIELD, 11)`, `dirty` then `save`; `compare_scene_files` (`config/SceneConfig.xml` vs `scene_document(session)["file"]`, `MahjongScene`) shows only `{"kind": "attribute", "path": "nodes/MahjongCenterPanel", "name": "layer", "value": "11"}`; a second session on the same `content_overlay` shows it, log clean; shots before/after Save and of the restart; `git status --short` unchanged |
 | The browser page: a match over the bridge in both languages and in a phone window | "A browser game"; first `ui_click` `Consent` / `ConsentDecline` once its show ends; never `SetupOnline`. `reset` `PCCC` 8 hands to `match_over`; one claim window (`robbing_deal()`, `CLAIM_WINDOW_ACTIONS`, `Handoff` → `Reveal`); `ui_findings`; both languages on table, `Options`, score table; a session with `extra=("--window=360x780", "--density=2.6")` and `unexpected_ui_issues`; shots judged by eye (no reference compare) |
 
@@ -129,11 +128,12 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 
 | Node | Scenes |
 |------|--------|
-| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all seventeen (the table is under every screen) |
+| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all eighteen (the table is under every screen) |
 | `Actions`, `ActionsCompact` | `claim-window` |
 | `HandOver`, `HandOverAction` | `score-table`, `burst-salute` |
 | `MatchOver` | `standings`, `burst-confetti` |
 | `Bursts` | `burst-win`, `burst-dragon`, `burst-kong`, `burst-salute`, `burst-confetti` |
+| `Home` | `home`, and `setup`, `setup-rules`, `online`, `online-host` (the backdrop behind their dim) |
 | `Setup` | `setup`, `setup-rules`, and `online` and `online-host` (dimmed behind the panel) |
 | `Consent` | none (browser build only) |
 | `Options`, `Rules`, `RulesAction` | `options`, `rules` |
@@ -142,7 +142,7 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 | `Online`, `OnlineEntry` | `online`, `online-host` |
 | `Hints`, `HintsWhy` | none (hints off in every scene) |
 | `Practice` | none (no scene opens it) |
-| `TutorialScreen` | none (no scene opens it; its `?` in the title of `Setup` is in `setup`) |
+| `TutorialScreen` | none (no scene opens it; its `?` in the title of `Setup` is in `setup`, its `Learn` on `Home` in `home`) |
 | `Review`, `ReviewAction` | none (no scene opens it) |
 
 ## Screenshots
@@ -158,7 +158,8 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
     "claim-window": "the person may claim the last discard: the action buttons over the table",
     "score-table": "the score table after a won hand",
     "standings": "the standings at the end of the match",
-    "setup": "the seat choice (New game)",
+    "home": "the home screen (New game over the table)",
+    "setup": "the seat choice (New game, then Set up match)",
     "handoff": "the hot-seat cover between two people",
     "options": "the page Options over the table",
     "rules": "the rules page (Options, then Rules)",

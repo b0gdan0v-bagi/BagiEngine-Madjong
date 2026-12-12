@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!--
+  The drag that turns Home's 3D table (MahjongHomeTurnComponent; the turning is MahjongHomeStageComponent's). Home's transparent Shield blocks every
+  press while the stage is on, so the node of the stage (layer 0) never hears one: this node is right after Home with the same layer, so its target is
+  asked before Home's canvas. Its shape is set by the component to the laid-out Stage of Home (no button lies in it) and is empty while the stage is off,
+  so the menu is clicked through Home as before. Setup (30) and every page over Home, and the tutorial's offer (100), are above and take their presses first.
+-->
+<node name="HomeTurn" layer="29" contentVersion="8">
+  <components>
+    <component type="MahjongHomeTurnComponent"/>
+  </components>
+</node>

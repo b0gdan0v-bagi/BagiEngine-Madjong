@@ -1,6 +1,6 @@
 # The game in a browser
 
-The game also builds as a web page (Emscripten, WebGL). The SDK is installed once into the submodule (about 2 GB); use Python 3.14 for it, the Homebrew 3.15 and 3.12 give an empty `platform.mac_ver()` on this Mac:
+The game also builds as a web page (Emscripten, WebGL). The SDK is installed once per machine into `~/.cache/bagi-emsdk/<version>` (Windows: `%LOCALAPPDATA%\bagi-emsdk\<version>`; about 2 GB), where the web presets of every checkout and worker find it:
 
 ```bash
 python3.14 engine/CI/scripts/setup_emsdk.py
@@ -10,22 +10,30 @@ python3 engine/tools/web/package.py build/web-release/bin dist --game BagiMahjon
 python3 engine/tools/web/serve.py --root dist                                  # http://localhost:8080
 ```
 
-Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread`, `package.py build/web-release-single-thread/bin dist-single --game BagiMahjong --app web/app.json --single-thread`, `serve.py --root dist-single`. A worker folder, which has no SDK of its own, builds them as `-local` presets of its git-ignored `CMakeUserPresets.json`: `toolchainFile` names the main checkout's SDK, and an `EM_CACHE` of the worker's own keeps the build from writing into it.
+Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread`, `package.py build/web-release-single-thread/bin dist-single --game BagiMahjong --app web/app.json --single-thread`, `serve.py --root dist-single`.
 
 The wasm carries the network of level 8, `data/level8-classic.bin` (`docs/bot-net.md`): about 3.2 MB of it, which gzip shrinks by little.
 
+## Which browsers
+
+The page needs Chrome 91 (or Edge of the same version), Firefox 89 or Safari 16.4; on iPhone and iPad every browser runs Safari's engine, so there the iOS version counts, 16.4. These are the first versions with WebAssembly SIMD, not versions the page was tested on. The `.wasm` uses SIMD because the engine puts Box2D, whose solver is SIMD, into every page, this game's too although it uses no physics: the threaded page, the single-thread one and the editor page alike. It is SIMD that sets the floor: WebGL 2 and the threaded page's cross-origin isolation exist in older versions.
+
+A browser that has WebGL 2 and, on the threaded page, cross-origin isolation, but no SIMD cannot compile the `.wasm`: the page shows its panel "The game stopped" with the compile error under it, and a reload does not help. A still older browser stops earlier, at the page's own panel "WebGL 2 is not available" or "This page needs cross-origin isolation", before the module loads (`engine/web/shell.html`). This is read from the page's code, not tried in an old browser.
+
 ## Browser smoke
 
-`tools/web_smoke.py` (the engine's smoke, then `Start` and a tile click on a 1280x720 page, then a reload that must bring `Continue`) needs Playwright in a venv:
+`tools/web_smoke.py` (the engine's smoke, then `Start` and a tile click on a 1280x720 page, then a reload that must bring `Continue`) needs Playwright: the engine's venv of the machine (`engine/CI/scripts/setup_web_venv.py`, outside every checkout, its Playwright version and Chromium pinned by the engine):
 
 ```bash
-python3.14 -m venv build/web-venv && build/web-venv/bin/python -m pip install playwright
-build/web-venv/bin/python -m playwright install chromium                       # or --browser-channel chrome with the installed Chrome
-build/web-venv/bin/python tools/web_smoke.py --dist dist --expect-console "Initialized with \d+ worker threads"
-build/web-venv/bin/python tools/web_smoke.py --dist dist-single --expect-console "single-thread mode"
+python3 engine/CI/scripts/setup_web_venv.py                                     # once per machine; the CI's web job runs it when it is missing
+PY=$(python3 engine/CI/scripts/setup_web_venv.py --python)
+$PY tools/web_smoke.py --dist dist --expect-console "Initialized with \d+ worker threads"
+$PY tools/web_smoke.py --dist dist-single --expect-console "single-thread mode"
 ```
 
-Scenario 3 starts a match in a fresh browser context (an empty site storage), waits until the table stands still, reloads the page and requires the `Setup` plate to show `Continue` (a picture of the plate differs from the first load's), then clicks `Continue` and requires the picture to change. The click points are for 1280x720 and are tied to `Setup` (`--start-click`, `--continue-click`); `python3 tools/web_smoke.py --check` runs the judging without a browser.
+Scenario 3 starts a match in a fresh browser context (an empty site storage), waits until the table stands still, reloads the page and requires the `Home` menu to show `Continue` (a picture of the menu differs from the first load's), then clicks `Continue` and requires the picture to change. The click points are for 1280x720 and are tied to `Home` (`--start-click`, `--continue-click`); `python3 tools/web_smoke.py --check` runs the judging without a browser.
+
+**The CI's smoke** is the engine's checks alone (`engine/tools/web/tests/web_smoke.py`), run by `web_target.py --smoke` with the `smoke` options of `mahjong-web` in `web/targets.json`; `tools/web_smoke.py` is not part of it. It makes no click: the middle of a fresh page is the text of the upload question, so the click check would call the page deaf. It proves that the page starts, draws, logs no error, has its icons, posts a match log and keeps saves, not that it takes input.
 
 ## The web-like desktop build
 
@@ -38,10 +46,10 @@ Without a browser it tests the same code paths: `cmake -S . -B build/webcheck -G
 ```bash
 cmake --preset web-release-stats && cmake --build --preset web-release-stats --target BagiMahjong
 python3 engine/tools/web/package.py build/web-release-stats/bin dist-stats --game BagiMahjong --app web/app.json
-build/web-venv/bin/python tools/web_smoke.py --dist dist-stats --stats --expect-console "Initialized with \d+ worker threads"
+$PY tools/web_smoke.py --dist dist-stats --stats --expect-console "Initialized with \d+ worker threads"
 ```
 
-`--stats` adds the engine's check 9 to the smoke, once and not in the two game scenarios: the profiler overlay is drawn and the trace download gives a valid file. A worker builds with a `-local` preset (`web-release-stats-local`, as above) and packages that preset's folder, `build/web-release-stats-local/bin`.
+`--stats` adds the engine's check 9 to the smoke, once and not in the two game scenarios: the profiler overlay is drawn and the trace download gives a valid file. A worker folder builds the same preset and packages `build/web-release-stats/bin`.
 
 The chords of the overlay and of the trace download, and the tool that summarises a saved trace: `engine/src/Modules/BECore/Profiler/HowToProfile.md`, "The stats build: Release and the browser" (its commands are run from `engine/`).
 
@@ -51,7 +59,9 @@ The chords of the overlay and of the trace download, and the tool that summarise
 
 ## What differs in the browser
 
-Saves are the desktop's, kept in the site's IndexedDB (the folder `/bagi/saves`): the `Setup` choices, `Continue` after a reload or a closed tab (the last complete save of the match) and the room session of `Online` (`Return to room`) survive. Clearing the site data clears them. The tabs of one origin share the folder, the last flush wins, and a tab does not see another's writes until it is reloaded. A private window (or a browser that refuses IndexedDB) plays as before, with no saving and no `Continue`. No match log file, no bot arena, and no control API in a Release page (a Debug page, `web-editor` or `web-debug`, dials a bridge on this machine when its address carries a token: `engine/.claude/rules/control-web-link.md`); finished matches are posted to the service when the tester says yes (`docs/tester-match-logs.md`). Online play is on when `config/MahjongOnlineConfig.xml` names a `wss://` server in `webServer`: the `Online` button of `Setup` is there only then (below).
+Saves are the desktop's, kept in the site's IndexedDB (the folder `/bagi/saves`): the `Setup` choices, `Continue` after a reload or a closed tab (the last complete save of the match) and the room session of `Online` (`Return to room`) survive. Clearing the site data clears them. The tabs of one origin share the folder, the last flush wins, and a tab does not see another's writes until it is reloaded. A private window (or a browser that refuses IndexedDB) plays as before, with no saving and no `Continue`. No match log file, no bot arena, and no control API in a Release page (a Debug page, `web-editor` or `web-debug`, dials a bridge on this machine when its address carries a token: `engine/.claude/rules/control-web-link.md`); finished matches are posted to the service when the tester says yes (`docs/tester-match-logs.md`). Online play is on when `config/MahjongOnlineConfig.xml` names a `wss://` server in `webServer`: the `Online` buttons of `Setup` and of Home are there only then (below).
+
+**Home in the browser and on a phone:** where the page has a WebGL device Home shows the 3D table in its `Stage` (a still motif where it has none, as in the headless pictures): it comes in with a short entrance, turns by itself after a pause, and a mouse or a finger dragging over the `Stage` turns and tilts it (`Home` takes every other press as before, a page over `Home` and the tutorial's offer take the drag first). The turn is a decorative loop, so the engine's own hold stops it when the page is idle, hidden or on low power; the entrance and a drag run at the full rate for their time only. A warm light casts the table's shadow on its felt, and the background takes the colour of the theme (`stageBackdrop`). **What the owner checks on a device** (the tests do not show it): that the turning and the drag feel right with a finger, the frame cost and the warmth of a phone with the turning and the shadow (too much: `castShadow="false"` in `config/nodes/MahjongHomeStage.xml`, and `decorativeFps` in `framePacing` of `web/config/` and `mobile/config/`, which set none and take the engine's default where the desktop's `config/` sets 24), the shadow and the entrance at several window sizes.
 
 The page reads `web/config/ApplicationConfig.xml`, not `config/ApplicationConfig.xml`: the renderer differs, the clear colour and the rendering on demand are the same and are changed in both, and in `mobile/config/`.
 
@@ -67,46 +77,45 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 
 ## Deploy targets
 
-`web/targets.json` names two pages: `mahjong-web`, the public game ("Deploy to Railway"), and `mahjong-editor`, the editor page ("The editor page on engine.bagiz.dev"). A real deploy is the owner's. How targets work: `engine/tools/web/DEPLOY.md` ("Targets"). There are two ways to put a page up.
+`web/targets.json` names three pages: `mahjong-web`, the public game ("Deploy to Railway"), `mahjong-preview`, the owner-only copy of it that the CI's gate opens (below), and `mahjong-editor`, the editor page ("The editor page on engine.bagiz.dev"). A real deploy is the owner's. How targets work: `engine/tools/web/DEPLOY.md` ("Targets"). There are two ways to put a page up.
 
 **From the owner's CI**, the usual one: `pipelines.toml` in the root. A run is of the last commit of a local branch, so nothing has to be pushed first.
 
-- `release` builds the public page (`mahjong-web`) and the signed APK, with every test of the commit beside them. The gate `Check the APK on the phone` needs only the builds; after it and green tests the same two files go to `mahjong.bagiz.dev` and to the page `mahjong-android` of the engine's site.
+- `release` builds the public page (`mahjong-web`) and the signed APK, with every test of the commit beside them. The page's job leaves its tar only after the browser smoke ("Browser smoke"): a failed or skipped smoke leaves none, so nothing is tried or published. The job `preview` sends that tar to the owner-only page `mahjong-preview` of `engine.bagiz.dev` (target `mahjong-preview`, access `owner`: the site refuses it for any other rule, and it waits for no test), and the gate `Check the page and the APK` needs it and the APK: it opens the preview and offers `apk.apk`. After the gate and green tests the same two files go to `mahjong.bagiz.dev` and to the page `mahjong-android` of the engine's site. **Online play is not tried in the preview:** the page on `engine.bagiz.dev` has no `/matches/` store and the room server lets in only the origins of `BAGI_ROOMS_ORIGINS` (`mahjong.bagiz.dev`); the gate's question says so.
 - `editor` builds `mahjong-editor` and puts it on `engine.bagiz.dev/mahjong` once the tests are green. It has no gate: the start is the yes.
 - `desktop` packs the game for macOS and Windows, `windows-tests` runs every test on the Windows PC.
 - `arena` starts a long run of the bot arena on the Windows PC; a run from the page is a real one (`docs/arena-lab.md`, "From build.bagiz.dev").
 - `artgen` orders art or sounds from the machine labelled `comfyui` and gates on the person's picks; the block is printed by `artgen.py pipeline --game-root . --title Mahjong` (`artgen/CLAUDE.md`).
 - On a `todo/` branch only the builds run. A red test run publishes nothing; a commit that was tested before is not tested again.
-- **The machine needs** the SDK in the main checkout at the commit the engine records, else every build installs about 2 GB; `python3.14`; for `mahjong-web` access to Railway ("Deploy to Railway").
+- **The machine needs** `python3.14`; the SDK of the machine (the top of this file; the first build installs it when it is missing); for `mahjong-web` the engine's Playwright venv of the machine, which the job installs itself when it is missing (`engine/CI/scripts/setup_web_venv.py`, "Browser smoke"; the job names no browser channel, so an installed Chrome does not count) and access to Railway ("Deploy to Railway").
 - The room server (`bagi-mahjong-rooms`) is in no pipeline: it is deployed by hand ("The room server on Railway"). When the rules or the protocol changed, it goes up together with the page.
 
-**By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` (or the skill `/deploy-editor`, which runs it for either target and first offers a check of the page by a Google model) builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). The rest of this section is about this way only.
+**By hand**, `python3.14 engine/tools/web/build_and_deploy.py --target <name> --deploy` (or the skill `/deploy-editor`, which runs it for either target and first offers a check of the page by a Google model) builds and deploys in one run (`engine/tools/web/DEPLOY.md`, "The checkout", "The gate in checkout mode"). It runs no browser smoke. The rest of this section is about this way only.
 
 - The target is read from the `web/targets.json` of the working copy, but the build is not of the working copy: it is of `origin/main` (the game and the engine commit it records, both pushed), in the checkout `~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout`.
 - The gate is the full test run of that commit (area `mahjong`): a commit with no green one gets the run started by the deploy itself, and `--skip-alltests` is refused.
 - Both targets share the checkout, so one runs at a time: a second run is refused.
 - With `--dry-run` added nothing runs, so it works in a worker folder too; for `mahjong-web` it still wants `railway` on `PATH`.
-- **The first deploy of a machine** is run from the main checkout in a terminal, with Python 3.14 as at the top of this file. It installs the SDK into the deploy checkout and links the main checkout's `engine/.venv` there, and with the tests it may take over an hour.
+- **The first deploy of a machine** is run from the main checkout in a terminal, with Python 3.14. It installs the SDK when the machine has none, links the main checkout's `engine/.venv` into the deploy checkout, and with the tests it may take over an hour.
 - **A trap, until the engine fixes it:** the linked `engine/.venv` is untracked in the submodule of that checkout, so the gate refuses with `has uncommitted changes (... engine)`. Once per machine, add the line `/.venv` to the file that `git -C ~/.cache/bagi-web-deploy/BagiEngine-Madjong/checkout/engine rev-parse --git-path info/exclude` names, then run again.
 
 ## The editor page on this machine
 
-In a checkout with its own SDK, `build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was, in a worker folder). A worker folder builds the `-local` preset and packages it:
+`build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was, in a worker folder). The plain preset does it in any folder, a worker's too:
 
 ```bash
-python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # an own SDK: into build/web-editor-dist
-export EM_CACHE="$PWD/build/emcache-web" EMSDK_PYTHON="$(command -v python3.14)"                # a worker: its own Emscripten cache
-cmake --preset web-editor-local && cmake --build --preset web-editor-local --target BagiMahjong
-python3 engine/tools/web/package.py build/web-editor-local/bin build/web-editor-dist --game BagiMahjong --app web/app.json
+python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # into build/web-editor-dist
+cmake --preset web-editor && cmake --build --preset web-editor --target BagiMahjong
+python3 engine/tools/web/package.py build/web-editor/bin build/web-editor-dist --game BagiMahjong --app web/app.json
 python3 engine/tools/web/serve.py --root build/web-editor-dist --host 127.0.0.1                 # this machine only, http://localhost:8080
-build/web-venv/bin/python engine/tools/web/tests/web_smoke.py --dist build/web-editor-dist --expect-console "Run mode: Editor" --allow-console "Blocking on the main thread is very dangerous"
+$PY engine/tools/web/tests/web_smoke.py --dist build/web-editor-dist --expect-console "Run mode: Editor" --allow-console "Blocking on the main thread is very dangerous"
 ```
 
-In that smoke check 3 says `cannot judge` (the editor's picture moves), so it exits 1; the other checks pass (since engine 0.31.21 the saves check waits for the module to run). A script drives the page with `GameSession.launch` on `engine/tools/web/web_game.py`, `BAGI_WEB_DIST` absolute; that file looks for Playwright in `engine/build/web-venv`, so put the game's venv on its `PATH`.
+In that smoke check 3 says `cannot judge` (the editor's picture moves), so it exits 1; the other checks pass (since engine 0.31.21 the saves check waits for the module to run). A script drives the page with `GameSession.launch` on `engine/tools/web/web_game.py`, `BAGI_WEB_DIST` absolute; without Playwright of its own it starts again under the engine's venv of the machine (`engine/CI/scripts/setup_web_venv.py`).
 
 **Works** (the worker's build, headless Chromium, a 1600x900 window; no real browser window yet):
 - The page starts in the editor with the reload notice. The hierarchy lists every node of `MahjongScene` in order. The inspector draws the canvas fields and the element tree; the game's components have no fields, only their checkbox, and a canvas's `variants` are not shown (the engine's limit). An edit in the inspector or by `scene_set` shows in the viewport at once.
-- In the viewport's `Play` input mode: the tester question over `Setup` (the page asks it as any web page does), `Start`, a discard (the tiles are small in a panel, so a click selects and a second one discards), an action button; the computers play on. The size presets 16:9, 4:3, 21:9 and 9:16 pick the four table views. `ui_tree` calls `HintButton` too small in a small landscape picture (a `SceneView` canvas has no floor). `Online` opens its menu; hosting, joining and the room list were not tried (they call the hosted server). `Continue` shows after a reload.
+- In the viewport's `Play` input mode: the tester question over `Home` (the page asks it as any web page does), `Play`, a discard (the tiles are small in a panel, so a click selects and a second one discards), an action button; the computers play on. The size presets 16:9, 4:3, 21:9 and 9:16 pick the four table views. `ui_tree` calls `HintButton` too small in a small landscape picture (a `SceneView` canvas has no floor). `Online` opens its menu; hosting, joining and the room list were not tried (they call the hosted server). `Continue` shows after a reload.
 - Config Editor: `MahjongBindings` and `MahjongOnlineConfig` are typed, `TableLayout`, `UIStrings` and `UIThemes` are XML trees. A saved `TableLayout` zone moves the table at once. `UIThemes` is read at the start, so its save changes no picture, and in a page a reload discards it; `UIStrings` is read the same way (its save was not tried).
 - Sprite Library lists the tiles. The engine's log has no warning or error; the browser console has the Debug note about blocking the main thread, a deprecation note of the audio node and, under screenshots, GPU readback notes.
 - Save (the button and `scene_save`, which answers `persistent: false`) clears the unsaved mark. A reload brings back the shipped scene, configs and dock layout; the game's own save is kept ("What differs in the browser"): the `Setup` choices, `Continue` and the answer to the tester question.
@@ -114,13 +123,13 @@ In that smoke check 3 says `cannot judge` (the editor's picture moves), so it ex
 **Does not work** (what a Save writes was checked on the desktop editor with `--content-overlay`, since a page's files cannot be read):
 - A Save writes the running game's state into `SceneConfig.xml`, also with nothing edited: what the components changed (a canvas's or an element's visibility, tile pictures) becomes an override on the `<node ref>`, and a changed element brings the canvas's whole element list with it (entries `editor-play-in-editor` and `prefab-overrides-reflection`; `config/CLAUDE.md`, "Files").
 
-**The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_game.py` is the bridge, the server and a headless browser in one. A worker adds `-DCMAKE_TOOLCHAIN_FILE=<the toolchain file of web-editor-local>` to the configure, since `web-debug` has no `-local` preset, and exports the two variables above.
+**The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_game.py` is the bridge, the server and a headless browser in one.
 
 ```bash
 cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
 python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --game BagiMahjong --app web/app.json
 cmake --build --preset macos-debug --target BagiMahjong                                       # the editor
-PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" engine/tools/web/web_game.py --control --headless --control-port=8765   # stays running
+BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" engine/tools/web/web_game.py --control --headless --control-port=8765   # stays running
 # in another terminal; the editor runs a game of its own, so keep it off saves/ and logs/
 BAGI_MAHJONG_SAVE_DIR= BAGI_MAHJONG_LOG_DIR= build/macos-debug/bin/BagiMahjong --editor --attach=ws://127.0.0.1:8765
 ```
@@ -206,7 +215,7 @@ python3 engine/tools/rooms/build_and_deploy.py --source-dir . --server-target Ba
 **One replica.** The rooms live in the memory of the process: a second replica would split them in two servers that do not know each other's codes, so the partial pins one. A redeploy or a restart loses every room; a client that reconnects is told `room_gone`.
 
 **The live check** (the owner, in two browsers or a browser and a phone):
-- the `Online` button is on `Setup`; create a room, a second device joins by the code, or (the room made `Open`) taps it in **Open rooms**; the server must be the build that knows `list_rooms` and the `public` flag (an older one keeps every room private and answers the list with an error);
+- the `Online` button is on `Home` (and on `Setup`); create a room, a second device joins by the code, or (the room made `Open`) taps it in **Open rooms**; the server must be the build that knows `list_rooms` and the `public` flag (an older one keeps every room private and answers the list with an error);
 - take seats, the host starts, a hand is played to its end and the ready check passes;
 - redeploy the server while connected: the clients get `room_gone`;
 - an `Origin` that is not in `BAGI_ROOMS_ORIGINS` is refused.

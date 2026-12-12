@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<!--
+  The 3D table behind the menu of Home (MahjongHomeStageComponent; the rules and numbers: Table/HomeStage.h). It is on only while Home is up and the
+  renderer has a GPU device, so a headless run, the SDL renderers and the shots do not have it and Home keeps its still motif.
+
+  HomeStage is the host: it stays visible, since the engine runs no component of a hidden node, and it is the first node of the scene, so its frame work
+  runs before the table's. HomeStage3D is the root of everything 3D; the component hides it at its first update and shows it only while the mode is on (a node's
+  visibility is run-time state, which no file says): the engine skips the 3D components of a hidden node, so with Home closed there is no 3D pass, no camera warning and no frame cost.
+
+  Everything below the root is in the camera's space: HomeCamera stands at the origin and looks down -Z, so nothing here is a place in a world. The
+  component writes what depends on the window (the table's place and size from the rect of Home's Stage, the size of the backdrop) and the turning of the
+  table (TablePitch, TableTurn) and the entrance (the scale of TablePitch, the yaw added to TableTurn's); the numbers of this file are the starting values and the ones the component does not touch. fovYDegrees, nearPlane and farPlane are the constants of
+  HomeStage.h (MahjongHomeStageTest holds them equal).
+
+  The chain TableFit (place and size) -> TablePitch (the tilt that shows the top of the table) -> TableTurn (the turn about the table's own vertical
+  axis, under the tilt) -> TableModel (the model of tools/make_table_models.py): the component writes TablePitch (also its scale, the entrance's) and TableTurn only; here both are at rest.
+-->
+<node name="HomeStage" layer="0" contentVersion="8">
+  <components>
+    <component type="MahjongHomeStageComponent"/>
+  </components>
+  <children>
+    <node name="HomeStage3D">
+      <children>
+        <!-- A warm key light and a cool ambient one; the light travels down and to the right, from the front left of the table, and casts the shadow of the
+             walls and tiles on the felt. The component stands this node at the table's place and sizes the shadow box (shadowRadius, shadowBias) to the table's circle (Table/HomeStage.h,
+             ShadowFor), so the radius and the bias here are the starting values; shadowResolution is kStageShadowResolution (MahjongHomeStageTest holds them equal). A surface outside the
+             box is lit, so the backdrop far behind takes no shadow. The rotation turns the light's -Z: 40 degrees down about X, then 20 degrees about Y. -->
+        <node name="HomeSun">
+          <components>
+            <component type="TransformComponent">
+              <rotation x="-0.33682" y="-0.16318" z="-0.05939" w="0.92542"/>
+            </component>
+            <component type="DirectionalLightComponent" intensity="1" ambientIntensity="0.45" castShadow="true" shadowResolution="1024">
+              <color r="255" g="244" b="226" a="255"/>
+              <ambientColor r="205" g="218" b="242" a="255"/>
+            </component>
+          </components>
+        </node>
+        <node name="HomeCamera">
+          <components>
+            <component type="TransformComponent"/>
+            <component type="Camera3DComponent" fovYDegrees="24" nearPlane="1" farPlane="150"/>
+          </components>
+        </node>
+        <!-- A plane of the model's picture facing the camera (a plane faces +Y, so it is turned 90 degrees about X), 90 units in front of it. Its scale
+             (width, 1, height) is the component's: it covers the frustum at that depth for the window. The picture is neutral grey: the tint is the component's (the theme's `stageBackdrop`),
+             and the white here is what a stage that is off leaves. -->
+        <node name="HomeBackdrop3D">
+          <components>
+            <component type="TransformComponent" z="-90">
+              <rotation x="0.70711" y="0" z="0" w="0.70711"/>
+            </component>
+            <component type="MeshRendererComponent" shape="Plane">
+              <size x="1" y="0" z="1"/>
+              <material texturePath="assets/models/home_backdrop.png">
+                <tint r="255" g="255" b="255" a="255"/>
+              </material>
+            </component>
+          </components>
+        </node>
+        <!-- The table: z is the table's depth in front of the camera (kStageTableDepth), x, y and the scale are the component's. -->
+        <node name="TableFit">
+          <components>
+            <component type="TransformComponent" z="-36"/>
+          </components>
+          <children>
+            <node name="TablePitch">
+              <components>
+                <component type="TransformComponent"/>
+              </components>
+              <children>
+                <node name="TableTurn">
+                  <components>
+                    <component type="TransformComponent"/>
+                  </components>
+                  <children>
+                    <node name="TableModel">
+                      <components>
+                        <component type="TransformComponent"/>
+                        <component type="ModelRendererComponent" model="assets/models/mahjong_table.glb"/>
+                      </components>
+                    </node>
+                  </children>
+                </node>
+              </children>
+            </node>
+          </children>
+        </node>
+      </children>
+    </node>
+  </children>
+</node>

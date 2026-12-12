@@ -116,6 +116,22 @@ be_add_game_executable(BagiMahjong
     GAME_ROOT ${CMAKE_CURRENT_SOURCE_DIR}
     MODULES MahjongModule
 )
+if(ENGINE_TARGET_ANDROID)
+    # The engine's notices step (be_add_game_executable) has no Android platform and its rows need a licence file in a checkout, so
+    # the NDK's texts, which lie outside one, are appended to the file it wrote for the APK (tools/android_notices.py). POST_BUILD steps
+    # run in the order they were added: this one must stay after be_add_game_executable.
+    if(Python3_FOUND)
+        be_third_party_notices_file(MAHJONG_APK_NOTICES BagiMahjong)
+        add_custom_command(TARGET BagiMahjong POST_BUILD
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/android_notices.py append
+                --notices "${MAHJONG_APK_NOTICES}" --ndk "${ANDROID_NDK_ROOT}" --build-type "${CMAKE_BUILD_TYPE}"
+            COMMENT "Adding the NDK's licence texts to the third-party notices of BagiMahjong"
+            VERBATIM)
+        set_property(TARGET BagiMahjong APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/android_notices.py)
+    else()
+        message(WARNING "Python3 not found, the NDK's licence texts are not added to the third-party notices of BagiMahjong")
+    endif()
+endif()
 if(ENGINE_TARGET_WEB)
     # The provenance of a generated clip names paths of the machine it was made on: it stays out of the page's content package
     target_link_options(BagiMahjong PRIVATE "SHELL:--exclude-file \"*.artgen.json\"")
@@ -296,6 +312,15 @@ if(ENGINE_BUILD_TESTS)
         set_property(TEST MahjongCollectLogs APPEND PROPERTY LABELS tools)
     else()
         message(WARNING "Python3 not found, the test MahjongCollectLogs is not registered")
+    endif()
+
+    # tools/android_notices.py on a fake NDK tree and APK-like zips, and the release pipeline's APK job (no build needed); standard library only
+    if(Python3_FOUND)
+        add_test(NAME MahjongAndroidNotices COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/android_notices_test.py)
+        set_tests_properties(MahjongAndroidNotices PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS unit)
+        set_property(TEST MahjongAndroidNotices APPEND PROPERTY LABELS tools)
+    else()
+        message(WARNING "Python3 not found, the test MahjongAndroidNotices is not registered")
     endif()
 
     # tools/mahjong_tune.py: the CEM functions, the guards and `train` against a fake arena script (no build needed); standard library only

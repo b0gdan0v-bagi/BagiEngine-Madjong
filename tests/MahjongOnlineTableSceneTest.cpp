@@ -471,7 +471,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame")) << "a second press before the server answered";
         ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
         EXPECT_EQ(_game->GetOnline().Stage(), OnlineStage::Idle);
-        EXPECT_TRUE(_game->IsSetupOpen());
+        EXPECT_TRUE(_game->IsHomeOpen());
         EXPECT_FALSE(_game->IsOnlineOpen()) << "the player asked to leave: no word";
         EXPECT_EQ(_game->GetOnline().Notice().serial, 0u);
         Frame();
@@ -481,7 +481,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Var("plateName0"), "Seat 1 You") << "the plates are the local game's again";
     }
 
-    TEST_F(MahjongOnlineTableSceneTest, BackStillQuitsOnTheFirstSeatChoiceThatComesBackAfterARoom) {
+    TEST_F(MahjongOnlineTableSceneTest, BackStillQuitsOnTheFirstHomeThatComesBackAfterARoom) {
         _game->Start();
         Frame();
         ASSERT_NO_FATAL_FAILURE(StartRoom());
@@ -489,7 +489,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
         Frame();
         Frame();
-        ASSERT_TRUE(SetupShown());
+        ASSERT_TRUE(HomeShown());
         const QuitCounter counter;
 
         EXPECT_FALSE(CoreManager::GetLifecycle().HandleBack());
@@ -581,12 +581,16 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(PumpUntil([&] { return !_game->IsOnlineTable(); }));
         Frame();
         const String word = String(OnlineNoticeText(CoreManager::GetUIStrings(), OnlineErrorKey(RoomClientCloseReasons::kGaveUp)).c_str());
-        EXPECT_TRUE(_game->IsSetupOpen());
+        EXPECT_TRUE(_game->IsHomeOpen());
         EXPECT_TRUE(_game->IsOnlineOpen()) << "the panel is the place to say why";
         EXPECT_EQ(Var("onlineNotice"), word);
         EXPECT_TRUE(OnScreen("Online", "OnlineNotice"));
         EXPECT_FALSE(_game->TakeRoomEndNotice()) << "the panel took it";
         EXPECT_FALSE(_game->GetSession().IsRemote());
+
+        _game->CloseOnline();
+        Frame();
+        EXPECT_TRUE(HomeShown()) << "closing the panel gives Home back";
     }
 
     TEST_F(MahjongOnlineTableGaveUpTest, ARoomThatEndsWithAWordWhileTheRulesAreOpenClosesThemAndShowsThePanel) {

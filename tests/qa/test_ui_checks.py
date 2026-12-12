@@ -10,7 +10,7 @@ WIND_LETTERS = {"en": {"East": "E", "South": "S", "West": "W", "North": "N"}, "r
 WALL_WORD = {"en": "Wall", "ru": "Стена"}
 SEAT_WORD = {"en": "Seat", "ru": "Место"}
 HAND_OVER_PHASE = "hand_over"
-CONTROL_SCREENS = ("Setup", "Rules", "RulesAction", "Options", "Stats")
+CONTROL_SCREENS = ("Home", "Setup", "Rules", "RulesAction", "Options", "Stats")
 WINDOW = {"width": 640, "height": 480, "userScale": 1.5}
 
 STATES = {
@@ -110,9 +110,9 @@ class AgreeingTreesTest(unittest.TestCase):
         answer = real.PERSONS_TURN
         self.assertEqual(findings(tree_of(answer, visible=CONTROL_SCREENS), answer), [])
 
-    def test_the_seat_choice_over_the_standings_is_fine(self):
+    def test_the_home_screen_and_the_seat_choice_over_the_standings_are_fine(self):
         answer = real.MATCH_OVER
-        self.assertEqual(findings(tree_of(answer, visible={"Setup"}), answer), [])
+        self.assertEqual(findings(tree_of(answer, visible={"Home", "Setup"}), answer), [])
 
 
 class ScreensTest(unittest.TestCase):

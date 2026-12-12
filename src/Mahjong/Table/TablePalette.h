@@ -25,6 +25,8 @@ namespace BECore::Mahjong {
         Color seatPlateFrame;
         Color seatPlateShadow;
         Color seatPlateHighlight;
+        /// The tint of the grey picture behind Home's 3D table (a white texel shows it as it is).
+        Color stageBackdrop;
     };
 
     /// The palette of the current theme of `themes`; a token no theme defines is `kMissingTokenColor`, as for an element of the scene.

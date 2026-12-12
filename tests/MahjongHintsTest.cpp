@@ -373,6 +373,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
+        ASSERT_NO_FATAL_FAILURE(OpenFormFromHome());
         ASSERT_TRUE(ClickElement("Setup", "Start"));
         Draw();
         ASSERT_FALSE(SetupShown());
@@ -380,7 +381,7 @@ namespace BECore::Mahjong::Tests {
 
         ASSERT_TRUE(ClickElement("HudMenu", "NewGame"));
         Draw();
-        ASSERT_TRUE(SetupShown());
+        ASSERT_TRUE(HomeShown());
         EXPECT_FALSE(_game->HintsOn()) << "New game";
         _game->CloseSetup();
         _game->OpenOptions();

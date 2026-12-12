@@ -163,7 +163,8 @@ namespace BECore::Mahjong {
 
         constexpr StringView kOnlineCanvas = "Online";
         constexpr StringView kEntryCanvas = "OnlineEntry";
-        constexpr StringView kSetupOnlineButton = "SetupOnline";
+        /// The buttons that open the panel: the form's and Home's.
+        constexpr StringView kOnlineButtons[] = {"SetupOnline", "HomeOnline"};
 
         Optional<size_t> ParseIndex(StringView text) {
             size_t number = 0;
@@ -292,8 +293,10 @@ namespace BECore::Mahjong {
         if (!_setupButtonChecked) {
             _setupButtonChecked = true;
             if (OnlineServerUrl().empty()) {
-                // No server address (a browser build without `webServer` in `MahjongOnlineConfig`, or a phone): the button is not offered
-                UICanvasComponent::SetElementVisibleByName(GetScene(), PoolString::Intern(kSetupOnlineButton), false);
+                // No server address (a browser build without `webServer` in `MahjongOnlineConfig`, or a phone): the buttons are not offered
+                for (const StringView button : kOnlineButtons) {
+                    UICanvasComponent::SetElementVisibleByName(GetScene(), PoolString::Intern(button), false);
+                }
             }
         }
         if (game != nullptr) {
@@ -444,8 +447,9 @@ namespace BECore::Mahjong {
         }
         const StringView action = event.action.ToStringView();
         if (action == kOpenAction) {
-            // Such an event is out of date under the panel, without `Setup` or with no server address
-            if (game->IsSetupOpen() && !game->IsOnlineOpen() && !OnlineServerUrl().empty()) {
+            // Such an event is out of date under the panel, without `Home` or `Setup`, behind a page over Home or with no server address
+            const bool covered = game->IsOptionsOpen() || game->IsRulesOpen() || game->IsStatsOpen();
+            if (game->IsSetupOpen() && !covered && !game->IsOnlineOpen() && !OnlineServerUrl().empty()) {
                 game->OpenOnline();
                 Follow(*game);
             }

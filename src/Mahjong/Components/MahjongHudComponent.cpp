@@ -51,6 +51,10 @@ namespace BECore::Mahjong {
             static constexpr auto speedChoice = "speedChoice"_intern;
             static constexpr auto themeChoice = "themeChoice"_intern;
             static constexpr auto Setup = "Setup"_intern;
+            static constexpr auto Home = HomeNodes::home;
+            static constexpr auto HomeContinue = "HomeContinue"_intern;
+            static constexpr auto HomePlay = "HomePlay"_intern;
+            static constexpr auto HomePlaySmall = "HomePlaySmall"_intern;
             static constexpr auto Continue = "Continue"_intern;
             static constexpr auto Options = "Options"_intern;
             static constexpr auto OptionsPractice = "OptionsPractice"_intern;
@@ -98,6 +102,8 @@ namespace BECore::Mahjong {
         constexpr StringView kNewGameAction = "MahjongNewGame";
         constexpr StringView kStartAction = "MahjongStart";
         constexpr StringView kContinueAction = "MahjongContinue";
+        constexpr StringView kPlayAction = "MahjongPlay";
+        constexpr StringView kHomeSetupAction = "MahjongHomeSetup";
         constexpr StringView kNextHandAction = "MahjongNextHand";
         constexpr StringView kSetLanguageAction = "MahjongSetLanguage";
         constexpr StringView kOptionsAction = "MahjongOptions";
@@ -137,7 +143,7 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
-        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Stats, Options, Setup, Practice, Tutorial, HandOver, Standings, Cover)
+        CORE_ENUM(BackScreen, uint8_t, None, Review, Rules, Stats, Options, Setup, Home, Practice, Tutorial, HandOver, Standings, Cover)
 
         /// The screen the next Escape or Back goes to, the topmost by the layers of the node files; the online pages are not the HUD's.
         BackScreen TopBackScreen(const MahjongGame& game) {
@@ -154,10 +160,10 @@ namespace BECore::Mahjong {
                 return BackScreen::Options;
             }
             if (const MahjongTutorialComponent* tutorial = MahjongTutorialComponent::GetActive(); tutorial != nullptr && tutorial->IsOffering()) {
-                return BackScreen::Tutorial;  // the offer lies over `Setup`
+                return BackScreen::Tutorial;  // the offer lies over Home
             }
             if (game.IsSetupOpen()) {
-                return BackScreen::Setup;
+                return game.IsHomeOpen() ? BackScreen::Home : BackScreen::Setup;
             }
             if (game.IsPracticeOpen()) {
                 return BackScreen::Practice;  // before the end screens and the cover: those of the local table are not up under it
@@ -181,7 +187,17 @@ namespace BECore::Mahjong {
 
         /// Whether the system Back, unlike Escape, is left to the system: the app quits.
         bool LeavesBackToSystem(const MahjongGame& game) {
-            return TopBackScreen(game) == BackScreen::Setup && game.NothingToLose();
+            const BackScreen top = TopBackScreen(game);
+            return (top == BackScreen::Setup || top == BackScreen::Home) && game.NothingToLose();
+        }
+
+        /// The game's settings with the player's chosen rules, which no match has played yet.
+        MahjongSettings RulesOfTheChoice(const MahjongGame& game) {
+            MahjongSettings settings = game.GetSettings();
+            if (const RulePreset* preset = FindRulePreset(game.GetChosenRules())) {
+                ApplyPreset(settings, *preset);
+            }
+            return settings;
         }
 
     }  // namespace
@@ -264,6 +280,7 @@ namespace BECore::Mahjong {
         const MahjongGame* game = MahjongGame::GetActive();
         PublishNewGameWord(game);
         PublishNumbers(game);
+        PublishHome(game);
         PublishSetup(game);
         PublishOptions(game);
         PublishEndScreens(game);
@@ -417,8 +434,24 @@ namespace BECore::Mahjong {
         CoreManager::GetUIVars().Set(Ids::themeChoice, game.GetTheme().ToStringView());
     }
 
+    void MahjongHudComponent::PublishHome(const MahjongGame* game) {
+        const bool open = game != nullptr && game->IsSetupOpen() && game->IsHomeOpen();
+        if (open != _homeShown) {
+            _homeShown = open;
+            UICanvasComponent::SetVisibleByName(GetScene(), Ids::Home, open);
+        }
+        const bool offerContinue = open && game->CanContinue();
+        if (offerContinue != _homeContinueShown) {
+            _homeContinueShown = offerContinue;
+            // One large primary button: `Continue`, with `Play` a small one beside it, or `Play`
+            UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HomeContinue, offerContinue);
+            UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HomePlaySmall, offerContinue);
+            UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::HomePlay, !offerContinue);
+        }
+    }
+
     void MahjongHudComponent::PublishSetup(const MahjongGame* game) {
-        const bool open = game != nullptr && game->IsSetupOpen();
+        const bool open = game != nullptr && game->IsSetupOpen() && !game->IsHomeOpen();
         if (open && !_setupShown) {
             _pending = game->GetSeats();
             _pendingLevels = game->GetLevels();
@@ -874,6 +907,9 @@ namespace BECore::Mahjong {
                 game->CloseOptions();
                 break;
             case BackScreen::Setup:
+                game->OpenHome();
+                break;
+            case BackScreen::Home:
                 game->CloseSetup();
                 break;
             case BackScreen::Practice:
@@ -904,9 +940,23 @@ namespace BECore::Mahjong {
 
     void MahjongHudComponent::PressNewGame(MahjongGame& game) {
         if (game.IsOnlineTable()) {
-            LeaveRoom(game);  // the end of the table, not the press, opens `Setup`
+            LeaveRoom(game);  // the end of the table, not the press, opens Home
         } else {
-            game.OpenSetup();
+            game.OpenHome();
+        }
+    }
+
+    void MahjongHudComponent::PressPlay(MahjongGame& game) {
+        // The button is Home's, and a page over Home hides it: any other state makes the event out of date
+        if (!game.IsSetupOpen() || !game.IsHomeOpen() || game.IsHomeCovered()) {
+            return;
+        }
+        // The chosen preset goes into the settings whole, as `MahjongStart` does with the form's; a refusal puts the old settings back
+        const MahjongSettings settingsBefore = game.GetSettings();
+        game.ChooseRules(game.GetChosenRules());
+        if (!game.StartRandomMatch().has_value()) {
+            game.SetSettings(settingsBefore);
+            LOG_WARNING("MahjongHudComponent: the match did not start, Home stays open");
         }
     }
 
@@ -957,16 +1007,28 @@ namespace BECore::Mahjong {
             return;
         }
         if (action == kOptionsAction) {
-            // Under `Setup`, behind the rules or the statistics and in the practice the button cannot be pressed: such an event is out of date
-            if (!game->IsSetupOpen() && !game->IsRulesOpen() && !game->IsStatsOpen() && !game->IsPracticeOpen()) {
+            // Under the form `Setup`, behind the rules or the statistics and in the practice the button cannot be pressed: such an event is out
+            // of date. Home is the other page of the root menu: its button opens the page over it
+            if (!(game->IsSetupOpen() && !game->IsHomeOpen()) && !game->IsRulesOpen() && !game->IsStatsOpen() && !game->IsPracticeOpen()) {
                 game->OpenOptions();
             }
             return;
         }
         if (action == kPracticeAction) {
-            // A button of `Options`: out of date while the page is closed
-            if (game->IsOptionsOpen() && game->CanPractice()) {
+            // A button of `Options` or of Home: out of date while neither is up
+            if ((game->IsOptionsOpen() || game->IsHomeOpen()) && game->CanPractice()) {
                 game->OpenPractice();
+            }
+            return;
+        }
+        if (action == kPlayAction) {
+            PressPlay(*game);
+            return;
+        }
+        if (action == kHomeSetupAction) {
+            // Out of date once Home is no longer the page, or while a page over it is open
+            if (game->IsSetupOpen() && game->IsHomeOpen() && !game->IsHomeCovered()) {
+                game->OpenSetup();
             }
             return;
         }
@@ -979,6 +1041,11 @@ namespace BECore::Mahjong {
                     _rulesPage = 0;  // the screen opens on its first page, whatever the order of the events
                     _rulesPreview.reset();
                 }
+                game->OpenRules();
+            } else if (game->IsHomeOpen() && !game->IsHomeCovered()) {
+                // Home has no table match of its own to show: the rules of the player's choice, as the form shows its pending ones
+                _rulesPage = 0;
+                _rulesPreview = RulesOfTheChoice(*game);
                 game->OpenRules();
             }
             return;
@@ -1051,7 +1118,14 @@ namespace BECore::Mahjong {
             return;
         }
         if (action == kContinueAction) {
+            if (game->IsHomeCovered()) {
+                return;  // Home's button, out of date behind a page over it
+            }
             game->ContinueMatch();
+            return;
+        }
+        // The form's own actions: an event that came after the page went back to Home is out of date
+        if (game->IsHomeOpen()) {
             return;
         }
         if (action == kSetRulesAction) {
