@@ -53,12 +53,15 @@ The machine needs the Android SDK with `platform-tools`, a `build-tools`, a plat
 
 ```bash
 export PATH="$PWD/engine/.venv/bin:$PATH"
-cmake --preset android-release                # android-debug for a debug build
+cmake --preset macos-debug && cmake --build --preset macos-debug --target BagiMahjongCook   # the shaders; windows-clang-debug on Windows
+cmake --preset android-release -DENGINE_ANDROID_SHADER_DIR=build/macos-debug/cooked/BagiMahjong   # android-debug for a debug build
 cmake --build --preset android-release        # build/android-release/bin/libBagiMahjong.so
 python3 engine/tools/mobile/android_apk.py build --manifest build/android-release/android/BagiMahjong.json \
     --label Mahjong --orientation all         # build/android-release/apk/BagiMahjong.apk, package dev.bagi.mahjong
 python3 engine/tools/mobile/android_apk.py run --apk build/android-release/apk/BagiMahjong.apk   # install, start and check
 ```
+
+A phone has no shader compiler: a desktop build of the game cooks the shaders, and the Android configure takes their folder (`ENGINE_ANDROID_SHADER_DIR`, kept in the cache of that build folder); without it `android_apk.py build` stops. After a change of a shader, cook again before packing. `engine/tools/mobile/apk_target.py`, the CI's command, cooks by itself.
 
 `run` takes the connected phone (USB debugging on) or emulator, `--device <serial>` of `adb devices` picks one; `adb install -r <apk>` only installs (`adb` is in the SDK's `platform-tools`). Without a phone: the emulator (`engine/tools/mobile/CLAUDE.md`, "Emulator").
 
