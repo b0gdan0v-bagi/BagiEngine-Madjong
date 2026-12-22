@@ -33,4 +33,38 @@ namespace BECore::Mahjong {
         return change;
     }
 
+    int SettleTableMoney(const TableMoney& money, const HandEnding& end, const RuleSet& rules, SeatScores& change) noexcept {
+        const bool won = IsSeat(end.winner);
+        int stakes = 0;
+        if (rules.callingStake > 0) {
+            stakes = money.tableStakes;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (money.paysStake[seat]) {
+                    change[seat] -= rules.callingStake;
+                    ++stakes;
+                }
+            }
+        }
+        if (!won) {
+            return stakes;
+        }
+        change[end.winner] += stakes * rules.callingStake;
+        const int perPayer = money.honba * rules.honbaPayment;
+        const int payers = kSeatCount - 1;
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            if (seat == end.winner) {
+                continue;
+            }
+            int due = 0;
+            if (end.source == WinSource::SelfDraw) {
+                due = perPayer;
+            } else if (seat == end.from) {
+                due = payers * perPayer;
+            }
+            change[seat] -= due;
+            change[end.winner] += due;
+        }
+        return 0;
+    }
+
 }  // namespace BECore::Mahjong

@@ -107,6 +107,8 @@ namespace BECore::Mahjong {
         view.legal = model.LegalActions(seat);
         view.rules = model.GetSettings().rules;
         view.shortOfStake = model.ShortOfStake();
+        view.honba = model.Honba();
+        view.tableStakes = model.TableStakes();
         if (view.currentSeat == seat) {
             view.barredDiscards = model.BarredDiscards();
         }

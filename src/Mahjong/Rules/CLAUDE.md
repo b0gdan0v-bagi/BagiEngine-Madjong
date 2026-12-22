@@ -78,9 +78,17 @@ Three switches of their own, each with or without the wall above:
 Two switches narrow when the calling hand may be declared; a waiting hand is asked besides (`../Game/HandModel.h`, `Discard`):
 
 - `closedCalling`: only with no open meld (concealed kongs are fine) and while the live wall has a tile.
-- `callingStake`: a seat with fewer points cannot declare; declaring moves no points. A hand keeps no scores, so its `Begin` is told who is short: the match does, from the scores after the last settlement. A hand begun without a match lets every seat declare.
+- `callingStake`: a seat with fewer points cannot declare; the points move when the hand is settled ("The end of a hand"). A hand keeps no scores, so its `Begin` is told who is short: the match does, from the scores after the last settlement. A hand begun without a match lets every seat declare.
 
 `lockedCalling` keeps a declared hand as it is: the seat discards only what it has drawn, adds no kong and claims nothing but mahjong. A claim would open the hand, and any other discard would change the wait that was declared. A concealed kong is made only of the drawn tile and only when the wait stays (`KongKeepsWait`, `../Game/HandShape.h`). Which tile was drawn then decides the legal actions, so the view names it (`TableView::drawnTile`) and a sampled world takes it instead of guessing. A computer decides such a turn with no search: a sampled hand of a declared opponent need not wait, so a choice made from its tiles could be a refused one. With `closedCalling` too, no play gives a declared seat an open meld, and `Restore` refuses one.
+
+## The end of a hand
+
+`Settle` moves what the scores come to; what lies on the table moves beside it (`SettleTableMoney`, `../Game/Payments.h`), so a drawn hand can move points and the deltas of a hand need not sum to zero.
+
+- `callingStake`: every seat that declared pays it, but not the one whose declaring discard was won on. The winner takes these and the stakes earlier hands left; a drawn hand leaves them all, and the match gives them to the next deal.
+- `honbaPayment`: what one honba adds per payer of a self-draw; the giver of a discard or a robbed kong pays all three.
+- A hand is told of both at `Begin` and drops what its rules have no number for; they are public (`TableView`). The match counts no honba yet.
 
 ## Furiten
 

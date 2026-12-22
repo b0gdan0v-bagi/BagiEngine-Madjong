@@ -44,6 +44,7 @@ namespace BECore::Mahjong {
         constexpr StringView kLockedCallingField = "lockedCalling";
         constexpr StringView kFuritenField = "furiten";
         constexpr StringView kNoKuikaeField = "noKuikae";
+        constexpr StringView kHonbaPaymentField = "honbaPayment";
         /// Room for any `int` in decimal
         constexpr size_t kDecimalBytes = 12;
 
@@ -61,7 +62,7 @@ namespace BECore::Mahjong {
                    (name == kWaitShapesField && !rules.waitShapes) || (name == kDoraWallField && !rules.doraWall) || (name == kHeldTileKongsField && !rules.heldTileKongs) ||
                    (name == kOrphansRobConcealedKongField && !rules.orphansRobConcealedKong) || (name == kQuietLastTileField && !rules.quietLastTile) ||
                    (name == kClosedCallingField && !rules.closedCalling) || (name == kCallingStakeField && rules.callingStake == 0) || (name == kLockedCallingField && !rules.lockedCalling) ||
-                   (name == kFuritenField && !rules.furiten) || (name == kNoKuikaeField && !rules.noKuikae);
+                   (name == kFuritenField && !rules.furiten) || (name == kNoKuikaeField && !rules.noKuikae) || (name == kHonbaPaymentField && rules.honbaPayment == 0);
         }
 
         /// A number or a switch as `name=value;`, a nested struct as `name{...}`: no two rule sets give one text.
@@ -95,7 +96,8 @@ namespace BECore::Mahjong {
     bool IsPlayable(const RuleSet& rules) noexcept {
         return ScoreTableOf(rules) != nullptr && !(rules.flowers && rules.doraWall) && ArePlayable(rules.points) && ArePlayable(rules.doubles) && IsWithin(rules.play.minimumScore, 0, kMaxLimit) &&
                IsWithin(rules.rounding, 1, kMaxScoreRounding) && IsWithin(rules.severalKongsCount, 1, kMaxSeveralKongsCount) && IsWithin(rules.obviousCopies, 1, kCopiesPerTile) &&
-               IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor) && IsWithin(rules.limit, 0, kMaxLimit) && IsWithin(rules.callingStake, 0, kMaxRulePoints);
+               IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor) && IsWithin(rules.limit, 0, kMaxLimit) && IsWithin(rules.callingStake, 0, kMaxRulePoints) &&
+               IsWithin(rules.honbaPayment, 0, kMaxRulePoints);
     }
 
     uint64_t RulesHash(const RuleSet& rules) noexcept {

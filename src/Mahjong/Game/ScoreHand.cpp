@@ -60,6 +60,22 @@ namespace BECore::Mahjong {
             input.ippatsu = eastl::none_of(declaring + 1, last, [winner, &isCall](const HandMove& move) { return isCall(move) || move.seat == winner; });
         }
 
+        /// Who owes a stake and what lies on the table. A declaration whose own discard is won on is void: its seat owes nothing.
+        TableMoney MakeTableMoney(const HandModel& model) {
+            TableMoney money;
+            money.tableStakes = model.TableStakes();
+            money.honba = model.Honba();
+            const Optional<HandResult>& result = model.Result();
+            const bool onDiscard = result.has_value() && result->kind == ResultKind::Win && result->source == WinSource::Discard;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                const PlayerHand& hand = model.GetHand(seat);
+                const bool voided = onDiscard && result->from == seat && hand.discardCount == hand.callingAtDiscardCount + 1;
+                // A hand that is not finished moves nothing.
+                money.paysStake[seat] = result.has_value() && hand.callingDeclared && !voided;
+            }
+            return money;
+        }
+
         /// What the score of `seat` reads from the hand and the table, win or no win.
         ScoreInput MakeSeatInput(const HandModel& model, Seat seat) {
             ScoreInput input;
@@ -121,7 +137,9 @@ namespace BECore::Mahjong {
             ending.from = result->from;
             ending.source = result->source;
         }
-        settlement.deltas = Settle(settlement.scores, ending, finished.GetSettings().rules);
+        const RuleSet& rules = finished.GetSettings().rules;
+        settlement.deltas = Settle(settlement.scores, ending, rules);
+        settlement.stakesLeft = SettleTableMoney(MakeTableMoney(finished), ending, rules, settlement.deltas);
         return settlement;
     }
 

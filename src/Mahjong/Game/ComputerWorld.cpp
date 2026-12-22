@@ -352,6 +352,8 @@ namespace BECore::Mahjong {
         state.roundWind = view.roundWind;
         state.east = east;
         state.shortOfStake = view.shortOfStake;
+        state.honba = view.honba;
+        state.tableStakes = view.tableStakes;
         state.barredDiscards = view.barredDiscards;
         const size_t liveCount = static_cast<size_t>(view.liveCount);
         state.loose.assign(wall.begin(), wall.begin() + looseCount);

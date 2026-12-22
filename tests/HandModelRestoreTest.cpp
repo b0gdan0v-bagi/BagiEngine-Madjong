@@ -87,6 +87,7 @@ namespace BECore::Mahjong::Tests {
             for (const bool isShort : state.shortOfStake) {
                 AppendFormat(text, " {}", isShort);
             }
+            AppendFormat(text, " | table {}/{}", state.honba, state.tableStakes);
             AppendFormat(text, " | windows {}", state.windowSerial);
             if (state.lastWindow.has_value()) {
                 const ClaimWindowResult& window = *state.lastWindow;

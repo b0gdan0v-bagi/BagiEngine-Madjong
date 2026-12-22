@@ -244,6 +244,9 @@ namespace BECore::Mahjong::Tests {
         if (x.shortOfStake != y.shortOfStake) {
             return differs("shortOfStake");
         }
+        if (x.honba != y.honba || x.tableStakes != y.tableStakes) {
+            return differs("honba or the stakes on the table");
+        }
         return differs("a member the helper does not name");
     }
 

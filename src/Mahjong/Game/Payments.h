@@ -35,4 +35,23 @@ namespace BECore::Mahjong {
      */
     [[nodiscard]] SeatScores Settle(const SeatScores& rounded, const HandEnding& end, const RuleSet& rules);
 
+    /// What a hand moves beside the scores, as the facts of its end.
+    struct TableMoney {
+        /// The seats that owe `RuleSet::callingStake` for this hand (indexed by seat).
+        Array<bool, kSeatCount> paysStake{};
+        /// The stakes earlier hands left on the table.
+        int tableStakes = 0;
+        int honba = 0;
+    };
+
+    /**
+     * @brief Adds to `change` what the stakes and the honba move when the hand ends as `end` says, and returns the stakes that stay
+     *        on the table.
+     *
+     * Every seat of `paysStake` pays `callingStake`. A winner takes these and the table's stakes, and `honbaPayment` per honba from
+     * each other seat after a self-draw, or from the giver for all of them; without a winner the stakes stay. A number the rules do
+     * not have moves nothing and leaves no stake.
+     */
+    [[nodiscard]] int SettleTableMoney(const TableMoney& money, const HandEnding& end, const RuleSet& rules, SeatScores& change) noexcept;
+
 }  // namespace BECore::Mahjong

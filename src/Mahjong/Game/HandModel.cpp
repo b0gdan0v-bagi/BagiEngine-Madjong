@@ -273,7 +273,7 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    HandStatus HandModel::Begin(const MahjongSettings& settings, Wall wall, const SeatWinds& seatWinds, Wind roundWind, const Array<bool, kSeatCount>& shortOfStake) {
+    HandStatus HandModel::Begin(const MahjongSettings& settings, Wall wall, const SeatWinds& seatWinds, Wind roundWind, const Array<bool, kSeatCount>& shortOfStake, int honba, int tableStakes) {
         if (_displayOnly) {
             return std::unexpected(HandError::WrongPhase);
         }
@@ -292,6 +292,10 @@ namespace BECore::Mahjong {
         _openIndicators = _settings.rules.doraWall ? 1 : 0;
         if (_settings.rules.callingStake > 0) {
             _shortOfStake = shortOfStake;
+            _tableStakes = eastl::clamp(tableStakes, 0, kMaxTableStakes);
+        }
+        if (_settings.rules.honbaPayment > 0) {
+            _honba = eastl::clamp(honba, 0, kMaxHonba);
         }
         _hands = DealHands(_wall, _east, _settings.flowers);
         StartTurn(_east);
@@ -323,6 +327,8 @@ namespace BECore::Mahjong {
         state.openIndicators = _openIndicators;
         state.pendingIndicators = _pendingIndicators;
         state.shortOfStake = _shortOfStake;
+        state.honba = _honba;
+        state.tableStakes = _tableStakes;
         state.barredDiscards = _barredDiscards;
         return state;
     }
@@ -468,6 +474,12 @@ namespace BECore::Mahjong {
                 return std::unexpected(Format("seat {} declared its calling hand with an open meld, which the rules do not allow", seat));
             }
         }
+        if (state.honba < 0 || state.honba > (state.settings.rules.honbaPayment > 0 ? kMaxHonba : 0)) {
+            return std::unexpected(Format("{} honba are on the table, which the rules or their bound do not allow", state.honba));
+        }
+        if (state.tableStakes < 0 || state.tableStakes > (state.settings.rules.callingStake > 0 ? kMaxTableStakes : 0)) {
+            return std::unexpected(Format("{} stakes are on the table, which the rules or their bound do not allow", state.tableStakes));
+        }
         for (const HandMove& move : state.moves) {
             if (!IsSeat(move.seat)) {
                 return std::unexpected(Format("a move of the log has a seat that is no seat ({})", move.seat));
@@ -552,6 +564,8 @@ namespace BECore::Mahjong {
         model._openIndicators = state.openIndicators;
         model._pendingIndicators = state.pendingIndicators;
         model._shortOfStake = state.shortOfStake;
+        model._honba = state.honba;
+        model._tableStakes = state.tableStakes;
         model._barredDiscards = state.barredDiscards;
 
         if (window) {
@@ -610,6 +624,8 @@ namespace BECore::Mahjong {
         model._openIndicators = state.openIndicators;
         model._pendingIndicators = state.pendingIndicators;
         model._shortOfStake = state.shortOfStake;
+        model._honba = state.honba;
+        model._tableStakes = state.tableStakes;
         model._barredDiscards = state.barredDiscards;
         model._displayOnly = true;
         return model;

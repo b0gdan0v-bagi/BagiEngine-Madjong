@@ -102,6 +102,10 @@ namespace BECore::Mahjong {
         [[nodiscard]] const SeatScores& Scores() const noexcept {
             return _scores;
         }
+        /// The riichi stakes drawn hands have left on the table, for the next winner (`HandModel::TableStakes` of the hand in progress).
+        [[nodiscard]] int TableStakes() const noexcept {
+            return _tableStakes;
+        }
         /// The dealer of the hand in progress (of the next hand once the match is over).
         [[nodiscard]] Seat East() const noexcept {
             return _progress.east;
@@ -135,6 +139,7 @@ namespace BECore::Mahjong {
          * @brief Applies a settlement to the hand in progress, moves the deal and the count by `NextProgress`, then begins the next
          *        hand or finishes the match.
          *
+         * A score stops at the technical bound of `Match.cpp`, which only a match of endlessly replayed draws that pay can reach.
          * `EndHand` calls it; it does not look at the hand in progress, so a test feeds it made-up settlements. Errors: `NotInHand`.
          */
         MatchStatus ApplySettlement(const HandSettlement& settlement);
@@ -157,13 +162,14 @@ namespace BECore::Mahjong {
 
     private:
         /// Deals the hand of `progress` into `hand`; `scores` say who cannot pay the stake of a declaration in it.
-        MatchStatus DealHand(const MatchProgress& progress, const SeatScores& scores, HandModel& hand);
+        MatchStatus DealHand(const MatchProgress& progress, const SeatScores& scores, int tableStakes, HandModel& hand);
 
         MahjongSettings _settings;
         MahjongRng _rng;
         MatchPhase _phase = MatchPhase::NotStarted;
         MatchProgress _progress;
         SeatScores _scores{};
+        int _tableStakes = 0;
         HandModel _hand;
         Vector<HandSettlement> _history;
     };

@@ -76,6 +76,9 @@ namespace BECore::Mahjong {
         RuleSet rules;
         /// `HandModel::ShortOfStake`: the seats that cannot pay the stake of a declaration (public: the scores are).
         Array<bool, kSeatCount> shortOfStake{};
+        /// `HandModel::Honba` and `HandModel::TableStakes`: what lies on the table.
+        int honba = 0;
+        int tableStakes = 0;
         /// `HandModel::BarredDiscards` when the seat is the one to act: what it may not discard right after its chow or pung.
         BarredTiles barredDiscards;
 

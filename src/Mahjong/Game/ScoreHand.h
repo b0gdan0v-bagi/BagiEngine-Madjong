@@ -16,8 +16,11 @@ namespace BECore::Mahjong {
         /// Every seat's score, also in a drawn hand (a seat that does not win scores the sets and the pair that stand).
         Array<ScoreBreakdown, kSeatCount> breakdowns;
         SeatScores scores{};
-        /// What `Settle` makes of `scores`: the change of each seat's points; all zeros for a drawn hand.
+        /// The change of each seat's points: what `Settle` makes of `scores` and what the stakes and the honba on the table move. All
+        /// zeros for a drawn hand under rules with neither; they sum to zero only when no stake is left or taken.
         SeatScores deltas{};
+        /// The stakes that stay on the table for the next hand: those of a drawn hand, 0 after a win.
+        int stakesLeft = 0;
     };
 
     /**

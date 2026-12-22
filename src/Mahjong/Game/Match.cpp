@@ -7,12 +7,15 @@ namespace BECore::Mahjong {
 
     namespace {
 
+        /// The most the stakes and the honba of one hand move between seats (`SettleTableMoney`).
+        constexpr int64_t kMaxTableMoney = static_cast<int64_t>(kMaxTableStakes + kSeatCount + (kSeatCount - 1) * kMaxHonba) * kMaxRulePoints;
         /// The most a seat's points change in one hand, whatever the rules' payment formula answers: it settles with each of the
         /// `kSeatCount - 1` other seats, and `Settle` holds the net between two seats to `kMaxPayment`.
-        constexpr int64_t kMaxChangeInHand = static_cast<int64_t>(kSeatCount - 1) * kMaxPayment;
-        /// A match is exactly `handsPerMatch` hands of points (a drawn hand moves none) only while an East repeat counts as a hand.
-        static_assert(kEastRepeatCountsAsHand, "without it the number of hands of a match is unbounded and so are the points");
-        static_assert(kMaxScore + kMaxHandsPerMatch * kMaxChangeInHand <= std::numeric_limits<int>::max(), "the points of a seat stay in the range of an int in every playable match");
+        constexpr int64_t kMaxChangeInHand = static_cast<int64_t>(kSeatCount - 1) * kMaxPayment + kMaxTableMoney;
+        /// What a seat reaches in `kMaxHandsPerMatch` hands. A replayed drawn hand may pay and is not counted, so the hands of a match
+        /// have no bound and the scores are held here.
+        constexpr int64_t kMaxMatchScore = kMaxScore + kMaxHandsPerMatch * kMaxChangeInHand;
+        static_assert(kMaxMatchScore + kMaxChangeInHand <= std::numeric_limits<int>::max(), "the points of a seat with one hand's change stay in the range of an int");
 
         [[nodiscard]] constexpr bool IsScoreInBounds(int score) noexcept {
             return score >= -kMaxScore && score <= kMaxScore;
@@ -61,11 +64,12 @@ namespace BECore::Mahjong {
                (settings.flowers || !settings.rules.flowers) && !(settings.flowers && settings.rules.doraWall);
     }
 
-    MatchStatus Match::DealHand(const MatchProgress& progress, const SeatScores& scores, HandModel& hand) {
+    MatchStatus Match::DealHand(const MatchProgress& progress, const SeatScores& scores, int tableStakes, HandModel& hand) {
         BE_PROFILE_SCOPE("Match::DealHand");
         Wall wall = MakeWall(_rng, _settings, progress.east);
+        // No honba yet: the match does not count them.
         const HandStatus begun =
-            hand.Begin(_settings, eastl::move(wall), MakeSeatWinds(progress.east), RoundWindOf(progress.handsPlayed, _settings), ShortOfStake(scores, _settings.rules.callingStake));
+            hand.Begin(_settings, eastl::move(wall), MakeSeatWinds(progress.east), RoundWindOf(progress.handsPlayed, _settings), ShortOfStake(scores, _settings.rules.callingStake), 0, tableStakes);
         if (!begun.has_value()) {
             return std::unexpected(MatchError::HandRefused);
         }
@@ -82,7 +86,7 @@ namespace BECore::Mahjong {
         next._progress = MatchProgress{0, EastOf(RollSeatWinds(next._rng))};
         ASSERT(IsSeat(next._progress.east));
         next._scores.fill(settings.startingScore);
-        if (const MatchStatus dealt = next.DealHand(next._progress, next._scores, next._hand); !dealt.has_value()) {
+        if (const MatchStatus dealt = next.DealHand(next._progress, next._scores, next._tableStakes, next._hand); !dealt.has_value()) {
             return dealt;
         }
         next._phase = MatchPhase::InHand;
@@ -139,16 +143,18 @@ namespace BECore::Mahjong {
         const bool over = IsMatchOver(next.handsPlayed, _settings);
         SeatScores scores = _scores;
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            scores[seat] += settlement.deltas[seat];
+            scores[seat] = static_cast<int>(eastl::clamp(int64_t{scores[seat]} + settlement.deltas[seat], -kMaxMatchScore, kMaxMatchScore));
         }
+        const int tableStakes = eastl::clamp(settlement.stakesLeft, 0, kMaxTableStakes);
         HandModel nextHand;
         if (!over) {
             // Before anything changes, so a refusal leaves the scores, the history and the hand as they were.
-            if (const MatchStatus dealt = DealHand(next, scores, nextHand); !dealt.has_value()) {
+            if (const MatchStatus dealt = DealHand(next, scores, tableStakes, nextHand); !dealt.has_value()) {
                 return dealt;
             }
         }
         _scores = scores;
+        _tableStakes = tableStakes;
         _history.push_back(settlement);
         _progress = next;
         if (over) {

@@ -161,7 +161,7 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD bool quietLastTile = false;
         /// The calling hand is declared only with no open meld (concealed kongs are fine) and while the live wall has a tile.
         BE_REFLECT_FIELD bool closedCalling = false;
-        /// A seat with fewer points than this cannot declare the calling hand. Declaring moves no points.
+        /// A seat with fewer points than this cannot declare the calling hand. A declared seat pays it when the hand is settled.
         BE_REFLECT_FIELD int callingStake = 0;
         /// A seat that declared its calling hand keeps it as it is: it discards what it draws, claims only mahjong and makes a
         /// concealed kong only of the drawn tile and only when the wait stays (`KongKeepsWait`).
@@ -172,6 +172,8 @@ namespace BECore::Mahjong {
         /// Kuikae: right after a claimed chow or pung the seat may not discard what `BarredAfter` names, and a claim that would leave
         /// nothing else to discard is not offered.
         BE_REFLECT_FIELD bool noKuikae = false;
+        /// What one honba adds to a win, per payer of a self-draw; the giver of a discard or a robbed kong pays it for all three.
+        BE_REFLECT_FIELD int honbaPayment = 0;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

@@ -48,7 +48,7 @@ A model never begun is a finished drawn hand: a result exists exactly when the p
 - **Limit hands** (winner only): the first limit row that holds (each, under `stack`) gives a line and its number, and no reading is scored. **Row order is the priority**, not `ScoreKind` order. Each classic row asks its switch in `rules.limitHands`; the winning shapes stay, so seven pairs or orphans that are off score by their lines.
 - **Totals** are the table's `raw`, `cap`, `score` in this order (classic: points x 2^doubles saturating, the limit, round up, the last two by `rules.rounding`); `TotalsOf` is the one evaluation. The table's `unit` (`ScoreUnitOf`) says whether the doubles count doubles, fan or han; only the words read it.
 - **Clamps** (`Score.h`): a formula's answer is not bounded by its file, so a line's points and doubles, `raw`, `cap` and `score` are held to what a score may be, the sums saturate, and the lines of a hand of the tile set stop at `kMaxHandScoreLines` (the bound of the room's view). Rules with no table score nothing.
-- **Payments** (`Settle`) ask the table's `payment` for every ordered pair of seats and move the answer from payer to payee, so they are zero-sum whatever it says; a drawn hand pays nothing without asking. The formula reads scores held to `0..kMaxLimit` and an answer is held to `0..kMaxPayment`: the bound proof of `Match.cpp` rests on that, not on a formula. The computer player's payoffs (`OwnDrawsValue.h`) are `Settle` of a made-up table, so there is no second copy of the rule. `SettleHand(model)` scores all four seats, also in a drawn hand, for the score table.
+- **Payments** (`Settle`) ask the table's `payment` for every ordered pair of seats and move the answer from payer to payee, so they are zero-sum whatever it says; a drawn hand asks nothing (stakes, honba: `../Rules/`). The formula reads scores held to `0..kMaxLimit` and an answer is held to `0..kMaxPayment`: the bound proof of `Match.cpp` rests on that, not on a formula. The computer player's payoffs (`OwnDrawsValue.h`) are `Settle` of a made-up table, no copy of the rule. `SettleHand(model)` scores all four seats, also in a drawn hand, for the score table.
 
 ### Scoring readings decided by the owner (2026-11-08)
 
@@ -56,7 +56,7 @@ Each is one place to change, a row of the classic table by its kind unless named
 
 ## Match
 
-One seed is one match (the draw for East, then one `MakeWall` per hand). **`Match::Start` is the one place of the bounds** of `MahjongSettings.h` and `RuleSet.h` (`IsPlayable`; `minimumScore` at most the `LimitCap`): every save, log and `set_state` starts through it, so no sum of points leaves an `int` (`static_assert` in `Match.cpp`).
+One seed is one match (the draw for East, then one `MakeWall` per hand). **`Match::Start` is the one place of the bounds** of `MahjongSettings.h` and `RuleSet.h` (`IsPlayable`; `minimumScore` at most the `LimitCap`): every save, log and `set_state` starts through it. No sum of points leaves an `int`: `ApplySettlement` holds the scores.
 
 ## Computer player
 

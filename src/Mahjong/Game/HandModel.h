@@ -33,6 +33,10 @@ namespace BECore::Mahjong {
               BarredDiscard    // the tile is barred right after a claim (`RuleSet::noKuikae`)
     )
 
+    /// The most honba, and stakes left by earlier hands, that a hand is told of (`HandModel::Begin`); `Match.cpp` bounds its sums with them.
+    inline constexpr int kMaxHonba = 1000;
+    inline constexpr int kMaxTableStakes = 1000;
+
     /// Tiles a seat holds for a claim on a discard (a chow takes two other tiles too).
     inline constexpr int kPungTilesFromHand = 2;
     inline constexpr int kKongTilesFromHand = 3;
@@ -206,6 +210,9 @@ namespace BECore::Mahjong {
         int pendingIndicators = 0;
         /// The seats that cannot pay `RuleSet::callingStake`, as `Begin` was told; all false without a stake.
         Array<bool, kSeatCount> shortOfStake{};
+        /// As `Begin` was told: 0 without `RuleSet::honbaPayment` and `RuleSet::callingStake`.
+        int honba = 0;
+        int tableStakes = 0;
         /// What the seat to act may not discard right after its chow or pung; empty without `RuleSet::noKuikae`.
         BarredTiles barredDiscards;
     };
@@ -241,8 +248,9 @@ namespace BECore::Mahjong {
     public:
         /// Deals (`DealHands`) and gives East the first tile. `seatWinds` is indexed by seat and has to hold East exactly once, otherwise
         /// `BadSeatWinds` and the model stays as it was. `shortOfStake`: the seats that cannot pay `RuleSet::callingStake` in this hand
-        /// (the hand keeps no scores); rules with no stake drop it.
-        HandStatus Begin(const MahjongSettings& settings, Wall wall, const SeatWinds& seatWinds, Wind roundWind, const Array<bool, kSeatCount>& shortOfStake = {});
+        /// (the hand keeps no scores); rules with no stake drop it. `honba` and `tableStakes` (the stakes earlier hands left) are what
+        /// lies on the table: held to `0..kMaxHonba` and `0..kMaxTableStakes`, dropped by rules without `honbaPayment` / `callingStake`.
+        HandStatus Begin(const MahjongSettings& settings, Wall wall, const SeatWinds& seatWinds, Wind roundWind, const Array<bool, kSeatCount>& shortOfStake = {}, int honba = 0, int tableStakes = 0);
 
         [[nodiscard]] Phase GetPhase() const noexcept {
             return _phase;
@@ -311,6 +319,13 @@ namespace BECore::Mahjong {
         /// Per seat, whether it cannot pay `RuleSet::callingStake` (`Begin`): public, as the scores are.
         [[nodiscard]] const Array<bool, kSeatCount>& ShortOfStake() const noexcept {
             return _shortOfStake;
+        }
+        /// The honba of this hand and the stakes earlier hands left on the table (`Begin`): public.
+        [[nodiscard]] int Honba() const noexcept {
+            return _honba;
+        }
+        [[nodiscard]] int TableStakes() const noexcept {
+            return _tableStakes;
         }
 
         /// The whole state of the hand as data, for `Restore`.
@@ -480,6 +495,8 @@ namespace BECore::Mahjong {
         int _openIndicators = 0;
         int _pendingIndicators = 0;
         Array<bool, kSeatCount> _shortOfStake{};
+        int _honba = 0;
+        int _tableStakes = 0;
         BarredTiles _barredDiscards;
         /// Starts as a drawn hand: a model that was never begun is finished, and a finished hand has a result.
         Optional<HandResult> _result = HandResult{};
