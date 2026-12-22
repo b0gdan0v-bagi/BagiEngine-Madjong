@@ -85,10 +85,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongBurstsTest : public MahjongTableTestBase {
     protected:
-        bool OnBoard() const override {
-            return false;
-        }
-
         size_t Live(const char* name) const {
             return LiveOf(TableScene(), name);
         }
@@ -255,6 +251,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_game->GetMatch().Hand().Apply(kSeat0, HandAction::MakeDeclareWin()).has_value());
         MarkChangedAndDraw();
         ASSERT_GT(Live("BurstWin"), 0u);
+        UpdateScene();  // the hold takes no time from a frame until an update has found no winning tile in the air
         AdvanceTime(kWinHoldSeconds - kPastMargin);
         Draw();
         ASSERT_TRUE(_table->HandOverHeld());

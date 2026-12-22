@@ -245,23 +245,6 @@ namespace BECore::Mahjong::Tests {
         }
     };
 
-    /// The box around the quad that `place` makes (view units), worked out here from the corners; what the renderer records as the `rect` of
-    /// a tile draw.
-    inline Rect BoxOf(const TilePlacement& place) {
-        const auto corners = MakeTransformedQuad(place.upright, DrawTransform{place.rotation, place.pivotX, place.pivotY});
-        float left = corners[0].x;
-        float top = corners[0].y;
-        float right = left;
-        float bottom = top;
-        for (const Vec2& corner : corners) {
-            left = std::min(left, corner.x);
-            top = std::min(top, corner.y);
-            right = std::max(right, corner.x);
-            bottom = std::max(bottom, corner.y);
-        }
-        return Rect(left, top, right - left, bottom - top);
-    }
-
     /// The slot of `layout` with this role, seat, index and part; null when there is none.
     inline const TileSlot* FindSlot(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
         for (const TileSlot& slot : layout.slots) {
@@ -277,6 +260,54 @@ namespace BECore::Mahjong::Tests {
         const TileSlot* slot = FindSlot(layout, role, seat, index, part);
         EXPECT_NE(slot, nullptr) << "role " << static_cast<int>(role) << " seat " << seat << " index " << index << " part " << part;
         return slot != nullptr ? FlightOrigin{slot->rect, slot->rotation} : FlightOrigin{};
+    }
+
+    /// Where a tile is drawn: its unturned rectangle and its turn in degrees clockwise about the centre of that rectangle.
+    struct TilePose {
+        Rect upright;
+        float rotation = 0.0f;
+    };
+
+    /// The pose of a tile that lies in `screenRect` turned by `rotation` (a slot as laid).
+    inline TilePose PoseOf(const Rect& screenRect, float rotation) {
+        return TilePose{UprightRect(screenRect, rotation), rotation};
+    }
+
+    /// Where a tile that flies from `from` into `to` is `eased` of the way, worked out here and not taken from the game: its centre and its
+    /// unturned size run straight from one end to the other, and it turns the shorter way round.
+    inline TilePose PoseBetween(const FlightOrigin& from, const TileSlot& to, float eased) {
+        const TilePose end = PoseOf(to.rect, to.rotation);
+        if (eased >= 1.0f) {
+            return end;
+        }
+        const TilePose start = PoseOf(from.rect, from.rotation);
+        const auto mix = [eased](float a, float b) { return a + (b - a) * eased; };
+        const float width = mix(start.upright.w, end.upright.w);
+        const float height = mix(start.upright.h, end.upright.h);
+        const float x = mix(RectCentreX(from.rect), RectCentreX(to.rect));
+        const float y = mix(RectCentreY(from.rect), RectCentreY(to.rect));
+        return TilePose{Rect(x - width * 0.5f, y - height * 0.5f, width, height), start.rotation + std::remainder(end.rotation - start.rotation, 360.0f) * eased};
+    }
+
+    /// The box around `part`, a rectangle on the unturned tile of `tile`, turned with it; what the renderer records as the `rect` of its draw.
+    inline Rect BoxOf(const Rect& part, const TilePose& tile) {
+        const auto corners = MakeTransformedQuad(part, DrawTransform{tile.rotation, RectCentreX(tile.upright), RectCentreY(tile.upright)});
+        float left = corners[0].x;
+        float top = corners[0].y;
+        float right = left;
+        float bottom = top;
+        for (const Vec2& corner : corners) {
+            left = std::min(left, corner.x);
+            top = std::min(top, corner.y);
+            right = std::max(right, corner.x);
+            bottom = std::max(bottom, corner.y);
+        }
+        return Rect(left, top, right - left, bottom - top);
+    }
+
+    /// The box around the whole tile of `tile`.
+    inline Rect BoxOf(const TilePose& tile) {
+        return BoxOf(tile.upright, tile);
     }
 
     /// A tile that flies to a slot: where it starts, the slot it lands in, and what it shows there (nullopt: a back).
@@ -1013,7 +1044,7 @@ namespace BECore::Mahjong::Tests {
             if (fraction >= 1.0f) {
                 return slot->rect;
             }
-            return BoxOf(FlightPlacement(TileFlight{SlotKey::Of(*slot), arrival.from.rect, arrival.from.rotation}, *slot, Ease(kTileFlightEase, fraction)));
+            return BoxOf(PoseBetween(arrival.from, *slot, Ease(kTileFlightEase, fraction)));
         }
 
         /// Clicks the middle of the `index`-th concealed tile of the bottom seat as the last draw put it.

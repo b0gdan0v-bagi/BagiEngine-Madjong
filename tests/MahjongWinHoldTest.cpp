@@ -29,10 +29,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongWinHoldTest : public MahjongTableTestBase {
     protected:
-        bool OnBoard() const override {
-            return false;
-        }
-
         void SetUp() override {
             MahjongTableTestBase::SetUp();
             if (HasFatalFailure()) {
@@ -45,12 +41,19 @@ namespace BECore::Mahjong::Tests {
             return _game->GetSession();
         }
 
+        /// The frame that sees the win, and the next update. A hold starts waiting for the winning tile to land, and takes no time from a
+        /// frame until an update has found the tile down.
+        void SeeTheWin() {
+            Draw();
+            UpdateScene();
+        }
+
         /// The person at seat 0 says it has won, by its button.
         void PersonWins() {
             ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AboutToWinTheLimit()));
             EmitAction("MahjongWin");
             ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
-            Draw();
+            SeeTheWin();
         }
 
         /// The score table is held back, the table and its menu are as they were.
@@ -83,7 +86,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, AboutToWinTheLimit()));
         AdvanceTime(kComputerStepSeconds);
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
-        Draw();
+        SeeTheWin();
         ExpectHeld();
         ExpectHoldOf(kWinHoldSeconds);
     }
@@ -98,7 +101,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AboutToWinTheLimit()));
         ASSERT_TRUE(PerformActionText(*_game->AsControllable(), R"({"type": "win"})").has_value());
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
-        Draw();
+        SeeTheWin();
         ExpectHeld();
         ExpectHoldOf(kWinHoldSeconds);
     }
@@ -106,13 +109,18 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongWinHoldTest, TheHoldOfAWinOnADiscardCountsFromTheLandingOfTheTile) {
         UseFlights();
         ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, ContestedWindow()));
-        AdvanceTime(kTileFlightSeconds + kMargin);
-        Draw();
-        AdvanceTime(kComputerStepSeconds);
-        ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
+        // The steps take no table time here, so the whole flight of the winning tile is still ahead
+        ASSERT_TRUE(StepUntil([&] { return Session().GetPhase() == SessionPhase::HandOver; }));
         ASSERT_EQ(Hand().Result()->source, WinSource::Discard);
+        SeeTheWin();
+        ASSERT_GT(_table->FlightCount(), 0u);
+        AdvanceTime(kHalfFlight);
         Draw();
-        ExpectHoldOf(kTileFlightSeconds + kWinHoldSeconds);
+        ExpectHeld();
+        AdvanceTime(kHalfFlight);
+        Draw();
+        ASSERT_EQ(_table->FlightCount(), 0u);
+        ExpectHoldOf(kWinHoldSeconds);
     }
 
     TEST_F(MahjongWinHoldTest, TheSpeedOfTheTableScalesTheHold) {
@@ -194,7 +202,7 @@ namespace BECore::Mahjong::Tests {
         AdvanceTime(kComputerStepSeconds);
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
         ASSERT_EQ(Hand().Result()->winner, kSeat2);
-        Draw();
+        SeeTheWin();
         ExpectHeld();
         ExpectHoldOf(kClaimLostSeconds);
     }
