@@ -9,9 +9,11 @@ namespace BECore {
 namespace BECore::Mahjong {
 
     /**
-     * The colours the table paints itself (the felt and what frames it, the rack under the viewer's hand, the seat plates and the centre
-     * panel), read from the current theme of `config/UIThemes.xml`. A plain value: it knows no scene, so it is made again when the version
-     * of the themes moves (`UIThemes::GetVersion()`). The marks of the table are not here: they sit on tiles no theme changes (`UiPalette.h`).
+     * The theme colours of the table (the felt and what frames it, the rack under the viewer's hand, the seat plates and the centre
+     * panel) and of Home's backdrop, read from the current theme of `config/UIThemes.xml`. A plain value: it knows no scene, so it is made
+     * again when the version of the themes moves (`UIThemes::GetVersion()`). The game reads `felt` and `stageBackdrop`; the node
+     * `TableGround` names the other tokens itself, and tests read them here. The marks of the table are not here: they sit on tiles no
+     * theme changes (`UiPalette.h`).
      */
     struct TablePalette {
         Color felt;

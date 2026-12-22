@@ -718,7 +718,7 @@ namespace BECore::Mahjong::Tests {
         ExpectHandsOnTheSlots("the second person", false);
     }
 
-    TEST_F(MahjongTableBoardTest, ASelectedTileRisesAsOnTheTable) {
+    TEST_F(MahjongTableBoardTest, ASelectedTileRisesToRaisedRect) {
         const Vector<MatrixWindow> windows{DesignWindowOf(TableShape::Landscape), DesignWindowOf(TableShape::Portrait), DesignWindowOf(TableShape::Wide), DesignWindowOf(TableShape::Narrow),
                                            PhoneWindows().front()};
         for (const MatrixWindow& window : windows) {
@@ -811,7 +811,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->SetTheme("classic"_intern));
     }
 
-    TEST_F(MahjongTableBoardTest, ThePrefabPaintsItsMarksAndShadowAsTheTableDoes) {
+    TEST_F(MahjongTableBoardTest, ThePrefabPaintsItsMarksAndShadowInTheConstantsOfUiPalette) {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
         Draw();
         const uint32_t key = KeyAt(0);
@@ -1500,7 +1500,7 @@ namespace BECore::Mahjong::Tests {
             [&](const TableLayout& before, const TableLayout& after) { return ClaimFlights(after, kSeat1, PileKey(kSeat0, kDiscardsPerRow), MiddleKey(before, kSeat1)); });
     }
 
-    TEST_F(MahjongTableBoardTest, ThePrefabOfATilePaintsItsMarksAndShadowAsTheTableDoes) {
+    TEST_F(MahjongTableBoardTest, ThePrefabOfATilePaintsItsMarksAndShadowInTheConstantsOfUiPalette) {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
         Lay(ModelWithPiles(1, 0));
         Draw();

@@ -138,7 +138,7 @@ namespace BECore::Mahjong {
     }};
     // clang-format on
 
-    /// The roles the table paints itself (`TablePalette`), tokens of `config/UIThemes.xml` beside `kUiPaletteNames`; `stageBackdrop` tints Home's
+    /// The roles of the table alone (`TablePalette`), tokens of `config/UIThemes.xml` beside `kUiPaletteNames`; `stageBackdrop` tints Home's
     /// 3D backdrop. The seat plates and the centre panel take `hudPanel` / `hudPanelDeep` as their fill.
     inline constexpr int kTablePaletteSize = 9;
     // clang-format off

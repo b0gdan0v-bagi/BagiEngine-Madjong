@@ -1,6 +1,6 @@
 # The table on the engine's item board
 
-Every tile of the table, at rest or in the air, is an item of the engine's item board (`ItemBoardComponent`, `engine/src/Modules/BECore/Board/CLAUDE.md`), and the tap on the hand and the hover name are the board's gestures: the owner's decision, below. The felt and panels are still drawn by `MahjongTableComponent`. The board and its zones are the node `TileBoard` of `config/nodes/MahjongTable.xml`; a table node without them shows no tile and logs one `LOG_ERROR`.
+Every tile of the table, at rest or in the air, is an item of the engine's item board (`ItemBoardComponent`, `engine/src/Modules/BECore/Board/CLAUDE.md`), and the tap on the hand and the hover name are the board's gestures: the owner's decision, below. What lies under the tiles is elements of a canvas, and no component draws the table by hand ("What the table is made of"). The board and its zones are the node `TileBoard` of `config/nodes/MahjongTable.xml`; a table node without them shows no tile and logs one `LOG_ERROR`.
 
 ## What is on the board
 
@@ -12,7 +12,15 @@ Every tile of the table, at rest or in the air, is an item of the engine's item 
 | melds and bonus tiles | a one-row grid per meld and per bonus row | `MahjongTile` |
 | the wall's stacks | two rows and two one-column grids | `MahjongStack` |
 
-The component draws the felt, the rack, the panels and the marks under the tiles (the turn, the acting seat, the blink of a new set, the calling frame); the buttons and hints are components of their own. The table component also paces the computers and holds back the score table.
+## What the table is made of
+
+| Part | What does it |
+|---|---|
+| felt, rim, lip, centre panel, seat plates with their marks and emblems, rack, the marks under the tiles (the turn, the acting seat, the blink of a new set, the calling frame) | elements of the canvas of the node `TableGround`, which `MahjongTableGroundComponent` publishes places to, shows, hides and blinks |
+| the layout, the flights and the publication to the board | `MahjongTableModel`, a plain class of the table component |
+| the person's input and the screen words | `MahjongTableComponent`, which draws nothing |
+| the computers' steps and the score table's hold | `MahjongPaceComponent` |
+| the words on the panels, buttons, hints, bursts | canvases and components of their own |
 
 ## Input
 
@@ -43,7 +51,7 @@ That full table (64 discards, 11 sets, 8 bonus tiles, hands of 2, 7, 7 and 4 til
 
 - **Shadows** are thinner on small tiles, as an item is scaled whole, and lie under all faces: a tile drops no shadow on its neighbour (squeezed piles) or on the hand below the bonus row.
 - **Marks scale with the tile.** The bar of a claimed tile and the frame of a pending discard are written twice `kClaimedEdgeWidth` and `kPendingMargin` in `MahjongTile.xml`, so on the landscape table's small tiles they come out near those widths; on larger tiles they are wider. The marks of the viewer's hand are thicker where the hand's tile is larger (a phone).
-- **Draw order:** the board is one block after the table, so nothing the table draws lies between two layers of an item. A tile in the air lies over every mark of a resting one (`flightLayer`).
+- **Draw order:** the board is one block after the ground canvas, so nothing of the ground lies between two layers of an item. A tile in the air lies over every mark of a resting one (`flightLayer`).
 - **A tap acts at the release**; sliding off the hand strip before it cancels, and so does a release after the game has moved on.
 - **A second batch of flights** leaves the first running.
 - **The hover name follows the tile,** not the point: a row that closes up under a resting pointer takes the name along, and a tile that lands under one is named only after the pointer moves.
@@ -83,7 +91,7 @@ Gives:
 - Gestures (`ItemGesturesComponent`): tap and hover, and drag and drop should the game want it. They do not replace the table's rules: `HitHandTile` is forgiving (the strip under the hand counts, the nearest tile wins) and the tap regime selects before it discards, so both stay in the game.
 - Moves, arrivals and view states made by the engine.
 
-Costs: about 1,100 lines of C++ (`Components/MahjongTableBoard`, `Components/MahjongPointerWatchComponent`, `Table/TableBoardView`); nodes by the hundred for what are a few draw calls; mark colours and sizes written in the prefabs beside `UiPalette.h` (a test holds the colours to it); the publication outside the draw and its frame of delay; a zero-allocation comparison of views kept by the game. A discard takes two publications (one without the tile, then the moves of the rest), as a key that leaves a view whose items move stays until the moves land.
+Costs: about 1,100 lines of C++ (`Components/MahjongTableBoard`, `Components/MahjongPointerWatchComponent`, `Table/TableBoardView`); nodes by the hundred for what are a few draw calls; mark colours and sizes written in the prefabs and in the ground's node beside `UiPalette.h` (tests hold the colours to it); the publication outside the draw and its frame of delay; a zero-allocation comparison of views kept by the game. A discard takes two publications (one without the tile, then the moves of the rest), as a key that leaves a view whose items move stays until the moves land.
 
 No engine change was needed for what looked like gaps:
 
@@ -109,6 +117,6 @@ The owner's, 2026-12-22: **move the whole table onto the engine's bricks**, so t
 5. flights and input;
 6. felt and panels, and the computers' steps and the score table's hold out of the table component.
 
-Steps 1 to 5 are done, and the board is the only way the table shows and takes its tiles.
+All six steps are done: the board is the only way the table shows and takes its tiles, and the table component draws nothing of the table.
 
 Flights come late because a move needs both ends on one board. Allocations (`macos-profile`) are measured on the owner's word only.

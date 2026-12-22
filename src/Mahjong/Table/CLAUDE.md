@@ -1,6 +1,6 @@
 # Table/ — the scene as pure functions
 
-Everything here is plain C++ over the model, a `TableView` or a `UIStrings&`: no scene, no renderer, no engine services, so the tests need none (the XML reader takes a pugixml node and knows no `ConfigManager`). The components in `../Components/` draw and publish what these functions return.
+Everything here is plain C++ over the model, a `TableView` or a `UIStrings&`: no scene, no renderer, no engine services, so the tests need none (the XML reader takes a pugixml node and knows no `ConfigManager`). The components in `../Components/` publish and show what these functions return.
 
 ## Files
 
@@ -10,7 +10,7 @@ What a header does is in the header; this table keeps only the contracts.
 |------|----------|
 | `TableLayout*`, `TableSolver`, `TableRegions` | the table as rectangles and its named regions (below) |
 | `TileAtlas.h`, `EmblemAtlas.h` | cells by arithmetic; must match `tools/make_tiles.py` / `tools/make_emblems.py` (change both together). A theme changes the backs and wall stacks, never the faces. `WhiteRect()`: the atlas's solid white, for a flat colour that stays in the atlas's batch |
-| `TablePalette`, `UiPalette.h` | the colours the table paints itself, from tokens of `config/UIThemes.xml` (a missing token is `kMissingTokenColor`); the marks are constants, since they sit on tiles no theme changes. The UI style: `config/CLAUDE.md`, "UI style" |
+| `TablePalette`, `UiPalette.h` | the table's theme colours as a value, from tokens of `config/UIThemes.xml` (a missing token is `kMissingTokenColor`): the game reads the felt and Home's backdrop tint, the node `TableGround` names the other tokens itself. The marks are constants, since they sit on tiles no theme changes. The UI style: `config/CLAUDE.md`, "UI style" |
 | `TableLook` | the felt pixels; no random generator, so the same every run |
 | `SeatName`, `SeatPlates` | **the one definition** of how a seat is named (`SeatWho`: every sentence that names a seat takes one), of the seat at the bottom (`BottomSeat`) and of whose turn it is (`TurnSeat`). What the table marks a seat with is `MakeSeatPlateFacts` (no strings: asked in every frame); `SeatPlateText` and `CenterPanelText` are the HUD's words only |
 | `RulePresetWords` | the presets a player is offered, in the order of the lists on screen, and the one way a screen names one (`RulePresetName`). **A new shipped preset needs a row here**, its two strings, an option in the rules dropdowns of `Setup` and of the `Host` form, and a room code (`../Online/OnlineWire.h`) |

@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- A stack of the wall on the item board, seen from above and scaled to the cell of the ring. The table draws it with no shadow. The state hover, which every prefab
+<!-- A stack of the wall on the item board, seen from above and scaled to the cell of the ring. It has no shadow. The state hover, which every prefab
      of the board declares and which changes nothing, is the mark the table reads the hovered tile by -->
 <node contentVersion="9" name="MahjongStack">
   <components>
