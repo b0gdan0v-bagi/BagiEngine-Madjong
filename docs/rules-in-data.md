@@ -179,11 +179,11 @@ scope has not is a load error ("unknown level"), never a null read.
 | Level | Fields | Declared in |
 |-------|--------|-------------|
 | `rules` | the reflected `RuleSet` (`rules.points.win`, `rules.doubles.*`, `rules.limitHands.*`, `rules.play.*`, `rules.rounding`, `rules.obviousCopies`, ...) | every scope |
-| `hand` | `won`, `source`, `loose`, `lastLiveTile`, `winning` (a tile), `seatWindTile`, `roundWindTile`, `seatWindNumber`, `roundWindNumber`, `callingDeclared`, `callingAtDiscardCount`, `onlyWinningTile`, `visibleWinningCopies`, `suits` (how many), `honours`, `sevenPairs`, `thirteenOrphans`, `openMelds` (melds made by a claim: a concealed kong is none, nor is a set a winning discard completes), `flowers`, `seasons` (the seat's bonus tiles of each sort), `held` (tiles, melds included), `readings` (list of readings, for limit rows) | line and limit scopes |
+| `hand` | `won`, `source`, `loose`, `lastLiveTile`, `winning` (a tile), `seatWindTile`, `roundWindTile`, `seatWindNumber`, `roundWindNumber`, `callingDeclared`, `callingAtDiscardCount`, `onlyWinningTile`, `visibleWinningCopies`, `suits` (how many), `honours`, `sevenPairs`, `thirteenOrphans`, `openMelds` (melds made by a claim: a concealed kong is none, nor is a set a winning discard completes), `flowers`, `seasons` (the seat's bonus tiles of each sort), `dora`, `uraDora` (held tiles the indicators point at, per indicator), `ippatsu`, `doubleCalling`, `firstTurn`, `lastDiscard` (what the moves before the win say), `held` (tiles, melds included), `readings` (list of readings, for limit rows) | line and limit scopes |
 | `lines` | `points`: the sum of the point lines written before this row | line scopes |
 | `set` | `kind`, `concealed`, `first` (a tile) | set rows |
 | `tile` | the pair or the bonus tile | pair and bonus rows |
-| `reading` | `sets`, `pair` (a tile), `complete` (four sets and a pair) | shape rows |
+| `reading` | `sets`, `pair` (a tile), `complete` (four sets and a pair), `wait` (`None` unless `rules.waitShapes`) | shape rows |
 | `total` | `points`, `doubles`, `limit`, `raw`, `cap` | totals, limit rows |
 | `pay` | `payerScore`, `payeeScore`, `payerEast`, `payeeEast`, `payerWins`, `payeeWins`, `payerGaveWin`, `selfDraw` | payment |
 | `call` | `callingDeclared`, `source` | may-win |

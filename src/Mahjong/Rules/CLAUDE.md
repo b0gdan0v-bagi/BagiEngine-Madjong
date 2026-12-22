@@ -53,6 +53,10 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 
 `sevenPairsAnySuits` lets seven pairs of mixed suits and honours win too (`../Game/HandShape.h`: each function there takes it, so a new caller passes the rules' own). Such a winner is read with no sets and no pair. The classic limit row `SevenPairsOneSuit` takes every seven pairs that are not all honours, so a preset with the switch turns it off.
 
+## The wait of a reading
+
+`waitShapes` has a winner read once per place of the winning tile, a self-draw too, so that `reading.wait` can say what it waited on. It is off where no row asks: more readings are more to score at every win and every computer's question.
+
 ## The hash
 
 A match log, and so a save, carries a preset as its name and hash; the settings carry the name (`MahjongSettings::rulesName`, the classic as empty: `ApplyPreset`). `RulesHash` is over the values and the score table, not the name or the text of a file, so a comment or a changed order of attributes in a file moves nothing. The table is mixed in (its canonical text) only when its digest is not `kClassicScoreTableDigest`, so rules with the classic table hash as their values alone. `ResolvePresetIdentity(name, hashText)` is the one check of such a pair, for every reader (the log, the room's view); the words of a refusal stay the reader's. Changing a value or the table of a shipped preset is changing its identity: add a preset under a new name instead. **A change of the classic table moves every rule set's hash**, and a test refuses it; the pinned digest is moved only when the text changes and the play does not. A field added to `RuleSet` must stay out of the hash at the value that keeps the old play (`HashFields` in `RuleSet.cpp`, as `flowers` while false).

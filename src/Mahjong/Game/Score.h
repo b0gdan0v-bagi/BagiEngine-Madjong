@@ -39,6 +39,10 @@ namespace BECore::Mahjong {
               // kinds of the preset `hong-kong`, appended so no range above moves
               CommonHand, MixedOrphans, NineGates, FourConcealedPungs, FlowerSet, NoBonus)
 
+    /// The most indicators of one sort a hand has: the first and one per kong.
+    inline constexpr size_t kMostDoraIndicators = 5;
+    using DoraIndicators = FixedVector<Tile, kMostDoraIndicators>;
+
     /// What a seat's hand is scored from. Scoring is a pure function of this, so a test builds a hand from notation, no `HandModel`.
     struct ScoreInput {
         /// The seat's hand; for the winner the concealed tiles include the winning tile.
@@ -54,6 +58,14 @@ namespace BECore::Mahjong {
         HandResult result;
         /// Copies of the winning kind lying open on the table (discards and open sets), not counting the winning tile itself.
         int visibleWinningTileCopies = 0;
+        /// Each points at the next tile, its dora. Whether the seat may count the hidden ones (`uraIndicators`) is a row's question.
+        DoraIndicators doraIndicators;
+        DoraIndicators uraIndicators;
+        /// Read only when `won`: what the play before the win says of it, as the facts of these names (`ScoreHandFacts`).
+        bool ippatsu = false;
+        bool doubleCalling = false;
+        bool firstTurn = false;
+        bool lastDiscard = false;
     };
 
     /// One line of a score. `tile` is the set, pair or bonus tile the line is about, invalid for a line that is about the whole hand.

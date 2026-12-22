@@ -24,6 +24,28 @@ namespace BECore::Mahjong {
             return 0;
         }
 
+        /// The facts of `win` that the order of the moves says (`ScoreHandFacts`), from the model's public data.
+        void SetTimingFacts(const HandModel& model, const HandResult& win, ScoreInput& input) {
+            const Vector<HandMove>& moves = model.Moves();
+            // A claim or a kong: it ends the first turn of the hand and the turn after a declaration.
+            const auto isCall = [](const HandMove& move) { return move.kind != MoveKind::Discard; };
+            input.lastDiscard = win.source == WinSource::Discard && model.GetWall().LiveCount() == 0;
+            input.firstTurn = win.source == WinSource::SelfDraw && input.hand.discardCount == 0 && eastl::none_of(moves.begin(), moves.end(), isCall);
+
+            const Seat winner = win.winner;
+            const auto declaring = eastl::find_if(moves.begin(), moves.end(), [winner](const HandMove& move) { return move.seat == winner && move.declaredCalling; });
+            if (declaring == moves.end()) {
+                return;
+            }
+            input.doubleCalling = input.hand.callingAtDiscardCount == 0 && eastl::none_of(moves.begin(), declaring, isCall);
+            auto last = moves.end();
+            // The kong this win robs is never made, so it ends nothing.
+            if (win.source == WinSource::RobbedKong && moves.back().kind == MoveKind::UpgradeKong) {
+                --last;
+            }
+            input.ippatsu = eastl::none_of(declaring + 1, last, [winner, &isCall](const HandMove& move) { return isCall(move) || move.seat == winner; });
+        }
+
         /// What the score of `seat` reads from the hand and the table, win or no win.
         ScoreInput MakeSeatInput(const HandModel& model, Seat seat) {
             ScoreInput input;
@@ -52,6 +74,7 @@ namespace BECore::Mahjong {
         input.won = true;
         input.result = win;
         input.visibleWinningTileCopies = CountVisibleCopies(model, win.winningTile);
+        SetTimingFacts(model, win, input);
         // With the tiles of a waiting hand only, the winner has not taken the tile: a claim that is asked about, whose discard is
         // still in the pile.
         if (static_cast<int>(input.hand.concealed.size()) + kTilesPerSet * static_cast<int>(input.hand.melds.size()) == kDealtTiles) {

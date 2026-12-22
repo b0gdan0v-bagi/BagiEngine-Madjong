@@ -12,7 +12,8 @@ namespace BECore::Mahjong {
      * - The winner: the melds are sets as they are; every `Decompose` of the concealed tiles is a candidate. When the win came from a
      *   discard or a robbed kong the set that holds the winning tile is open, and the tile may sit in several sets or the pair of one
      *   decomposition: each placement is a reading of its own. A self-draw gives one reading per decomposition, all concealed. Four
-     *   equal concealed tiles that were never declared a kong decompose as a pung and a single.
+     *   equal concealed tiles that were never declared a kong decompose as a pung and a single. Under `RuleSet::waitShapes` a
+     *   self-draw is read once per place too, every set still concealed, and each reading says the `wait` of its place.
      * - A winner whose hand is not four sets and a pair (seven pairs, thirteen orphans, or a test input that is no win) is read like a
      *   seat that does not win; but under `RuleSet::sevenPairsAnySuits` a winner by seven pairs gets one reading with no sets and no
      *   pair.

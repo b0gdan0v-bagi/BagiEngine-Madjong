@@ -51,6 +51,15 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD ScoreTileFacts first;
     };
 
+    /// Where a reading places the winning tile, and so what the hand waited on.
+    CORE_ENUM(WaitShape, uint8_t,
+              None,     // the reading places no winning tile
+              Ryanmen,  // either end of a chow
+              Kanchan,  // the middle of a chow
+              Penchan,  // the 3 of 123, the 7 of 789
+              Shanpon,  // one of two pairs, into a pung
+              Tanki)    // the pair
+
     /// One way to read the hand as sets and a pair.
     struct ScoreReadingFacts {
         BE_CLASS(ScoreReadingFacts)
@@ -61,6 +70,8 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD ScoreTileFacts pair;
         /// Four sets and a pair
         BE_REFLECT_FIELD bool complete = false;
+        /// `None` unless `RuleSet::waitShapes` is on
+        BE_REFLECT_FIELD WaitShape wait = WaitShape::None;
     };
 
     /// The most tiles a seat of a hand holds, melds included: four kongs and the pair.
@@ -73,10 +84,18 @@ namespace BECore::Mahjong {
         BE_CLASS(ScoreHandFacts)
 
         BE_REFLECT_FIELD bool won = false;
-        /// `source`, `loose`, `lastLiveTile` and `winning` mean something only in a won hand
+        /// The fields from `source` to `winning` mean something only in a won hand
         BE_REFLECT_FIELD WinSource source = WinSource::SelfDraw;
         BE_REFLECT_FIELD bool loose = false;
         BE_REFLECT_FIELD bool lastLiveTile = false;
+        /// No claim, kong or further own discard since the seat declared
+        BE_REFLECT_FIELD bool ippatsu = false;
+        /// Declared with the first own discard, before any claim or kong
+        BE_REFLECT_FIELD bool doubleCalling = false;
+        /// A self-draw before the winner's first discard, with no claim or kong made
+        BE_REFLECT_FIELD bool firstTurn = false;
+        /// Won on a discard when no live tile was left
+        BE_REFLECT_FIELD bool lastDiscard = false;
         BE_REFLECT_FIELD ScoreTileFacts winning;
         /// The notations of the wind tiles of the seat and of the round
         BE_REFLECT_FIELD PoolString seatWindTile;
@@ -103,6 +122,9 @@ namespace BECore::Mahjong {
         /// The flower and the season tiles of the seat, 0..4 each for a hand of the tile set (the input's own count otherwise)
         BE_REFLECT_FIELD int32_t flowers = 0;
         BE_REFLECT_FIELD int32_t seasons = 0;
+        /// The held tiles the indicators point at, counted once per indicator
+        BE_REFLECT_FIELD int32_t dora = 0;
+        BE_REFLECT_FIELD int32_t uraDora = 0;
         /// Every tile of the seat's hand and melds, no bonus tile
         BE_REFLECT_FIELD SmallVector<ScoreTileFacts, kScoreHeldTiles> held;
         BE_REFLECT_FIELD SmallVector<ScoreReadingFacts, kScoreInlineReadings> readings;

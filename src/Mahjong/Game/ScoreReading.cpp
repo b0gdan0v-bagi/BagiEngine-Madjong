@@ -39,8 +39,24 @@ namespace BECore::Mahjong {
             return false;
         }
 
+        /// The wait a chow or a pung says when the winning tile completed it.
+        WaitShape WaitOfSet(const ScoreSetFacts& set, Tile winning) noexcept {
+            if (set.kind != MeldKind::Chow) {
+                return WaitShape::Shanpon;
+            }
+            const int first = set.first.tile.Rank();
+            const int rank = winning.Rank();
+            if (rank == first + 1) {
+                return WaitShape::Kanchan;
+            }
+            // The 3 of 123 and the 7 of 789 are the one end their two other tiles take
+            const bool edge = (first == 1 && rank == first + kTilesPerSet - 1) || (first == kLastChowStartRank && rank == first);
+            return edge ? WaitShape::Penchan : WaitShape::Ryanmen;
+        }
+
         /// The readings of a decomposition of the winner's concealed tiles: one per place the winning tile may sit when a claim made the
-        /// win (that set is open), one for a self-draw. A winning tile found nowhere (it is not in the hand) gives the plain reading.
+        /// win (that set is open) or the rules ask for the wait, else one. A winning tile found nowhere (it is not in the hand) gives
+        /// the plain reading.
         void AddDecompositionReadings(const ScoreInput& input, const ScoreReadingFacts& melds, const Decomposition& found, ScoreHandFacts& hand) {
             ScoreReadingFacts base = melds;
             for (const ShapeSet& set : found.sets) {
@@ -50,20 +66,28 @@ namespace BECore::Mahjong {
 
             const Tile winning = input.result.winningTile;
             const bool claimed = input.result.source != WinSource::SelfDraw;
+            const bool waits = input.rules.waitShapes;
             const size_t firstConcealedSet = melds.sets.size();
             bool placed = false;
-            if (claimed && winning.IsValid()) {
+            if ((claimed || waits) && winning.IsValid()) {
                 for (size_t index = firstConcealedSet; index < base.sets.size(); ++index) {
                     if (HoldsTile(base.sets[index], winning)) {
                         ScoreReadingFacts reading = base;
-                        reading.sets[index].concealed = false;
+                        reading.sets[index].concealed = !claimed;
+                        if (waits) {
+                            reading.wait = WaitOfSet(reading.sets[index], winning);
+                        }
                         AddReading(eastl::move(reading), hand);
                         placed = true;
                     }
                 }
                 // The winning tile as the pair completes no set: every set stays concealed.
                 if (found.pair == winning) {
-                    AddReading(base, hand);
+                    ScoreReadingFacts reading = base;
+                    if (waits) {
+                        reading.wait = WaitShape::Tanki;
+                    }
+                    AddReading(eastl::move(reading), hand);
                     placed = true;
                 }
             }
@@ -156,14 +180,41 @@ namespace BECore::Mahjong {
             facts.suits = std::popcount(suits);
         }
 
-        void AddHeldTiles(const PlayerHand& hand, ScoreHandFacts& facts) {
-            const TileCounts concealed = CountTiles(hand.concealed);
-            const TileCounts melded = CountMeldTiles(hand.melds);
+        /// The tile `indicator` points at: the next of its suit (1 after 9), of the winds (East, South, West, North) or of the
+        /// dragons (red, white, green), the first after the last. Invalid for an indicator that is no playable tile.
+        Tile DoraOf(Tile indicator) noexcept {
+            const auto nextOf = [indicator](int first, int count) { return Tile{static_cast<uint8_t>(first + (indicator.Id() - first + 1) % count)}; };
+            if (indicator.IsSuit()) {
+                return nextOf(indicator.Id() - indicator.Rank() + 1, kRanksPerSuit);
+            }
+            if (indicator.IsWind()) {
+                return nextOf(kFirstWindId, kWindCount);
+            }
+            return indicator.IsDragon() ? nextOf(kFirstDragonId, kDragonCount) : Tile{};
+        }
+
+        int CountDora(const TileCounts& held, const DoraIndicators& indicators) noexcept {
+            int count = 0;
+            for (const Tile indicator : indicators) {
+                if (const Tile dora = DoraOf(indicator); dora.IsValid()) {
+                    count += held[dora.Id()];
+                }
+            }
+            return count;
+        }
+
+        /// The held tiles, a kong's four included, and the dora among them.
+        void AddHeldTiles(const ScoreInput& input, ScoreHandFacts& facts) {
+            TileCounts held = CountTiles(input.hand.concealed);
+            const TileCounts melded = CountMeldTiles(input.hand.melds);
             for (uint8_t id = 0; id < kKindCount; ++id) {
-                for (int copy = 0; copy < concealed[id] + melded[id]; ++copy) {
+                held[id] = static_cast<uint8_t>(held[id] + melded[id]);
+                for (int copy = 0; copy < held[id]; ++copy) {
                     facts.held.push_back(ScoreTileFactsOf(Tile{id}));
                 }
             }
+            facts.dora = CountDora(held, input.doraIndicators);
+            facts.uraDora = CountDora(held, input.uraIndicators);
         }
 
         void AddMeldAndBonusCounts(const PlayerHand& hand, ScoreHandFacts& facts) noexcept {
@@ -192,6 +243,10 @@ namespace BECore::Mahjong {
             hand.source = input.result.source;
             hand.loose = input.result.loose;
             hand.lastLiveTile = input.result.lastLiveTile;
+            hand.ippatsu = input.ippatsu;
+            hand.doubleCalling = input.doubleCalling;
+            hand.firstTurn = input.firstTurn;
+            hand.lastDiscard = input.lastDiscard;
             hand.winning = ScoreTileFactsOf(input.result.winningTile);
             hand.onlyWinningTile = WaitsOnlyForTheWinningTile(input);
             hand.visibleWinningCopies = input.visibleWinningTileCopies;
@@ -204,7 +259,7 @@ namespace BECore::Mahjong {
         const TileCounts concealed = CountTiles(input.hand.concealed);
         hand.sevenPairs = noMeld && IsSevenPairs(concealed, input.rules.sevenPairsAnySuits);
         hand.thirteenOrphans = noMeld && IsThirteenOrphans(concealed);
-        AddHeldTiles(input.hand, hand);
+        AddHeldTiles(input, hand);
         AddMeldAndBonusCounts(input.hand, hand);
         // Last: the pair rows of a standing hand read the facts above.
         AddReadings(input, table, hand);

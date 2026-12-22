@@ -148,6 +148,8 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int limit = 0;
         /// Seven pairs win with pairs of any suits and honours mixed (`IsSevenPairs`).
         BE_REFLECT_FIELD bool sevenPairsAnySuits = false;
+        /// A reading says which wait the winning tile filled, and a self-draw is read once per place the tile may sit.
+        BE_REFLECT_FIELD bool waitShapes = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;
