@@ -29,7 +29,8 @@ namespace BECore::Mahjong {
               BadSeatWinds,    // `Begin` was given seat winds without exactly one East
               CannotDeclare,   // the rules let the seat declare no calling hand now (`closedCalling`, `callingStake`)
               HandLocked,      // a declared hand under `lockedCalling` discards only the tile it has drawn
-              Furiten          // the seat is in furiten (`RuleSet::furiten`): no win on another seat's tile
+              Furiten,         // the seat is in furiten (`RuleSet::furiten`): no win on another seat's tile
+              BarredDiscard    // the tile is barred right after a claim (`RuleSet::noKuikae`)
     )
 
     /// Tiles a seat holds for a claim on a discard (a chow takes two other tiles too).
@@ -205,6 +206,8 @@ namespace BECore::Mahjong {
         int pendingIndicators = 0;
         /// The seats that cannot pay `RuleSet::callingStake`, as `Begin` was told; all false without a stake.
         Array<bool, kSeatCount> shortOfStake{};
+        /// What the seat to act may not discard right after its chow or pung; empty without `RuleSet::noKuikae`.
+        BarredTiles barredDiscards;
     };
 
     /// What an action returns: nothing, or why it was refused.
@@ -289,6 +292,11 @@ namespace BECore::Mahjong {
         [[nodiscard]] const MahjongSettings& GetSettings() const noexcept {
             return _settings;
         }
+        /// The kinds `CurrentSeat()` may not discard right now (`BarredAfter` of the chow or pung it has just claimed): empty without
+        /// `RuleSet::noKuikae`, and after its discard or kong.
+        [[nodiscard]] const BarredTiles& BarredDiscards() const noexcept {
+            return _barredDiscards;
+        }
         /// The wind of a seat; `seat` has to be 0..3 (`IsSeat`).
         [[nodiscard]] Wind SeatWind(Seat seat) const noexcept {
             return _seatWinds[seat];
@@ -337,8 +345,8 @@ namespace BECore::Mahjong {
          * melds' copies counted), otherwise `NotWaiting`; once is enough (`AlreadyCalling`); the rules may forbid it
          * (`CannotDeclare`: `closedCalling`, a seat short of `callingStake`). It stores the seat's earlier discard count in
          * `callingAtDiscardCount`, so "declared in the first hand" is `== 0`. Errors, in this order: `WrongPhase`, `NotYourTurn`,
-         * `TileNotInHand`, `HandLocked` (a declared seat under `lockedCalling` and a tile it has not just drawn); for a declaration
-         * `AlreadyCalling`, `CannotDeclare`, `NotWaiting`.
+         * `TileNotInHand`, `HandLocked` (a declared seat under `lockedCalling` and a tile it has not just drawn), `BarredDiscard`
+         * (`BarredDiscards`); for a declaration `AlreadyCalling`, `CannotDeclare`, `NotWaiting`.
          */
         HandStatus Discard(Seat seat, Tile tile, bool declareCalling = false);
 
@@ -472,6 +480,7 @@ namespace BECore::Mahjong {
         int _openIndicators = 0;
         int _pendingIndicators = 0;
         Array<bool, kSeatCount> _shortOfStake{};
+        BarredTiles _barredDiscards;
         /// Starts as a drawn hand: a model that was never begun is finished, and a finished hand has a result.
         Optional<HandResult> _result = HandResult{};
         bool _displayOnly = false;

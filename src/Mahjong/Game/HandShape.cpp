@@ -171,6 +171,26 @@ namespace BECore::Mahjong {
         return counts;
     }
 
+    BarredTiles BarredAfter(const Meld& meld) noexcept {
+        BarredTiles barred;
+        if (!meld.fromDiscard || meld.kind == MeldKind::Kong) {
+            return barred;
+        }
+        barred.push_back(meld.claimed);
+        if (meld.kind == MeldKind::Chow && meld.first.IsSuit()) {
+            if (meld.claimed == meld.first && meld.first.Rank() + kTilesPerSet <= kRanksPerSuit) {
+                barred.push_back(Tile{static_cast<uint8_t>(meld.first.Id() + kTilesPerSet)});
+            } else if (meld.claimed.Id() == meld.first.Id() + kTilesPerSet - 1 && meld.first.Rank() > 1) {
+                barred.push_back(Tile{static_cast<uint8_t>(meld.first.Id() - 1)});
+            }
+        }
+        return barred;
+    }
+
+    bool IsBarred(const BarredTiles& barred, Tile tile) noexcept {
+        return eastl::find(barred.begin(), barred.end(), tile) != barred.end();
+    }
+
     Tile MeldTileAt(const Meld& meld, int part) noexcept {
         if (meld.kind == MeldKind::Chow && meld.first.IsSuit()) {
             return Tile::Suited(meld.first.Suit(), meld.first.Rank() + part);

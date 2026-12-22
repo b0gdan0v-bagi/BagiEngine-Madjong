@@ -105,12 +105,15 @@ namespace BECore::Mahjong {
         meld.claimed = view.pendingTile;
         after.own.melds.push_back(meld);
         if (claim.claim != ClaimKind::Kong) {
+            if (view.rules.noKuikae) {
+                after.barredDiscards = BarredAfter(meld);
+            }
             after.phase = Phase::Discard;
             after.currentSeat = view.seat;
             after.pendingTile = Tile{};
             after.legal.clear();
             for (uint8_t id = 0; id < kKindCount; ++id) {
-                if (counts[id] > 0) {
+                if (counts[id] > 0 && !IsBarred(after.barredDiscards, Tile{id})) {
                     after.legal.push_back(HandAction::MakeDiscard(Tile{id}));
                 }
             }
@@ -127,6 +130,10 @@ namespace BECore::Mahjong {
         const int melds = MeldCountOf(view) + 1;
         if (claim.claim == ClaimKind::Kong) {
             return {Tile{}, Shanten(counts, melds), AcceptanceOf(view, counts, melds)};
+        }
+        // The discard is chosen with what the claim bars; the view is copied only where something is.
+        if (view.rules.noKuikae) {
+            return BestDiscardRating(counts, melds, ViewAfterClaim(view, claim), values);
         }
         return BestDiscardRating(counts, melds, view, values);
     }

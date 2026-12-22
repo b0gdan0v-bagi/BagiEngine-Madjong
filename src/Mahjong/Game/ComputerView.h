@@ -76,6 +76,8 @@ namespace BECore::Mahjong {
         RuleSet rules;
         /// `HandModel::ShortOfStake`: the seats that cannot pay the stake of a declaration (public: the scores are).
         Array<bool, kSeatCount> shortOfStake{};
+        /// `HandModel::BarredDiscards` when the seat is the one to act: what it may not discard right after its chow or pung.
+        BarredTiles barredDiscards;
 
         /// Compares every member: the tests hold "no peeking" against it, so a new field is compared without touching them.
         bool operator==(const TableView&) const = default;

@@ -188,6 +188,17 @@ namespace BECore::Mahjong {
             return !model.ShortOfStake()[seat] && (!rules.closedCalling || (model.GetWall().LiveCount() > 0 && !HasOpenMeld(model.GetHand(seat))));
         }
 
+        /// Whether `hand` still has a tile it may discard after it takes `claimed` for a meld of `kind` from `first` (`noKuikae`).
+        bool LeavesADiscard(const RuleSet& rules, const PlayerHand& hand, MeldKind kind, Tile first, Tile claimed) noexcept {
+            if (!rules.noKuikae) {
+                return true;
+            }
+            const BarredTiles barred = BarredAfter({.kind = kind, .first = first, .fromDiscard = true, .claimed = claimed});
+            const auto free = eastl::count_if(hand.concealed.begin(), hand.concealed.end(), [&barred](Tile tile) { return !IsBarred(barred, tile); });
+            // A chow takes two of the free tiles with it, a pung only copies of the barred one.
+            return free > (kind == MeldKind::Chow ? kTilesPerSet - 1 : 0);
+        }
+
         /// Every claim `seat` could make on `tile` in a window of the phase `window`: a discard of `from`, or the tile `from` adds to a
         /// kong (it can be robbed only to win).
         ClaimOptionList ClaimOptionsFor(const HandModel& model, Seat seat, Seat from, Tile tile, Phase window) {
@@ -211,7 +222,7 @@ namespace BECore::Mahjong {
                 return options;
             }
             const int copies = hand.CountConcealed(tile);
-            if (copies >= kPungTilesFromHand) {
+            if (copies >= kPungTilesFromHand && LeavesADiscard(rules, hand, MeldKind::Pung, tile, tile)) {
                 options.push_back({ClaimKind::Pung, Tile{}});
             }
             if (copies >= kKongTilesFromHand && HasKongLeft(model)) {
@@ -219,7 +230,9 @@ namespace BECore::Mahjong {
             }
             if (MayChow(rules, fromPrevious)) {
                 for (const Tile first : ChowStarts(hand, tile)) {
-                    options.push_back({ClaimKind::Chow, first});
+                    if (LeavesADiscard(rules, hand, MeldKind::Chow, first, tile)) {
+                        options.push_back({ClaimKind::Chow, first});
+                    }
                 }
             }
             return options;
@@ -310,6 +323,7 @@ namespace BECore::Mahjong {
         state.openIndicators = _openIndicators;
         state.pendingIndicators = _pendingIndicators;
         state.shortOfStake = _shortOfStake;
+        state.barredDiscards = _barredDiscards;
         return state;
     }
 
@@ -468,6 +482,19 @@ namespace BECore::Mahjong {
             return std::unexpected(Format("seat {} declared its calling hand and has no drawn tile to discard", state.current));
         }
 
+        if (!state.barredDiscards.empty()) {
+            const PlayerHand& hand = state.hands[state.current];
+            if (!state.settings.rules.noKuikae || state.phase != Phase::Discard || state.drawnTile.IsValid()) {
+                return std::unexpected(Format("tiles are barred, which only the rules of kuikae do, for a seat that has just claimed"));
+            }
+            if (hand.melds.empty() || BarredAfter(hand.melds.back()) != state.barredDiscards) {
+                return std::unexpected(Format("the barred tiles are not those of the last claim of seat {}", state.current));
+            }
+            if (eastl::all_of(hand.concealed.begin(), hand.concealed.end(), [&state](Tile tile) { return IsBarred(state.barredDiscards, tile); })) {
+                return std::unexpected(Format("every tile of seat {} is barred", state.current));
+            }
+        }
+
         if (state.phase == Phase::RobKong && !HasKongRobbing(state.settings.rules)) {
             return std::unexpected(Format("a kong is open to robbing, which the rules do not allow"));
         }
@@ -525,6 +552,7 @@ namespace BECore::Mahjong {
         model._openIndicators = state.openIndicators;
         model._pendingIndicators = state.pendingIndicators;
         model._shortOfStake = state.shortOfStake;
+        model._barredDiscards = state.barredDiscards;
 
         if (window) {
             bool someoneToDecide = false;
@@ -582,6 +610,7 @@ namespace BECore::Mahjong {
         model._openIndicators = state.openIndicators;
         model._pendingIndicators = state.pendingIndicators;
         model._shortOfStake = state.shortOfStake;
+        model._barredDiscards = state.barredDiscards;
         model._displayOnly = true;
         return model;
     }
@@ -606,6 +635,9 @@ namespace BECore::Mahjong {
         }
         if (IsLocked(*this, seat) && tile != _drawnTile) {
             return std::unexpected(HandError::HandLocked);
+        }
+        if (IsBarred(_barredDiscards, tile)) {
+            return std::unexpected(HandError::BarredDiscard);
         }
         if (declareCalling) {
             if (hand.callingDeclared) {
@@ -637,6 +669,7 @@ namespace BECore::Mahjong {
         _moves.push_back({.kind = MoveKind::Discard, .seat = seat, .tile = tile, .declaredCalling = declareCalling});
         _drawnTile = Tile{};
         _drawnLoose = false;
+        _barredDiscards.clear();
         // Before the window, so that a win on this discard counts them.
         OpenPendingIndicators();
         AfterDiscard(seat, tile);
@@ -665,6 +698,7 @@ namespace BECore::Mahjong {
         if (_hands[seat].CountConcealed(tile) < kCopiesPerTile || !MayDeclareKong(*this) || !LockAllowsKong(*this, tile)) {
             return std::unexpected(HandError::IllegalKong);
         }
+        _barredDiscards.clear();
         if (!_settings.rules.orphansRobConcealedKong) {
             CompleteKong(seat, tile);
         } else if (!OpenWindow(Phase::RobKong, seat, tile)) {
@@ -683,6 +717,7 @@ namespace BECore::Mahjong {
         if (pung == nullptr || IsLocked(*this, seat) || !MayDeclareKong(*this) || !UpgradesWith(*this, tile)) {
             return std::unexpected(HandError::IllegalKong);
         }
+        _barredDiscards.clear();
         _moves.push_back({.kind = MoveKind::UpgradeKong, .seat = seat, .tile = tile, .meld = static_cast<int>(pung - hand.melds.data())});
         if (!OpenWindow(Phase::RobKong, seat, tile)) {
             MarkPassedWins(seat, tile, false);
@@ -785,7 +820,7 @@ namespace BECore::Mahjong {
             const bool mayDeclare = !hand.callingDeclared && MayDeclareCalling(*this, seat);
             for (size_t i = 0; i < hand.concealed.size(); ++i) {
                 const Tile tile = hand.concealed[i];
-                if ((i > 0 && hand.concealed[i - 1] == tile) || (locked && tile != _drawnTile)) {
+                if ((i > 0 && hand.concealed[i - 1] == tile) || (locked && tile != _drawnTile) || IsBarred(_barredDiscards, tile)) {
                     continue;
                 }
                 actions.push_back(HandAction::MakeDiscard(tile));
@@ -989,6 +1024,9 @@ namespace BECore::Mahjong {
         _drawnTile = Tile{};
         _drawnLoose = false;
         _phase = Phase::Discard;
+        if (_settings.rules.noKuikae) {
+            _barredDiscards = BarredAfter(_hands[winner].melds.back());
+        }
     }
 
     void HandModel::ResolveRobbery(Seat owner, Seat robber, Tile tile) {

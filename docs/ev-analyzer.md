@@ -73,7 +73,7 @@ seats are 0..3 counter-clockwise.
 | `round East\|South\|West\|North` | the round wind (default East) |
 | `phase discard\|claim` | the seat has to discard (default), or answers a discard |
 | `hand <tiles>` | the concealed tiles of the seat; each meld counts three: 14 in `discard`, 13 in `claim` |
-| `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it; under `heldTileKongs` a concealed kong too). Default: the last tile of the `hand` line |
+| `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it; under `heldTileKongs` a concealed kong too). Default: the last tile of the `hand` line. With `none` under `noKuikae` the seat's last `meld` line, a chow or pung `from` another, is the claim just made and bars its tiles (a chow's claimed tile is taken as its lowest) |
 | `meld S chow\|pung\|kong\|ckong <tile> [from T]` | an open chow (its lowest tile), pung or kong, or a concealed kong of seat S; `from T`: claimed from the discard of seat T |
 | `discards S <tiles>` | the tiles of seat S still in the pile, in the order discarded (not the pending one) |
 | `pending <tile> from S` | `claim` only, required: the discard to answer, by seat S |

@@ -79,6 +79,10 @@ namespace BECore::Mahjong::Tests {
                 text += " open";
             }
             AppendFormat(text, " | indicators {}/{}", state.openIndicators, state.pendingIndicators);
+            text += " | barred";
+            for (const Tile tile : state.barredDiscards) {
+                AppendFormat(text, " {}", ToString(tile));
+            }
             text += " | short";
             for (const bool isShort : state.shortOfStake) {
                 AppendFormat(text, " {}", isShort);

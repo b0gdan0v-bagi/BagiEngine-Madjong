@@ -86,6 +86,10 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 
 `furiten` takes the win on another seat's tile (a discard, a robbed kong) from a seat that waits on a kind it has discarded, claimed tiles included, or that let a winning tile go by (`IsFuriten`, `../Game/HandShape.h`). A self-draw and the declaration stay. A tile goes by every seat whose hand it completes, with a yaku or without: when its window closes with no win, or when none opens. The seat's next discard forgets it; after the declaration nothing does. The record is in the hand (`PlayerHand`), so a view names every seat's discarded kinds even without a move log, and never whether another seat let a tile pass: a sampled world works that out for a declared seat alone.
 
+## Kuikae
+
+`noKuikae` bars a discard right after a claimed chow or pung (`BarredAfter`, `../Game/HandShape.h`): the claimed kind, and for a chow taken at one end the kind that would fill the other end, so that a claim cannot be a mere swap of a tile. The seat's discard or kong ends it. A claim that would leave only barred tiles is not offered. The barred kinds are in the view (`TableView::barredDiscards`) and every chooser that picks a discard from tile counts skips them, a claim's rating included.
+
 ## The wait of a reading
 
 `waitShapes` has a winner read once per place of the winning tile, a self-draw too, so that `reading.wait` can say what it waited on. It is off where no row asks: more readings are more to score at every win and every computer's question.

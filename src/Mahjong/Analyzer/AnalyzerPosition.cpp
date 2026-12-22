@@ -587,6 +587,10 @@ namespace BECore::Mahjong::Analyzer {
                 }
                 state.drawnTile = drawn;
             }
+            // Nothing drawn: the extra tile comes from the claim of the seat's last `meld` line.
+            if (!claim && draft.drewNone && settings.rules.noKuikae && !own.melds.empty()) {
+                state.barredDiscards = BarredAfter(own.melds.back());
+            }
             return state;
         }
 

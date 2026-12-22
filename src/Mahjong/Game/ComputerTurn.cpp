@@ -203,12 +203,12 @@ namespace BECore::Mahjong {
             Vector<uint8_t> kinds;
         };
 
-        LowestShanten FindLowestShanten(const TileCounts& counts, int meldCount) {
+        LowestShanten FindLowestShanten(const TileCounts& counts, int meldCount, const BarredTiles& barred) {
             LowestShanten lowest;
             lowest.shanten = kAboveWorstShanten;
             const ShantenHand hand(counts, meldCount);
             for (uint8_t id = 0; id < kKindCount; ++id) {
-                if (counts[id] == 0) {
+                if (counts[id] == 0 || IsBarred(barred, Tile{id})) {
                     continue;
                 }
                 const int shanten = hand.ShantenWithout(id);
@@ -240,7 +240,7 @@ namespace BECore::Mahjong {
         };
 
         BestDiscards FindBestDiscards(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger) {
-            const LowestShanten lowest = FindLowestShanten(counts, meldCount);
+            const LowestShanten lowest = FindLowestShanten(counts, meldCount, view.barredDiscards);
             const DangerRanks dangers = DangerRanksOf(view, readDanger);
             BestDiscards best;
             best.shanten = lowest.shanten;
@@ -264,7 +264,7 @@ namespace BECore::Mahjong {
         Tile DiscardWithoutAcceptance(const TileCounts& counts, const TableView& view, MahjongRng& rng) {
             const ValueTiles values = ValueTilesOf(view);
             Vector<Candidate> candidates;
-            for (const uint8_t id : FindLowestShanten(counts, MeldCountOf(view)).kinds) {
+            for (const uint8_t id : FindLowestShanten(counts, MeldCountOf(view), view.barredDiscards).kinds) {
                 const Tile tile{id};
                 candidates.push_back({tile, 0, KeepValue(tile, values)});
             }
@@ -276,7 +276,7 @@ namespace BECore::Mahjong {
             const DangerRanks dangers = DangerRanksOf(view, readDanger);
             BotCandidates candidates;
             for (uint8_t id = 0; id < kKindCount; ++id) {
-                if (counts[id] != 0) {
+                if (counts[id] != 0 && !IsBarred(view.barredDiscards, Tile{id})) {
                     candidates.push_back({Tile{id}, dangers[id], std::nullopt});
                 }
             }
@@ -419,7 +419,7 @@ namespace BECore::Mahjong {
         const ShantenHand hand(counts, meldCount);
         TileCounts rest = counts;
         for (uint8_t id = 0; id < kKindCount; ++id) {
-            if (counts[id] != 0) {
+            if (counts[id] != 0 && !IsBarred(view.barredDiscards, Tile{id})) {
                 options.push_back(RateDiscard(rest, meldCount, view, values, id, hand.ShantenWithout(id), dangers[id]));
             }
         }

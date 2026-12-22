@@ -470,6 +470,23 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST(AnalyzerPositionTest, ADiscardAfterAChowBarsItsTilesUnderKuikae) {
+        MahjongSettings settings;
+        // Seat 0 has just taken the 4m from seat 3 and still holds the 4m and the 7m.
+        const String position = "hand 4m 7m 1p 2p 3p 4s 5s 6s Ew Ew 9s\nmeld 0 chow 4m from 3\ndrew none\n";
+        for (const bool noKuikae : {false, true}) {
+            settings.rules.noKuikae = noKuikae;
+            const std::expected<TableView, String> view = Analyzer::ParsePosition(position, settings);
+            ASSERT_TRUE(view.has_value()) << view.error().c_str();
+            EXPECT_EQ(Has(view->legal, HandAction::MakeDiscard(T("4m"))), !noKuikae);
+            EXPECT_EQ(Has(view->legal, HandAction::MakeDiscard(T("7m"))), !noKuikae);
+            EXPECT_TRUE(Has(view->legal, HandAction::MakeDiscard(T("9s"))));
+            EXPECT_EQ(view->barredDiscards, noKuikae ? (BarredTiles{T("4m"), T("7m")}) : BarredTiles{});
+            MahjongRng rng(kRngSeed);
+            EXPECT_TRUE(SampleWorld(*view, rng).has_value());
+        }
+    }
+
     TEST(AnalyzerPositionTest, TheDoraLineIsRequiredAndReadUnderRulesWithIndicatorsAndRefusedElsewhere) {
         MahjongSettings settings;
         settings.rules.doraWall = true;

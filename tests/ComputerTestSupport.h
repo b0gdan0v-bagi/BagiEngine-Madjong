@@ -204,6 +204,9 @@ namespace BECore::Mahjong::Tests {
         if (x.own.discardedKinds != y.own.discardedKinds || x.own.passedWin != y.own.passedWin) {
             return differs("own record of furiten");
         }
+        if (x.barredDiscards != y.barredDiscards) {
+            return differs("barredDiscards");
+        }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const PublicSeat& left = x.seats[seat];
             const PublicSeat& right = y.seats[seat];

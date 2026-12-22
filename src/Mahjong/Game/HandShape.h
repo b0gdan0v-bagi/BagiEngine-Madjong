@@ -46,6 +46,19 @@ namespace BECore::Mahjong {
         return tiles;
     }
 
+    /// The claimed kind and, for a chow, one more.
+    inline constexpr int kMostBarredTiles = 2;
+    /// Kinds a seat may not discard (`BarredAfter`).
+    using BarredTiles = FixedVector<Tile, kMostBarredTiles>;
+
+    /// What kuikae (`RuleSet::noKuikae`) bars right after the claim that made `meld`: the claimed kind, then, for a chow that took it
+    /// at one end, the kind that would have filled the other end (claimed 4 with 5 6: 4 and 7; claimed 6 with 4 5: 6 and 3; no 10 and
+    /// no 0). Empty for a kong and for a meld that no claim made.
+    [[nodiscard]] BarredTiles BarredAfter(const Meld& meld) noexcept;
+
+    /// Whether `tile` is one of `barred`.
+    [[nodiscard]] bool IsBarred(const BarredTiles& barred, Tile tile) noexcept;
+
     /// The tiles a meld of `kind` lies as: three for a chow and a pung, four for a kong.
     [[nodiscard]] constexpr int MeldTileCount(MeldKind kind) noexcept {
         return kind == MeldKind::Kong ? kTilesPerKong : kTilesPerSet;

@@ -169,6 +169,9 @@ namespace BECore::Mahjong {
         /// Furiten: a seat that waits on a kind it has discarded, or that let a winning tile go by, takes no win from another seat's tile
         /// (`IsFuriten`).
         BE_REFLECT_FIELD bool furiten = false;
+        /// Kuikae: right after a claimed chow or pung the seat may not discard what `BarredAfter` names, and a claim that would leave
+        /// nothing else to discard is not offered.
+        BE_REFLECT_FIELD bool noKuikae = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

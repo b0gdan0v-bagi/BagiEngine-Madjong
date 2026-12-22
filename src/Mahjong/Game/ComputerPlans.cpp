@@ -172,7 +172,12 @@ namespace BECore::Mahjong {
             if (claim.claim == ClaimKind::Kong) {
                 return RatePlanHand(view, counts, melds, aim);
             }
-            const Vector<PlanDiscard> best = BestPlanDiscards(view, counts, melds, aim, values);
+            // The discard is chosen with what the claim bars; the view is copied only where something is.
+            Optional<TableView> barring;
+            if (view.rules.noKuikae) {
+                barring = ViewAfterClaim(view, claim);
+            }
+            const Vector<PlanDiscard> best = BestPlanDiscards(barring.has_value() ? *barring : view, counts, melds, aim, values);
             return best.empty() ? RatePlanHand(view, counts, melds, aim) : best.front().plan;
         }
 

@@ -27,6 +27,7 @@ namespace BECore::Mahjong::Tests {
             settings.rules.closedCalling = true;
             settings.rules.lockedCalling = true;
             settings.rules.furiten = true;
+            settings.rules.noKuikae = true;
             settings.rules.play.callingRequired = false;
             settings.rules.play.minimumScore = minimum;
             return settings;

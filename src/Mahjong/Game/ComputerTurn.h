@@ -93,10 +93,9 @@ namespace BECore::Mahjong {
     /**
      * @brief The best discard of the concealed tiles `counts` with `meldCount` melds (hand of `3n + 2` tiles).
      *
-     * Of every kind held, the discards that leave the lowest `Shanten` are candidates; among them the highest `AcceptanceOf`; among
-     * those the lowest danger (only with `readDanger`: `DiscardDanger.h`; a tie-break, so shanten and acceptance are never given up);
-     * among those the lowest `KeepValue`; the rest of the ties go to `rng`. `view` gives the unseen copies and the winds. Used for the own
-     * turn and, with the hand after a claim (`readDanger` off), for the claims. An empty `counts` gives an invalid tile.
+     * Of every kind held but those `view.barredDiscards` names (every chooser below skips them), the discards that leave the lowest `Shanten` are candidates; among them the highest `AcceptanceOf`;
+     * among those the lowest danger (only with `readDanger`: `DiscardDanger.h`; a tie-break, so shanten and acceptance are never given up); among those the lowest `KeepValue`; the rest of the ties go
+     * to `rng`. `view` gives the unseen copies and the winds. Used for the own turn and, with the hand after a claim (`readDanger` off), for the claims. An empty `counts` gives an invalid tile.
      */
     [[nodiscard]] DiscardRating BestDiscard(const TileCounts& counts, int meldCount, const TableView& view, MahjongRng& rng, bool readDanger = false);
 
@@ -105,7 +104,7 @@ namespace BECore::Mahjong {
     [[nodiscard]] DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger = false);
     [[nodiscard]] DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger = false);
 
-    /// Every kind held, rated as `BestDiscard` rates it and sorted in its order: the lowest shanten, the highest acceptance, the lowest
+    /// Every kind held and not barred (`view.barredDiscards`), rated as `BestDiscard` rates it and sorted in its order: the lowest shanten, the highest acceptance, the lowest
     /// danger (all 0 without `readDanger`), the lowest `KeepValue`, then the lowest tile id. The first entry is `BestDiscardRating`; the
     /// entries equal to it in all four numbers are the candidates `BestDiscard` picks from. Unlike `BestDiscard` it computes the
     /// acceptance of every kind.
