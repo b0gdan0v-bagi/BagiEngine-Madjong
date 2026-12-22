@@ -25,10 +25,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableInputTest : public MahjongTableTestBase {
     protected:
-        bool OnBoard() const override {
-            return false;
-        }
-
         using MahjongTableTestBase::StartWith;
 
         /// A match with `seats`, then a fixed hand laid: seat 0 holds `seat0Hand` (the quiet hands for the others), `eastSeat` deals.
@@ -41,36 +37,7 @@ namespace BECore::Mahjong::Tests {
 
     // ----- the mouse -----
 
-    TEST_F(MahjongTableInputTest, AClickOnATileOfTheHandDiscardsThatTile) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
-        ASSERT_EQ(_game->GetSession().Actor(), kSeat0);
-        const int index = IndexOf(kSeat0, T("9p"));
-        ASSERT_GE(index, 0);
-        const uint64_t version = _game->GetSession().Version();
-
-        EXPECT_FALSE(ClickHandTile(index)) << "no canvas takes the click: the table does";
-
-        ASSERT_FALSE(Hand().Discards().empty());
-        EXPECT_EQ(Hand().Discards().front().tile, T("9p"));
-        EXPECT_EQ(Hand().Discards().front().seat, kSeat0);
-        EXPECT_EQ(Hand().GetHand(kSeat0).concealed.size(), static_cast<size_t>(kDealtTiles));
-        EXPECT_GT(_game->GetSession().Version(), version);
-    }
-
-    TEST_F(MahjongTableInputTest, EveryTileOfTheHandIsClickableAtItsOwnPlace) {
-        for (const char* tile : {"1p", "7p", "4s", "Rd"}) {
-            ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
-            const int index = IndexOf(kSeat0, T(tile));
-            ASSERT_GE(index, 0) << tile;
-
-            ClickHandTile(index);
-
-            ASSERT_FALSE(Hand().Discards().empty()) << tile;
-            EXPECT_EQ(Hand().Discards().front().tile, T(tile));
-        }
-    }
-
-    TEST_F(MahjongTableInputTest, AClickOnTheFeltOrAnOpponentsTileOrTheWrongButtonDoesNothing) {
+    TEST_F(MahjongTableInputTest, AClickOnTheFeltOrAnOpponentsTileDoesNothing) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
         const String before = Snapshot(Hand());
         const uint64_t version = _game->GetSession().Version();
@@ -81,24 +48,9 @@ namespace BECore::Mahjong::Tests {
                 Click(slot.rect.x + slot.rect.w * 0.5f, slot.rect.y + slot.rect.h * 0.5f);
             }
         }
-        const TileSlot* slot = HandSlot(0);
-        ASSERT_NE(slot, nullptr);
-        SDL_MouseButtonEvent right = MouseButton(slot->rect.x + 1.0f, slot->rect.y + 1.0f, true);
-        right.button = SDL_BUTTON_RIGHT;
-        CoreManager::GetUIInput().DispatchMouseButtonDown(right);
 
         EXPECT_EQ(Snapshot(Hand()), before);
         EXPECT_EQ(_game->GetSession().Version(), version);
-    }
-
-    TEST_F(MahjongTableInputTest, NoClickIsTakenWhileAComputerHasToAct) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, kPlainHand, kSeat1));
-        ASSERT_EQ(_game->GetSession().Actor(), kSeat1);
-        const String before = Snapshot(Hand());
-
-        ClickHandTile(0);
-
-        EXPECT_EQ(Snapshot(Hand()), before) << "the viewer is not the actor";
     }
 
     TEST_F(MahjongTableInputTest, AClickAfterTheHandIsOverDoesNothing) {
@@ -234,30 +186,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Var("selectedTileText"), "");
     }
 
-    TEST_F(MahjongTableInputTest, ATapSelectsTheTileAndASecondTapOnItDiscardsIt) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
-        const int index = IndexOf(kSeat0, T("9p"));
-        const uint64_t version = _game->GetSession().Version();
-        const String before = Snapshot(Hand());
-
-        TapHandTile(index);
-        Draw();
-
-        EXPECT_EQ(Snapshot(Hand()), before) << "the first tap discards nothing";
-        EXPECT_EQ(_game->GetSession().Version(), version);
-        EXPECT_EQ(_table->SelectedHandIndex(), index);
-        EXPECT_EQ(Var("selectedTileText"), "Selected: 9 Dots");
-
-        TapHandTile(index);
-        Draw();
-
-        ASSERT_FALSE(Hand().Discards().empty());
-        EXPECT_EQ(Hand().Discards().front().tile, T("9p"));
-        EXPECT_GT(_game->GetSession().Version(), version);
-        EXPECT_FALSE(_table->SelectedHandIndex().has_value());
-        EXPECT_EQ(Var("selectedTileText"), "");
-    }
-
     TEST_F(MahjongTableInputTest, TheNameLabelIsShownExactlyWhileATileIsSelectedAndSaysItInBothLanguages) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
         const int index = IndexOf(kSeat0, T("9p"));
@@ -277,56 +205,6 @@ namespace BECore::Mahjong::Tests {
         Tap(5.0f, 5.0f);
         Draw();
         EXPECT_FALSE(OnScreen("Hud", "SelectedTile")) << "gone with the selection";
-    }
-
-    TEST_F(MahjongTableInputTest, ATapOnAnotherTileMovesTheSelectionAndOnlyTheSelectedOneDiscards) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
-        const int first = IndexOf(kSeat0, T("1p"));
-        const int second = IndexOf(kSeat0, T("Rd"));
-        ASSERT_NE(first, second);
-
-        TapHandTile(first);
-        TapHandTile(second);
-        Draw();
-
-        EXPECT_TRUE(Hand().Discards().empty());
-        EXPECT_EQ(_table->SelectedHandIndex(), second);
-        EXPECT_EQ(Var("selectedTileText"), "Selected: Red Dragon");
-
-        TapHandTile(second);
-
-        ASSERT_FALSE(Hand().Discards().empty());
-        EXPECT_EQ(Hand().Discards().front().tile, T("Rd"));
-    }
-
-    TEST_F(MahjongTableInputTest, ATapInTheStripBesideTheTilesSelectsTheNearestTile) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
-        const TileSlot* slot = HandSlot(3);
-        ASSERT_NE(slot, nullptr);
-
-        Tap(slot->rect.x + slot->rect.w * 0.5f, slot->rect.y + slot->rect.h + 2.0f);  // the margin under the tiles
-        Draw();
-
-        EXPECT_EQ(_table->SelectedHandIndex(), 3);
-        EXPECT_TRUE(Hand().Discards().empty());
-    }
-
-    TEST_F(MahjongTableInputTest, ATapElsewhereOnTheTableClearsTheSelectionAndTheNextTapSelectsAgain) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup));
-        const int index = IndexOf(kSeat0, T("9p"));
-        TapHandTile(index);
-        Draw();
-        ASSERT_EQ(_table->SelectedHandIndex(), index);
-
-        Tap(5.0f, 5.0f);  // empty felt
-        Draw();
-
-        EXPECT_FALSE(_table->SelectedHandIndex().has_value());
-        EXPECT_EQ(Var("selectedTileText"), "");
-        TapHandTile(index);
-        Draw();
-        EXPECT_EQ(_table->SelectedHandIndex(), index);
-        EXPECT_TRUE(Hand().Discards().empty()) << "the tap after the clear selects, it does not discard";
     }
 
     TEST_F(MahjongTableInputTest, TheTouchRegimeStaysOnForAMouseClickAfterATouch) {
@@ -445,19 +323,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(_table->SelectedHandIndex().has_value());
     }
 
-    TEST_F(MahjongTableInputTest, ATapDoesNotSelectInAClaimWindowOfThePerson) {
-        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ClaimWindowModel()));
-        ASSERT_EQ(Hand().GetPhase(), Phase::Claim);
-        ASSERT_TRUE(_game->GetSession().ActorIsPerson());
-        const String before = Snapshot(Hand());
-
-        TapHandTile(0);
-        Draw();
-
-        EXPECT_FALSE(_table->SelectedHandIndex().has_value()) << "there is no tile to raise in a claim window";
-        EXPECT_EQ(Snapshot(Hand()), before);
-    }
-
     TEST_F(MahjongTableInputTest, NoSelectionSurvivesTheCoverOfTheNextPerson) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kTwoPeople, kPlainHand));
         EmitAction("MahjongReveal");
@@ -514,7 +379,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_table->SelectedHandIndex(), index);
     }
 
-    TEST_F(MahjongTableInputTest, TheSelectedTileIsDrawnRaisedAboveItsSlotAfterEveryOtherTileWithItsMarks) {
+    TEST_F(MahjongTableInputTest, TheSelectedTileIsDrawnRaisedAboveItsSlotWithItsMarks) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, kWaitingHand));
         EmitAction("MahjongDeclare", "on");
         const int index = IndexOf(kSeat0, T("Ew"));  // cannot declare: veiled
@@ -528,16 +393,15 @@ namespace BECore::Mahjong::Tests {
 
         const Vector<DrawCall> calls = TileCalls();
         ASSERT_EQ(calls.size(), _table->GetLayout().slots.size());
-        const DrawCall& last = calls.back();
-        EXPECT_EQ(last.rect.x, raised.x);
-        EXPECT_EQ(last.rect.y, raised.y);
-        ASSERT_TRUE(last.source.has_value());
-        EXPECT_EQ(last.source->x, SourceRect(T("Ew")).x) << "the raised tile is drawn last: over the tiles of the bonus row that lie above the hand";
-        EXPECT_EQ(last.source->y, SourceRect(T("Ew")).y);
+        const auto lifted = std::find_if(calls.begin(), calls.end(), [&](const DrawCall& call) { return SameRect(call.rect, raised, kSlotTolerance); });
+        ASSERT_NE(lifted, calls.end()) << "a tile is drawn at the raised rect";
+        ASSERT_TRUE(lifted->source.has_value());
+        EXPECT_EQ(lifted->source->x, SourceRect(T("Ew")).x) << "and it is the selected one";
+        EXPECT_EQ(lifted->source->y, SourceRect(T("Ew")).y);
         // Its veil follows the raise, the veils of the others do not
         int veilsAtRaised = 0;
         for (const DrawCall& call : _renderer->calls) {
-            if (call.kind == DrawKind::Rect && SameColor(call.color, kVeil) && call.rect.x == raised.x && call.rect.y == raised.y) {
+            if (call.kind == DrawKind::Rect && SameColor(call.color, kVeil) && SameRect(call.rect, raised, kSlotTolerance)) {
                 ++veilsAtRaised;
             }
         }

@@ -9,9 +9,10 @@
 #include <tests/ShippedTableLayout.h>
 
 /**
- * How the table and the hints take the pointer through the engine's one hit test (`UIInput`, `Input/CLAUDE.md`): their place in the draw
- * order, the pointers that reach them (a mouse, the control API's click, a finger), the hover that a canvas ends, the bars beside the view and
- * the scene that is not active. What a click on a tile does is held by `MahjongTableInputTest`, the name on hover by `MahjongTableHoverTest`.
+ * How the table, the board's gestures and the hints take the pointer through the engine's one hit test (`UIInput`, `Input/CLAUDE.md`):
+ * their place in the draw order, the pointers that reach them (a mouse, the control API's click, a finger), the bars beside the view and
+ * the scene that is not active. What a click on a tile does is held by `MahjongTableGestureTest` and `MahjongTableInputTest`, the name on
+ * hover by `MahjongTableGestureTest` and `MahjongTableHoverTest`.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -39,10 +40,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTablePointerTest : public MahjongTableTestBase {
     protected:
-        bool OnBoard() const override {
-            return false;
-        }
-
         /// A match with East (the person, seat 0) holding `hand` and drawing 9p; the screens that open with it are closed.
         void StartWith(const char* hand = kPlainHand, const SeatSetup& seats = kDefaultSeatSetup) {
             ASSERT_NO_FATAL_FAILURE(Start(seats));
@@ -55,8 +52,9 @@ namespace BECore::Mahjong::Tests {
             return CoreManager::GetUIInput().LastPressTaker();
         }
 
+        /// Whether the table took the press: on the hand the board's gestures take it, off it the table's own target.
         bool TableTookThePress() const {
-            return PressTaker() == static_cast<const IUIInputHandler*>(_table);
+            return PressTaker() != nullptr && (PressTaker() == BoardGestures() || PressTaker() == static_cast<const IUIInputHandler*>(_table));
         }
 
         /// The middle of the `index`-th hand tile in the view's units.
@@ -152,15 +150,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsRulesOpen());
     }
 
-    TEST_F(MahjongTablePointerTest, AClickOnATileThatNoNodeCoversIsTheTables) {
-        ASSERT_NO_FATAL_FAILURE(StartWith());
-
-        EXPECT_FALSE(ClickHandTile(0));
-
-        EXPECT_TRUE(TableTookThePress());
-        ASSERT_FALSE(Hand().Discards().empty());
-    }
-
     // ----- the pointers -----
 
     TEST_F(MahjongTablePointerTest, AClickOfTheControlApiOnATilePlaysLikeAMouseClick) {
@@ -170,7 +159,7 @@ namespace BECore::Mahjong::Tests {
         const PointClick click = ClickOutputPoint(CoreManager::GetUIInput(), at.x, at.y, SDL_BUTTON_LEFT, kControlPointerId);
 
         EXPECT_TRUE(click.consumed) << "the table takes the press, so click_at says it was consumed";
-        EXPECT_EQ(click.taker, static_cast<const IUIInputHandler*>(_table));
+        EXPECT_EQ(click.taker, BoardGestures());
         ASSERT_FALSE(Hand().Discards().empty());
         EXPECT_EQ(Hand().Discards().front().tile, T("1p"));
     }
@@ -206,32 +195,6 @@ namespace BECore::Mahjong::Tests {
     }
 
     // ----- the hover -----
-
-    TEST_F(MahjongTablePointerTest, ThePointerThatMovesFromATileOntoACanvasEndsTheNameAndMovingBackBringsItBack) {
-        ASSERT_NO_FATAL_FAILURE(StartWith());
-        SettleTransitions();
-        const Point tile = TileCenter(0);
-        const UIElement* rules = Element("HudMenu", "Rules");
-        ASSERT_NE(rules, nullptr);
-        const Point button = CenterOf(rules->rect);
-
-        EXPECT_FALSE(HoverAt(tile.x, tile.y)) << "no canvas: the table is told";
-        Draw();
-        EXPECT_NE(Var("tileHoverText"), "");
-        EXPECT_TRUE(OnScreen("TileHover", "TileHoverPlate"));
-
-        const uint64_t motions = _table->PointerMotions();
-        EXPECT_TRUE(HoverAt(button.x, button.y)) << "the canvas takes the motion";
-        EXPECT_EQ(_table->PointerMotions(), motions) << "the table is not given it, it is told the pointer left";
-        Draw();
-        EXPECT_EQ(Var("tileHoverText"), "");
-        EXPECT_FALSE(OnScreen("TileHover", "TileHoverPlate"));
-
-        EXPECT_FALSE(HoverAt(tile.x, tile.y));
-        Draw();
-        EXPECT_NE(Var("tileHoverText"), "");
-        EXPECT_TRUE(OnScreen("TileHover", "TileHoverPlate"));
-    }
 
     TEST_F(MahjongTablePointerTest, AFingerNeverShowsTheNameOfATile) {
         ASSERT_NO_FATAL_FAILURE(StartWith());

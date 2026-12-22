@@ -12,15 +12,14 @@ namespace BECore::Mahjong::Tests {
         constexpr float kMostOf = 0.9f;
         constexpr float kTheRest = 0.2f;
         constexpr float kSettleFrame = 0.125f;
+        /// A frame short beside any flight, and more of them than the longest pause takes.
+        constexpr float kShortFrame = 0.005f;
+        constexpr int kShortFrames = 1000;
 
     }  // namespace
 
     class MahjongTableSpeedTest : public MahjongTableTestBase {
     protected:
-        bool OnBoard() const override {
-            return false;
-        }
-
         /// A match with seat 1 (a computer) to act on a plain hand, drawn.
         void StartWithComputerToAct(AnimationSpeed speed) {
             ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
@@ -54,7 +53,11 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(SpeedText(speed).data());
             ASSERT_NO_FATAL_FAILURE(StartWithComputerToAct(speed));
             UseFlights();
-            Elapse(ScaledSeconds(kComputerStepSeconds, speed) * (kMostOf + kTheRest));
+            // The move gets the time of the frame it is made in, so the pause has to end in a short one
+            const uint64_t version = _game->GetSession().Version();
+            for (int frame = 0; frame < kShortFrames && _game->GetSession().Version() == version; ++frame) {
+                Elapse(kShortFrame);
+            }
             Draw();
             ASSERT_GT(_table->FlightCount(), 0u) << "the discard flies";
 

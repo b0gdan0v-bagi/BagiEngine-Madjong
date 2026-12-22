@@ -873,6 +873,13 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
+        /// What takes a press on the viewer's hand: the gestures of the item board; null when the scene has none.
+        const IUIInputHandler* BoardGestures() const {
+            const ItemBoardComponent* board = TileBoard();
+            const SceneNode* node = board != nullptr ? board->TryGetNode() : nullptr;
+            return node != nullptr ? static_cast<const IUIInputHandler*>(node->GetComponent<ItemGesturesComponent>().Get()) : nullptr;
+        }
+
         /// Whether `handler` is a pointer target of the table's own: the table, the hints, the board's gestures or the watcher above them.
         bool IsOwnPointerTarget(const IUIInputHandler* handler) const {
             if (handler == nullptr) {
@@ -881,13 +888,13 @@ namespace BECore::Mahjong::Tests {
             if (handler == static_cast<const IUIInputHandler*>(_table) || handler == static_cast<const IUIInputHandler*>(MahjongHintsComponent::GetActive())) {
                 return true;
             }
+            if (handler == BoardGestures()) {
+                return true;
+            }
             const ItemBoardComponent* board = TileBoard();
             const SceneNode* node = board != nullptr ? board->TryGetNode() : nullptr;
             if (node == nullptr) {
                 return false;
-            }
-            if (handler == static_cast<const IUIInputHandler*>(node->GetComponent<ItemGesturesComponent>().Get())) {
-                return true;
             }
             for (const auto& child : node->GetChildren()) {
                 if (handler == static_cast<const IUIInputHandler*>(child->GetComponent<MahjongPointerWatchComponent>().Get())) {
