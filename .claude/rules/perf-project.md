@@ -111,7 +111,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
     },
     {
       "name": "editor-frame",
-      "about": "the frame of a headless editor with the game's scene (tools/perf/editor_frames.py): a fixed deal at the person's turn, the Viewport, the Scene Editor (node Table, MahjongTableComponent open) and the Game panel, 300 frames after 120 of warm-up. It needs the editor build; info only",
+      "about": "the frame of a headless editor with the game's scene (tools/perf/editor_frames.py): a fixed deal at the person's turn, the Viewport, the Scene Editor (node Table, MahjongTableComponent open) and the App panel, 300 frames after 120 of warm-up. It needs the editor build; info only",
       "fast": false,
       "preset": {"macos": "macos-release-editor", "windows": "windows-msvc-release-editor"},
       "profilePreset": {"macos": "macos-profile-editor", "windows": "windows-clang-profile-editor"},

@@ -13,7 +13,7 @@
  * `GetSeatView`, `GetSeatActions`, `ChooseComputerAction`, `PerformSeatAction`; a client's test reads the texts it makes), computer play
  * over it and two positions with something to claim or declare. Header only.
  *
- * Written against the `ISeatedGame` of the engine (`Games/CLAUDE.md`, "Seats": `Start(seed, JsonView)`, answers that write themselves through
+ * Written against the `ISeatedGame` of the engine (`Apps/CLAUDE.md`, "Seats": `Start(seed, JsonView)`, answers that write themselves through
  * `WriteJson`, `ChooseComputerAction(seat, JsonWriter&)`, `PerformSeatAction(seat, JsonView)`), which `MahjongSeatedGame` implements.
  */
 namespace BECore::Mahjong::Tests {

@@ -104,7 +104,7 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 
 ## The editor page on this machine
 
-`build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was, in a worker folder). The plain preset does it in any folder, a worker's too:
+`build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was run before the shader cook and the renamed flags came in, not in its present form). The plain preset does it in any folder, a worker's too:
 
 ```bash
 python3.14 engine/tools/web/build_and_deploy.py --app BagiMahjong --preset web-editor          # into build/web-editor-dist

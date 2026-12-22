@@ -3,7 +3,7 @@
 Standard library only. The module is loaded by path and may import `bagi_qa_checks` alone; the checks over `ui_tree` and the named
 positions are `mahjong_ui_checks.py` and `positions.py`, which a charter script imports itself (`tests/qa/` on `sys.path`).
 
-The state is the answer of `get_state`: `{game, version, state}`, the shape of `src/Mahjong/MahjongStateJson.cpp`. Names of the
+The state is the answer of `get_state`: `{app, version, state}`, the shape of `src/Mahjong/MahjongStateJson.cpp`. Names of the
 violations are stable, a reproduction is matched by them.
 
 Choices a reader would otherwise have to guess:
