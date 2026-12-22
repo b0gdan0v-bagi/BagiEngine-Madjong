@@ -105,7 +105,7 @@ namespace BECore::Mahjong::Tests {
 
         void SteadyFrame() {
             Elapse(kStepSeconds);
-            this->Draw();
+            this->DrawOnly();  // `Draw` would add an update of its own
         }
 
         /// Counts the next @p frames frames as they come: no allocation on this thread, no `UIVars` change, something drawn
@@ -781,7 +781,6 @@ namespace BECore::Mahjong::Tests {
 
     /// The tiles on the item board are published by every update: an unchanged one writes nothing
     TEST_F(MahjongTableAllocTest, TableBoardAPersonsTurnAllocatesNothingInTheWholeFrame) {
-        UseBoardHand();
         ASSERT_NO_FATAL_FAILURE(StartDeclaringTurn());
 
         ExpectSteadyFrameInBothLanguages();
@@ -790,7 +789,6 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableAllocTest, TableBoardAFullTableAllocatesNothingInTheWholeFrame) {
-        UseBoardHand();
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup, kSeed, /*flowers=*/true));
         Lay(LateHandModel());
         Draw();
@@ -802,7 +800,6 @@ namespace BECore::Mahjong::Tests {
 
     /// A drawn tile on its way by the board's moves
     TEST_F(MahjongTableAllocTest, TableBoardTheFramesOfARunningMoveAllocateNothing) {
-        UseBoardHand();
         UseFlights();
         ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
         Lay(ClaimWindowModel());
@@ -830,7 +827,6 @@ namespace BECore::Mahjong::Tests {
 
     /// A claimed set on its way: the blink of the set and its burst ask the board every frame whether it has landed
     TEST_F(MahjongTableAllocTest, TableBoardTheFramesOfAClaimedSetInFlightAllocateNothing) {
-        UseBoardHand();
         UseFlights();
         ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
         Lay(ClaimWindowModel());
@@ -850,7 +846,6 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableAllocTest, TableBoardATileSelectedByATapAllocatesNothingInTheWholeFrame) {
-        UseBoardHand();
         ASSERT_NO_FATAL_FAILURE(StartDeclaringTurn());
         UpdateScene();  // the board takes the hand strip
         TapHandTile(0);
@@ -864,7 +859,6 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongTableAllocTest, TableBoardThePointerAtRestOnATileAllocatesNothing) {
-        UseBoardHand();
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         StepIntoTheHand();
 

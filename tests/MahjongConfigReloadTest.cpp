@@ -29,10 +29,6 @@ namespace BECore::Mahjong::Tests {
 
         class MahjongConfigReloadTest : public MahjongTableTestBase {
         protected:
-            bool OnBoard() const override {
-                return false;
-            }
-
             void SetUp() override {
                 ASSERT_NO_FATAL_FAILURE(MahjongTableTestBase::SetUp());
                 BECore::Tests::WriteFile(LayoutFile(), BECore::Tests::ReadFile(ShippedTableLayoutFile()));
@@ -219,9 +215,8 @@ namespace BECore::Mahjong::Tests {
             // The line now waits for the end of a match: the running machine, which shows it, leaves that state by its polled transition
             ASSERT_NO_FATAL_FAILURE(WriteBindingsWith("hudFacts.hasLastMove", "hudFacts.matchOver", kMoveLineTransitions));
             ASSERT_TRUE(_configs.ReloadConfig(kBindings));
-            Draw();
+            DrawOnly();
             EXPECT_TRUE(OnScreen("Hud", "MoveLine")) << "a draw reads no bindings";
-            UpdateScene();
             Draw();
             EXPECT_FALSE(OnScreen("Hud", "MoveLine"));
 

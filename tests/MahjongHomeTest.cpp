@@ -50,10 +50,6 @@ namespace BECore::Mahjong::Tests {
     /// A game on a save folder of its own, so that a test can have a match to continue.
     class MahjongHomeTest : public MahjongTableTestBase {
     protected:
-        bool OnBoard() const override {
-            return false;
-        }
-
         void SetUp() override {
             _folder = TestTempDirectory("BagiMahjongHomeTest");
             BECore::Tests::RemoveDirectory(_folder);
@@ -78,6 +74,10 @@ namespace BECore::Mahjong::Tests {
             _game->Start();
             Draw();
             ASSERT_TRUE(_game->CanContinue());
+        }
+
+        void ForgetTheSavedMatch() {
+            BECore::Tests::RemoveDirectory(_folder);
         }
 
         /// The root menu on its page Home, drawn, with the match of `Start(seats)` behind it.
@@ -626,6 +626,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(counter.quits, 0);
 
         _game->CloseSetup();
+        ForgetTheSavedMatch();  // the frames above saved it, and `Start()` would take it up instead of dealing
         _game->Start();
         Draw();
         _game->OpenHome();
