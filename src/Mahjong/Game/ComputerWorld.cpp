@@ -54,12 +54,24 @@ namespace BECore::Mahjong {
         }
 
         /// Whether the hidden tiles `pool[begin..begin + count)` and the melds make a waiting hand of 13 tiles.
-        bool DrawnHandWaits(const Vector<Tile>& pool, size_t begin, const SeatSample& sample, const TileCounts& meldTiles, bool anySuits) {
+        bool DrawnHandWaits(const Vector<Tile>& pool, size_t begin, size_t count, int meldCount, const TileCounts& meldTiles, bool anySuits) {
             TileCounts counts{};
-            for (size_t i = 0; i < static_cast<size_t>(sample.hiddenCount); ++i) {
+            for (size_t i = 0; i < count; ++i) {
                 ++counts[pool[begin + i].Id()];
             }
-            return IsWaiting(counts, static_cast<int>(sample.melds.size()), meldTiles, anySuits);
+            return IsWaiting(counts, meldCount, meldTiles, anySuits);
+        }
+
+        /// The kongs the view shows made, of every seat: one still in the robbing window is none.
+        int KongsOf(const TableView& view) noexcept {
+            int kongs = 0;
+            for (const PublicSeat& info : view.seats) {
+                kongs += info.concealedKongs;
+                for (const Meld& meld : info.openMelds) {
+                    kongs += meld.kind == MeldKind::Kong ? 1 : 0;
+                }
+            }
+            return kongs;
         }
 
         /// The tiles a self-draw win can have been made with: those whose removal leaves a hand that waits for exactly them.
@@ -127,15 +139,25 @@ namespace BECore::Mahjong {
         if (window ? (!IsSeat(view.currentSeat) || view.currentSeat == view.seat || !view.pendingTile.IsPlayable()) : view.currentSeat != view.seat) {
             return std::nullopt;
         }
-        if (view.phase == Phase::RobKong && !HasOpenPung(view.seats[view.currentSeat].openMelds, view.pendingTile)) {
+        // A robbing window with no open pung of the tile is about a concealed kong: its owner holds the four tiles.
+        const bool concealedRobbed = view.phase == Phase::RobKong && !HasOpenPung(view.seats[view.currentSeat].openMelds, view.pendingTile);
+        if (concealedRobbed && !view.rules.orphansRobConcealedKong) {
             return std::nullopt;
         }
+        const int robbedCopies = view.phase != Phase::RobKong ? 0 : concealedRobbed ? kCopiesPerTile : 1;
         const Seat east = EastSeatOf(view);
 
         // The pool: the copies nobody here can see.
         KindNumbers unseen{};
         for (uint8_t id = 0; id < kKindCount; ++id) {
             unseen[id] = UnseenCopies(view, Tile{id});
+        }
+        if (concealedRobbed) {
+            // The pending tile is seen, the three others are the owner's and nobody else may be given one.
+            if (unseen[view.pendingTile.Id()] != kCopiesPerTile - 1) {
+                return std::nullopt;
+            }
+            unseen[view.pendingTile.Id()] = 0;
         }
 
         // The other seats: the melds (the concealed kongs are kinds of the pool with all four copies) and the number of hidden tiles.
@@ -166,9 +188,9 @@ namespace BECore::Mahjong {
                 meld.first = kind;
                 sample.melds.push_back(meld);
             }
-            // The owner of the kong that is being robbed holds the pending tile besides; it is visible, so it is not drawn.
-            const bool robbed = view.phase == Phase::RobKong && seat == view.currentSeat;
-            sample.hiddenCount = HeldTiles(view, seat) - kTilesPerSet * static_cast<int>(sample.melds.size()) - (robbed ? 1 : 0);
+            // The owner of the kong that is being robbed holds its tiles besides; they are not drawn.
+            const int kongTiles = seat == view.currentSeat ? robbedCopies : 0;
+            sample.hiddenCount = HeldTiles(view, seat) - kTilesPerSet * static_cast<int>(sample.melds.size()) - kongTiles;
             if (sample.hiddenCount < 0) {
                 return std::nullopt;
             }
@@ -197,10 +219,17 @@ namespace BECore::Mahjong {
                 ++bonusOpenCount;
             }
         }
+        const WallShape shape = WallShapeOf(view.rules);
+        const bool doraWall = view.rules.doraWall;
+        if (doraWall && bonusOpenCount > 0) {
+            return std::nullopt;
+        }
         const int wallPlayable = static_cast<int>(pool.size()) - hiddenTotal;
-        const int wallWithoutBonus = wallPlayable - view.liveCount - static_cast<int>(kDeadWallTiles);
-        const auto fitsReserve = [](int loose) { return loose >= 0 && loose <= static_cast<int>(kLooseTiles); };
-        const bool flowers = view.rules.flowers || bonusOpenCount > 0 || !fitsReserve(wallWithoutBonus);
+        // The open indicators are visible, so the pool holds the rest of the dead wall only.
+        const int hiddenDead = static_cast<int>(shape.dead) - static_cast<int>(view.doraIndicators.size());
+        const int wallWithoutBonus = wallPlayable - view.liveCount - hiddenDead;
+        const auto fitsReserve = [&shape](int loose) { return loose >= 0 && loose <= static_cast<int>(shape.reserve); };
+        const bool flowers = !doraWall && (view.rules.flowers || bonusOpenCount > 0 || !fitsReserve(wallWithoutBonus));
         const int unseenBonus = flowers ? static_cast<int>(kBonusCount) - bonusOpenCount : 0;
         const int looseCount = wallWithoutBonus + unseenBonus;
         if (!fitsReserve(looseCount)) {
@@ -215,10 +244,16 @@ namespace BECore::Mahjong {
             }
             SeatSample& sample = samples[seat];
             const size_t count = static_cast<size_t>(sample.hiddenCount);
-            const TileCounts meldTiles = CountMeldTiles(sample.melds);
+            TileCounts meldTiles = CountMeldTiles(sample.melds);
+            int meldCount = static_cast<int>(sample.melds.size());
+            if (concealedRobbed && seat == view.currentSeat) {
+                // The hand waits as if the kong were made.
+                meldTiles[view.pendingTile.Id()] = kCopiesPerTile;
+                ++meldCount;
+            }
             DrawToFront(pool, begin, count, rng);
             if (view.seats[seat].callingDeclared) {
-                for (int attempt = 1; attempt < kWorldDeclaredTries && !DrawnHandWaits(pool, begin, sample, meldTiles, view.rules.sevenPairsAnySuits); ++attempt) {
+                for (int attempt = 1; attempt < kWorldDeclaredTries && !DrawnHandWaits(pool, begin, count, meldCount, meldTiles, view.rules.sevenPairsAnySuits); ++attempt) {
                     DrawToFront(pool, begin, count, rng);
                 }
             }
@@ -250,6 +285,9 @@ namespace BECore::Mahjong {
             int count = view.visible[id] - ownTiles[id] - ownMeldTiles[id];
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 count -= seat == view.seat ? 0 : openMeldTiles[seat][id];
+            }
+            for (const Tile indicator : view.doraIndicators) {
+                count -= indicator.Id() == id ? 1 : 0;
             }
             if (view.phase == Phase::RobKong && view.pendingTile.Id() == id) {
                 --count;
@@ -304,7 +342,12 @@ namespace BECore::Mahjong {
         const size_t liveCount = static_cast<size_t>(view.liveCount);
         state.loose.assign(wall.begin(), wall.begin() + looseCount);
         state.live.assign(wall.begin() + looseCount, wall.begin() + looseCount + liveCount);
-        state.dead.assign(wall.begin() + looseCount + liveCount, wall.end());
+        state.dead.assign(view.doraIndicators.begin(), view.doraIndicators.end());
+        state.dead.insert(state.dead.end(), wall.begin() + looseCount + liveCount, wall.end());
+        if (doraWall) {
+            state.openIndicators = static_cast<int>(view.doraIndicators.size());
+            state.pendingIndicators = 1 + KongsOf(view) - state.openIndicators;
+        }
 
         size_t nextPile = 0;
         for (bool placed = true; placed;) {
@@ -330,8 +373,8 @@ namespace BECore::Mahjong {
             }
             const PublicSeat& info = view.seats[seat];
             hand.concealed = samples[seat].hidden;
-            if (view.phase == Phase::RobKong && seat == view.currentSeat) {
-                hand.concealed.push_back(view.pendingTile);
+            if (seat == view.currentSeat) {
+                hand.concealed.insert(hand.concealed.end(), static_cast<size_t>(robbedCopies), view.pendingTile);
             }
             eastl::sort(hand.concealed.begin(), hand.concealed.end());
             hand.melds = samples[seat].melds;
@@ -347,15 +390,20 @@ namespace BECore::Mahjong {
         if (view.phase == Phase::RobKong) {
             state.drawnTile = view.pendingTile;
         } else if (view.phase == Phase::Discard) {
-            // The view does not say which tile was drawn; what the legal actions need of it is all that is set.
-            const HandAction* upgrade = FindAction(view, ActionKind::UpgradeKong);
+            // The view does not say which tile was drawn; what the legal actions need of it is all that is set. An added kong names it,
+            // unless the rules let any held tile be added (`heldTileKongs`): then any kong asks only that something was drawn.
+            const bool heldKongs = view.rules.heldTileKongs;
+            const HandAction* upgrade = heldKongs ? nullptr : FindAction(view, ActionKind::UpgradeKong);
             const bool wins = FindAction(view, ActionKind::DeclareWin) != nullptr;
-            if (AsksMinimum(view.rules) && (upgrade != nullptr || wins)) {
-                SetDrawThatListsTheSame(state, view, upgrade != nullptr ? Vector<Tile>{upgrade->tile} : WinningDraws(view), rng);
+            const bool anyDraw = heldKongs && (FindAction(view, ActionKind::UpgradeKong) != nullptr || FindAction(view, ActionKind::ConcealedKong) != nullptr);
+            if (AsksMinimum(view.rules) && (upgrade != nullptr || wins || anyDraw)) {
+                SetDrawThatListsTheSame(state, view, upgrade != nullptr ? Vector<Tile>{upgrade->tile} : wins ? WinningDraws(view) : view.own.concealed, rng);
             } else if (upgrade != nullptr) {
                 state.drawnTile = upgrade->tile;
             } else if (wins) {
                 state.drawnTile = PickWinningDraw(view, rng);
+            } else if (anyDraw) {
+                state.drawnTile = PickOne(view.own.concealed, rng);
             }
         }
 

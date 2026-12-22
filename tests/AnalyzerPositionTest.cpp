@@ -453,6 +453,43 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Mentions(error, "claim")) << error.c_str();
     }
 
+    TEST(AnalyzerPositionTest, TheDoraLineIsRequiredAndReadUnderRulesWithIndicatorsAndRefusedElsewhere) {
+        MahjongSettings settings;
+        settings.rules.doraWall = true;
+        const auto parse = [&settings](const String& text) { return Analyzer::ParsePosition(text, settings); };
+        const auto refusal = [&parse](const String& text) {
+            const std::expected<TableView, String> view = parse(text);
+            EXPECT_FALSE(view.has_value()) << "the position should have been refused";
+            return view.has_value() ? String() : view.error();
+        };
+
+        const std::expected<TableView, String> view = parse(Format("{}dora 9s\n", kTablePosition));
+        ASSERT_TRUE(view.has_value()) << view.error().c_str();
+        ASSERT_EQ(view->doraIndicators.size(), 1U);
+        EXPECT_EQ(view->doraIndicators[0], T("9s"));
+        EXPECT_EQ(view->visible[T("9s").Id()], 2) << "the pile's and the indicator";
+        // 118 tiles are unseen, the other hands take 39 and the hidden dead wall 9: 70 are left, 4 of them the reserve.
+        EXPECT_EQ(view->liveCount, 66);
+        EXPECT_TRUE(parse(Format("{}dora 9s\nwall 70\n", kTablePosition)).has_value());
+        MahjongRng rng(kRngSeed);
+        EXPECT_TRUE(SampleWorld(*view, rng).has_value());
+
+        // A kong on the table: one indicator more may be named; a second one that is not named still waits.
+        const String kong = Format("{}meld 2 ckong 2s\n", kTablePosition);
+        for (const char* dora : {"dora 9s 1m\n", "dora 9s\n"}) {
+            const std::expected<TableView, String> withKong = parse(Format("{}{}", kong, dora));
+            ASSERT_TRUE(withKong.has_value()) << withKong.error().c_str();
+            EXPECT_TRUE(SampleWorld(*withKong, rng).has_value()) << dora;
+        }
+
+        EXPECT_TRUE(Mentions(refusal(kTablePosition), "dora"));
+        const String tooMany = refusal(Format("{}dora 9s 1m\n", kTablePosition));
+        EXPECT_TRUE(Mentions(tooMany, "line 10")) << tooMany.c_str();
+        EXPECT_TRUE(Mentions(refusal(Format("{}dora 9s\nbonus 0 F1\n", kTablePosition)), "bonus"));
+        const String classic = ParseError(Format("{}dora 9s\n", kTablePosition));
+        EXPECT_TRUE(Mentions(classic, "line 10")) << classic.c_str();
+    }
+
     namespace {
 
         constexpr SeatSetup kTwoPersons{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};

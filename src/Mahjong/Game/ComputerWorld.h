@@ -25,20 +25,25 @@ namespace BECore::Mahjong {
      * - The pool is the unseen copies of every kind (`UnseenCopies`). Every other seat gets its concealed kongs first (a kind with all
      *   four copies unseen, picked at random, as many as the view counts), then `13 - 3 * (open melds + concealed kongs)` concealed
      *   tiles drawn at random from the pool (the seat to act holds one more, and so does the owner of a kong that is being robbed: it
-     *   holds the pending tile besides). A declared opponent's tiles are drawn again, up to `kWorldDeclaredTries` times, until its 13
-     *   tiles wait (`IsWaiting`); after the last try it keeps the last draw.
+     *   holds the pending tile besides, and for a concealed kong, one with no open pung, its three other copies too). A declared
+     *   opponent's tiles are drawn again, up to `kWorldDeclaredTries` times, until its 13 tiles wait (`IsWaiting`); after the last try
+     *   it keeps the last draw.
      * - What is left of the pool goes to the wall with the unseen bonus tiles, shuffled: `view.liveCount` live tiles, the dead wall
-     *   (`kDeadWallTiles`) and the rest as the loose reserve (at most `kLooseTiles`). The set has the bonus tiles when `view.rules`
-     *   play with them or anyone has one laid open. The view does not say whether they were turned on beside rules without them:
-     *   with none laid open, the number of tiles that are left has to fit a wall without them, or else a wall with all eight. A bonus
-     *   tile is never in a hidden hand (a drawn one is laid open and replaced at once), only in the wall.
+     *   and the rest as the loose reserve, their sizes those of `WallShapeOf(view.rules)`. The set has the bonus tiles when
+     *   `view.rules` play with them or anyone has one laid open. The view does not say whether they were turned on beside rules
+     *   without them: with none laid open, the number of tiles that are left has to fit a wall without them, or else a wall with all
+     *   eight (never under `doraWall`, which has none). A bonus tile is never in a hidden hand (a drawn one is laid open and replaced
+     *   at once), only in the wall.
+     * - Under `doraWall` the dead wall starts with the open indicators of the view, the rest of it is drawn with the wall; the
+     *   indicators that still wait are one per kong on the table and the first, less the open ones.
      * - The world is played under `view.rules`. The view holds no other setting: the limit is `AssumedLimit`, the starting score the
      *   default.
      * - The pile is rebuilt from `visible`: what is visible and neither held by the seat nor in an open meld is in the pile (the kind
      *   counts are exact); how many tiles each seat put in it follows from its `discardCount` less the claimed tiles taken from it;
      *   which kind belongs to which seat and in which order is drawn at random (the pending discard of a claim window is the last).
      * - The drawn tile of the seat to act: the tile of a listed `UpgradeKong`, else, for a listed `DeclareWin`, a tile that completes
-     *   the hand, else none (after a claim the tile is not a draw, and nothing tells the two apart). Under a minimum score the tile
+     *   the hand, else none (after a claim the tile is not a draw, and nothing tells the two apart). Under `heldTileKongs` an added
+     *   kong names no tile: a listed kong or win asks for some drawn tile (a winning one for a win). Under a minimum score the tile
      *   and whether it came from the loose reserve are taken so that the world lists the win exactly when the view does (a live draw
      *   when one does that). The robbed kong's tile is the owner's drawn tile.
      * - A claim window is reopened with every seat that could claim undecided (`PendingClaimSeats()` is in seat order; the search lets
@@ -53,7 +58,8 @@ namespace BECore::Mahjong {
      *
      * `nullopt` when the view has no legal action (it is not the seat's turn, or the hand is over), is the view of no seat, or the pool
      * does not fit the places (no wall length is possible, a hand too short, a kong with no kind to be, a pile that disagrees with
-     * the discard counts, a robbed kong with no pung, or `legal` that the sample cannot reproduce).
+     * the discard counts, a robbed kong with no pung where the rules rob no concealed one, or `legal` that the sample cannot
+     * reproduce).
      */
     [[nodiscard]] Optional<HandModel> SampleWorld(const TableView& view, MahjongRng& rng);
 

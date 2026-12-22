@@ -73,13 +73,14 @@ seats are 0..3 counter-clockwise.
 | `round East\|South\|West\|North` | the round wind (default East) |
 | `phase discard\|claim` | the seat has to discard (default), or answers a discard |
 | `hand <tiles>` | the concealed tiles of the seat; each meld counts three: 14 in `discard`, 13 in `claim` |
-| `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it). Default: the last tile of the `hand` line |
+| `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it; under `heldTileKongs` a concealed kong too). Default: the last tile of the `hand` line |
 | `meld S chow\|pung\|kong\|ckong <tile> [from T]` | an open chow (its lowest tile), pung or kong, or a concealed kong of seat S; `from T`: claimed from the discard of seat T |
 | `discards S <tiles>` | the tiles of seat S still in the pile, in the order discarded (not the pending one) |
 | `pending <tile> from S` | `claim` only, required: the discard to answer, by seat S |
 | `calling S [first]` | seat S has declared its calling hand; `first` = with its first discard |
 | `bonus S <tiles>` | flowers and seasons laid open by seat S; any such line plays with the 144-tile set |
 | `wall N` | the live tiles left (default: what the named tiles leave, with the loose reserve full) |
+| `dora <tiles>` | the open dora indicators in the order opened, 1 to 1 + the kongs on the table (the others still wait); required under rules with indicators (`doraWall`), refused otherwise |
 
 Every key but `meld` is given once (`discards`, `calling` and `bonus` once per seat). The discard counts are taken as written, not checked against the turn order. Tiles that are not named are unseen: they fill the other
 hands and the wall, in a fixed order, because the model needs a consistent fill; it never reaches the analysis. The model judges what can

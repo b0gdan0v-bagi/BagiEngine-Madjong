@@ -64,13 +64,16 @@ namespace BECore::Mahjong::Arena {
             if (!wallOrderKnown) {
                 const size_t looseCount = world.loose.size();
                 const size_t liveCount = world.live.size();
+                // The open dora indicators head the dead wall and everybody sees them: they stay.
+                const size_t openCount = static_cast<size_t>(world.openIndicators);
                 Vector<Tile> wall = world.loose;
                 wall.insert(wall.end(), world.live.begin(), world.live.end());
-                wall.insert(wall.end(), world.dead.begin(), world.dead.end());
+                wall.insert(wall.end(), world.dead.begin() + openCount, world.dead.end());
                 rng.Shuffle(wall);
                 world.loose.assign(wall.begin(), wall.begin() + looseCount);
                 world.live.assign(wall.begin() + looseCount, wall.begin() + looseCount + liveCount);
-                world.dead.assign(wall.begin() + looseCount + liveCount, wall.end());
+                world.dead.resize(openCount);
+                world.dead.insert(world.dead.end(), wall.begin() + looseCount + liveCount, wall.end());
             }
             std::expected<HandModel, String> restored = HandModel::Restore(eastl::move(world));
             if (!restored.has_value()) {

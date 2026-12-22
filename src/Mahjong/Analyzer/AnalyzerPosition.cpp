@@ -126,6 +126,8 @@ namespace BECore::Mahjong::Analyzer {
             int pendingLine = 0;
             Optional<int> wall;
             int wallLine = 0;
+            Vector<Tile> dora;
+            int doraLine = 0;
             Array<SeatDraft, kSeatCount> seats;
             /// The copies named so far, per tile id; a kind has four, a bonus tile one.
             Array<int, kTileIdCount> used{};
@@ -284,6 +286,16 @@ namespace BECore::Mahjong::Analyzer {
                 }
                 return TakeTiles(draft, line, words, 1, false, draft.hand);
             }
+            if (key == "dora") {
+                if (draft.doraLine != 0) {
+                    return LineError(line, Format("'dora' is given twice"));
+                }
+                draft.doraLine = line;
+                if (words.size() < 2) {
+                    return LineError(line, Format("dora needs tiles"));
+                }
+                return TakeTiles(draft, line, words, 1, false, draft.dora);
+            }
             if (key == "drew") {
                 if (draft.hasDrew || words.size() != 2) {
                     return LineError(line, Format("drew needs one tile or 'none', once"));
@@ -424,6 +436,31 @@ namespace BECore::Mahjong::Analyzer {
             state.seatWinds = MakeSeatWinds(east);
             state.roundWind = draft.round.value_or(Wind::East);
             state.east = east;
+
+            // The indicators are the public part of the dead wall: one of them at least, one more per kong on the table at most.
+            if (settings.rules.doraWall) {
+                if (draft.doraLine == 0) {
+                    return Failure(String("the position has no 'dora' line, which the rules need: the open indicators in the order opened"));
+                }
+                if (state.settings.flowers) {
+                    return Failure(String("a 'bonus' line cannot stand: the rules have dora indicators, which never play with flowers"));
+                }
+                int kongs = 0;
+                for (const SeatDraft& seat : draft.seats) {
+                    for (const Meld& meld : seat.melds) {
+                        kongs += meld.kind == MeldKind::Kong ? 1 : 0;
+                    }
+                }
+                const int indicators = static_cast<int>(draft.dora.size());
+                if (indicators > eastl::min(1 + kongs, static_cast<int>(kMostDoraIndicators))) {
+                    return Failure(LineError(draft.doraLine, Format("{} indicators are named, {} kongs on the table open at most {}", indicators, kongs, 1 + kongs)));
+                }
+                state.openIndicators = indicators;
+                state.pendingIndicators = 1 + kongs - indicators;
+            } else if (draft.doraLine != 0) {
+                return Failure(LineError(draft.doraLine, String("'dora' needs rules with dora indicators")));
+            }
+
             state.phase = phase;
             state.current = claim ? draft.pendingFrom : draft.seat;
 
@@ -474,23 +511,25 @@ namespace BECore::Mahjong::Analyzer {
                     hiddenTotal += static_cast<size_t>(kDealtTiles - kTilesPerSet * static_cast<int>(draft.seats[seat].melds.size()));
                 }
             }
-            if (pool.size() < hiddenTotal + kDeadWallTiles) {
-                return Failure(Format("the tiles named leave {} unseen: the other hands need {} and the dead wall {}", pool.size(), hiddenTotal, kDeadWallTiles));
+            const WallShape shape = WallShapeOf(settings.rules);
+            const size_t hiddenDead = shape.dead - draft.dora.size();
+            if (pool.size() < hiddenTotal + hiddenDead) {
+                return Failure(Format("the tiles named leave {} unseen: the other hands need {} and the dead wall {}", pool.size(), hiddenTotal, hiddenDead));
             }
             const size_t wallTotal = pool.size() - hiddenTotal;
-            const size_t liveAndLoose = wallTotal - kDeadWallTiles;
+            const size_t liveAndLoose = wallTotal - hiddenDead;
             size_t looseCount = 0;
             size_t liveCount = 0;
             if (draft.wall.has_value()) {
                 liveCount = static_cast<size_t>(*draft.wall);
-                if (liveCount > liveAndLoose || liveAndLoose - liveCount > kLooseTiles) {
-                    const size_t lowest = liveAndLoose > kLooseTiles ? liveAndLoose - kLooseTiles : 0;
-                    return Failure(LineError(
-                        draft.wallLine, Format("the tiles named leave {} live tiles with a loose reserve of at most {}: the live wall holds {}..{}", liveAndLoose, kLooseTiles, lowest, liveAndLoose)));
+                if (liveCount > liveAndLoose || liveAndLoose - liveCount > shape.reserve) {
+                    const size_t lowest = liveAndLoose > shape.reserve ? liveAndLoose - shape.reserve : 0;
+                    return Failure(LineError(draft.wallLine, Format("the tiles named leave {} live tiles with a loose reserve of at most {}: the live wall holds {}..{}", liveAndLoose, shape.reserve,
+                                                                    lowest, liveAndLoose)));
                 }
                 looseCount = liveAndLoose - liveCount;
             } else {
-                looseCount = eastl::min(kLooseTiles, liveAndLoose);
+                looseCount = eastl::min(shape.reserve, liveAndLoose);
                 liveCount = liveAndLoose - looseCount;
             }
 
@@ -518,7 +557,8 @@ namespace BECore::Mahjong::Analyzer {
             }
             state.loose.assign(pool.begin() + static_cast<ptrdiff_t>(cursor), pool.begin() + static_cast<ptrdiff_t>(cursor + looseCount));
             state.live.assign(pool.begin() + static_cast<ptrdiff_t>(cursor + looseCount), pool.begin() + static_cast<ptrdiff_t>(cursor + looseCount + liveCount));
-            state.dead.assign(pool.begin() + static_cast<ptrdiff_t>(cursor + looseCount + liveCount), pool.end());
+            state.dead = draft.dora;
+            state.dead.insert(state.dead.end(), pool.begin() + static_cast<ptrdiff_t>(cursor + looseCount + liveCount), pool.end());
 
             // The tile just drawn: by default the last one written.
             if (!claim && !draft.drewNone) {

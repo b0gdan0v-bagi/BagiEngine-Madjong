@@ -58,13 +58,14 @@ namespace BECore::Mahjong::Analyzer {
      * | `round East\|South\|West\|North` | the round wind (default East) |
      * | `phase discard\|claim` | the seat has to discard (default), or answers a discard (a robbed-kong window cannot be written) |
      * | `hand <tiles>` | the concealed tiles of the seat; melds count three each: 14 in `discard`, 13 in `claim` |
-     * | `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it). Default: the last tile of the `hand` line; `none` for a hand that holds its extra tile from a claim |
+     * | `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it; under `heldTileKongs` a concealed kong too). Default: the last tile of the `hand` line; `none` for a hand that holds its extra tile from a claim |
      * | `meld S chow\|pung\|kong\|ckong <tile> [from T]` | an open chow (its lowest tile), pung or kong, or a concealed kong of seat S; `from T`: claimed from the discard of seat T |
      * | `discards S <tiles>` | the tiles of seat S still in the pile, in the order discarded (not the pending one) |
      * | `pending <tile> from S` | `claim` only, required: the discard to answer, the last of the pile, by seat S |
      * | `calling S [first]` | seat S has declared its calling hand; `first` = with its first discard |
      * | `bonus S <tiles>` | flowers and seasons laid open by seat S; any such line plays with the 144-tile set |
      * | `wall N` | the live tiles left (default: what the named tiles leave, with the loose reserve full) |
+     * | `dora <tiles>` | the open dora indicators in the order opened, 1 to 1 + the kongs on the table (the others still wait); required under rules with indicators (`doraWall`), refused otherwise |
      *
      * Every key but `meld` is given once (`discards`, `calling` and `bonus` once per seat). The number of discards of a seat is its
      * `discards` tiles, the pending one, and the tiles of it that other seats' melds claim (`from`); it decides `first` of `calling`. The
