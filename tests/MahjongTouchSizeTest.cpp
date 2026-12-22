@@ -538,7 +538,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Require(Element("Setup", "SeatsCaptionRow")).rect.IsEmpty()) << "the captions of the groups give their room to the rows here";
     }
 
-    TEST_F(MahjongTouchSizeTest, TheHomeScreenKeepsTwoSmallButtonsToARowInsideTheMenuAndEveryButtonIsATouchTargetInEveryWindow) {
+    TEST_F(MahjongTouchSizeTest, TheHomeScreenKeepsItsButtonsAroundTheCentredTableInEveryWindow) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Scene* scene = TableScene();
         ASSERT_NE(scene, nullptr);
@@ -550,99 +550,111 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GE(home->GetLayout().params.minScale, 0.6f) << "a floor keeps a 56 unit control above 33 px";
         const float minTouch = EngineTouchMinimum();
 
-        const char* const pairs[][2] = {{"HomeSetup", "HomeOnline"}, {"HomeLearn", "HomePractice"}, {"HomeStats", "HomeRules"}};
+        const CanvasScaleMode modes[] = {CanvasScaleMode::ConstantPixelSize, CanvasScaleMode::ScaleWithScreen, CanvasScaleMode::ConstantPhysicalSize};
+        const float userScales[] = {1.0f, 1.5f};
+        size_t withStage = 0;
         // The state of a saved match is what the HUD shows while there is one (`MahjongHomeTest` does it with a real save)
         for (const bool saved : {false, true}) {
             ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomePlay"_intern, !saved));
             ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomeContinue"_intern, saved));
             ASSERT_TRUE(UICanvasComponent::SetElementVisibleByName(*scene, "HomePlaySmall"_intern, saved));
             const char* const large = saved ? "HomeContinue" : "HomePlay";
-            ForEachMatrixWindow([&](const MatrixWindow& window) {
-                for (const float userScale : {1.0f, 1.5f}) {
-                    const String label = Format("{} x{}{}", window.label.c_str(), userScale, saved ? " saved" : "").c_str();
-                    const UICanvasResolved resolved = LayOutInWindow(*home, window, home->_scaleMode, userScale);
-                    const UIElement* menu = Element("Home", "Menu");
-                    ASSERT_NE(menu, nullptr);
-                    ASSERT_FALSE(menu->rect.IsEmpty()) << label;
-                    const Rect& safe = resolved.contentBounds;
-                    EXPECT_GE(menu->rect.x, safe.x - 0.01f) << label;
-                    EXPECT_GE(menu->rect.y, safe.y - 0.01f) << label;
-                    EXPECT_LE(menu->rect.x + menu->rect.w, safe.x + safe.w + 0.01f) << label;
-                    EXPECT_LE(menu->rect.y + menu->rect.h, safe.y + safe.h + 0.01f) << label;
+            Vector<const char*> names{large, "HomeSetup", "HomeOnline", "HomeLearn", "HomePractice", "HomeRules", "HomeStats", "HomeOptions"};
+            if (saved) {
+                names.push_back("HomePlaySmall");
+            }
+            ForEachTableWindow([&](const MatrixWindow& window) {
+                for (const CanvasScaleMode mode : modes) {
+                    for (const float userScale : userScales) {
+                        const String label = Format("{} {} x{}{}", window.label.c_str(), EnumUtils<CanvasScaleMode>::ToString(mode).data(), userScale, saved ? " saved" : "").c_str();
+                        const UICanvasResolved resolved = LayOutInWindow(*home, window, mode, userScale);
+                        const Rect& safe = resolved.contentBounds;
+                        const float middle = safe.x + safe.w * 0.5f;
+                        EXPECT_TRUE(Require(Element("Home", saved ? "HomePlay" : "HomeContinue")).rect.IsEmpty()) << label << ": the other large button is hidden";
+                        EXPECT_EQ(Require(Element("Home", "HomePlaySmall")).rect.IsEmpty(), !saved) << label;
 
-                    // The rows of the column, top to bottom: none dropped, none over another
-                    Vector<const char*> rows;
-                    rows.push_back(large);
-                    if (saved) {
-                        rows.push_back("HomePlaySmall");
-                    }
-                    for (const char* row : {"SetupRow", "LearnRow", "StatsRow", "HomeOptions"}) {
-                        rows.push_back(row);
-                    }
-                    const UIElement* previous = nullptr;
-                    for (const char* name : rows) {
-                        const UIElement* row = Element("Home", name);
-                        ASSERT_NE(row, nullptr) << name;
-                        ASSERT_FALSE(row->rect.IsEmpty()) << label << " " << name << ": no row is dropped";
-                        EXPECT_GE(row->rect.y, menu->rect.y - 0.01f) << label << " " << name;
-                        EXPECT_LE(row->rect.y + row->rect.h, menu->rect.y + menu->rect.h + 0.01f) << label << " " << name;
-                        if (previous != nullptr) {
-                            EXPECT_GE(row->rect.y, previous->rect.y + previous->rect.h - 0.01f) << label << " " << name << " overlaps the row above";
+                        const Rect stage = Require(Element("Home", "Stage")).rect;
+                        const Rect primary = Require(Element("Home", large)).rect;
+                        EXPECT_NEAR(primary.x + primary.w * 0.5f, middle, 0.5f) << label << ": the large button is in the middle";
+                        if (!stage.IsEmpty()) {
+                            ++withStage;
+                            EXPECT_NEAR(stage.x + stage.w * 0.5f, middle, 0.5f) << label << ": the table is in the middle";
+                            EXPECT_GT(stage.w * stage.h, primary.w * primary.h) << label << ": the table is the largest thing";
                         }
-                        previous = row;
-                    }
-                    EXPECT_TRUE(Require(Element("Home", saved ? "HomePlay" : "HomeContinue")).rect.IsEmpty()) << label << ": the other large button is hidden";
-                    EXPECT_EQ(Require(Element("Home", "HomePlaySmall")).rect.IsEmpty(), !saved) << label;
-
-                    Vector<const UIElement*> buttons{Element("Home", large), Element("Home", "HomeOptions")};
-                    if (saved) {
-                        buttons.push_back(Element("Home", "HomePlaySmall"));
-                    }
-                    for (const auto& pair : pairs) {
-                        const UIElement* left = Element("Home", pair[0]);
-                        const UIElement* right = Element("Home", pair[1]);
-                        ASSERT_TRUE(left != nullptr && right != nullptr) << pair[0];
-                        ASSERT_FALSE(left->rect.IsEmpty() || right->rect.IsEmpty()) << label << " " << pair[0] << " and " << pair[1];
-                        buttons.push_back(left);
-                        buttons.push_back(right);
-                        EXPECT_LE(left->rect.x + left->rect.w, right->rect.x + 0.01f) << label << " " << pair[0] << " and " << pair[1] << " do not overlap";
-                        EXPECT_NEAR(left->rect.y, right->rect.y, 0.01f) << label << ": one row";
-                    }
-                    for (const UIElement* button : buttons) {
-                        ASSERT_NE(button, nullptr);
-                        const char* name = button->name.ToStringView().data();
-                        EXPECT_GE(std::min(button->rect.w, button->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << name;
-                        EXPECT_GE(button->rect.x, menu->rect.x - 0.01f) << label << " " << name;
-                        EXPECT_LE(button->rect.x + button->rect.w, menu->rect.x + menu->rect.w + 0.01f) << label << " " << name;
+                        for (size_t i = 0; i < names.size(); ++i) {
+                            const Rect rect = Require(Element("Home", names[i])).rect;
+                            ASSERT_FALSE(rect.IsEmpty()) << label << " " << names[i] << ": no button is dropped";
+                            EXPECT_GE(rect.x, safe.x - 0.01f) << label << " " << names[i];
+                            EXPECT_GE(rect.y, safe.y - 0.01f) << label << " " << names[i];
+                            EXPECT_LE(rect.x + rect.w, safe.x + safe.w + 0.01f) << label << " " << names[i];
+                            EXPECT_LE(rect.y + rect.h, safe.y + safe.h + 0.01f) << label << " " << names[i];
+                            EXPECT_GE(std::min(rect.w, rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << names[i];
+                            EXPECT_FALSE(Intersects(rect, stage)) << label << " " << names[i] << " would take the drag of the table";
+                            if (i > 0) {
+                                EXPECT_GT(primary.w * primary.h, rect.w * rect.h) << label << " " << names[i] << " is not smaller than the large button";
+                            }
+                            for (size_t j = i + 1; j < names.size(); ++j) {
+                                EXPECT_FALSE(Intersects(rect, Require(Element("Home", names[j])).rect)) << label << " " << names[i] << " over " << names[j];
+                            }
+                        }
                     }
                 }
             });
         }
+        EXPECT_GT(withStage, 0u);
     }
 
-    TEST_F(MahjongTouchSizeTest, TheHomeScreenPutsTheTableMotifBesideTheMenuInLandscapeAndOverItInPortraitAndTheLargeButtonIsTheLargerOne) {
+    TEST_F(MahjongTouchSizeTest, TheHomeScreenGroupsItsButtonsByMeaningAroundTheTableAtTheDesignSizes) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         _game->OpenHome();
         Draw();
         auto home = Canvas("Home");
         ASSERT_TRUE(home);
+        const auto rectOf = [&](const char* name) { return Require(Element("Home", name)).rect; };
+        const auto bottom = [](const Rect& rect) { return rect.y + rect.h; };
+        const auto right = [](const Rect& rect) { return rect.x + rect.w; };
 
         LayOutInWindow(*home, DesignWindowOf(TableShape::Landscape));
-        const Rect stage = Require(Element("Home", "Stage")).rect;
-        const Rect menu = Require(Element("Home", "Menu")).rect;
-        EXPECT_LE(stage.x + stage.w, menu.x + 0.01f) << "the motif is left of the menu";
-        EXPECT_FALSE(Require(Element("Home", "TitleRow")).rect.IsEmpty());
-        const Rect motif = Require(Element("Home", "StageMotif")).rect;
+        Rect stage = rectOf("Stage");
+        EXPECT_FALSE(rectOf("TitleRow").IsEmpty());
+        EXPECT_LE(bottom(rectOf("TitleRow")), stage.y + 0.01f);
+        for (const char* name : {"HomeLearn", "HomePractice", "HomeRules"}) {
+            EXPECT_LE(right(rectOf(name)), stage.x + 0.01f) << name << " is left of the table";
+        }
+        for (const char* name : {"HomeStats", "HomeOptions"}) {
+            EXPECT_GE(rectOf(name).x, right(stage) - 0.01f) << name << " is right of the table";
+        }
+        for (const char* name : {"HomeSetup", "HomePlay", "HomeOnline"}) {
+            EXPECT_GE(rectOf(name).y, bottom(stage) - 0.01f) << name << " is under the table";
+        }
+        EXPECT_LE(right(rectOf("HomeSetup")), rectOf("HomePlay").x + 0.01f);
+        EXPECT_GE(rectOf("HomeOnline").x, right(rectOf("HomePlay")) - 0.01f);
+        for (const char* group : {"LearnGroup", "PlayGroup", "AppGroup"}) {
+            const Rect rect = rectOf(group);
+            EXPECT_GT(stage.w * stage.h, rect.w * rect.h) << group;
+        }
+        const Rect motif = rectOf("StageMotif");
         EXPECT_NEAR(motif.w, motif.h, 0.01f) << "the motif is square";
         EXPECT_LE(motif.h, stage.h + 0.01f);
-        EXPECT_GE(Require(Element("Home", "HomePlay")).rect.h, 88.0f) << "the large button is large where there is room";
-        EXPECT_GT(Require(Element("Home", "HomePlay")).rect.h, Require(Element("Home", "HomeOptions")).rect.h);
+        EXPECT_GE(rectOf("HomePlay").h, 88.0f) << "the large button is large where there is room";
 
         LayOutInWindow(*home, DesignWindowOf(TableShape::Portrait));
-        const Rect stageUp = Require(Element("Home", "Stage")).rect;
-        const Rect menuDown = Require(Element("Home", "Menu")).rect;
-        EXPECT_LE(stageUp.y + stageUp.h, menuDown.y + 0.01f) << "the motif is over the menu";
-        EXPECT_GT(stageUp.h, 0.0f);
+        stage = rectOf("Stage");
+        EXPECT_GT(stage.h, 0.0f);
+        for (const char* name : {"HomeLearn", "HomePractice", "HomeRules"}) {
+            EXPECT_LE(bottom(rectOf(name)), stage.y + 0.01f) << name << " is over the table";
+            EXPECT_NEAR(rectOf(name).y, rectOf("HomeLearn").y, 0.01f) << name << ": one row";
+        }
+        const Rect play = rectOf("HomePlay");
+        EXPECT_GE(play.y, bottom(stage) - 0.01f);
+        EXPECT_LE(play.y - bottom(stage), 8.01f) << "the large button is right under the table";
+        for (const char* name : {"HomeSetup", "HomeOnline"}) {
+            EXPECT_GE(rectOf(name).y, bottom(play) - 0.01f) << name;
+        }
+        for (const char* name : {"HomeStats", "HomeOptions"}) {
+            EXPECT_GE(rectOf(name).y, bottom(rectOf("HomeSetup")) - 0.01f) << name << " is in the last row";
+            EXPECT_NEAR(rectOf(name).y, rectOf("HomeStats").y, 0.01f) << name << ": one row";
+        }
     }
 
     TEST_F(MahjongTouchSizeTest, TheButtonsOfThePageOptionsAreOneRowAndRulesGivesWayToThePagesOfTheRules) {
