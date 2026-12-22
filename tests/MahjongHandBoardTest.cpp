@@ -347,6 +347,20 @@ namespace BECore::Mahjong::Tests {
         ExpectItemsOnTheSlots("landed");
     }
 
+    TEST_F(MahjongHandBoardTest, TheBoardsFlightTakesTheTimeOfTheAnimationSpeed) {
+        ASSERT_NO_FATAL_FAILURE(StartBeforeTheDraw());
+        _game->SetAnimationSpeed(AnimationSpeed::Fast);
+        const float fast = ScaledSeconds(kTileFlightSeconds, AnimationSpeed::Fast);
+
+        DiscardOfSeat3MakesTheViewerDraw();
+        const uint32_t key = KeyAt(IndexOf(kSeat0, T("8s")));
+
+        AdvanceTime(fast * 0.9f);
+        EXPECT_TRUE(HandBoard()->IsMoving(key));
+        AdvanceTime(fast * 0.2f);
+        EXPECT_FALSE(HandBoard()->IsMoving(key));
+    }
+
     TEST_F(MahjongHandBoardTest, AWinningDiscardFliesByTheBoardFromThePile) {
         UseFlights();
         FixedWallSpec spec = QuietSpec();
