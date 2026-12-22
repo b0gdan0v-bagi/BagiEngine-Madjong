@@ -144,14 +144,21 @@ As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`,
 
 Not here yet: the screens show no indicator, and the kind of another seat's concealed kong stays hidden.
 
+## Riichi, furiten and kuikae
+
+As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`, "The declaration", "Furiten" and "Kuikae".
+
+- **Riichi** [T]: the calling-hand declaration, only on a waiting hand with no open meld (a concealed kong is fine), with a tile left to draw `*` and at least 1000 points (choice 11). No points move yet: the bet is under "End of a hand". The hand is then locked: only the drawn tile is discarded, nothing but a win is claimed, and a concealed kong is made only of the drawn tile and only when the waits stay the same and every reading of them has the three tiles as a pung `*`. A hand in furiten may declare.
+- **Ippatsu** falls out of the declaration: a win before the seat's next own discard, with no claim and no kong of any seat in between.
+- **Furiten** [T]: no ron, a robbed kong included, on a hand that waits on a tile it has discarded (one that was claimed away too), or after a winning tile has passed, until the seat's next discard; after riichi, to the end of the hand. A tile that completes the hand but gives no yaku passes too `*`. A self-draw is always open.
+- **Kuikae:** right after a claimed chow or pung the seat may not discard the claimed tile, nor, for a chow taken at one end, the tile of the other end. A claim that would leave nothing else to discard is not offered `*`.
+
 ## What the preset does not have yet
 
 The rest of the procedure of a hand is still the classic's. The list below is the approved rules that later work brings.
 
-- **Riichi** [T]: on a closed waiting hand with 1000 points and a tile left to draw; a bet of 1000 that goes to the winner and is not paid when the declaring discard is taken. The hand is locked: only the drawn tile is discarded, a concealed kong of it only if the wait stays. A hand in furiten may declare. Now the declaration is the classic's, and its yaku ask a closed hand.
-- **Furiten** [T]: no ron on a hand that waits on a tile it discarded, or after letting a winning tile pass until the next own draw (to the end of the hand after riichi). Kuikae: no discard of the claimed tile or of the other end of the claimed chow right after the claim.
-- **End of a hand:** two ron, tenpai payments of 3000 at a drawn wall [W], nagashi mangan, pao (a self-draw: the liable seat pays all; a discard: shared with the discarder; honba are the liable seat's). The abortive draws [T]: nine different 1, 9 and honours in a first draw with no claim (the player may call it), four first discards of one wind, four riichi, four kongs of more than one seat, three ron.
+- **End of a hand:** the riichi bet (1000, to the winner, not paid when the declaring discard is taken [T]), two ron, tenpai payments of 3000 at a drawn wall [W], nagashi mangan, pao (a self-draw: the liable seat pays all; a discard: shared with the discarder; honba are the liable seat's). The abortive draws [T]: nine different 1, 9 and honours in a first draw with no claim (the player may call it), four first discards of one wind, four riichi, four kongs of more than one seat, three ron.
 - **Match** [T]: 25000 to start, 30000 to reach; the dealer repeats on a win or a tenpai draw and after an abortive one; honba add 300 to a ron and 100 to each payment of a self-draw [W], grow on a repeat and on every draw and reset when another seat than the dealer wins `*`; a riichi bet of 1000 `*` goes to the winner, on two ron bets and honba to the nearest after the discarder; choices 3 and 11-14 above; equal scores rank by the starting order; bets left over go to first place.
 - **Red fives** (choice 2).
-- **The computer** does not know the yaku or the dora: it claims hands into positions with none, declares nothing and so wins few hands.
+- **The computer** does not know the yaku or the dora: it claims hands into positions with none, still declares no riichi, and so wins few hands.
 - **Screens and online:** words, pages of the rules, the riichi button, indicators, rooms and statistics.
