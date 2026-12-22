@@ -55,6 +55,10 @@ For the `todo-*` skills and agents (terms: `todo-loop`, "Areas and the repositor
 - The engine's file, "Checks of a change", run from `engine/` (rows `Check`, `Types check`, `Pool strings check` of `engine/.claude/rules/build-project.md`, "Includes").
 - Never edits the game's content files; after a content version bump the plan's "Left for the owner" says to run `python3 engine/tools/migrate/migrate.py .` after `Update engine`.
 
+## Build folders
+
+`python3 engine/CI/scripts/prune_build_presets.py --root <R>`, once with `--root .` and once with `--root engine`: removes the CMake folders `build/<preset>` besides the default preset of the OS. A folder Ninja is using or has just written stays (`busy`, still exit 0); exit 1 names the folder it could not remove. Never in the owner's own checkout (`engine/.claude/rules/build-project.md`, "Build folders of a worker").
+
 ## Shots
 
 On, for both areas, with the game's set: `.claude/rules/qa-project.md`, `## Screenshots`. Scene names only from `python3 engine/tools/shots/shots.py scenes` at the checkout root (no output or exit 77: no scene).
