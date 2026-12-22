@@ -205,12 +205,13 @@ namespace BECore::Mahjong {
             return _flightSeconds;
         }
         /// The tiles in the air now.
-        [[nodiscard]] size_t FlightCount() const noexcept {
-            return _flights.size();
+        [[nodiscard]] size_t FlightCount() const {
+            return _flights.size() + (BoardDraws() ? _tableBoard.FlyingCount() : 0);
         }
 
-        /// Whether a tile in the air is bound for the thing `index` of `seat` in the role `role`: a tile of the hand, any tile of a meld.
-        [[nodiscard]] bool FliesTo(SlotRole role, Seat seat, int index) const noexcept;
+        /// Whether a tile in the air is bound for the thing `index` of `seat` in the role `role`: a tile of the hand, any tile of a meld, a
+        /// discard by its entry. With the board: until its item has landed, a tile of a hand that closes up included
+        [[nodiscard]] bool FliesTo(SlotRole role, Seat seat, int index) const;
 
         /// What became news on the table at the last `OnDraw` (`Table/TableEvents.h`). Every draw makes a batch with another `serial`.
         [[nodiscard]] const TableEventBatch& GetEventBatch() const noexcept {
@@ -399,6 +400,8 @@ namespace BECore::Mahjong {
 
         /// Ends the running flights where they are; a highlight that waited for them starts.
         void EndFlights();
+        /// Whether the tile that won the hand on the table is still in the air
+        [[nodiscard]] bool WinningTileFlies(const MahjongGame& game) const;
 
         CanvasTouchFloor _touchFloor;
         ResourceHandle<ITexture> _atlas;
@@ -417,7 +420,7 @@ namespace BECore::Mahjong {
         SeenHand _givenHand;                             // the hand of `_given`
         size_t _givenMoves = 0;                          // and how many `Moves()` it had made
         bool _useBoardHand = false;                      // `UseBoardHand()`
-        Vector<TileFlight> _flights;                     // the tiles in the air, flying to slots of `_shown.layout`
+        Vector<TileFlight> _flights;                     // the tiles in the air, flying to slots of `_shown.layout`; with the board only the batch it has not been given
         float _flightElapsed = 0.0f;                     // seconds since the batch of `_flights` was planned
         float _flightSeconds = kTileFlightSeconds;       // at Normal speed: `Seconds(_flightSeconds)` is the length of a flight
         AnimationSpeed _speed = kDefaultAnimationSpeed;  // the game's speed as of the last update or draw
@@ -506,6 +509,7 @@ namespace BECore::Mahjong {
         float _lostLeft = 0.0f;                // seconds of the marks of that window left, 0 for none
         float _handOverHoldLeft = 0.0f;        // seconds the score table is still held back, 0 for none
         SeenHand _handOverHoldOf;              // the hand it is held for: a hold is void in any other
+        bool _handOverHoldWaits = false;       // with the board: the winning tile may still be in the air, and the hold does not count down
         float _winHoldSeconds = kWinHoldSeconds;
         TableEventWatch _eventWatch;
 

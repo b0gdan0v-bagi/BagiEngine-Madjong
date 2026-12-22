@@ -101,7 +101,7 @@ A hidden tile is named by its place, so neither its key nor its face says what i
 | turn and size on the way | the board does both |
 | a second batch while one flies | the board sends each item on from where it is; the table ends the first flights. Not compared by eye |
 | pause of the table | held: the board is given a very large duration scale (`kHeldDurationScale`), so its moves stand where they are and go on at the next normal one; it keeps asking for frames meanwhile |
-| landing | `IsMoving()` and `itemArrived`; the bursts, the score table's hold and the blink of a new set would ask the board |
+| landing | `FliesTo` asks the board whether the items still move; the bursts, the hover name, the score table's hold and the blink of a new set follow it |
 
 ## What it gives, what it costs
 

@@ -1,7 +1,12 @@
+#include <BECore/GameManager/CoreManager.h>
+#include <BECore/Scene/Components/ParticleEmitterComponent.h>
 #include <BECore/Scene/Components/QuadRendererComponent.h>
 #include <BECore/Scene/Components/SpriteRendererComponent.h>
 #include <BECore/Scene/NodeBox.h>
+#include <BECore/Time/FrameDemand.h>
+#include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/TableBoardView.h>
+#include <Mahjong/Table/TableBursts.h>
 #include <Mahjong/Table/TileFlights.h>
 #include <cmath>
 #include <numbers>
@@ -548,6 +553,39 @@ namespace BECore::Mahjong::Tests {
                 const Vec2 centre = CentreOf(ItemRect(key));
                 EXPECT_NEAR(centre.x, expected.x, kPixel);
                 EXPECT_NEAR(centre.y, expected.y, kPixel);
+            }
+
+            /// The particles of a won hand's burst alive on the node `Bursts`
+            size_t WinParticles() const {
+                const IntrusivePtr<SceneNode> bursts = BurstsNodeOf(TableScene());
+                const SceneNode* emitter = FindChild(bursts.Get(), "BurstWin"_intern);
+                if (emitter == nullptr) {
+                    ADD_FAILURE() << "the scene has no emitter of the win";
+                    return 0;
+                }
+                return emitter->GetComponent<ParticleEmitterComponent>()->GetLiveCount();
+            }
+
+            /// Changes the hand and has the table see it: the update first, or the draw first
+            void Show(FunctionRef<void(HandModel&)> move, bool drawFirst) {
+                if (drawFirst) {
+                    move(_game->GetMatch().Hand());
+                    MarkChangedAndDraw();
+                    UpdateScene();
+                } else {
+                    Play(move);
+                    Draw();
+                }
+            }
+
+            /// Seat 1, which waits on the 5p, is to claim the one seat 2 has just discarded
+            HandModel ModelToWinOnADiscard() const {
+                FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd 5p");
+                spec.hands[kSeat1] = kWaitsOn5p;
+                HandModel model = MakeModel(spec);
+                EXPECT_TRUE(Lap(model, "9p Gd", {kSeat1}));
+                EXPECT_TRUE(model.Discard(kSeat2, T("5p")).has_value());
+                return model;
             }
 
             static SceneNode* FindChild(const SceneNode* node, PoolString name) {
@@ -1241,6 +1279,126 @@ namespace BECore::Mahjong::Tests {
         UpdateScene();
         AdvanceTime(kTileFlightSeconds);
         EXPECT_FALSE(TileBoard()->IsMoving(key));
+    }
+
+    TEST_F(MahjongTableBoardTest, TheSetBlinksOnceTheBoardHasLandedItsTilesWhicheverOfUpdateAndDrawComesFirst) {
+        for (const bool drawFirst : {false, true}) {
+            const char* const what = drawFirst ? "the draw first" : "the update first";
+            ASSERT_NO_FATAL_FAILURE(StartShown(ClaimWindowModel()));
+            Show([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat1, ClaimKind::Pung).has_value()); }, drawFirst);
+            EXPECT_TRUE(_table->FliesTo(SlotRole::MeldTile, kSeat1, 0)) << what;
+            EXPECT_EQ(_table->FlightCount(), 3u) << what;
+            EXPECT_TRUE(RectsOf(kClaimHighlight).empty()) << what;
+
+            AdvanceTime(kHalfFlight);
+            Draw();
+            EXPECT_TRUE(_table->FliesTo(SlotRole::MeldTile, kSeat1, 0)) << what;
+            EXPECT_TRUE(RectsOf(kClaimHighlight).empty()) << what << ": half way";
+
+            AdvanceTime(kHalfFlight);
+            Draw();
+            EXPECT_FALSE(_table->FliesTo(SlotRole::MeldTile, kSeat1, 0)) << what;
+            EXPECT_EQ(_table->FlightCount(), 0u) << what;
+            EXPECT_EQ(RectsOf(kClaimHighlight).size(), 1u) << what << ": on at the landing";
+        }
+    }
+
+    TEST_F(MahjongTableBoardTest, AWinOnADiscardBurstsAndHoldsTheScoreTableFromTheLandingOfItsTile) {
+        for (const bool drawFirst : {false, true}) {
+            const char* const what = drawFirst ? "the draw first" : "the update first";
+            _table->SetWinHoldSeconds(kWinHoldSeconds);
+            ASSERT_NO_FATAL_FAILURE(StartShown(ModelToWinOnADiscard()));
+            Show([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat1, ClaimKind::Mahjong).has_value()); }, drawFirst);
+            EXPECT_TRUE(_table->FliesTo(SlotRole::HandTile, kSeat1, WinningTileIndex(Hand()))) << what;
+            EXPECT_TRUE(_table->HandOverHeld()) << what;
+            EXPECT_EQ(WinParticles(), 0u) << what << ": the tile is in the air";
+
+            AdvanceTime(kHalfFlight);
+            Draw();
+            EXPECT_EQ(WinParticles(), 0u) << what << ": half way";
+
+            AdvanceTime(kHalfFlight);
+            Draw();
+            EXPECT_GT(WinParticles(), 0u) << what << ": landed";
+
+            AdvanceTime(kWinHoldSeconds - kHalfFlight);
+            Draw();
+            EXPECT_TRUE(_table->HandOverHeld()) << what << ": the time in the air is not the hold's";
+            AdvanceTime(kTileFlightSeconds);
+            Draw();
+            EXPECT_FALSE(_table->HandOverHeld()) << what;
+            _game->Reset();
+            Draw();
+        }
+    }
+
+    TEST_F(MahjongTableBoardTest, APauseHoldsTheBlinkTheBurstAndTheHoldWithTheTilesInTheAir) {
+        _table->SetWinHoldSeconds(kWinHoldSeconds);
+        ASSERT_NO_FATAL_FAILURE(StartShown(ModelToWinOnADiscard()));
+        Show([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat1, ClaimKind::Mahjong).has_value()); }, false);
+        _game->OpenOptions();
+        AdvanceTime(kWinHoldSeconds + kTileFlightSeconds * 2.0f);
+        Draw();
+        EXPECT_TRUE(_table->FliesTo(SlotRole::HandTile, kSeat1, WinningTileIndex(Hand())));
+        EXPECT_TRUE(_table->HandOverHeld());
+        EXPECT_EQ(WinParticles(), 0u);
+
+        _game->CloseOptions();
+        UpdateScene();
+        AdvanceTime(kTileFlightSeconds);
+        Draw();
+        EXPECT_GT(WinParticles(), 0u);
+        EXPECT_TRUE(_table->HandOverHeld());
+
+        ASSERT_NO_FATAL_FAILURE(StartShown(ClaimWindowModel()));
+        _game->OpenOptions();
+        Show([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat1, ClaimKind::Pung).has_value()); }, false);
+        AdvanceTime(kTileFlightSeconds * 2.0f);
+        Draw();
+        EXPECT_TRUE(_table->FliesTo(SlotRole::MeldTile, kSeat1, 0));
+        EXPECT_TRUE(RectsOf(kClaimHighlight).empty());
+        _game->CloseOptions();
+        UpdateScene();
+        AdvanceTime(kTileFlightSeconds);
+        Draw();
+        EXPECT_EQ(RectsOf(kClaimHighlight).size(), 1u);
+    }
+
+    TEST_F(MahjongTableBoardTest, OnDemandTheLoopRunsUntilTheTileHasLandedAndTheHoldHasRun) {
+        FrameDemand& demand = CoreManager::GetFrameDemand();
+        _table->SetWinHoldSeconds(kWinHoldSeconds);
+        ASSERT_NO_FATAL_FAILURE(StartShown(ModelToWinOnADiscard()));
+        demand.Reset();
+        demand.Configure({.mode = FramePacingMode::OnDemand});
+        const FrameDemand::Clock::time_point now{};
+        Show([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat1, ClaimKind::Mahjong).has_value()); }, true);
+        int frames = 0;
+        size_t particles = 0;
+        while (_table->HandOverHeld()) {
+            ASSERT_LT(frames, 1000);
+            ASSERT_EQ(demand.Plan(now, {}).kind, FramePlanKind::Frame) << "the loop sleeps on a held score table after " << frames << " frames";
+            demand.BeginFrame(now);
+            AdvanceTime(1.0f / 32.0f);
+            Draw();
+            demand.EndFrame();
+            ++frames;
+            particles = eastl::max(particles, WinParticles());
+        }
+        EXPECT_GT(particles, 0u);
+    }
+
+    TEST_F(MahjongTableBoardTest, TheNameOnHoverSkipsATileInTheAir) {
+        ASSERT_NO_FATAL_FAILURE(StartBeforeTheDraw());
+        DiscardOfSeat3MakesTheViewerDraw();
+        Draw();
+        const TileSlot discard = Require(SlotAt(_table->GetLayout(), PileKey(kSeat3, 3)));
+        HoverAt(discard.rect.x + discard.rect.w * 0.5f, discard.rect.y + discard.rect.h * 0.5f);
+        Draw();
+        EXPECT_EQ(Var("tileHoverText"), "");
+
+        AdvanceTime(kTileFlightSeconds);
+        Draw();
+        EXPECT_EQ(Var("tileHoverText"), TileName(CoreManager::GetUIStrings(), T("Wd")));
     }
 
     TEST_F(MahjongTableBoardTest, APileThatTakesAnotherRowLeavesItsRestingTilesAlone) {

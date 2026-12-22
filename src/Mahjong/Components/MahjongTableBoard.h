@@ -47,8 +47,10 @@ namespace BECore::Mahjong {
         /// the layout of the publication before. A change of the viewer, the shape or the view size settles too, whatever @p motion says
         void Publish(const TableBoardInput& table, const TableBoardMotion& motion);
 
-        /// Whether the tile of the viewer's hand slot @p index is on its way there
-        [[nodiscard]] bool IsMoving(int index) const;
+        /// Whether the item on the slot @p slot of @p layout, the layout of the last publication, is still on its way there
+        [[nodiscard]] bool IsMoving(const TableLayout& layout, const SlotKey& slot) const;
+        /// The items that left the source of a flight and have not landed
+        [[nodiscard]] size_t FlyingCount() const;
 
         /// Takes the tiles off the board; a board that was never shown one is not touched
         void Clear();
@@ -138,7 +140,8 @@ namespace BECore::Mahjong {
         Zone<GridZoneComponent> _wallRight;
         Zone<GridZoneComponent> _wallLeft;
         BoardView _view;
-        BoardView _former;  // what the board showed before the publication under way, kept for its capacity
+        BoardView _former;         // what the board showed before the publication under way, kept for its capacity
+        Vector<uint32_t> _flying;  // the keys of the items that came from a source and may still be on their way
         Optional<Published> _published;
     };
 

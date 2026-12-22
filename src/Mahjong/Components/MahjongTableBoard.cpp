@@ -234,17 +234,25 @@ namespace BECore::Mahjong {
         }
         // Bound for the zones as written
         _board->Show(_view);
+        eastl::erase_if(_flying, [&](uint32_t key) { return !_board->IsMoving(key); });
         for (BoardViewItem& item : _view.items) {
-            item.from = {};  // an item made again later, on a woken board, comes from nowhere
+            if (!item.from.Empty()) {
+                _flying.push_back(item.key);
+                item.from = {};  // an item made again later, on a woken board, comes from nowhere
+            }
         }
     }
 
-    bool MahjongTableBoard::IsMoving(int index) const {
+    bool MahjongTableBoard::IsMoving(const TableLayout& layout, const SlotKey& slot) const {
         if (!Found()) {
             return false;
         }
-        const PoolString hand = TableBoardZones::Side(0).hand;
-        return eastl::any_of(_view.items.begin(), _view.items.end(), [&](const BoardViewItem& item) { return item.zone == hand && item.index == index && _board->IsMoving(item.key); });
+        const Optional<TableBoardSlot> at = TableBoardSlotOf(layout, slot);
+        return at && eastl::any_of(_view.items.begin(), _view.items.end(), [&](const BoardViewItem& item) { return item.zone == at->zone && item.index == at->index && _board->IsMoving(item.key); });
+    }
+
+    size_t MahjongTableBoard::FlyingCount() const {
+        return Found() ? static_cast<size_t>(eastl::count_if(_flying.begin(), _flying.end(), [&](uint32_t key) { return _board->IsMoving(key); })) : 0;
     }
 
     void MahjongTableBoard::Clear() {
