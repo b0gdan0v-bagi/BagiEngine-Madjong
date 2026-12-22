@@ -2,6 +2,7 @@
 
 #include <Apps/AppManager.h>
 #include <BECore/Bindings/BindingsComponent.h>
+#include <BECore/Board/ItemBoardComponent.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Memory/FrameArena.h>
 #include <BECore/Reflection/XmlDeserializer.h>
@@ -9,12 +10,14 @@
 #include <BECore/Scene/Scene.h>
 #include <BECore/Scene/SceneManager.h>
 #include <BECore/Scene/SceneNode.h>
+#include <BECore/Scene/SceneNodeFiles.h>
 #include <BECore/Text/FontAtlasLibrary.h>
 #include <BECore/Time/Time.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIEnvironment.h>
 #include <BECore/UI/UIVars.h>
 #include <Common/EngineEnvironment.h>
+#include <Common/EvictProbe.h>
 #include <Common/RecordingRenderer.h>
 #include <Common/Require.h>
 #include <Common/UILayoutMatrix.h>
@@ -30,6 +33,7 @@
 #include <Mahjong/Table/TileFlights.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <gtest/gtest.h>
+#include <tests/AtlasTestSupport.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/GameFileEnvironments.h>
 #include <tests/HandTestSupport.h>
@@ -561,6 +565,7 @@ namespace BECore::Mahjong::Tests {
             AppManager::GetInstance().Shutdown();
             EngineEnvironment::UseSceneManager({});
             _manager.Reset();
+            _boardSprites.clear();  // takes them out of the library and the cache, which the next test shares
             CoreManager::GetRendererManager().SetRenderer({});
             CoreManager::GetUIVars().Clear();
             CoreManager::GetUIStrings().Clear();
@@ -611,6 +616,40 @@ namespace BECore::Mahjong::Tests {
         /// Switches the flights of arriving tiles on, with their real duration (`kTileFlightSeconds`): `SetUp` switches them off.
         void UseFlights() {
             _table->SetTileFlightSeconds(kTileFlightSeconds);
+        }
+
+        /// The item board of the viewer's hand, below the node `Table`; null when the scene has none.
+        ItemBoardComponent* HandBoard() const {
+            Scene* scene = TableScene();
+            if (scene == nullptr) {
+                return nullptr;
+            }
+            for (const auto& node : scene->GetRootNode().GetChildren()) {
+                if (node->GetName() != "Table"_intern) {
+                    continue;
+                }
+                for (const auto& child : node->GetChildren()) {
+                    if (child->GetName() == "HandBoard"_intern) {
+                        return child->GetComponent<ItemBoardComponent>().Get();
+                    }
+                }
+            }
+            return nullptr;
+        }
+
+        /// Puts the viewer's hand on the item board. The item prefab is read from the source tree; the faces are the sprites of the game's
+        /// library with textures of their own, so that a draw of the board is no draw of the table's atlas. An update publishes the hand.
+        void UseBoardHand() {
+            ItemBoardComponent* board = HandBoard();
+            if (board == nullptr) {
+                ADD_FAILURE() << "no item board below the node Table";
+                return;
+            }
+            board->UseNodeLoader(MakeDirectoryNodeLoader(ShippedConfigDirectory()));
+            for (const LibrarySprite& sprite : ReadLibrarySprites("Tile_")) {
+                _boardSprites.push_back(MakeUnique<EvictProbeSprite>(StringView(sprite.name), sprite.rect));
+            }
+            _table->UseBoardHand(true);
         }
 
         /// Time passes on the clock of the table (`Elapse`).
@@ -1042,6 +1081,7 @@ namespace BECore::Mahjong::Tests {
         IntrusivePtr<SceneManager> _manager;
         MahjongGame* _game = nullptr;
         MahjongTableComponent* _table = nullptr;
+        Vector<UniquePtr<EvictProbeSprite>> _boardSprites;  // `UseBoardHand`
     };
 
 }  // namespace BECore::Mahjong::Tests

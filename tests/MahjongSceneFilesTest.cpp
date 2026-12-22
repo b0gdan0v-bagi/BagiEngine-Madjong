@@ -28,6 +28,9 @@ namespace BECore::Mahjong::Tests {
             {"Rules", 35},    {"RulesAction", 36},    {"Review", 37},  {"ReviewAction", 38}, {"TutorialScreen", 100},
         };
 
+        /// The node files of `config/nodes/` that are no node of the scene: the prefabs of the item board's items
+        constexpr const char* kItemPrefabs[] = {"MahjongHandTile"};
+
         String NodeFileStem(const char* name) {
             return Format("Mahjong{}", name);
         }
@@ -172,13 +175,16 @@ namespace BECore::Mahjong::Tests {
         for (const SceneNode& node : kSceneNodes) {
             expected.insert(String(NodeFilePath(node.name).Filename().View()));
         }
+        for (const char* prefab : kItemPrefabs) {
+            expected.insert(Format("{}.xml", prefab));
+        }
         Set<String> found;
         const auto walked = WalkDirectory(ShippedNodesDirectory(), WalkMode::Folder, [&found](StringView entry, FileKind) {
             found.insert(String(entry));
             return true;
         });
         EXPECT_TRUE(walked.has_value()) << "config/nodes/ cannot be listed";
-        EXPECT_EQ(found, expected) << "config/nodes/ holds exactly the files of kSceneNodes";
+        EXPECT_EQ(found, expected) << "config/nodes/ holds exactly the files of kSceneNodes and kItemPrefabs";
     }
 
     TEST(MahjongSceneFilesTest, TheExpandedSceneIsTheFlatScene) {
