@@ -144,6 +144,8 @@ namespace BECore::Mahjong {
 
         BE_REFLECT_FIELD int32_t points = 0;
         BE_REFLECT_FIELD int32_t doubles = 0;
+        /// How many of `doubles` the dora lines gave: a hand with no more has no yaku
+        BE_REFLECT_FIELD int32_t dora = 0;
         /// The setting of the match, as given (not rounded)
         BE_REFLECT_FIELD int32_t limit = 0;
         BE_REFLECT_FIELD int32_t raw = 0;

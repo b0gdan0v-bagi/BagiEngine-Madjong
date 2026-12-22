@@ -184,7 +184,7 @@ scope has not is a load error ("unknown level"), never a null read.
 | `set` | `kind`, `concealed`, `first` (a tile) | set rows |
 | `tile` | the pair or the bonus tile | pair and bonus rows |
 | `reading` | `sets`, `pair` (a tile), `complete` (four sets and a pair), `wait` (`None` unless `rules.waitShapes`) | shape rows |
-| `total` | `points`, `doubles`, `limit`, `raw`, `cap` | totals, limit rows |
+| `total` | `points`, `doubles`, `dora` (those of the doubles that dora lines gave), `limit`, `raw`, `cap` | totals, limit rows |
 | `pay` | `payerScore`, `payeeScore`, `payerEast`, `payeeEast`, `payerWins`, `payeeWins`, `payerGaveWin`, `selfDraw` | payment |
 | `call` | `callingDeclared`, `source` | may-win |
 | `scored` | `points`, `doubles`, `score` of the win asked about | the minimum |
@@ -380,7 +380,7 @@ into the programs like the rest of the file. `&&` and `<` are XML-escaped in an 
     <limits>
       <limit kind="ThirteenOrphans" when="rules.limitHands.thirteenOrphans &amp;&amp; hand.thirteenOrphans" score="total.cap" />
     </limits>
-    <totals raw="..." cap="..." score="..." unit="points|fan" />
+    <totals raw="..." cap="..." score="..." unit="points|fan|han" />
     <payment amount="..." />
     <win may="..." minimumAsked="..." minimumMet="..." />
     <claim chow="..." robKong="..." />
@@ -424,7 +424,7 @@ own, which a test per shipped preset holds it to.
 
 `RulesHash` is the walk over the names and values of `RuleSet`, then, **only when the table is not the one the shipped hashes were
 made with** (the digest of its canonical text against one pinned in C++), mixes in that text: group, kind, tile and the printed form
-of each formula in row order, the limit rows, the totals (and their `unit` when it is `fan`: a table in `points` writes no line for it), the formulas of the payment, the win and the claims. So the
+of each formula in row order, the limit rows (and `stack` when on), the totals (and their `unit` when it is not `points`), the formulas of the payment, the win and the claims. So the
 hashes above of the presets on the classic's table stay, a comment or a changed layout moves nothing, a changed formula or row order is another identity, and
 an edit of the classic table moves every hash, which the pinning test refuses, as a changed value does. The digest is an identity,
 not a rule. **No change of the log, save or wire format**: they carry the name and the hash; a log older than the preset member

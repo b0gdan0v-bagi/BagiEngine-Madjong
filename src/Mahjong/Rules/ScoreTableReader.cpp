@@ -31,6 +31,7 @@ namespace BECore::Mahjong {
         constexpr const char* kRawAttribute = "raw";
         constexpr const char* kCapAttribute = "cap";
         constexpr const char* kUnitAttribute = "unit";
+        constexpr const char* kStackAttribute = "stack";
         constexpr const char* kAmountAttribute = "amount";
         constexpr const char* kMayAttribute = "may";
         constexpr const char* kMinimumAskedAttribute = "minimumAsked";
@@ -44,6 +45,7 @@ namespace BECore::Mahjong {
         /// The attributes of `totals` a table with no base need not name: the unit is points then.
         constexpr StringView kTotalsOptionalAttributes[] = {kUnitAttribute};
         constexpr StringView kPaymentAttributes[] = {kAmountAttribute};
+        constexpr StringView kLimitsAttributes[] = {kStackAttribute};
         constexpr StringView kWinAttributes[] = {kMayAttribute, kMinimumAskedAttribute, kMinimumMetAttribute};
         constexpr StringView kClaimAttributes[] = {kChowAttribute, kRobKongAttribute};
 
@@ -52,6 +54,14 @@ namespace BECore::Mahjong {
 
         /// The elements of a table that are no group.
         constexpr StringView kOtherElements[] = {kLimitsElement, kTotalsElement, kPaymentElement, kWinElement, kClaimElement};
+
+        struct UnitName {
+            StringView name;
+            ScoreUnit unit;
+        };
+
+        /// What `unit` of `totals` says.
+        constexpr UnitName kUnits[] = {{"points", ScoreUnit::Points}, {"fan", ScoreUnit::Fan}, {"han", ScoreUnit::Han}};
 
         struct TileSourceName {
             StringView name;
@@ -119,6 +129,15 @@ namespace BECore::Mahjong {
             return {};
         }
 
+        /// The attribute `name` of `element` as true or false; `value` stays when the element does not say.
+        [[nodiscard]] TableStatus ReadSwitch(const pugi::xml_node& element, StringView path, const char* name, bool& value) {
+            const pugi::xml_attribute attribute = element.attribute(name);
+            if (attribute && StrictText::ParseBool(attribute.value(), value) != StrictText::Status::Ok) {
+                return Refuse(Below(path, name), Format("'{}' is not true or false", attribute.value()));
+            }
+            return {};
+        }
+
         template <typename TRow>
         [[nodiscard]] auto FindRow(Vector<TRow>& rows, ScoreKind kind) {
             return eastl::find_if(rows.begin(), rows.end(), [kind](const TRow& row) { return row.kind == kind; });
@@ -139,8 +158,9 @@ namespace BECore::Mahjong {
          * `read(rowElement, rowPath, row, isNew)` puts the attributes of this sort of row into `row`.
          */
         template <typename TRow, typename TRead>
-        [[nodiscard]] TableStatus ReadRows(const pugi::xml_node& element, StringView path, StringView rowElement, Span<const StringView> attributes, Vector<TRow>& rows, TRead read) {
-            if (const TableStatus checked = CheckAttributes(element, path, {}); !checked) {
+        [[nodiscard]] TableStatus ReadRows(const pugi::xml_node& element, StringView path, StringView rowElement, Span<const StringView> attributes, Vector<TRow>& rows, TRead read,
+                                           Span<const StringView> elementAttributes = {}) {
+            if (const TableStatus checked = CheckAttributes(element, path, elementAttributes); !checked) {
                 return checked;
             }
             Vector<ScoreKind> named;
@@ -174,10 +194,8 @@ namespace BECore::Mahjong {
                 const auto found = FindRow(rows, *kind);
                 const bool isNew = found == rows.end();
                 bool off = false;
-                if (const pugi::xml_attribute attribute = child.attribute(kOffAttribute)) {
-                    if (StrictText::ParseBool(attribute.value(), off) != StrictText::Status::Ok) {
-                        return Refuse(Below(rowPath, kOffAttribute), Format("'{}' is not true or false", attribute.value()));
-                    }
+                if (const TableStatus status = ReadSwitch(child, rowPath, kOffAttribute, off); !status) {
+                    return status;
                 }
                 if (off) {
                     if (isNew) {
@@ -310,13 +328,11 @@ namespace BECore::Mahjong {
                 return {};
             }
             const StringView text = attribute.value();
-            if (text == "points") {
-                unit = ScoreUnit::Points;
-            } else if (text == "fan") {
-                unit = ScoreUnit::Fan;
-            } else {
-                return Refuse(Below(kTotalsElement, kUnitAttribute), Format("'{}' is neither 'points' nor 'fan'", text));
+            const auto* const found = eastl::find_if(eastl::begin(kUnits), eastl::end(kUnits), [text](const UnitName& each) { return each.name == text; });
+            if (found == eastl::end(kUnits)) {
+                return Refuse(Below(kTotalsElement, kUnitAttribute), Format("'{}' is none of 'points', 'fan' and 'han'", text));
             }
+            unit = found->unit;
             return {};
         }
 
@@ -366,8 +382,12 @@ namespace BECore::Mahjong {
                 } else if (name == kClaimElement) {
                     status = ReadClaim(child, isRoot, table.claim);
                 } else if (name == kLimitsElement) {
-                    status = ReadRows(child, name, kLimitElement, kLimitAttributes, table.limits,
-                                      [](const pugi::xml_node& row, StringView path, ScoreLimitRow& limit, bool isNew) { return ReadLimit(row, path, limit, isNew); });
+                    status = ReadRows(
+                        child, name, kLimitElement, kLimitAttributes, table.limits,
+                        [](const pugi::xml_node& row, StringView path, ScoreLimitRow& limit, bool isNew) { return ReadLimit(row, path, limit, isNew); }, kLimitsAttributes);
+                    if (status) {
+                        status = ReadSwitch(child, name, kStackAttribute, table.limitsStack);
+                    }
                 } else {
                     const size_t index = static_cast<size_t>(group - kGroupElements.begin());
                     status = ReadRows(child, name, kLineElement, kLineAttributes, table.groups[index],
@@ -422,14 +442,19 @@ namespace BECore::Mahjong {
                 }
             }
             AppendFormat(text, "{}\n", kLimitsElement);
+            if (table.limitsStack) {
+                AppendFormat(text, "{} true\n", kStackAttribute);
+            }
             for (const ScoreLimitRow& row : table.limits) {
                 AppendFormat(text, "limit {}\n", row.kind);
                 AppendFormula(text, kWhenAttribute, row.when.text);
                 AppendFormula(text, kScoreAttribute, row.score.text);
             }
             AppendFormat(text, "{}\n", kTotalsElement);
-            if (table.unit == ScoreUnit::Fan) {
-                AppendFormat(text, "{} fan\n", kUnitAttribute);
+            for (const UnitName& each : kUnits) {
+                if (each.unit == table.unit && each.unit != ScoreUnit::Points) {
+                    AppendFormat(text, "{} {}\n", kUnitAttribute, each.name);
+                }
             }
             AppendFormula(text, kRawAttribute, table.totals.raw.text);
             AppendFormula(text, kCapAttribute, table.totals.cap.text);

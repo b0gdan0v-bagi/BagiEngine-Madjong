@@ -95,37 +95,51 @@ namespace BECore::Mahjong {
                         break;
                 }
             }
-            const ScoreTotals totals = TotalsOf(breakdown.points, breakdown.doubles, input.limit, input.rules);
+            int dora = 0;
+            for (const ScoreLine& line : breakdown.lines) {
+                if (line.kind == ScoreKind::Dora || line.kind == ScoreKind::UraDora) {
+                    dora = AddSaturating(dora, line.doubles);
+                }
+            }
+            const ScoreTotals totals = TotalsOf(breakdown.points, breakdown.doubles, input.limit, input.rules, dora);
             breakdown.raw = totals.raw;
             breakdown.score = totals.score;
         }
 
-        /// The score of the first limit row that holds: its one line and its number, no reading is scored.
+        /// The score of the limit rows that hold, no reading scored: the first one's line and number, or under `limitsStack` a line of
+        /// each and their numbers added up.
         Optional<ScoreBreakdown> ScoreLimitHand(const ScoreInput& input, const ScoreRuleTable& table, const ScoreHandFacts& hand) {
             ScoreTotalFacts total;
             total.limit = input.limit;
             const Context totals = MakeScoreTotalsContext(input.rules, total);
             total.cap = ClampToLimit(table.totals.cap.value.Evaluate(totals), input.limit, input.rules.rounding);
             const Context context = MakeScoreLimitContext(input.rules, hand, total);
+            ScoreBreakdown breakdown;
+            int sum = 0;
             for (const ScoreLimitRow& row : table.limits) {
-                if (!row.when.value.Evaluate(context)) {
+                if (breakdown.lines.size() >= static_cast<size_t>(kMaxHandScoreLines) || !row.when.value.Evaluate(context)) {
                     continue;
                 }
-                ScoreBreakdown breakdown;
-                breakdown.won = true;
                 // Written although it carries neither points nor doubles.
                 breakdown.lines.push_back({row.kind, Tile{}, 0, 0});
-                breakdown.limitHand = row.kind;
-                breakdown.raw = ClampToLimit(row.score.value.Evaluate(context), input.limit, input.rules.rounding);
-                breakdown.score = breakdown.raw;
-                return breakdown;
+                sum = AddSaturating(sum, eastl::max(row.score.value.Evaluate(context), 0));
+                if (!table.limitsStack) {
+                    break;
+                }
             }
-            return std::nullopt;
+            if (breakdown.lines.empty()) {
+                return std::nullopt;
+            }
+            breakdown.won = true;
+            breakdown.limitHand = breakdown.lines.front().kind;
+            breakdown.raw = ClampToLimit(sum, input.limit, input.rules.rounding);
+            breakdown.score = breakdown.raw;
+            return breakdown;
         }
 
     }  // namespace
 
-    ScoreTotals TotalsOf(int points, int doubles, int limit, const RuleSet& rules) noexcept {
+    ScoreTotals TotalsOf(int points, int doubles, int limit, const RuleSet& rules, int dora) noexcept {
         const ScoreRuleTable* table = ScoreTableOf(rules);
         if (table == nullptr) {
             return {};
@@ -133,6 +147,7 @@ namespace BECore::Mahjong {
         ScoreTotalFacts total;
         total.points = points;
         total.doubles = doubles;
+        total.dora = dora;
         total.limit = limit;
         const Context context = MakeScoreTotalsContext(rules, total);
         // Each result is stored in `total` for the next formula.

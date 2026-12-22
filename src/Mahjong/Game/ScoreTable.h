@@ -32,7 +32,8 @@ namespace BECore::Mahjong {
     /// No formula reads it; it says how a line and a hand are written (`Table/`).
     CORE_ENUM(ScoreUnit, uint8_t,
               Points,  // the lines carry points and doubles
-              Fan)     // the doubles of a line are fan
+              Fan,     // the doubles of a line are fan
+              Han)     // the doubles of a line are han, beside points that are fu
 
     /// A formula of a table: what it computes and the text it was compiled from (empty when the data gave none).
     template <typename T>
@@ -96,10 +97,12 @@ namespace BECore::Mahjong {
     struct ScoreRuleTable {
         /// The rows of each group, in line order
         Array<Vector<ScoreLineRow>, kScoreGroupCount> groups;
-        /// In priority order: a winner scores the first row that holds
+        /// In priority order: a winner scores the first row that holds, or every one under `limitsStack`
         Vector<ScoreLimitRow> limits;
+        /// The scores of the limit rows that hold add up. Part of the canonical text only when on
+        bool limitsStack = false;
         ScoreTotalFormulas totals;
-        /// Part of the canonical text only when it is `Fan`, so a table in points has the digest it had before the unit existed
+        /// Part of the canonical text only when it is not `Points`, so a table in points has the digest it had before the unit existed
         ScoreUnit unit = ScoreUnit::Points;
         /// What one seat gives another after a won hand, asked of every ordered pair of seats (`Settle`)
         ScoreFormula<int32_t> payment;

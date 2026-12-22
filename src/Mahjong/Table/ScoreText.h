@@ -75,7 +75,7 @@ namespace BECore::Mahjong {
 
     /// One line of a score: "Pung of 5 Dots: 8", "One suit, no honours: x8", and "Limit: Thirteen orphans" for a line that scored the
     /// limit (`isLimit`: the rules say it, not the kind, so a hand a preset counts as doubles reads as doubles). In a table of
-    /// `ScoreUnit::Fan` the doubles of a line are its fan: "Mixed one suit: 3 fan".
+    /// `ScoreUnit::Fan` the doubles of a line are its fan: "Mixed one suit: 3 fan"; under `ScoreUnit::Han` its han.
     [[nodiscard]] String ScoreLineText(const UIStrings& strings, const ScoreLine& line, bool isLimit, ScoreUnit unit = ScoreUnit::Points);
 
     /**

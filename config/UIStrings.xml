@@ -34,6 +34,7 @@
         <string key="score.doubles" text="{name}: x{multiplier}"/>
         <string key="score.limit" text="Limit: {name}"/>
         <string key="score.fan" text="{name}: {fan} fan"/>
+        <string key="score.han" text="{name}: {han} han"/>
         <string key="score.kind.Win" text="Win"/>
         <string key="score.kind.WinTileFromWall" text="Tile from the wall"/>
         <string key="score.kind.OnlyWinningTile" text="Only winning tile"/>
@@ -78,6 +79,30 @@
         <string key="score.kind.FourConcealedPungs" text="Four concealed pungs"/>
         <string key="score.kind.FlowerSet" text="Set of flowers"/>
         <string key="score.kind.NoBonus" text="No flowers"/>
+        <string key="score.kind.ClosedRon" text="Closed win on a discard"/>
+        <string key="score.kind.WaitFu" text="Wait"/>
+        <string key="score.kind.OpenNoFu" text="Open hand without fu"/>
+        <string key="score.kind.Riichi" text="Riichi"/>
+        <string key="score.kind.DoubleRiichi" text="Double riichi"/>
+        <string key="score.kind.Ippatsu" text="Ippatsu"/>
+        <string key="score.kind.ConcealedSelfDraw" text="Concealed self-draw"/>
+        <string key="score.kind.Pinfu" text="Pinfu"/>
+        <string key="score.kind.AllSimples" text="All simples"/>
+        <string key="score.kind.TwinChows" text="Twin chows"/>
+        <string key="score.kind.DoubleTwinChows" text="Double twin chows"/>
+        <string key="score.kind.LastDiscard" text="Last discard"/>
+        <string key="score.kind.SevenPairs" text="Seven pairs"/>
+        <string key="score.kind.ThreeSuitChows" text="Three suit chows"/>
+        <string key="score.kind.ThreeSuitPungs" text="Three suit pungs"/>
+        <string key="score.kind.FullStraight" text="Full straight"/>
+        <string key="score.kind.OutsideHand" text="Outside hand"/>
+        <string key="score.kind.TerminalOutsideHand" text="Terminal outside hand"/>
+        <string key="score.kind.ThreeConcealedPungs" text="Three concealed pungs"/>
+        <string key="score.kind.ThreeKongs" text="Three kongs"/>
+        <string key="score.kind.Dora" text="Dora"/>
+        <string key="score.kind.UraDora" text="Ura dora"/>
+        <string key="score.kind.HeavenlyHand" text="Heavenly hand"/>
+        <string key="score.kind.EarthlyHand" text="Earthly hand"/>
         <string key="handover.win.selfDraw" text="{winner} wins by self-draw"/>
         <string key="handover.win.discard" text="{winner} wins on the discard of {from}"/>
         <string key="handover.win.discardUnknown" text="{winner} wins on a discard"/>
@@ -611,6 +636,7 @@
         <string key="score.doubles" text="{name}: x{multiplier}"/>
         <string key="score.limit" text="Лимит: {name}"/>
         <string key="score.fan" text="{name}: {fan} фан"/>
+        <string key="score.han" text="{name}: {han} хан"/>
         <string key="score.kind.Win" text="Победа"/>
         <string key="score.kind.WinTileFromWall" text="Кость из стены"/>
         <string key="score.kind.OnlyWinningTile" text="Ожидание на одну кость"/>
@@ -655,6 +681,30 @@
         <string key="score.kind.FourConcealedPungs" text="Четыре закрытых пуна"/>
         <string key="score.kind.FlowerSet" text="Комплект цветов"/>
         <string key="score.kind.NoBonus" text="Нет цветов"/>
+        <string key="score.kind.ClosedRon" text="Закрытая победа на сбросе"/>
+        <string key="score.kind.WaitFu" text="Ожидание"/>
+        <string key="score.kind.OpenNoFu" text="Открытая рука без фу"/>
+        <string key="score.kind.Riichi" text="Риичи"/>
+        <string key="score.kind.DoubleRiichi" text="Двойное риичи"/>
+        <string key="score.kind.Ippatsu" text="Иппацу"/>
+        <string key="score.kind.ConcealedSelfDraw" text="Закрытое цумо"/>
+        <string key="score.kind.Pinfu" text="Пинфу"/>
+        <string key="score.kind.AllSimples" text="Только простые"/>
+        <string key="score.kind.TwinChows" text="Пара одинаковых чи"/>
+        <string key="score.kind.DoubleTwinChows" text="Две пары одинаковых чи"/>
+        <string key="score.kind.LastDiscard" text="Последний сброс"/>
+        <string key="score.kind.SevenPairs" text="Семь пар"/>
+        <string key="score.kind.ThreeSuitChows" text="Чи в трёх мастях"/>
+        <string key="score.kind.ThreeSuitPungs" text="Пуны в трёх мастях"/>
+        <string key="score.kind.FullStraight" text="Полный ряд"/>
+        <string key="score.kind.OutsideHand" text="Крайние в каждом наборе"/>
+        <string key="score.kind.TerminalOutsideHand" text="Только крайние в каждом наборе"/>
+        <string key="score.kind.ThreeConcealedPungs" text="Три закрытых пуна"/>
+        <string key="score.kind.ThreeKongs" text="Три конга"/>
+        <string key="score.kind.Dora" text="Дора"/>
+        <string key="score.kind.UraDora" text="Ура-дора"/>
+        <string key="score.kind.HeavenlyHand" text="Небесная рука"/>
+        <string key="score.kind.EarthlyHand" text="Земная рука"/>
         <string key="handover.win.selfDraw" text="{winner} побеждает, взяв кость из стены"/>
         <string key="handover.win.discard" text="{winner} побеждает на сбросе: {from}"/>
         <string key="handover.win.discardUnknown" text="{winner} побеждает на сброшенной кости"/>

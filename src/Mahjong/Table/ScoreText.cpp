@@ -129,6 +129,9 @@ namespace BECore::Mahjong {
         if (unit == ScoreUnit::Fan && line.doubles > 0) {
             return Tr(strings, "score.fan", {{"name", text}, {"fan", Format("{}", line.doubles)}});
         }
+        if (unit == ScoreUnit::Han && line.doubles > 0) {
+            return Tr(strings, "score.han", {{"name", text}, {"han", Format("{}", line.doubles)}});
+        }
         if (line.doubles > 0) {
             const String multiplier = Format("{}", Multiplier(line.doubles));
             return Tr(strings, "score.doubles", {{"name", text}, {"multiplier", multiplier}});
