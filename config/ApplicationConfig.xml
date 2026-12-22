@@ -3,7 +3,7 @@
   type="SDL3ApplicationFabric"
   renderer="VulkanRendererBackend"
   path="config/SDLWindowConfig.xml"
-  mode="Game">
+  mode="Play">
   <!-- What the table view leaves free in a window of another shape: the colour of the rim, `feltRim` of the default theme -->
   <clearColor r="10" g="46" b="32" a="255" />
   <!-- decorativeFps: the slow turn of the 3D table on Home is the only decorative loop; a few degrees a second shows no step at 24 -->

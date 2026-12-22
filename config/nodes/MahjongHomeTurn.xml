@@ -5,7 +5,7 @@
   asked before Home's canvas. Its shape is set by the component to the laid-out Stage of Home (no button lies in it) and is empty while the stage is off,
   so the menu is clicked through Home as before. Setup (30) and every page over Home, and the tutorial's offer (100), are above and take their presses first.
 -->
-<node name="HomeTurn" layer="29" contentVersion="8">
+<node name="HomeTurn" layer="29" contentVersion="9">
   <components>
     <component type="MahjongHomeTurnComponent"/>
   </components>

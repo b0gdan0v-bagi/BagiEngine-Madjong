@@ -1,4 +1,4 @@
-{"scenario": 1, "game": "Mahjong", "flags": ["--headless", "--manual-clock"], "title": "The screens that come and go follow the hand and the match: the score table when a hand is over, the standings at the end of the match. The pointers into canvases are indexes of config/SceneConfig.xml (each also checks the node name): adding or moving a node shifts them, MahjongSceneFilesTest guards the order"}
+{"scenario": 1, "app": "Mahjong", "flags": ["--headless", "--manual-clock"], "title": "The screens that come and go follow the hand and the match: the score table when a hand is over, the standings at the end of the match. The pointers into canvases are indexes of config/SceneConfig.xml (each also checks the node name): adding or moving a node shifts them, MahjongSceneFilesTest guards the order"}
 {"method": "reset", "params": {"seed": 3, "seats": "CCCC", "hands": 8}, "note": "four computers: the first hand is over at once"}
 {"method": "get_state", "expect": {"pointers": {"/state/phase": "hand_over", "/state/handsPlayed": 0}}}
 {"method": "step", "params": {"frames": 2}, "note": "frames in which the scene reads the game"}

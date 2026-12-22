@@ -17,12 +17,12 @@
   that has just started, a component enabled again and a document read again.
 -->
 <Bindings>
-  <context ui="BindingUi" hudFacts="HudFacts" game="MahjongGame" />
+  <context ui="BindingUi" hudFacts="HudFacts" app="MahjongGame" />
   <bindings>
-    <binding id="optionsBack" on="ActionEvent" when="event.action == 'MahjongOptionsBack'" call="game.CloseOptions" />
-    <binding id="rulesClose" on="ActionEvent" when="event.action == 'MahjongRulesClose'" call="game.CloseRules" />
-    <binding id="reviewClose" on="ActionEvent" when="event.action == 'MahjongReviewClose'" call="game.CloseReview" />
-    <binding id="setupClose" on="ActionEvent" when="event.action == 'MahjongSetupClose' &amp;&amp; game.setupOpen &amp;&amp; !game.homeOpen" call="game.OpenHome" />
+    <binding id="optionsBack" on="ActionEvent" when="event.action == 'MahjongOptionsBack'" call="app.CloseOptions" />
+    <binding id="rulesClose" on="ActionEvent" when="event.action == 'MahjongRulesClose'" call="app.CloseRules" />
+    <binding id="reviewClose" on="ActionEvent" when="event.action == 'MahjongReviewClose'" call="app.CloseReview" />
+    <binding id="setupClose" on="ActionEvent" when="event.action == 'MahjongSetupClose' &amp;&amp; app.setupOpen &amp;&amp; !app.homeOpen" call="app.OpenHome" />
   </bindings>
   <machines>
     <machine id="moveLine" initial="hidden">

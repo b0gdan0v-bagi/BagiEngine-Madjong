@@ -15,7 +15,7 @@
   The chain TableFit (place and size) -> TablePitch (the tilt that shows the top of the table) -> TableTurn (the turn about the table's own vertical
   axis, under the tilt) -> TableModel (the model of tools/make_table_models.py): the component writes TablePitch (also its scale, the entrance's) and TableTurn only; here both are at rest.
 -->
-<node name="HomeStage" layer="0" contentVersion="8">
+<node name="HomeStage" layer="0" contentVersion="9">
   <components>
     <component type="MahjongHomeStageComponent"/>
   </components>

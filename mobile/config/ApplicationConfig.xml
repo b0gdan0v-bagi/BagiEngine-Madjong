@@ -7,7 +7,7 @@
   type="SDL3ApplicationFabric"
   renderer="SDLRendererBackend"
   path="config/SDLWindowConfig.xml"
-  mode="Game"
+  mode="Play"
   fileWatch="Off">
   <clearColor r="10" g="46" b="32" a="255" />
   <framePacing mode="OnDemand" />
