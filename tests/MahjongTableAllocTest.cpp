@@ -1,4 +1,5 @@
 #include <BECore/Clipboard/FakeClipboard.h>
+#include <BECore/Input/UIInput.h>
 #include <BECore/Profiler/Alloc/AllocTracker.h>
 #include <BECore/Scene/Components/ParticleEmitterComponent.h>
 #include <BECore/Scene/Components/TransformComponent.h>
@@ -17,6 +18,7 @@
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ComputerTurn.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Save/MatchSave.h>
 #include <Mahjong/Table/Coach.h>
 #include <Mahjong/Table/HomeStage.h>
@@ -871,7 +873,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(clock.SecondsLeft().has_value());
     }
 
-    /// The online screens (`Components/MahjongOnlineComponent`: the pages `Menu`, `Host`, `Join`, `Entry` and `Lobby` of the panel over `Setup`): a page drawn again with nothing
+    /// The online screens (`Components/MahjongOnlineComponent`: the pages `Menu`, `Host`, `Join` and `Lobby` of the panel over `Setup`): a page drawn again with nothing
     /// changed makes no string and no list, in either language. The pages are reached as a player reaches them; the lobbies are those of a room on the in-memory hub.
     class MahjongOnlineScreensAllocTest : public MahjongOnlineTableAllocTest {
     protected:
@@ -933,19 +935,22 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Join, "Online", "OnlineEnter"));
     }
 
-    TEST_F(MahjongOnlineScreensAllocTest, TheNamePadAndTheCodePadAllocateNothingInTheWholeFrame) {
+    TEST_F(MahjongOnlineScreensAllocTest, TheNameFieldAndTheCodeFieldBeingTypedIntoAllocateNothingInTheWholeFrame) {
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
         EmitAction("MahjongOnlineJoin");
         Draw();
         ASSERT_TRUE(ClickElement("Online", "OnlineName"));
         Draw();
-        ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Entry, "OnlineEntry", "PadKey0"));
+        ASSERT_NE(Require(Canvas("Online")).GetTextFocus(), nullptr);
+        ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Join, "Online", "OnlineName"));
+        EXPECT_NE(Require(Canvas("Online")).GetTextFocus(), nullptr);
 
-        EmitAction("MahjongOnlineDone");
-        Draw();
         ASSERT_TRUE(ClickElement("Online", "OnlineCode"));
         Draw();
-        ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Entry, "OnlineEntry", "PadKey0"));
+        ASSERT_TRUE(CoreManager::GetUIInput().GetTextInput().DispatchText("k7m"));
+        Draw();
+        ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Join, "Online", "OnlineCode"));
+        EXPECT_NE(Require(Canvas("Online")).GetTextFocus(), nullptr);
     }
 
     TEST_F(MahjongOnlineScreensAllocTest, TheWaitingRoomOfTheHostAndOfAGuestAllocateNothingInTheWholeFrame) {
@@ -1021,31 +1026,27 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(copyState(), OnlineCopyState::Failed);
     }
 
-    TEST_F(MahjongOnlineScreensAllocTest, TheCodePadWithAPasteNoteUpAllocatesNothingInTheWholeFrame) {
+    TEST_F(MahjongOnlineScreensAllocTest, TheJoinFormWithAPasteNoticeUpAllocatesNothingInTheWholeFrame) {
         const IntrusivePtr<FakeClipboard> clipboard = New<FakeClipboard>("no code in here");
         const ScopedClipboardBackend scope(clipboard);
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
         EmitAction("MahjongOnlineJoin");
         Draw();
-        ASSERT_TRUE(ClickElement("Online", "OnlineCode"));
-        Draw();
-        ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Entry, "OnlineEntry", "EntryPaste"));
-        const auto pasteNote = [] { return Require(MahjongOnlineComponent::GetActive()).Screens().PasteNote(); };
-        // A text with no code, no text and a refused read: each leaves its note under the value
-        const auto expectNote = [&](OnlinePasteNote note) {
-            ASSERT_TRUE(ClickElement("OnlineEntry", "EntryPaste"));
+        // A text with no code, no text and a refused read: each leaves its notice under the title
+        const auto expectNotice = [&](StringView key) {
+            ASSERT_TRUE(ClickElement("Online", "OnlinePaste"));
             CoreManager::GetClipboard().Update();
             Frame();
-            ASSERT_EQ(pasteNote(), note);
-            ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Entry, "OnlineEntry", "EntryNote"));
-            EXPECT_EQ(pasteNote(), note);
+            ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().NoticeKey(), key);
+            ASSERT_NO_FATAL_FAILURE(ExpectSteadyPage(OnlinePage::Join, "Online", "OnlineNotice"));
+            EXPECT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().NoticeKey(), key);
         };
 
-        ASSERT_NO_FATAL_FAILURE(expectNote(OnlinePasteNote::NotACode));
+        ASSERT_NO_FATAL_FAILURE(expectNotice(kOnlinePasteNotCodeKey));
         clipboard->SetContent("");
-        ASSERT_NO_FATAL_FAILURE(expectNote(OnlinePasteNote::Empty));
+        ASSERT_NO_FATAL_FAILURE(expectNotice(kOnlinePasteEmptyKey));
         clipboard->SetRefuse(true);
-        ASSERT_NO_FATAL_FAILURE(expectNote(OnlinePasteNote::Refused));
+        ASSERT_NO_FATAL_FAILURE(expectNotice(kOnlinePasteRefusedKey));
     }
 
     // ----- the tester upload: the question, the rows of Options and the pad of the nickname -----

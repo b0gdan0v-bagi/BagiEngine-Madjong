@@ -812,22 +812,4 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
-    TEST_F(MahjongUploadSceneTest, TheOnlinePadStillHasItsOwnCaptionsAfterTheNicknamePadWasUsed) {
-        ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
-        ASSERT_NO_FATAL_FAILURE(OpenPad());
-        ASSERT_TRUE(ClickElement(kEntry, kEntryDone));
-        Frames();
-        ASSERT_FALSE(EntryShown());
-        _game->CloseOptions();
-        _game->OpenSetup();
-        _game->OpenOnline();
-        Frames();
-        EmitAction("MahjongOnlineHost");
-        EmitAction("MahjongOnlineField", "name");  // the name field of the room's form opens its pad
-        Frames();
-        ASSERT_TRUE(EntryShown());
-        EXPECT_FALSE(Require(Element(kEntry, "EntryCaptionName")).rect.IsEmpty());
-        EXPECT_TRUE(Require(Element(kEntry, "EntryCaptionNickname")).rect.IsEmpty());
-    }
-
 }  // namespace BECore::Mahjong::Tests

@@ -45,6 +45,9 @@ namespace BECore::Mahjong {
             static constexpr auto onlineWaiting = "onlineWaiting"_intern;
             static constexpr auto onlineRoom = "onlineRoom"_intern;
             static constexpr auto onlineMore = "onlineMore"_intern;
+            static constexpr auto onlineCanvas = "Online"_intern;
+            static constexpr auto entryCanvas = "OnlineEntry"_intern;
+            static constexpr auto nameField = "OnlineName"_intern;
         };
 
         constexpr StringView kOpenAction = "MahjongOnline";
@@ -52,7 +55,6 @@ namespace BECore::Mahjong {
         constexpr StringView kHostAction = "MahjongOnlineHost";
         constexpr StringView kJoinAction = "MahjongOnlineJoin";
         constexpr StringView kResumeAction = "MahjongOnlineResume";
-        constexpr StringView kFieldAction = "MahjongOnlineField";
         constexpr StringView kKeyAction = "MahjongOnlineKey";
         constexpr StringView kBackspaceAction = "MahjongOnlineBackspace";
         constexpr StringView kDoneAction = "MahjongOnlineDone";
@@ -77,7 +79,6 @@ namespace BECore::Mahjong {
         constexpr StringView kBackAction = "MahjongOnlineBack";
         /// A key held with one of these is a shortcut and types nothing.
         constexpr SDL_Keymod kShortcutMods = SDL_KMOD_CTRL | SDL_KMOD_GUI;
-        constexpr StringView kNameValue = "name";
         constexpr StringView kCodeValue = "code";
         constexpr StringView kHintsAllowedValue = "allowed";
         constexpr StringView kHintsOffValue = "off";
@@ -144,6 +145,7 @@ namespace BECore::Mahjong {
             RulesLine,
             TurnRow,
             LevelRatingLine,
+            Paste,
             ItemCount
         };
 
@@ -158,11 +160,10 @@ namespace BECore::Mahjong {
             "EntryNote",        "OnlineTitleRooms", "OnlineMenuRooms",      "OnlineOpenRow",    "OnlineRoomRow0",
             "OnlineRoomRow1",   "OnlineRoomRow2",   "OnlineRefresh",        "OnlineMore",       "OnlineRoomsHost",
             "OnlineRoomsBack",  "OnlineRules",      "OnlineRulesLine",      "OnlineTurnRow",    "OnlineLevelRatingLine",
+            "OnlinePaste",
         };
         static_assert(sizeof(kItemNames) / sizeof(kItemNames[0]) == ItemCount, "one name per item");
 
-        constexpr StringView kOnlineCanvas = "Online";
-        constexpr StringView kEntryCanvas = "OnlineEntry";
         /// The buttons that open the panel: the form's and Home's.
         constexpr StringView kOnlineButtons[] = {"SetupOnline", "HomeOnline"};
 
@@ -285,6 +286,7 @@ namespace BECore::Mahjong {
         Follow(*game);
         _screens.Sync(client);
         _screens.Refresh(CoreManager::GetUIStrings());
+        SyncFields(*game);
     }
 
     void MahjongOnlineComponent::OnDraw() {
@@ -337,12 +339,56 @@ namespace BECore::Mahjong {
         _screens.SetDefaultRules(ShownRules(game));
         _screens.Open(game.GetOnline(), game.TakeRoomEndNotice());
         _screens.Refresh(strings);
+        WriteFields();  // what an earlier visit left in a variable is not typing
     }
 
     void MahjongOnlineComponent::StoreName(MahjongGame& game) const {
         if (_screens.NameIsOwn()) {
             game.SetOnlineName(_screens.Name().Text());
         }
+    }
+
+    // ---- The text fields ---------------------------------------------------------------------------------------------------------
+
+    void MahjongOnlineComponent::SyncFields(MahjongGame& game) {
+        const bool open = _screens.IsOpen();
+        if (open) {
+            SyncField(OnlineField::Name, Ids::onlineName, _seenName, false);
+            SyncField(OnlineField::Code, Ids::onlineCode, _seenCode, _codePasted);
+            _codePasted = false;
+        }
+        // Also with the panel gone from under the field
+        const bool focused = open && IsNameFieldFocused();
+        if (_nameFocused && !focused) {
+            StoreName(game);
+        }
+        _nameFocused = focused;
+    }
+
+    void MahjongOnlineComponent::SyncField(OnlineField field, PoolString variable, String& seen, bool modelWins) {
+        UIVars& vars = CoreManager::GetUIVars();
+        const StringView value = vars.Get(variable);
+        if (!modelWins && value != StringView(seen)) {
+            _screens.Edit(field, value);
+        }
+        const String& text = field == OnlineField::Name ? _screens.Name().Text() : _screens.Code().Text();
+        if (seen != text) {
+            seen = text;
+        }
+        // Nothing changes when they agree; else the model moved, folded the value or refused it
+        vars.Set(variable, StringView(text));
+    }
+
+    void MahjongOnlineComponent::WriteFields() {
+        SyncField(OnlineField::Name, Ids::onlineName, _seenName, true);
+        SyncField(OnlineField::Code, Ids::onlineCode, _seenCode, true);
+        _codePasted = false;
+    }
+
+    bool MahjongOnlineComponent::IsNameFieldFocused() {
+        const IntrusivePtr<UICanvasComponent> canvas = FindCanvasOf(GetScene(), Ids::onlineCanvas);
+        const UIElement* focused = canvas != nullptr ? canvas->GetTextFocus() : nullptr;
+        return focused != nullptr && focused->name == Ids::nameField;
     }
 
     // ---- Input -------------------------------------------------------------------------------------------------------------------
@@ -357,28 +403,7 @@ namespace BECore::Mahjong {
         MahjongGame* game = MahjongGame::GetActive();
         if (game != nullptr && _nicknameActive) {
             OnNicknameKey(*game, event);
-            return;
         }
-        if (game == nullptr || !game->IsOnlineOpen() || !_screens.IsOpen()) {
-            return;
-        }
-        if (_screens.Page() == OnlinePage::Entry) {
-            if ((event.mod & kShortcutMods) != 0) {
-                // Ctrl+V and its kind: the shortcut is the clipboard's (`PasteEvent`), not a letter of the code
-            } else if (event.key == SDLK_BACKSPACE) {
-                _screens.Backspace();
-            } else if (event.repeat) {
-                // A held key types once; Enter does not repeat
-            } else if (event.key == SDLK_RETURN || event.key == SDLK_KP_ENTER) {
-                if (_screens.Done()) {
-                    StoreName(*game);
-                }
-            } else if (const Optional<char> typed = TextEntry::CharFromKeycode(static_cast<uint32_t>(event.key), (event.mod & SDL_KMOD_SHIFT) != 0)) {
-                const char character = *typed;
-                _screens.Type(StringView(&character, 1));
-            }
-        }
-        _screens.Refresh(CoreManager::GetUIStrings());
     }
 
     bool MahjongOnlineComponent::TakeEscape() {
@@ -410,7 +435,11 @@ namespace BECore::Mahjong {
         if (game == nullptr || !game->IsOnlineOpen() || !_screens.IsOpen()) {
             return;
         }
+        if (IsNameFieldFocused()) {
+            return;  // the paste is the name's: the field takes it
+        }
         _screens.PasteCode(event.text);
+        _codePasted = true;
         _screens.Refresh(CoreManager::GetUIStrings());
     }
 
@@ -462,6 +491,7 @@ namespace BECore::Mahjong {
         if (!game->IsOnlineOpen() || !_screens.IsOpen()) {
             return;
         }
+        SyncFields(*game);  // what was typed counts before `Create`, `Enter` and a join
         OnlineClient& client = game->GetOnline();
         const StringView value = event.value.ToStringView();
         if (action == kCloseAction) {
@@ -475,20 +505,6 @@ namespace BECore::Mahjong {
             const RoomSession& session = SessionToReturnTo(*game, client);
             if (session.IsValid()) {
                 _screens.Resume(client, session);
-            }
-        } else if (action == kFieldAction) {
-            if (value == kNameValue || value == kCodeValue) {
-                _screens.FocusField(value == kNameValue ? OnlineField::Name : OnlineField::Code);
-            }
-        } else if (action == kKeyAction) {
-            if (const Optional<size_t> index = ParseIndex(value)) {
-                _screens.PressKey(*index);
-            }
-        } else if (action == kBackspaceAction) {
-            _screens.Backspace();
-        } else if (action == kDoneAction) {
-            if (_screens.Done()) {
-                StoreName(*game);
             }
         } else if (action == kHandsAction) {
             // Client text is never parsed into a number the panel does not offer
@@ -530,7 +546,7 @@ namespace BECore::Mahjong {
                 _screens.NoteCopy(CoreManager::GetClipboard().SetText(room));
             }
         } else if (action == kPasteAction) {
-            if (_screens.Page() == OnlinePage::Entry && _screens.Focus() == OnlineField::Code) {
+            if (_screens.Page() == OnlinePage::Join) {
                 RequestPaste();
             }
         } else if (action == kRoomsAction) {
@@ -643,30 +659,27 @@ namespace BECore::Mahjong {
     void MahjongOnlineComponent::Publish(MahjongGame* game) {
         const bool open = game != nullptr && game->IsOnlineOpen() && _screens.IsOpen();
         const bool nickname = game != nullptr && _nicknameActive;
-        const OnlinePage page = open ? _screens.Page() : OnlinePage::Closed;
-        const bool onlineShown = open && page != OnlinePage::Entry;
-        const bool entryShown = nickname || (open && page == OnlinePage::Entry);
         Scene& scene = GetScene();
-        if (onlineShown != _onlineShown) {
-            _onlineShown = onlineShown;
-            UICanvasComponent::SetVisibleByName(scene, PoolString::Intern(kOnlineCanvas), onlineShown);
+        if (open != _onlineShown) {
+            _onlineShown = open;
+            UICanvasComponent::SetVisibleByName(scene, Ids::onlineCanvas, open);
         }
-        if (entryShown != _entryShown) {
-            _entryShown = entryShown;
-            UICanvasComponent::SetVisibleByName(scene, PoolString::Intern(kEntryCanvas), entryShown);
+        if (nickname != _entryShown) {
+            _entryShown = nickname;
+            UICanvasComponent::SetVisibleByName(scene, Ids::entryCanvas, nickname);
         }
         if (!nickname) {
             _nicknamePublished = false;
         }
         if (!open || nickname) {
             _published = false;
-            _padPublished = false;
             if (nickname) {
                 PublishNickname(CoreManager::GetUIStrings());
             }
             return;
         }
 
+        SyncFields(*game);
         const OnlineClient& client = game->GetOnline();
         const UIStrings& strings = CoreManager::GetUIStrings();
         if (_published && _publishedFor == game && _publishedScreens == _screens.Version() && _publishedClient == client.Version() && _publishedStrings == strings.GetVersion()) {
@@ -680,12 +693,7 @@ namespace BECore::Mahjong {
 
         PublishVariables(client, strings);
         PublishRooms(client, strings);
-        if (page == OnlinePage::Entry) {
-            PublishPad(strings);
-        } else {
-            _padPublished = false;
-            PublishPages(client);
-        }
+        PublishPages(client);
     }
 
     void MahjongOnlineComponent::PublishVariables(const OnlineClient& client, const UIStrings& strings) {
@@ -693,10 +701,6 @@ namespace BECore::Mahjong {
         const OnlineLobby& lobby = client.Lobby();
         vars.Set(Ids::onlineNotice, StringView(_screens.NoticeKey().empty() ? String() : OnlineNoticeText(strings, _screens.NoticeKey(), _screens.NoticeArg())));
         vars.Set(Ids::onlineStatus, StringView(_screens.StatusKey().empty() ? String() : Tr(strings, _screens.StatusKey())));
-        vars.Set(Ids::onlineName, StringView(_screens.Name().Text()));
-        vars.Set(Ids::onlineCode, StringView(_screens.Code().Text()));
-        vars.Set(Ids::onlineEntryValue, StringView(_screens.Focused().Text()));
-        vars.Set(Ids::onlineEntryNote, StringView(_screens.PasteNoteKey().empty() ? String() : Tr(strings, _screens.PasteNoteKey())));
         vars.Set(Ids::onlineCopy, StringView(Tr(strings, CopyKeyOf(_screens.CopyState()))));
         vars.Set(Ids::onlineHands, _screens.Options().hands);
         vars.Set(Ids::onlineLevel, _screens.Options().level);
@@ -771,6 +775,7 @@ namespace BECore::Mahjong {
         SetItem(Buttons, !menu);
         SetItem(Create, host);
         SetItem(Enter, join);
+        SetItem(Paste, join);
         SetItem(Start, inLobby && lobby.canStart && stage == OnlineStage::Lobby);
         SetItem(Leave, inLobby);
         SetItem(Copy, inLobby && !lobby.room.empty());
@@ -816,22 +821,6 @@ namespace BECore::Mahjong {
         _nicknameStrings = strings.GetVersion();
         _nicknamePad = _nicknameEntry.Pad(strings);
         PublishPadKeys(_nicknamePad);
-    }
-
-    void MahjongOnlineComponent::PublishPad(const UIStrings& strings) {
-        const OnlineField field = _screens.Focus();
-        SetItem(EntryCaptionName, field == OnlineField::Name);
-        SetItem(EntryCaptionCode, field == OnlineField::Code);
-        SetItem(EntryCaptionNickname, false);
-        SetItem(EntryPaste, field == OnlineField::Code);
-        SetItem(EntryNote, !_screens.PasteNoteKey().empty());
-        if (_padPublished && _padField == field && _padStrings == strings.GetVersion()) {
-            return;
-        }
-        _padPublished = true;
-        _padField = field;
-        _padStrings = strings.GetVersion();
-        PublishPadKeys(_screens.Pad());
     }
 
     void MahjongOnlineComponent::PublishPadKeys(const Vector<String>& pad) {

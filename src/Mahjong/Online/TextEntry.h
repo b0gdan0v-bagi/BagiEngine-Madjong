@@ -11,8 +11,9 @@ namespace BECore::Mahjong {
     /**
      * @brief The text of one form field of the online screens: a room code or a player's name. Plain C++, no SDL, ImGui or scene.
      *
-     * Typed from a pad of keys (`Pad`) and, on a desktop, from the keyboard (`CharFromKeycode`); both end in `Append`, which refuses
-     * anything the field cannot hold. A code is upper case of the room alphabet (`RoomLimits::kRoomCodeAlphabet`); a name is bounded by the server's limit
+     * The forms of a room hand the whole value of a text field to `Replace`; the tester's nickname is typed from a pad of keys (`Pad`)
+     * and, on a desktop, from the keyboard (`CharFromKeycode`). All end in `Append`, which refuses anything the field cannot hold.
+     * A code is upper case of the room alphabet (`RoomLimits::kRoomCodeAlphabet`); a name is bounded by the server's limit
      * (`RoomLimits::kMaxNameBytes`, `SanitizePlayerName`) and kept as typed. The pad of a name lists the letters of the current language
      * but the field takes the letters of both alphabets, so a name typed in one language survives switching to the other.
      *

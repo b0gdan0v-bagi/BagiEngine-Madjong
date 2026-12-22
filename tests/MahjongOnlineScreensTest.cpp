@@ -38,16 +38,9 @@ namespace BECore::Mahjong::Tests {
                 screens.Refresh(strings);
             }
 
-            /// Types @p text into @p field from its form (the Entry page and back).
+            /// @p text as the whole value of @p field, as a player leaves it on the form.
             void Fill(OnlineField field, const char* text) {
-                ASSERT_TRUE(screens.FocusField(field));
-                screens.Refresh(strings);
-                while (screens.Backspace()) {
-                }
-                for (const char* c = text; *c != '\0'; ++c) {
-                    ASSERT_TRUE(screens.Type(StringView(c, 1))) << *c;
-                }
-                ASSERT_TRUE(screens.Done());
+                ASSERT_TRUE(screens.Edit(field, text)) << text;
             }
 
             HubPlayer player;
@@ -276,9 +269,8 @@ namespace BECore::Mahjong::Tests {
         Settle(world, {&guest});
         EXPECT_EQ(guest.screens.Version(), version);
         EXPECT_EQ(NoticeOf(guest), KeyOf(RoomErrors::kUnknownRoom));
-        ASSERT_TRUE(guest.screens.FocusField(OnlineField::Code));
+        ASSERT_TRUE(guest.screens.Edit(OnlineField::Code, "K7M2"));
         EXPECT_TRUE(guest.screens.NoticeKey().empty());
-        ASSERT_TRUE(guest.screens.Done());
         Settle(world, {&guest});
         EXPECT_TRUE(guest.screens.NoticeKey().empty()) << "the same notice is not shown again";
     }
@@ -368,33 +360,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(host.player.Links().links.empty());
     }
 
-    TEST(MahjongOnlineScreens, BackDoneAndEscapeFollowThePages) {
+    TEST(MahjongOnlineScreens, BackAndEscapeFollowThePages) {
         MahjongHubWorld world;
         Person host(world);
         EXPECT_FALSE(host.screens.Back(host.Client())) << "closed: nothing to go back from";
         host.screens.Open(host.Client());
         EXPECT_TRUE(host.screens.IsOpen());
 
-        // Entry to its form, a form to the Menu, the Menu closes
+        // A form to the Menu, the Menu closes
         ASSERT_TRUE(host.screens.ShowJoin());
-        ASSERT_TRUE(host.screens.FocusField(OnlineField::Code));
-        EXPECT_EQ(host.screens.Page(), OnlinePage::Entry);
-        EXPECT_EQ(host.screens.Focus(), OnlineField::Code);
-        EXPECT_TRUE(host.screens.Back(host.Client()));
-        EXPECT_EQ(host.screens.Page(), OnlinePage::Join);
-        ASSERT_TRUE(host.screens.FocusField(OnlineField::Name));
-        EXPECT_TRUE(host.screens.Done());
-        EXPECT_EQ(host.screens.Page(), OnlinePage::Join);
-        EXPECT_FALSE(host.screens.Done()) << "Done is for the Entry page";
         EXPECT_TRUE(host.screens.Back(host.Client()));
         EXPECT_EQ(host.screens.Page(), OnlinePage::Menu);
-
-        // The Host form has no code field, and the Entry page returns to the form it came from
         ASSERT_TRUE(host.screens.ShowHost());
-        EXPECT_FALSE(host.screens.FocusField(OnlineField::Code));
-        ASSERT_TRUE(host.screens.FocusField(OnlineField::Name));
-        EXPECT_TRUE(host.screens.Done());
-        EXPECT_EQ(host.screens.Page(), OnlinePage::Host);
         EXPECT_TRUE(host.screens.Back(host.Client()));
         EXPECT_TRUE(host.screens.Back(host.Client()));
         EXPECT_EQ(host.screens.Page(), OnlinePage::Closed);
@@ -553,53 +530,69 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(second.Client().SessionToKeep().IsValid());
     }
 
-    TEST(MahjongOnlineScreens, ThePadChoosesTheKeyByIndexAndFollowsTheLanguage) {
+    TEST(MahjongOnlineScreens, AFieldTakesAWholeValueOrNothingAndOnlyOnAPageThatShowsIt) {
         MahjongHubWorld world;
         Person person(world);
         person.screens.Open(person.Client());
+        EXPECT_FALSE(person.screens.Edit(OnlineField::Name, "Kira")) << "the Menu shows no field";
+        ASSERT_TRUE(person.screens.ShowHost());
+        EXPECT_FALSE(person.screens.Edit(OnlineField::Code, "K7M2Q")) << "the Host form has no code";
+        EXPECT_TRUE(person.screens.Edit(OnlineField::Name, "Kira"));
+        ASSERT_TRUE(person.screens.Back(person.Client()));
         ASSERT_TRUE(person.screens.ShowJoin());
-        EXPECT_TRUE(person.screens.Pad().empty()) << "the pad exists on the Entry page only";
-        EXPECT_FALSE(person.screens.PressKey(0));
 
-        ASSERT_TRUE(person.screens.FocusField(OnlineField::Code));
-        person.screens.Refresh(person.strings);
-        ASSERT_EQ(person.screens.Pad().size(), RoomLimits::kRoomCodeAlphabet.size());
-        EXPECT_TRUE(person.screens.PressKey(0));
-        EXPECT_TRUE(person.screens.PressKey(person.screens.Pad().size() - 1));
-        EXPECT_FALSE(person.screens.PressKey(person.screens.Pad().size()));
-        EXPECT_EQ(String(person.screens.Code().Text()), "A9");
-        EXPECT_TRUE(person.screens.Backspace());
-        EXPECT_EQ(String(person.screens.Code().Text()), "A");
-        for (int count = 0; count < 10; ++count) {
-            person.screens.PressKey(1);
+        uint64_t version = person.screens.Version();
+        EXPECT_TRUE(person.screens.Edit(OnlineField::Code, "k7m2q"));
+        EXPECT_EQ(String(person.screens.Code().Text()), "K7M2Q");
+        EXPECT_GT(person.screens.Version(), version);
+        version = person.screens.Version();
+        EXPECT_TRUE(person.screens.Edit(OnlineField::Code, "K7M2Q"));
+        EXPECT_EQ(person.screens.Version(), version) << "the same value is no change";
+        for (const char* refused : {"K7M2O", "K7M2QQ", "K7 M2"}) {
+            EXPECT_FALSE(person.screens.Edit(OnlineField::Code, refused)) << refused;
         }
-        EXPECT_EQ(person.screens.Code().Text().size(), RoomLimits::kRoomCodeLength);
-        ASSERT_TRUE(person.screens.Done());
-        EXPECT_TRUE(person.screens.Pad().empty());
+        EXPECT_EQ(String(person.screens.Code().Text()), "K7M2Q");
 
-        // The name: the pad is the letters of the language; a default name follows the language until the player edits it
+        // A name is bounded in bytes: 12 Cyrillic letters fill it
+        const String full = "ЖЖЖЖЖЖЖЖЖЖЖЖ";
+        EXPECT_TRUE(person.screens.Edit(OnlineField::Name, full));
+        EXPECT_FALSE(person.screens.Edit(OnlineField::Name, full + "Ж"));
+        EXPECT_EQ(String(person.screens.Name().Text()), full);
+
+        // A move of the player: the notice goes
+        ASSERT_FALSE(person.screens.PasteCode("hello world"));
+        ASSERT_FALSE(person.screens.NoticeKey().empty());
+        EXPECT_TRUE(person.screens.Edit(OnlineField::Code, "K7M2"));
+        EXPECT_TRUE(person.screens.NoticeKey().empty());
+    }
+
+    TEST(MahjongOnlineScreens, ADefaultNameFollowsTheLanguageUntilThePlayerChangesIt) {
+        MahjongHubWorld world;
+        Person person(world);
+        person.screens.Open(person.Client());
+        ASSERT_TRUE(person.screens.ShowHost());
         ASSERT_TRUE(person.strings.SetLanguage("ru"_intern));
         person.screens.Refresh(person.strings);
         EXPECT_EQ(String(person.screens.Name().Text()), String(TextEntry::DefaultName(person.strings)));
-        ASSERT_TRUE(person.screens.FocusField(OnlineField::Name));
-        person.screens.Refresh(person.strings);
-        const uint64_t version = person.screens.Version();
-        EXPECT_EQ(String(person.screens.Pad().front()), "\xD0\x90");
-        ASSERT_TRUE(person.screens.PressKey(1));
-        EXPECT_GT(person.screens.Version(), version);
+        EXPECT_TRUE(person.screens.Edit(OnlineField::Name, TextEntry::DefaultName(person.strings)));
+        EXPECT_FALSE(person.screens.NameIsOwn()) << "the same name is no change";
+
+        ASSERT_TRUE(person.screens.Edit(OnlineField::Name, "Kira"));
+        EXPECT_TRUE(person.screens.NameIsOwn());
         ASSERT_TRUE(person.strings.SetLanguage("en"_intern));
         person.screens.Refresh(person.strings);
-        EXPECT_EQ(String(person.screens.Pad().front()), "A") << "the pad is made again for the language";
-        EXPECT_NE(String(person.screens.Name().Text()), String(TextEntry::DefaultName(person.strings))) << "an edited name stays";
+        EXPECT_EQ(String(person.screens.Name().Text()), "Kira") << "an edited name stays";
     }
 
-    TEST(MahjongOnlineScreens, APasteFillsTheCodeOnTheJoinFormAndOnTheCodePadAndNowhereElse) {
+    TEST(MahjongOnlineScreens, APasteFillsTheCodeOnTheJoinFormAndNowhereElse) {
         MahjongHubWorld world;
         Person person(world);
         person.screens.Open(person.Client());
         EXPECT_FALSE(person.screens.PasteCode("ab3k9")) << "the Menu takes no paste";
         ASSERT_TRUE(person.screens.ShowHost());
         EXPECT_FALSE(person.screens.PasteCode("ab3k9")) << "the Host form has no code";
+        EXPECT_FALSE(person.screens.NoteNothingToPaste(ClipboardStatus::Empty));
+        EXPECT_TRUE(person.screens.NoticeKey().empty());
         ASSERT_TRUE(person.screens.Back(person.Client()));
         ASSERT_TRUE(person.screens.ShowJoin());
 
@@ -610,69 +603,29 @@ namespace BECore::Mahjong::Tests {
         version = person.screens.Version();
         EXPECT_TRUE(person.screens.PasteCode("ab3k9"));
         EXPECT_EQ(person.screens.Version(), version) << "the same code is no change";
-
-        // on the pad of the code the paste replaces what was typed; the pad of the name takes none
-        ASSERT_TRUE(person.screens.FocusField(OnlineField::Code));
-        person.screens.Refresh(person.strings);
-        ASSERT_TRUE(person.screens.Backspace());
-        ASSERT_TRUE(person.screens.PressKey(0));
         EXPECT_TRUE(person.screens.PasteCode("Join my room, the code is mm7nn"));
         EXPECT_EQ(String(person.screens.Code().Text()), "MM7NN");
-        ASSERT_TRUE(person.screens.Done());
-        ASSERT_TRUE(person.screens.FocusField(OnlineField::Name));
-        const String name = String(person.screens.Name().Text());
-        EXPECT_FALSE(person.screens.PasteCode("zz7zz"));
-        EXPECT_EQ(String(person.screens.Code().Text()), "MM7NN");
-        EXPECT_EQ(String(person.screens.Name().Text()), name);
-        EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::None);
-        EXPECT_FALSE(person.screens.NoteNothingToPaste(ClipboardStatus::Empty));
-
-        // on the form, which has no pad, a text with no code says so in the notice line
-        ASSERT_TRUE(person.screens.Done());
-        EXPECT_FALSE(person.screens.PasteCode("hello world"));
-        EXPECT_EQ(String(person.screens.NoticeKey()), String(kOnlinePasteNotCodeKey));
-        EXPECT_EQ(String(person.screens.Code().Text()), "MM7NN");
-        EXPECT_TRUE(person.screens.PasteCode("zz7zz"));
-        EXPECT_TRUE(person.screens.NoticeKey().empty()) << "a paste that worked is a move";
     }
 
-    TEST(MahjongOnlineScreens, ATextWithNoCodeChangesNothingAndTheNoteGoesAtTheNextMove) {
+    TEST(MahjongOnlineScreens, APasteThatGivesNoCodeChangesNothingAndSaysWhyInTheNotice) {
         MahjongHubWorld world;
         Person person(world);
         person.screens.Open(person.Client());
         ASSERT_TRUE(person.screens.ShowJoin());
         ASSERT_TRUE(person.screens.PasteCode("ab3k9"));
-        ASSERT_TRUE(person.screens.FocusField(OnlineField::Code));
-        person.screens.Refresh(person.strings);
 
         EXPECT_FALSE(person.screens.PasteCode("hello world"));
         EXPECT_EQ(String(person.screens.Code().Text()), "AB3K9") << "a refused paste leaves the field as it was";
-        EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::NotACode);
-        EXPECT_EQ(String(person.screens.PasteNoteKey()), String(kOnlinePasteNotCodeKey));
-        const uint64_t version = person.screens.Version();
-        EXPECT_FALSE(person.screens.PasteCode("hello again"));
-        EXPECT_EQ(person.screens.Version(), version) << "the same note is no change";
-
-        // the next key, Backspace, Done and a page move each clear it
-        EXPECT_FALSE(person.screens.PressKey(0)) << "the code is full, but the key is a move all the same";
-        EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::None);
+        EXPECT_EQ(String(person.screens.NoticeKey()), String(kOnlinePasteNotCodeKey));
         EXPECT_TRUE(person.screens.NoteNothingToPaste(ClipboardStatus::Empty));
-        EXPECT_EQ(String(person.screens.PasteNoteKey()), String(kOnlinePasteEmptyKey));
-        EXPECT_TRUE(person.screens.Backspace());
-        EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::None);
+        EXPECT_EQ(String(person.screens.NoticeKey()), String(kOnlinePasteEmptyKey));
         EXPECT_TRUE(person.screens.NoteNothingToPaste(ClipboardStatus::Refused));
-        EXPECT_EQ(String(person.screens.PasteNoteKey()), String(kOnlinePasteRefusedKey));
+        EXPECT_EQ(String(person.screens.NoticeKey()), String(kOnlinePasteRefusedKey));
         EXPECT_TRUE(person.screens.NoteNothingToPaste(ClipboardStatus::Unavailable));
-        EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::Refused);
+        EXPECT_EQ(String(person.screens.NoticeKey()), String(kOnlinePasteRefusedKey));
         EXPECT_FALSE(person.screens.NoteNothingToPaste(ClipboardStatus::Ok));
-        ASSERT_TRUE(person.screens.Done());
-        EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::None);
-        EXPECT_TRUE(person.screens.PasteNoteKey().empty());
-
-        ASSERT_TRUE(person.screens.FocusField(OnlineField::Code));
-        EXPECT_FALSE(person.screens.PasteCode(""));
-        ASSERT_TRUE(person.screens.Back(person.Client()));
-        EXPECT_EQ(person.screens.PasteNote(), OnlinePasteNote::None);
+        EXPECT_TRUE(person.screens.PasteCode("zz7zz"));
+        EXPECT_TRUE(person.screens.NoticeKey().empty()) << "a paste that worked is a move";
     }
 
     TEST(MahjongOnlineScreens, TheCopyButtonCopiesTheCodeOfTheRoomOfTheLobbyAndForgetsItAtTheNextMove) {
@@ -739,8 +692,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(String(person.screens.Name().Text()), "Kira");
         person.screens.Open(person.Client());
         ASSERT_TRUE(person.screens.ShowHost());
-        ASSERT_TRUE(person.screens.FocusField(OnlineField::Name));
-        person.screens.Refresh(person.strings);
 
         const uint64_t version = person.screens.Version();
         for (int count = 0; count < kSettleSteps; ++count) {
@@ -842,7 +793,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(guest.screens.JoinRoom(guest.Client(), kUrl, -1));
 
         guest.Fill(OnlineField::Name, "Bob");
-        EXPECT_EQ(guest.screens.Page(), OnlinePage::Rooms) << "the Entry page returns to the list";
         ASSERT_TRUE(guest.screens.JoinRoom(guest.Client(), kUrl, 0));
         EXPECT_EQ(guest.screens.Page(), OnlinePage::Lobby);
         const People both = {&host, &guest};
@@ -996,19 +946,12 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ListRooms(world, person, {&host, &person}));
         EXPECT_EQ(world.Hub().GetConnectionCount(), 2u);
 
-        // The name pad of the list returns to the list, with the list and the connection
-        ASSERT_TRUE(person.screens.FocusField(OnlineField::Name));
-        EXPECT_EQ(person.screens.Page(), OnlinePage::Entry);
-        EXPECT_FALSE(person.screens.FocusField(OnlineField::Code));
-        person.screens.Refresh(person.strings);
-        ASSERT_TRUE(person.screens.PressKey(0));
-        ASSERT_TRUE(person.screens.Back(person.Client()));
+        // A name typed on the list leaves the list and the connection alone
+        ASSERT_TRUE(person.screens.Edit(OnlineField::Name, "Bo"));
+        EXPECT_FALSE(person.screens.Edit(OnlineField::Code, "K7M2Q")) << "the list has no code field";
         EXPECT_EQ(person.screens.Page(), OnlinePage::Rooms);
         EXPECT_EQ(person.Client().Stage(), OnlineStage::Browsing);
         EXPECT_EQ(person.screens.RoomsOnPage(), 1);
-        ASSERT_TRUE(person.screens.FocusField(OnlineField::Name));
-        ASSERT_TRUE(person.screens.Done());
-        EXPECT_EQ(person.screens.Page(), OnlinePage::Rooms);
 
         // Escape on the list: the Menu, and the connection is closed
         ASSERT_TRUE(person.screens.Back(person.Client()));

@@ -71,14 +71,6 @@ namespace BECore::Mahjong {
         }
         _defaultNameStringsVersion = stringsVersion;
         _hasStrings = true;
-        if (_page == OnlinePage::Entry) {
-            const TextEntry::Kind kind = FocusedEntry().GetKind();
-            if (!_padValid || kind != _padKind || stringsVersion != _padStringsVersion) {
-                _padKind = kind;
-                _padStringsVersion = stringsVersion;
-                RebuildPad(strings);
-            }
-        }
     }
 
     // ---- The player's moves ------------------------------------------------------------------------------------------------------
@@ -101,10 +93,6 @@ namespace BECore::Mahjong {
 
     bool OnlineScreens::Back(OnlineClient& client) {
         switch (_page) {
-            case OnlinePage::Entry:
-                ClearNotice();
-                SetPage(_form);
-                return true;
             case OnlinePage::Rooms:
                 ClearNotice();
                 EndBrowsing(client);
@@ -162,56 +150,17 @@ namespace BECore::Mahjong {
         return sent;
     }
 
-    bool OnlineScreens::FocusField(OnlineField field) {
-        if (!IsForm(_page) || (field == OnlineField::Code && _page != OnlinePage::Join)) {
+    bool OnlineScreens::Edit(OnlineField field, StringView value) {
+        TextEntry& entry = field == OnlineField::Name ? _name : _code;
+        TextEntry candidate(entry.GetKind());
+        if (!ShowsField(field) || !candidate.Replace(value)) {
             return false;
         }
         ClearNotice();
-        _form = _page;
-        _focus = field;
-        SetPage(OnlinePage::Entry);
-        return true;
-    }
-
-    bool OnlineScreens::PressKey(size_t index) {
-        if (_page != OnlinePage::Entry || index >= _pad.size()) {
-            return false;
+        if (candidate != entry) {
+            _nameOwn = _nameOwn || field == OnlineField::Name;
+            Assign(entry, candidate);
         }
-        // The pad is a member that is not touched while its key is typed
-        return Type(_pad[index]);
-    }
-
-    bool OnlineScreens::Type(StringView character) {
-        if (_page != OnlinePage::Entry) {
-            return false;
-        }
-        ClearPasteNote();
-        if (!FocusedEntry().Append(character)) {
-            return false;
-        }
-        _nameOwn = _nameOwn || _focus == OnlineField::Name;
-        Bump();
-        return true;
-    }
-
-    bool OnlineScreens::Backspace() {
-        if (_page == OnlinePage::Entry) {
-            ClearPasteNote();
-        }
-        if (_page != OnlinePage::Entry || !FocusedEntry().Backspace()) {
-            return false;
-        }
-        _nameOwn = _nameOwn || _focus == OnlineField::Name;
-        Bump();
-        return true;
-    }
-
-    bool OnlineScreens::Done() {
-        if (_page != OnlinePage::Entry) {
-            return false;
-        }
-        ClearNotice();
-        SetPage(_form);
         return true;
     }
 
@@ -412,33 +361,22 @@ namespace BECore::Mahjong {
     }
 
     bool OnlineScreens::PasteCode(StringView text) {
-        if (!TakesPaste()) {
+        if (_page != OnlinePage::Join) {
             return false;
         }
         const Optional<String> code = TextEntry::CleanRoomCode(text);
         if (!code) {
-            if (_page == OnlinePage::Join) {
-                // The form has no pad note: the line under its title says it
-                SetLocalNotice(kOnlinePasteNotCodeKey);
-            } else {
-                Assign(_pasteNote, OnlinePasteNote::NotACode);
-            }
+            SetLocalNotice(kOnlinePasteNotCodeKey);
             return false;
         }
-        TextEntry candidate(TextEntry::Kind::Code);
-        if (!candidate.Replace(*code)) {
-            return false;
-        }
-        ClearNotice();
-        Assign(_code, candidate);
-        return true;
+        return Edit(OnlineField::Code, *code);
     }
 
     bool OnlineScreens::NoteNothingToPaste(ClipboardStatus status) {
-        if (!TakesPaste() || status == ClipboardStatus::Ok) {
+        if (_page != OnlinePage::Join || status == ClipboardStatus::Ok) {
             return false;
         }
-        Assign(_pasteNote, status == ClipboardStatus::Empty ? OnlinePasteNote::Empty : OnlinePasteNote::Refused);
+        SetLocalNotice(status == ClipboardStatus::Empty ? kOnlinePasteEmptyKey : kOnlinePasteRefusedKey);
         return true;
     }
 
@@ -456,20 +394,6 @@ namespace BECore::Mahjong {
         }
         const String& room = client.Lobby().room.empty() ? client.Room() : client.Lobby().room;
         return room;
-    }
-
-    StringView OnlineScreens::PasteNoteKey() const {
-        switch (_pasteNote) {
-            case OnlinePasteNote::NotACode:
-                return kOnlinePasteNotCodeKey;
-            case OnlinePasteNote::Empty:
-                return kOnlinePasteEmptyKey;
-            case OnlinePasteNote::Refused:
-                return kOnlinePasteRefusedKey;
-            case OnlinePasteNote::None:
-                break;
-        }
-        return {};
     }
 
     // ---- The client --------------------------------------------------------------------------------------------------------------
@@ -558,18 +482,10 @@ namespace BECore::Mahjong {
             return;
         }
         _page = page;
-        if (page != OnlinePage::Entry) {
-            ClearPad();
-        }
         if (page != OnlinePage::Lobby) {
             ResetCopy();
         }
-        ClearPasteNote();
         Bump();
-    }
-
-    void OnlineScreens::ClearPasteNote() {
-        Assign(_pasteNote, OnlinePasteNote::None);
     }
 
     void OnlineScreens::ResetCopy() {
@@ -578,7 +494,6 @@ namespace BECore::Mahjong {
 
     void OnlineScreens::ClearNotice() {
         ResetCopy();
-        ClearPasteNote();
         if (!_noticeKey.empty()) {
             _noticeKey = {};
             _noticeArg.clear();
@@ -590,17 +505,6 @@ namespace BECore::Mahjong {
         _noticeKey = key;
         _noticeArg.clear();
         Bump();
-    }
-
-    void OnlineScreens::RebuildPad(const UIStrings& strings) {
-        _pad = FocusedEntry().Pad(strings);
-        _padValid = true;
-        Bump();
-    }
-
-    void OnlineScreens::ClearPad() {
-        _pad.clear();
-        _padValid = false;
     }
 
 }  // namespace BECore::Mahjong

@@ -1,4 +1,6 @@
+#include <BECore/Text/Utf8.h>
 #include <BECore/UI/UIDropdown.h>
+#include <BECore/UI/UITextFieldComponent.h>
 #include <BECore/UI/UIVars.h>
 #include <Events/SDLEvents.h>
 #include <Mahjong/Components/MahjongOnlineComponent.h>
@@ -26,8 +28,6 @@ namespace BECore::Mahjong::Tests {
 
         constexpr const char* kOnline = "Online";
         constexpr const char* kEntry = "OnlineEntry";
-        /// The air kept each side of the caption of a pad key, one character in a key of 25 units in the narrowest canvas: the 8 of a word's button would leave a letter no room.
-        constexpr float kKeyAir = 4.0f;
         constexpr size_t kListRows = 3;
         constexpr float kFullOptionHeight = 56.0f;
         /// The longest a name can be, which the value of a field shows whole. The widest letter of the pad of the language repeats up to it.
@@ -137,7 +137,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The longest text each variable of the panel can have in the current language: the notices by code points among every known code, the seat texts among every
-        /// occupant, a name of the full length, a room code of the widest letters, the keys of the widest pad.
+        /// occupant, a name of the full length, a room code of the widest letters.
         void SetWorstVars() const {
             const UIStrings& strings = CoreManager::GetUIStrings();
             UIVars& vars = CoreManager::GetUIVars();
@@ -187,17 +187,9 @@ namespace BECore::Mahjong::Tests {
                 vars.Set(PoolString::Intern(Format("onlineSeat{}", seat)), StringView(LongestText(offered ? others : people)));
             }
             vars.Set("onlineCopy"_intern, StringView(LongestText({Tr(strings, kOnlineCopyKey), Tr(strings, kOnlineCopiedKey), Tr(strings, kOnlineCopyFailedKey)})));
-            vars.Set("onlineEntryNote"_intern, StringView(LongestText({Tr(strings, kOnlinePasteNotCodeKey), Tr(strings, kOnlinePasteEmptyKey), Tr(strings, kOnlinePasteRefusedKey)})));
             vars.Set("onlineName"_intern, StringView(name));
-            vars.Set("onlineEntryValue"_intern, StringView(name));
             vars.Set("onlineCode"_intern, "WWWWW");
             vars.Set("onlineRoom"_intern, "WWWWW");
-
-            const Vector<String> pad = TextEntry(TextEntry::Kind::Name).Pad(strings);
-            ASSERT_FALSE(pad.empty());
-            for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
-                vars.Set(PoolString::Intern(Format("padKey{}", key)), StringView(pad[key % pad.size()]));
-            }
         }
 
         /// The canvas as it is passes the matrix, every word fits in the outputs and on the whole matrix.
@@ -239,25 +231,6 @@ namespace BECore::Mahjong::Tests {
             });
         }
 
-        /// The keys of the pad that are shown are touch targets at the design size; returns how many are shown.
-        size_t ExpectTheShownKeysAreTouchTargets() {
-            const auto canvas = Canvas(kEntry);
-            EXPECT_TRUE(canvas);
-            if (!canvas) {
-                return 0;
-            }
-            canvas->UpdateLayout(kViewWidth, kViewHeight);
-            size_t shown = 0;
-            for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
-                const String name = Format("PadKey{}", key);
-                if (ItemShown(kEntry, name.c_str())) {
-                    ++shown;
-                    EXPECT_GE(Require(Element(kEntry, name.c_str())).rect.h, kMinControlHeight) << name.c_str() << " at the design size";
-                }
-            }
-            return shown;
-        }
-
         String Text(const char* node, const char* element) const {
             return DisplayText(Element(node, element));
         }
@@ -290,35 +263,15 @@ namespace BECore::Mahjong::Tests {
             String value;
         };
         Vector<Control> controls = {
-            {kOnline, "OnlineClose", "MahjongOnlineClose", ""},
-            {kOnline, "OnlineMenuHost", "MahjongOnlineHost", ""},
-            {kOnline, "OnlineMenuJoin", "MahjongOnlineJoin", ""},
-            {kOnline, "OnlineMenuReturn", "MahjongOnlineResume", ""},
-            {kOnline, "OnlineMenuRooms", "MahjongOnlineRooms", ""},
-            {kOnline, "OnlineOpenCode", "MahjongOnlineOpen", "code"},
-            {kOnline, "OnlineOpenOpen", "MahjongOnlineOpen", "open"},
-            {kOnline, "OnlineRefresh", "MahjongOnlineRefresh", ""},
-            {kOnline, "OnlineMore", "MahjongOnlineMore", ""},
-            {kOnline, "OnlineRoomsHost", "MahjongOnlineRoomsHost", ""},
-            {kOnline, "OnlineRoomsBack", "MahjongOnlineBack", ""},
-            {kOnline, "OnlineName", "MahjongOnlineField", "name"},
-            {kOnline, "OnlineCode", "MahjongOnlineField", "code"},
-            {kOnline, "OnlineHands16", "MahjongOnlineHands", "16"},
-            {kOnline, "OnlineHands8", "MahjongOnlineHands", "8"},
-            {kOnline, "OnlineCreate", "MahjongOnlineCreate", ""},
-            {kOnline, "OnlineHintsAllowed", "MahjongOnlineHints", "allowed"},
-            {kOnline, "OnlineHintsOff", "MahjongOnlineHints", "off"},
-            {kOnline, "OnlineTurn0", "MahjongOnlineTurn", "0"},
-            {kOnline, "OnlineTurn30", "MahjongOnlineTurn", "30"},
-            {kOnline, "OnlineTurn60", "MahjongOnlineTurn", "60"},
-            {kOnline, "OnlineEnter", "MahjongOnlineEnter", ""},
-            {kOnline, "OnlineStart", "MahjongOnlineStart", ""},
-            {kOnline, "OnlineLeave", "MahjongOnlineLeave", ""},
-            {kEntry, "EntryDelete", "MahjongOnlineBackspace", ""},
-            {kEntry, "EntryDone", "MahjongOnlineDone", ""},
-            {kOnline, "OnlineCopy", "MahjongOnlineCopy", ""},
-            {kOnline, "OnlineTitleLobby", "MahjongOnlineCopy", ""},
-            {kEntry, "EntryPaste", "MahjongOnlinePaste", ""},
+            {kOnline, "OnlineClose", "MahjongOnlineClose", ""},         {kOnline, "OnlineMenuHost", "MahjongOnlineHost", ""},   {kOnline, "OnlineMenuJoin", "MahjongOnlineJoin", ""},
+            {kOnline, "OnlineMenuReturn", "MahjongOnlineResume", ""},   {kOnline, "OnlineMenuRooms", "MahjongOnlineRooms", ""}, {kOnline, "OnlineOpenCode", "MahjongOnlineOpen", "code"},
+            {kOnline, "OnlineOpenOpen", "MahjongOnlineOpen", "open"},   {kOnline, "OnlineRefresh", "MahjongOnlineRefresh", ""}, {kOnline, "OnlineMore", "MahjongOnlineMore", ""},
+            {kOnline, "OnlineRoomsHost", "MahjongOnlineRoomsHost", ""}, {kOnline, "OnlineRoomsBack", "MahjongOnlineBack", ""},  {kOnline, "OnlineHands16", "MahjongOnlineHands", "16"},
+            {kOnline, "OnlineHands8", "MahjongOnlineHands", "8"},       {kOnline, "OnlineCreate", "MahjongOnlineCreate", ""},   {kOnline, "OnlineHintsAllowed", "MahjongOnlineHints", "allowed"},
+            {kOnline, "OnlineHintsOff", "MahjongOnlineHints", "off"},   {kOnline, "OnlineTurn0", "MahjongOnlineTurn", "0"},     {kOnline, "OnlineTurn30", "MahjongOnlineTurn", "30"},
+            {kOnline, "OnlineTurn60", "MahjongOnlineTurn", "60"},       {kOnline, "OnlineEnter", "MahjongOnlineEnter", ""},     {kOnline, "OnlineStart", "MahjongOnlineStart", ""},
+            {kOnline, "OnlineLeave", "MahjongOnlineLeave", ""},         {kEntry, "EntryDelete", "MahjongOnlineBackspace", ""},  {kEntry, "EntryDone", "MahjongOnlineDone", ""},
+            {kOnline, "OnlineCopy", "MahjongOnlineCopy", ""},           {kOnline, "OnlineTitleLobby", "MahjongOnlineCopy", ""}, {kOnline, "OnlinePaste", "MahjongOnlinePaste", ""},
         };
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             controls.push_back({kOnline, Format("OnlineSit{}", seat).c_str(), "MahjongOnlineSit", Format("{}", seat).c_str()});
@@ -493,62 +446,28 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST_F(MahjongHudOnlineTest, TheEntryPageHoldsAllFortyEightKeysInEveryLanguageAndEveryKeyIsATouchTarget) {
-        ASSERT_NO_FATAL_FAILURE(OpenPanel());
-        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuJoin"));
-
-        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineName"));
-        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-        ASSERT_EQ(Screens().Focus(), OnlineField::Name);
-        ASSERT_TRUE(ItemShown(kEntry, "EntryCaptionName"));
-        ASSERT_FALSE(ItemShown(kEntry, "EntryPaste"));
-        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
-            SCOPED_TRACE(Format("name {}", language.ToStringView().data()).c_str());
-            Frame();
-            SetWorstVars();
-            Draw();
-            EXPECT_EQ(ExpectTheShownKeysAreTouchTargets(), Screens().Pad().size());
-            ExpectTheCanvasFits(kEntry, kKeyAir);
-
-            // A language with more letters fills the node file: every key and row of it, then back to what the component showed
-            const auto canvas = Canvas(kEntry);
-            ASSERT_TRUE(canvas);
-            Vector<Pair<String, bool>> pad;
-            for (size_t row = 0; row < TextEntry::kPadRowCount; ++row) {
-                const String name = Format("PadRow{}", row);
-                pad.push_back({name, ItemShown(kEntry, name.c_str())});
+    TEST_F(MahjongHudOnlineTest, AFieldLetsInExactlyTheCharactersTheGameTakes) {
+        ASSERT_NO_FATAL_FAILURE(Prepare());
+        struct Field {
+            const char* element;
+            TextEntry::Kind kind;
+        };
+        for (const Field& field : {Field{"OnlineName", TextEntry::Kind::Name}, Field{"OnlineCode", TextEntry::Kind::Code}}) {
+            const UIElement& element = Require(Element(kOnline, field.element));
+            const auto* component = element.GetComponent<UITextFieldComponent>();
+            ASSERT_NE(component, nullptr) << field.element;
+            UITextEdit edit;
+            edit.SetFilter(component->filter, StringView(component->allowed));
+            // ASCII, Latin-1 and the Cyrillic block the game's letters lie in
+            for (char32_t codePoint = 0x20; codePoint <= 0x45F; ++codePoint) {
+                String character;
+                Utf8::Append(character, codePoint);
+                edit.SetText({});
+                edit.Insert(character);
+                TextEntry entry(field.kind);
+                EXPECT_EQ(!edit.GetText().empty(), entry.Append(character)) << field.element << " U+" << Format("{:04X}", static_cast<uint32_t>(codePoint)).c_str();
             }
-            for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
-                const String name = Format("PadKey{}", key);
-                pad.push_back({name, ItemShown(kEntry, name.c_str())});
-            }
-            for (const auto& [name, shown] : pad) {
-                ASSERT_TRUE(canvas->SetElementVisible(PoolString::Intern(name.c_str()), true)) << name.c_str();
-            }
-            Draw();
-            EXPECT_EQ(ExpectTheShownKeysAreTouchTargets(), TextEntry::kPadMaxKeys);
-            ExpectTheCanvasFits(kEntry, kKeyAir);
-            for (const auto& [name, shown] : pad) {
-                ASSERT_TRUE(canvas->SetElementVisible(PoolString::Intern(name.c_str()), shown)) << name.c_str();
-            }
-        });
-
-        // Done is back on the form, and the code field opens the pad of the room code (its note: `MahjongOnlineSceneTest`)
-        ASSERT_NO_FATAL_FAILURE(Press(kEntry, "EntryDone"));
-        ASSERT_EQ(Screens().Page(), OnlinePage::Join);
-        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineCode"));
-        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-        ASSERT_EQ(Screens().Focus(), OnlineField::Code);
-        ASSERT_TRUE(ItemShown(kEntry, "EntryCaptionCode"));
-        ASSERT_TRUE(ItemShown(kEntry, "EntryPaste"));
-        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
-            SCOPED_TRACE(Format("code {}", language.ToStringView().data()).c_str());
-            Frame();
-            SetWorstVars();
-            Draw();
-            EXPECT_EQ(ExpectTheShownKeysAreTouchTargets(), Screens().Pad().size());
-            ExpectTheCanvasFits(kEntry, kKeyAir);
-        });
+        }
     }
 
     TEST_F(MahjongHudOnlineTest, ThePagesSayTheirWordsInTheLanguageOfTheGame) {
@@ -567,7 +486,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Text(kOnline, "OnlineSeatCaption3"), "Seat 4");
         EXPECT_EQ(Text(kOnline, "OnlineStart"), "Start");
         EXPECT_EQ(Text(kOnline, "OnlineLeave"), "Leave");
-        EXPECT_EQ(Text(kEntry, "EntryPaste"), "Paste");
+        EXPECT_EQ(Text(kOnline, "OnlinePaste"), "Paste");
         EXPECT_EQ(Text(kOnline, "OnlineMenuRooms"), "Open rooms");
         EXPECT_EQ(Text(kOnline, "OnlineTitleRooms"), "Open rooms");
         EXPECT_EQ(Text(kOnline, "OnlineRefresh"), "Refresh");
@@ -591,7 +510,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Text(kOnline, "OnlineEnter"), "Войти");
         EXPECT_EQ(Text(kEntry, "EntryDone"), "Готово");
         EXPECT_EQ(Text(kEntry, "EntryDelete"), "Стереть");
-        EXPECT_EQ(Text(kEntry, "EntryPaste"), "Вставить");
+        EXPECT_EQ(Text(kOnline, "OnlinePaste"), "Вставить");
         EXPECT_EQ(Text(kOnline, "OnlineMenuRooms"), "Открытые комнаты");
         EXPECT_EQ(Text(kOnline, "OnlineRefresh"), "Обновить");
         EXPECT_EQ(Text(kOnline, "OnlineOpenCode"), "По коду");
