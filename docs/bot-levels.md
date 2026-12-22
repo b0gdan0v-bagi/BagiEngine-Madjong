@@ -155,6 +155,25 @@ Played in WP 4 once per range, as written in "The rule", (g), after the profiles
 The old -> new table of "The old number and the new one" is **confirmed, not changed**: it was made from the old levels' `x` on scouting seeds, which the judged run does not touch, and the new levels' `x` here agree with the scouting (the `x` of every level differs from its value on scouting stretch B by 1.0 point or less on both ranges).
 
 
+## A check on explored seeds (2026-12-08, decides nothing)
+
+The task `levels-scale` of the arena runner (`docs/arena-lab.md`), started from build.bagiz.dev on the tree `c68f0a7f`, Release, 704 s:
+`--focus=8,7,6,5,4,3,2,1,8:classicNet=0,normal --others=8`, the classic rules, on the explored seeds 4000 .. 59 999 in three tables (from 4000,
+13 000 and 31 000: 8000, 17 000 and 29 000 seeds). Pooled by the seeds (8 : 17 : 29; the halves added in quadrature), 216 000 hands a player:
+
+| Level | Target | x | s |
+|-------|--------|---|---|
+| 7 | -8 | -7.73 (0.81) | 7.73 |
+| 6 | -16 | -14.85 (0.71) | 7.12 |
+| 5 | -24 | -23.42 (0.70) | 8.58 |
+| 4 | -32 | -30.60 (0.70) | 7.18 |
+| 3 | -40 | -38.64 (0.70) | 8.04 |
+| 2 | -48 | -47.51 (0.70) | 8.86 |
+| 1 | -56 | -55.55 (0.69) | 8.05 |
+
+Every step is in the window 6.4..9.6 of rule (c) and every `x` within 1.4 of its target, as on the judged ranges. On the same seeds the old
+level 8 (`8:classicNet=0`) is -3.38 (0.78), the network's lead of `docs/bot-net.md`, and `normal` -11.80 (0.69).
+
 ## What it was measured at
 
 The figures of the judged run in one table, for a reader who does not need the long ones above (points a hand against three level-8 networks, the classic rules, 50 000 seeds a range, each range played once; `s` is the step to the next stronger level, the window of rule (c) is 6.4..9.6). The profiles are in "The chosen profiles and their confirmation", the old numbers in "The old number and the new one", the rating that stands on them in `docs/online-rating.md`.

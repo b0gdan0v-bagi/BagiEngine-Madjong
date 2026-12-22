@@ -2633,6 +2633,23 @@ Both searches are below Normal, as the page's budget table says of this budget. 
 -0.56 points a hand, within the 0.56 of their intervals added in quadrature (the two are paired with Normal, not with each other), at about
 17 times the time a decision ("The price"). No verdict word is given to this row.
 
+### The repeat on explored seeds against level 8 (2026-12-08, decides nothing)
+
+The task `net-vs-netsearch` of the arena runner (`docs/arena-lab.md`), started from build.bagiz.dev on the tree `c68f0a7f`, Release, 24
+threads, 7244 s: `--focus=8,N,netsearch:normal:net:2:3:30:data/level8-classic.bin --others=8` on the explored seeds 4000 .. 59 999 in three
+tables (from 4000, 13 000 and 31 000: 8000, 17 000 and 29 000 seeds), which step over the judged ranges from 12 000 and 30 000. Pooled by the
+seeds (8 : 17 : 29; the halves of the three disjoint tables added in quadrature), 54 000 seeds, 216 000 hands a player, paired with `8`:
+
+| Player | Paired points a hand | Paired wins % |
+|--------|----------------------|---------------|
+| `N`, the network proposes and rolls out | -4.76 +- 0.58 | -1.29 +- 0.11 |
+| Normal proposes, the network rolls out (`netsearch:normal:net:2:3:30`) | -13.33 +- 0.70 | +4.38 +- 0.18 |
+
+- **`N` repeats the judged numbers** (-4.82 and -5.29): each table alone is below 0 beyond its interval (-5.06, -4.88, -4.61).
+- **Normal's proposal with the network's rollouts** had no number against level 8 before. It wins more hands than level 8 and smaller
+  ones, and stands where Normal itself stands against level 8 (-11.80 +- 0.69 on the same seeds, `docs/bot-levels.md`, "A check on explored
+  seeds"): against level 8 too the network's rollouts do not lift the search over Normal.
+
 ### What the record says
 
 **The network in the rollouts does not make the search stronger: at 2 worlds a candidate it is weaker than the network alone, by 4.8 and 5.3
