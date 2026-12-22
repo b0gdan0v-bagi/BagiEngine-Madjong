@@ -785,6 +785,43 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(back->settlement.winner, kNoSeat);
     }
 
+    TEST(MatchLogJsonTest, WhatOnlySomeRulesFillIsWrittenOnlyWhenSetAndIsPartOfTheSettlement) {
+        MatchLogEvent event;
+        event.kind = MatchLogKind::Settlement;
+        event.settlement.kind = ResultKind::Drawn;
+        const String plain = EventText(event);
+        for (const char* key : {"alsoWon", "draw", "stakesLeft"}) {
+            EXPECT_FALSE(Has(JsonDoc(ViewOf(plain)), key)) << key;
+        }
+
+        event.settlement.alsoWon = {false, false, true, true};
+        event.settlement.draw = DrawnKind::ThreeWins;
+        event.settlement.stakesLeft = 2;
+        const String line = EventText(event);
+        ExpectCanonical(line);
+        const JsonDoc json(ViewOf(line));
+        EXPECT_TRUE(IsRaw(Member(json, "alsoWon"), "[2,3]"));
+        EXPECT_TRUE(IsText(Member(json, "draw"), "three_wins"));
+        EXPECT_TRUE(IsInt(Member(json, "stakesLeft"), 2));
+        const auto back = ReadEvent(line);
+        ASSERT_TRUE(back.has_value()) << back.error().c_str();
+        EXPECT_EQ(*back, event);
+
+        // A replay compares each of them.
+        for (const char* pointer : {"/alsoWon", "/draw", "/stakesLeft"}) {
+            const auto other = ReadEvent(Without(line, pointer));
+            ASSERT_TRUE(other.has_value()) << other.error().c_str();
+            EXPECT_FALSE(*other == event) << pointer;
+        }
+
+        for (const char* seats : {"2", "[4]", "[-1]", "[1,1]", "[\"1\"]"}) {
+            EXPECT_TRUE(ChangedMemberIsRefused(event, "alsoWon", seats)) << seats;
+        }
+        EXPECT_TRUE(ChangedMemberIsRefused(event, "draw", "\"tie\""));
+        EXPECT_TRUE(ChangedMemberIsRefused(event, "draw", "3"));
+        EXPECT_TRUE(ChangedMemberIsRefused(event, "stakesLeft", "\"two\""));
+    }
+
     TEST(MatchLogJsonTest, AWholeFileIsReadBackAndReplays) {
         const Vector<MatchLogEvent> events = PlayedLog(kSeed);
         String text = LogText(events);

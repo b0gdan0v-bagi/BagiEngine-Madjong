@@ -18,7 +18,8 @@ namespace BECore::Mahjong {
      * x4],"live":[...],"loose":[...],"east":s,"liveAfterDeal":n},"handsPlayed":n,"scores":[4]}}
      * {"event":"hand","number":handsPlayed,"east":s,"roundWind":"East","winds":["East",...],"deal":[{"concealed":["1p",...],"bonus":[...]} x4]}
      * {"event":"action","seat":s,"by":"person"|"computer","action":{...}}
-     * {"event":"settlement","kind":"win"|"drawn","winner":s|null,"east":s,"roundWind":"..","scores":[4],"deltas":[4],"seats":[{"breakdown":{...}} x4]}
+     * {"event":"settlement","kind":"win"|"drawn","winner":s|null,"east":s,"roundWind":"..","scores":[4],"deltas":[4],"seats":[{"breakdown":{...}} x4],"alsoWon":[seats],
+     *  "draw":"nine_terminals"|"four_winds"|"four_declarations"|"four_kongs"|"three_wins","stakesLeft":n}
      * {"event":"end","scores":[4],"standings":[seats, best first]}
      * ```
      * `settings.rules` is written always, the classic too: the name of the rule preset (`src/Mahjong/Rules`) and `RulesHash` of the
@@ -26,8 +27,10 @@ namespace BECore::Mahjong {
      * name and a hash that is not the preset's, so rules that are no shipped preset cannot be read back. A `start` without it, or of an
      * older version, is the classic.
      * `nickname` and `state` are written only when there is one: `state` is the position a match began from (`Start`'s `FixedStart`;
-     * `liveAfterDeal` only when set). Tiles are the notation of `Tile.h` (`5p`, `Ew`, `Rd`, `F1`), winds the names of `Wind` (`East` ...),
-     * seats the numbers 0..3 and the `seats` letters of `start` those of the control `reset` (P a person, C a computer).
+     * `liveAfterDeal` only when set). Of a settlement `alsoWon` (the further winners), `draw` (an abortive draw) and `stakesLeft` are
+     * written only when a hand has them, which takes rules no shipped preset has, so they bring no new version.
+     * Tiles are the notation of `Tile.h` (`5p`, `Ew`, `Rd`, `F1`), winds the names of `Wind` (`East` ...), seats the numbers 0..3 and
+     * the `seats` letters of `start` those of the control `reset` (P a person, C a computer).
      *
      * The log is the owner's: the deal lists East's 14 tiles and nothing is hidden, which is why it is not the view of a seat. The
      * `action` is exactly what `WriteAction` writes and the `breakdown` what `WriteBreakdown` writes.

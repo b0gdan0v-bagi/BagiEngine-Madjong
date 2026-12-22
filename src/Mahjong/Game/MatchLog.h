@@ -19,8 +19,8 @@ namespace BECore::Mahjong {
      * - `Settlement`: the same `HandSettlement` `Match::History()` keeps.
      * - `End`: the final `scores` and the `standings` (seats best first).
      *
-     * `operator==` compares the members of the kind; for a `Settlement` the kind, winner, east, round wind, scores and deltas (the
-     * breakdowns are for the reader of the log and are not part of what replays).
+     * `operator==` compares the members of the kind; for a `Settlement` the kind, the winners, the way of a draw, east, round wind,
+     * scores, deltas and the stakes left (the breakdowns are for the reader of the log and are not part of what replays).
      */
     struct MatchLogEvent {
         MatchLogKind kind = MatchLogKind::Start;
@@ -93,7 +93,7 @@ namespace BECore::Mahjong {
               BadSettings,         // the `Start` settings are not playable
               HandMismatch,        // a `Hand` event differs from the hand the match dealt
               ActionRefused,       // `Apply` refused an `Action` event
-              SettlementMismatch,  // the hand ended differently (kind, winner, east, round wind, scores or deltas)
+              SettlementMismatch,  // the hand ended differently (what `MatchLogEvent::operator==` compares of a settlement)
               SettlementRefused,   // a `Settlement` event while the hand is not finished (or the match is over)
               EndMismatch,         // the final scores or standings, or the match is not over at `End`
               BadState             // the `Start`'s `state` (a position) is refused: the deal, the hands counted or the first hand

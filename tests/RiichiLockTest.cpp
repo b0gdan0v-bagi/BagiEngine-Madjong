@@ -105,12 +105,6 @@ namespace BECore::Mahjong::Tests {
             return CountLines(ScoreSeat(MakeWinInput(model, result)), ScoreKind::Ippatsu);
         }
 
-        MahjongSettings LockedRiichi() {
-            MahjongSettings settings = RiichiSettings();
-            settings.rules.lockedCalling = true;
-            return settings;
-        }
-
     }  // namespace
 
     // ----- the discard and the claims -----
@@ -233,7 +227,7 @@ namespace BECore::Mahjong::Tests {
     // ----- the one-shot -----
 
     TEST(RiichiLockTest, ASelfDrawAfterAQuietLapIsOneShot) {
-        HandModel model = AfterALap(LockedRiichi(), Spec(kTripletHand, "Rd Wd Gd 9p 5m"));
+        HandModel model = AfterALap(RiichiSettings(), Spec(kTripletHand, "Rd Wd Gd 9p 5m"));
         ASSERT_TRUE(model.DeclareWin(kSeat0).has_value());
         EXPECT_EQ(OneShotLines(model), 1);
     }
@@ -242,7 +236,7 @@ namespace BECore::Mahjong::Tests {
         FixedWallSpec spec = Spec(kTripletHand, "Rd Wd 9p 5m");
         spec.hands[2] = "4m 6m 1p 3p 2s 8s 9s Ew Sw Ww Nw Wd Wd";
         spec.hands[3] = "4m 6m 1p 3p 4s 8s 9s Ew Sw Ww Nw Gd Rd";
-        HandModel model = Begin(LockedRiichi(), spec);
+        HandModel model = Begin(RiichiSettings(), spec);
         Discard(model, "Rd", true);
         ASSERT_TRUE(model.Discard(kSeat1, T("Wd")).has_value());
         ASSERT_TRUE(model.Claim(kSeat2, ClaimKind::Pung).has_value());
@@ -253,7 +247,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RiichiLockTest, AnOwnKongEndsTheOneShot) {
-        HandModel model = AfterALap(LockedRiichi(), Spec(kTripletHand, "Rd Wd Gd 9p 1s", "5m"));
+        HandModel model = AfterALap(RiichiSettings(), Spec(kTripletHand, "Rd Wd Gd 9p 1s", "5m"));
         ASSERT_TRUE(model.DeclareConcealedKong(kSeat0, T("1s")).has_value());
         ASSERT_TRUE(model.DeclareWin(kSeat0).has_value());
         EXPECT_EQ(OneShotLines(model), 0);

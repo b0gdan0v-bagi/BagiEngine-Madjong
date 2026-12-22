@@ -129,7 +129,7 @@ Each payment is the base points times its factor, rounded up to 100:
 | East | 6 | each of the three pays 2 |
 | Another seat | 4 | East pays 2, the other two 1 |
 
-So a mangan is 8000 by a discard and 2000 + 4000 by a self-draw, for East 12000 and 4000 from each. Only the winner is paid: the other seats do not settle among themselves (in the classic they do). The end screen still scores their sets; that changes with the screens.
+So a mangan is 8000 by a discard and 2000 + 4000 by a self-draw, for East 12000 and 4000 from each. Only the winners are paid: the other seats do not settle among themselves (in the classic they do), and several winners of one tile (below) settle nothing among themselves either. The end screen still scores the other seats' sets; that changes with the screens.
 
 The limit of a match under this preset (`limit` of the file) is above any hand, so it cuts nothing.
 
@@ -148,17 +148,35 @@ Not here yet: the screens show no indicator, and the kind of another seat's conc
 
 As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`, "The declaration", "Furiten" and "Kuikae".
 
-- **Riichi** [T]: the calling-hand declaration, only on a waiting hand with no open meld (a concealed kong is fine), with a tile left to draw `*` and at least 1000 points (choice 11). No points move yet: the bet is under "End of a hand". The hand is then locked: only the drawn tile is discarded, nothing but a win is claimed, and a concealed kong is made only of the drawn tile and only when the waits stay the same and every reading of them has the three tiles as a pung `*`. A hand in furiten may declare.
+- **Riichi** [T]: the calling-hand declaration, only on a waiting hand with no open meld (a concealed kong is fine), with a tile left to draw `*` and at least 1000 points (choice 11). The bet moves when the hand is settled ("The end of a hand"). The hand is then locked: only the drawn tile is discarded, nothing but a win is claimed, and a concealed kong is made only of the drawn tile and only when the waits stay the same and every reading of them has the three tiles as a pung `*`. A hand in furiten may declare.
 - **Ippatsu** falls out of the declaration: a win before the seat's next own discard, with no claim and no kong of any seat in between.
 - **Furiten** [T]: no ron, a robbed kong included, on a hand that waits on a tile it has discarded (one that was claimed away too), or after a winning tile has passed, until the seat's next discard; after riichi, to the end of the hand. A tile that completes the hand but gives no yaku passes too `*`. A self-draw is always open.
 - **Kuikae:** right after a claimed chow or pung the seat may not discard the claimed tile, nor, for a chow taken at one end, the tile of the other end. A claim that would leave nothing else to discard is not offered `*`.
 
+## The end of a hand
+
+As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`, "The end of a hand".
+
+- **Riichi bet** [T]: 1000, paid when the hand is settled; a seat whose declaring discard is won on pays none. The winner takes the bets of the hand and those earlier drawn hands left; at a drawn hand they stay on the table for the next deal.
+- **Honba** [W]: 300 on a discard or a robbed kong, 100 from each payer of a self-draw. The match counts none yet.
+- **Tenpai payments** [W]: at a drawn wall with 1 to 3 waiting seats, 3000 goes from the seats that do not wait to those that do, in equal parts. No yaku is asked. A wait whose copies all lie open counts, one on a tile the seat holds four of does not `*`.
+- **Nagashi mangan**: a seat whose discards are all 1, 9 and honours, none claimed, is paid a mangan as a self-draw at a drawn wall. It replaces the tenpai payments, takes no honba and leaves the bets `*`.
+- **Pao** (choice 15): the seat that fed the third dragon set or the fourth wind set of a daisangen or daisuushi. After a self-draw it pays all; after a discard it and the discarder pay halves; the honba are its own. It pays the whole hand, other yakuman of it too `*`. A third set closed by a concealed kong or in the hand makes nobody liable `*`.
+- **Several winners** (choice 4): each is paid by the giver for its own hand, with its own pao. The bets and the honba go to the one nearest after the giver, and East keeps the deal when it is any of them.
+- **Abortive draws** (choice 5) [T]: no tenpai payments and no nagashi, the bets stay.
+  - nine different 1, 9 and honours on a seat's first turn with no meld on the table, when the seat calls it;
+  - four equal winds as the first four discards, with no meld;
+  - all four seats declared riichi;
+  - four kongs of more than one seat;
+  - three ron on one tile.
+
+  The discard that makes four winds, four riichi or four kongs can be claimed only for a win `*`; with no win the hand ends there.
+
 ## What the preset does not have yet
 
-The rest of the procedure of a hand is still the classic's. The list below is the approved rules that later work brings.
+The match is still the classic's, and the computer and the screens do not know riichi. The list below is what later work brings.
 
-- **End of a hand:** the riichi bet (1000, to the winner, not paid when the declaring discard is taken [T]), two ron, tenpai payments of 3000 at a drawn wall [W], nagashi mangan, pao (a self-draw: the liable seat pays all; a discard: shared with the discarder; honba are the liable seat's). The abortive draws [T]: nine different 1, 9 and honours in a first draw with no claim (the player may call it), four first discards of one wind, four riichi, four kongs of more than one seat, three ron.
-- **Match** [T]: 25000 to start, 30000 to reach; the dealer repeats on a win or a tenpai draw and after an abortive one; honba add 300 to a ron and 100 to each payment of a self-draw [W], grow on a repeat and on every draw and reset when another seat than the dealer wins `*`; a riichi bet of 1000 `*` goes to the winner, on two ron bets and honba to the nearest after the discarder; choices 3 and 11-14 above; equal scores rank by the starting order; bets left over go to first place.
+- **Match** [T]: 25000 to start, 30000 to reach; the dealer repeats on a win or a tenpai draw and after an abortive one; honba are counted, grow on a repeat and on every draw and reset when another seat than the dealer wins `*`; choices 3 and 12-14 above; equal scores rank by the starting order; bets left over go to first place.
 - **Red fives** (choice 2).
-- **The computer** does not know the yaku or the dora: it claims hands into positions with none, still declares no riichi, and so wins few hands.
-- **Screens and online:** words, pages of the rules, the riichi button, indicators, rooms and statistics.
+- **The computer** does not know the yaku or the dora: it claims hands into positions with none, declares no riichi and calls no nine terminals, and so wins few hands.
+- **Screens and online:** words, pages of the rules, the buttons of riichi and nine terminals, indicators, the end of a hand with several winners or an abortive draw, rooms and statistics.

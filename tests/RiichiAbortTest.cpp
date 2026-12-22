@@ -14,7 +14,6 @@ namespace BECore::Mahjong::Tests {
         MahjongSettings Settings(bool abortiveDraws = true) {
             MahjongSettings settings = RiichiSettings();
             settings.rules.abortiveDraws = abortiveDraws;
-            settings.rules.allRonWin = true;
             return settings;
         }
 

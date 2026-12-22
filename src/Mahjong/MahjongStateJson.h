@@ -48,6 +48,9 @@ namespace BECore::Mahjong {
     inline constexpr NamedValue<Phase> kTurnPhaseNames[] = {{"discard", Phase::Discard}, {"claim", Phase::Claim}, {"rob_kong", Phase::RobKong}, {"finished", Phase::Finished}};
     inline constexpr NamedValue<MeldKind> kMeldKindNames[] = {{"chow", MeldKind::Chow}, {"pung", MeldKind::Pung}, {"kong", MeldKind::Kong}};
     inline constexpr NamedValue<ResultKind> kResultKindNames[] = {{"win", ResultKind::Win}, {"drawn", ResultKind::Drawn}};
+    inline constexpr NamedValue<DrawnKind> kDrawnKindNames[] = {{"exhaustive", DrawnKind::Exhaustive}, {"nine_terminals", DrawnKind::NineTerminals},
+                                                                {"four_winds", DrawnKind::FourWinds},  {"four_declarations", DrawnKind::FourDeclarations},
+                                                                {"four_kongs", DrawnKind::FourKongs},  {"three_wins", DrawnKind::ThreeWins}};
     inline constexpr NamedValue<WinSource> kWinSourceNames[] = {{"discard", WinSource::Discard}, {"self_draw", WinSource::SelfDraw}, {"robbed_kong", WinSource::RobbedKong}};
     /// Who plays a seat, as the state of the control API writes it and the editor's cheats read it.
     inline constexpr NamedValue<SeatKind> kSeatKindNames[] = {{"person", SeatKind::Person}, {"computer", SeatKind::Computer}};

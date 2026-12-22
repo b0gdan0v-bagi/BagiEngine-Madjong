@@ -136,8 +136,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RiichiFuritenTest, ATileWithNoYakuCounts) {
-        MahjongSettings settings = RiichiSettings();
-        settings.rules.furiten = true;
+        const MahjongSettings settings = RiichiSettings();
         // A closed hand of chows that waits on the 5s alone, which is no yaku by a discard.
         FixedWallSpec spec = Spec("1p 2p 3p 5p 6p 7p 7m 8m 9m 4s 6s 9s 9s", "Rd 8p");
         spec.hands[1] = "1m 4m 7m 1s 7s 5s Ew Sw Ww Nw Rd Wd Gd";

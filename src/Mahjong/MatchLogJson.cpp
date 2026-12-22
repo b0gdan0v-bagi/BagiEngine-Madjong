@@ -230,6 +230,23 @@ namespace BECore::Mahjong {
             return scores;
         }
 
+        /// A set of seats as an array, in any order, none twice.
+        std::expected<Array<bool, kSeatCount>, String> ReadSeatSet(JsonView object, StringView key) {
+            const Optional<JsonView> member = FindParam(object, key);
+            if (!member || !member->IsArray()) {
+                return Fail(key, "has to be an array");
+            }
+            Array<bool, kSeatCount> seats{};
+            for (const JsonView item : member->Items()) {
+                const Optional<int64_t> value = item.AsInt64();
+                if (!value || *value < 0 || *value >= kSeatCount || seats[static_cast<size_t>(*value)]) {
+                    return Fail(key, "has to hold seats 0..3, each once");
+                }
+                seats[static_cast<size_t>(*value)] = true;
+            }
+            return seats;
+        }
+
         /// The `levels` of a `start`: of a version before `kMatchLogScaleVersion` they are old numbers (1..10), converted once as
         /// `LevelFromOldNumber` says; of a later one levels of the scale, `kMinLevel`..`kMaxLevel`.
         std::expected<SeatLevels, String> ReadSeatLevels(JsonView object, StringView key, bool oldNumbers) {
@@ -649,6 +666,31 @@ namespace BECore::Mahjong {
             settlement.roundWind = *round;
             settlement.scores = *scores;
             settlement.deltas = *deltas;
+            if (FindParam(json, "alsoWon")) {
+                const auto alsoWon = ReadSeatSet(json, "alsoWon");
+                if (!alsoWon) {
+                    return std::unexpected(alsoWon.error());
+                }
+                settlement.alsoWon = *alsoWon;
+            }
+            if (FindParam(json, "draw")) {
+                const auto name = ReadString(json, "draw");
+                if (!name) {
+                    return std::unexpected(name.error());
+                }
+                const Optional<DrawnKind> draw = ValueOf(kDrawnKindNames, *name);
+                if (!draw) {
+                    return Fail("draw", Format("is not a way a hand is drawn: \"{}\"", *name));
+                }
+                settlement.draw = *draw;
+            }
+            if (FindParam(json, "stakesLeft")) {
+                const auto stakesLeft = ReadIntMember(json, "stakesLeft");
+                if (!stakesLeft) {
+                    return std::unexpected(stakesLeft.error());
+                }
+                settlement.stakesLeft = *stakesLeft;
+            }
             return event;
         }
 
@@ -834,8 +876,21 @@ namespace BECore::Mahjong {
                 break;
             case MatchLogKind::Settlement: {
                 const HandSettlement& settlement = event.settlement;
+                if (eastl::find(settlement.alsoWon.begin(), settlement.alsoWon.end(), true) != settlement.alsoWon.end()) {
+                    writer.Key("alsoWon");
+                    writer.BeginArray();
+                    for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                        if (settlement.alsoWon[seat]) {
+                            writer.Value(seat);
+                        }
+                    }
+                    writer.EndArray();
+                }
                 writer.Key("deltas");
                 WriteSeatScores(writer, settlement.deltas);
+                if (settlement.draw != DrawnKind::Exhaustive) {
+                    writer.Member("draw", NameOf(kDrawnKindNames, settlement.draw, "exhaustive"));
+                }
                 writer.Member("east", settlement.east);
                 writer.Member("event", EventName(event.kind));
                 writer.Member("kind", NameOf(kResultKindNames, settlement.kind, "drawn"));
@@ -852,6 +907,9 @@ namespace BECore::Mahjong {
                         writer.EndObject();
                     }
                     writer.EndArray();
+                }
+                if (settlement.stakesLeft != 0) {
+                    writer.Member("stakesLeft", settlement.stakesLeft);
                 }
                 writer.Key("winner");
                 WriteSeatOrNull(writer, settlement.winner);

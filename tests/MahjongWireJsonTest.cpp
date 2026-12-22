@@ -227,6 +227,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(NamesOf(kTurnPhaseNames), "discard claim rob_kong finished");
         EXPECT_EQ(NamesOf(kMeldKindNames), "chow pung kong");
         EXPECT_EQ(NamesOf(kResultKindNames), "win drawn");
+        EXPECT_EQ(NamesOf(kDrawnKindNames), "exhaustive nine_terminals four_winds four_declarations four_kongs three_wins");
         EXPECT_EQ(NamesOf(kWinSourceNames), "discard self_draw robbed_kong");
         EXPECT_EQ(NamesOf(kSessionPhaseNames), "playing hand_over match_over");
     }
@@ -235,6 +236,7 @@ namespace BECore::Mahjong::Tests {
         ExpectOneRowPerEnumerator(kTurnPhaseNames);
         ExpectOneRowPerEnumerator(kMeldKindNames);
         ExpectOneRowPerEnumerator(kResultKindNames);
+        ExpectOneRowPerEnumerator(kDrawnKindNames);
         ExpectOneRowPerEnumerator(kWinSourceNames);
         ExpectOneRowPerEnumerator(kSessionPhaseNames);
     }
