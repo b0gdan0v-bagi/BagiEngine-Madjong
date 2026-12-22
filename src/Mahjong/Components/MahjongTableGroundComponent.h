@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BECore/Math/Color.h>
 #include <BECore/Renderer/ITexture.h>
 #include <BECore/Resource/ResourceHandle.h>
 #include <BECore/Scene/IComponent.h>
@@ -15,9 +16,15 @@ namespace BECore {
         struct ApplicationCleanUpEvent;
     }
 
+    namespace RenderEvents {
+        struct DeviceResetEvent;
+    }
+
     namespace SceneEvents {
         struct SceneUpdateEvent;
     }
+
+    class IRenderer;
 
 }  // namespace BECore
 
@@ -28,16 +35,19 @@ namespace BECore::Mahjong {
 
     /**
      * @brief What lies under the tiles (node `TableGround`, a child of `Table`), elements of the `SceneView` canvas of the same node: the
-     * centre panel with its turn light and dealer mark, the four seat plates with their marks and emblems, the rack, the backdrop of the
+     * felt with its rim and lip, the centre panel with its turn light and dealer mark, the four seat plates with their marks and emblems, the rack, the backdrop of the
      * acting seat, the blink of a set just laid and the frames of the declared hands.
      *
      * The component stands before the canvas on its node, and the node before the item board: its draw runs after the table's, so
      * `MahjongTableComponent::GetLayout()` is this frame's, the canvas draws what was just published and the tiles lie over it. What has a
      * place of its own on the table is a region of the canvas, published at every draw and empty when it is absent, as an element of a
      * region that was never published fills its parent; a mark inside a plate is shown or hidden. Colours and widths are the node file's,
-     * but the emblem cells and the tints of their rings.
+     * but the felt, the emblem cells and the tints of their rings.
      *
-     * With no started match all of it is hidden; under Home's 3D table the whole canvas is.
+     * With no started match only the felt, the rim and the lip are shown; under Home's 3D table the whole canvas is hidden.
+     *
+     * The felt is one soft picture made from pixels in the theme's colour and stretched over whichever view is active; its vignette
+     * hides that the wide and the narrow view are not its design aspect. A renderer that gives no texture leaves the flat colour.
      *
      * The panel and the plates show public facts only (`MakeSeatPlateFacts`), so they are the same under the hot-seat cover and for a
      * spectator. The turn is on the seat whose turn it is; in a claim window that is the discarder, never the seat asked to claim first,
@@ -48,7 +58,7 @@ namespace BECore::Mahjong {
         BE_CLASS(MahjongTableGroundComponent)
     public:
         MahjongTableGroundComponent() = default;
-        ~MahjongTableGroundComponent() override = default;
+        ~MahjongTableGroundComponent() override;
 
         void OnAttached() override;
         void OnDraw() override;
@@ -79,6 +89,13 @@ namespace BECore::Mahjong {
 
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
         void OnApplicationCleanUp();
+        /// Drops the felt after a lost GPU device, so the next draw makes it again; taken with a plain `Subscribe`, as a device is lost
+        /// while the scene is not active too.
+        void OnDeviceReset(const RenderEvents::DeviceResetEvent& event);
+        /// Makes the felt on first use and again for another renderer (`GetId()`) or another felt colour of the theme. Needs the elements
+        void RefreshFelt(IRenderer& renderer);
+        /// Frees the felt texture, with the GPU idle when the renderer is the one that made it.
+        void ReleaseFelt();
         /// Takes the canvas of the node and its elements, once; false while the node lacks one
         bool FindElements();
         bool FindPlate(UIElement& root, int position);
@@ -98,7 +115,13 @@ namespace BECore::Mahjong {
         }
 
         IntrusivePtr<UICanvasComponent> _canvas;
-        IntrusivePtr<UIElement> _match;  // the group of all that shows only with a match
+        IntrusivePtr<UIElement> _match;             // the group of all that shows only with a match
+        IntrusivePtr<UIElement> _feltFlat;          // shown when the renderer gave no felt texture
+        IntrusivePtr<UIImageComponent> _feltImage;  // its sprite holds the felt made from pixels (`Table/TableLook.h`)
+        uint64_t _feltRenderer = 0;                 // `IRenderer::GetId()` of the renderer the felt was asked of, 0 for none yet
+        Color _feltColor;                           // the felt colour it was made with
+        Color _themeFelt;                           // the felt colour of the theme at `_themeVersion`
+        uint64_t _themeVersion = 0;                 // `UIThemes::GetVersion()` that `_themeFelt` was read at; 0 for never
         Array<Plate, kSeatCount> _plates;
         PoolString _panelRegion;
         ResourceHandle<ITexture> _emblems;  // `Table/EmblemAtlas.h`

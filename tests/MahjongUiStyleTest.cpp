@@ -731,6 +731,31 @@ namespace BECore::Mahjong::Tests {
                                     {"Calling1", "borderWidth", calling},
                                     {"Calling2", "borderWidth", calling},
                                     {"Calling3", "borderWidth", calling}};
+        // The rim round the view and the lip inside it
+        const String rimMargin = Format("0,{},0,{}", kRimWidth, kRimWidth);
+        const String lipMargin = Format("0,{},0,{}", kRimWidth + kFeltLipWidth, kRimWidth + kFeltLipWidth);
+        const String lipAlong = Format("{},0,{},0", kRimWidth, kRimWidth);
+        const String rimWidth = Format("{}", kRimWidth);
+        const String lipWidth = Format("{}", kFeltLipWidth);
+        const String back = Format("{}", -kRimWidth);
+        sizes.insert(sizes.end(), {{"RimTop", "height", rimWidth},
+                                   {"RimBottom", "height", rimWidth},
+                                   {"RimLeft", "width", rimWidth},
+                                   {"RimLeft", "margin", rimMargin},
+                                   {"RimRight", "width", rimWidth},
+                                   {"RimRight", "margin", rimMargin},
+                                   {"LipTop", "height", lipWidth},
+                                   {"LipTop", "y", rimWidth},
+                                   {"LipTop", "margin", lipAlong},
+                                   {"LipBottom", "height", lipWidth},
+                                   {"LipBottom", "y", back},
+                                   {"LipBottom", "margin", lipAlong},
+                                   {"LipLeft", "width", lipWidth},
+                                   {"LipLeft", "x", rimWidth},
+                                   {"LipLeft", "margin", lipMargin},
+                                   {"LipRight", "width", lipWidth},
+                                   {"LipRight", "x", back},
+                                   {"LipRight", "margin", lipMargin}});
         for (const char* box : {"Emblem", "TurnRing", "CallingRing", "CallingBox"}) {
             sizes.push_back({box, "y", Format("{}", kEmblemBoxTop)});
             sizes.push_back({box, "width", emblem});

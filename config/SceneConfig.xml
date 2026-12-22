@@ -12,8 +12,9 @@
       every landscape phone) draws the wide view, the landscape table centred with a wing of kWideWingWidth units on each side (the table is as
       high as before, so the tiles do not grow; the wings are free ground and the felt fills the window). Everything between (16:9, 16:10) draws the landscape view of the scene itself. The views exclude each other.
       The component lays the table out for the active view and the canvases choose their own variants by the same conditions.
-      MahjongTableComponent draws the felt, the four hands, the melds, the discards and the wall of the active game, plays the person
-      seats. MahjongPaceComponent (the same node) plays the computer seats and holds the score table.
+      MahjongTableComponent lays the table of the active game out, gives its tiles to the item board (TileBoard) and plays the person
+      seats; MahjongTableGroundComponent (node TableGround) shows the felt, the panels and the marks under the tiles.
+      MahjongPaceComponent (node Table) plays the computer seats and holds the score table.
       MahjongBurstsComponent (node Bursts) fires the particle bursts of what the table saw happen.
       Its buttons are the canvases below; the component shows and hides them from the legal actions (Table/ActionButtons.h) and answers
       their actions. MahjongHudComponent publishes the words of the HUD (UIVars), runs the seat choice (the modal canvas Setup),

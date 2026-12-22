@@ -1,9 +1,11 @@
 #include <BECore/Renderer/RendererManager.h>
 #include <Events/RenderEvents.h>
+#include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Table/TableLook.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/Table/WindMarks.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/MahjongHomeStageTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/ShippedTableLayout.h>
@@ -124,7 +126,7 @@ namespace BECore::Mahjong::Tests {
 
         Draw();
 
-        // The table draws the felt and nothing else (the canvases of the scene draw their own, with no match behind them)
+        // The ground shows the felt, the rim and the lip and nothing of a match (the canvases of the scene draw their own, with no match behind them)
         ASSERT_FALSE(_renderer->calls.empty());
         EXPECT_EQ(_renderer->calls[0].kind, DrawKind::Texture);
         EXPECT_TRUE(TileCalls().empty());
@@ -132,6 +134,28 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(RectsOf(Palette().feltRim).size(), 4u);
         EXPECT_EQ(RectsOf(Palette().feltLip).size(), 4u);
         EXPECT_TRUE(RectsOf(kTileShadow).empty());
+    }
+
+    TEST_F(MahjongTableUiTest, UnderHomesStageNoFeltRimOrLipIsDrawn) {
+        Scene* scene = TableScene();
+        ASSERT_NE(scene, nullptr);
+        ASSERT_NO_FATAL_FAILURE(KeepTheStage3DAsleep(*scene));
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenHome();
+        SetHomeStageForced(true);
+
+        Draw();
+        SetHomeStageForced(std::nullopt);  // before any assertion: the flag outlives the fixture
+
+        EXPECT_TRUE(RectsOf(Palette().feltRim).empty());
+        EXPECT_TRUE(RectsOf(Palette().feltLip).empty());
+        EXPECT_TRUE(RectsOf(Palette().felt).empty());
+        for (const DrawCall& call : _renderer->calls) {
+            EXPECT_FALSE(call.kind == DrawKind::Texture && call.rect.w == kViewWidth && call.rect.h == kViewHeight) << "no picture of the felt";
+        }
+
+        Draw();
+        EXPECT_EQ(RectsOf(Palette().feltRim).size(), 4u) << "the ground is back with the stage off";
     }
 
     TEST_F(MahjongTableUiTest, TheTableReadsItsColoursAgainWhenTheThemeChanges) {
@@ -155,7 +179,9 @@ namespace BECore::Mahjong::Tests {
         const DrawCall& felt = _renderer->calls[0];
         ASSERT_EQ(felt.kind, DrawKind::Texture);
         EXPECT_NE(felt.texture, _atlasTexture);
-        EXPECT_FALSE(felt.source.has_value()) << "the whole texture";
+        const Rect source = felt.source.value_or(Rect{});
+        EXPECT_FLOAT_EQ(source.w, static_cast<float>(kFeltTextureWidth)) << "the whole texture";
+        EXPECT_FLOAT_EQ(source.h, static_cast<float>(kFeltTextureHeight));
         EXPECT_FLOAT_EQ(felt.rect.x, 0.0f);
         EXPECT_FLOAT_EQ(felt.rect.y, 0.0f);
         EXPECT_FLOAT_EQ(felt.rect.w, kViewWidth);
@@ -239,9 +265,9 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// The renderer backend's side of a reset, subscribed after the table, so the channel (last subscribed first) calls it **before** the
-        /// table's drop: the felt is still held when its first phase runs. Makes its textures only in the second phase, as the real backend
-        /// does, and notes what the table held at each phase.
+        /// The renderer backend's side of a reset, subscribed after the ground of the table, so the channel (last subscribed first) calls it
+        /// **before** the ground's drop: the felt is still held when its first phase runs. Makes its textures only in the second phase, as the
+        /// real backend does, and notes what the ground held at each phase.
         class EarlyCalledBackend : public SubscriptionHolder {
         public:
             EarlyCalledBackend(TurnRecordingRenderer& renderer, const IntrusivePtr<const ITexture>& watched) : _renderer(renderer), _watched(watched) {
@@ -282,12 +308,12 @@ namespace BECore::Mahjong::Tests {
 
         RenderEvents::DeviceResetEvent::Emit(false);
 
-        EXPECT_EQ(backend.refsInFirstPhase, 2) << "the backend ran first, while the table still held the felt";
+        EXPECT_EQ(backend.refsInFirstPhase, 2) << "the backend ran first, while the ground still held the felt";
         EXPECT_EQ(backend.madeInFirstPhase, before) << "no texture is made in the first phase";
 
         RenderEvents::DeviceRestoredEvent::Emit(false);
         EXPECT_EQ(backend.refsInSecondPhase, 1) << "the felt is gone before the backend remakes its textures: no live texture is freed after that";
-        EXPECT_EQ(_renderer->texturesCreated, before + 1) << "the table makes nothing in the second phase, the next draw does";
+        EXPECT_EQ(_renderer->texturesCreated, before + 1) << "the ground makes nothing in the second phase, the next draw does";
         ASSERT_TRUE(backend.remade);
 
         Draw();

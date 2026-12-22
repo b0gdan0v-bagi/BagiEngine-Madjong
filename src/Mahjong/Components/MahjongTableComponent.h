@@ -1,7 +1,6 @@
 #pragma once
 
 #include <BECore/Renderer/IRenderer.h>
-#include <BECore/Renderer/ITexture.h>
 #include <BECore/Scene/Components/PointerTargetComponent.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/Utils/EnumUtils.h>
@@ -13,7 +12,6 @@
 #include <Mahjong/Table/TableEvents.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TableLayoutSpec.h>
-#include <Mahjong/Table/TablePalette.h>
 #include <Mahjong/Table/TableRegions.h>
 #include <Mahjong/Table/UiPalette.h>
 
@@ -29,10 +27,6 @@ namespace BECore {
 
     namespace InputEvents {
         struct ActionEvent;
-    }
-
-    namespace RenderEvents {
-        struct DeviceResetEvent;
     }
 
     namespace SceneEvents {
@@ -51,15 +45,14 @@ namespace BECore::Mahjong {
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
     /**
-     * @brief The table of the active `MahjongGame` on screen: draws the felt, shows the tiles on the item board and plays
-     *        the person seats by mouse and buttons. What it draws, marks and animates: `src/Mahjong/Components/CLAUDE.md`, "The table
+     * @brief The table of the active `MahjongGame` on screen: lays it out, shows the tiles on the item board and plays the person
+     *        seats by mouse and buttons. What it marks and animates: `src/Mahjong/Components/CLAUDE.md`, "The table
      *        (`MahjongTableComponent`)".
      *
-     * **Drawing** only reads the game; the game changes only through the session. Every frame the table is laid out for the active view
-     * of the scene (`MahjongTableModel`). The tiles are not in its draw: they are items of the board `TileBoard` below the node, which
-     * takes the table at the end of each update. A node without that board is logged once and shows no tile. Only the felt is drawn
-     * when the active game is not Mahjong or its match is not started. The felt is one soft picture stretched over whichever view is
-     * active; its vignette hides that the wide and the narrow view are not its design aspect.
+     * **It draws nothing**: its draw only reads the game, lays the table out for the active view of the scene (`MahjongTableModel`)
+     * and publishes to the canvases; the game changes only through the session. The tiles are items of the board `TileBoard` below the
+     * node, which takes the table at the end of each update; a node without that board is logged once and shows no tile. What lies
+     * under the tiles is `MahjongTableGroundComponent`'s.
      *
      * **The zones come from data.** The table owns the layout spec. The config `TableLayout` is offered to `OfferTableLayoutSpec` at
      * attach and on each `ConfigChangedEvent` of that name, taken with a plain `Subscribe` so that a change made while the scene is not
@@ -191,20 +184,7 @@ namespace BECore::Mahjong {
     private:
         void OnAction(const InputEvents::ActionEvent& event);
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);
-        void OnApplicationCleanUp();
         void OnConfigChanged(const ConfigEvents::ConfigChangedEvent& event);
-        /// Drops the felt after a lost GPU device, so the next draw makes it again; taken with a plain `Subscribe`, as a device is lost
-        /// while the scene is not active too.
-        void OnDeviceReset(const RenderEvents::DeviceResetEvent& event);
-
-        /// The felt texture for `renderer`, made on first use and again for another renderer (`GetId()`) or when the felt colour of the palette
-        /// is not the one it was made with; null when the renderer gave none.
-        [[nodiscard]] ITexture* FeltTexture(IRenderer& renderer);
-        /// Reads `_palette` and the back set of the current theme again when the version of the themes moved: one integer compare in a steady frame.
-        void RefreshPalette();
-        /// Frees the felt texture, with the GPU idle when the renderer is the one that made it.
-        void ReleaseFelt();
-
         [[nodiscard]] ConfigManager& Configs() const;
         /// Offers the config `TableLayout`, if there is one, to `OfferTableLayoutSpec` against `_layoutSpec` and takes what it hands out
         /// (the node is never kept: a reload invalidates it); a refusal is logged once per distinct text.
@@ -283,11 +263,6 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool WinningTileFlies(const MahjongGame& game) const;
 
         CanvasTouchFloor _touchFloor;
-        IntrusivePtr<ITexture> _felt;            // the felt made from pixels (`Table/TableLook.h`); empty when the renderer gave none
-        uint64_t _feltRenderer = 0;              // `IRenderer::GetId()` of the renderer `_felt` was asked of, 0 for none yet
-        Color _feltColor;                        // the felt colour `_felt` was made with
-        TablePalette _palette;                   // the colours the table paints in, of the theme at `_paletteVersion`
-        uint64_t _paletteVersion = 0;            // `UIThemes::GetVersion()` that `_palette` was read at; 0 for never
         MahjongTableModel _model;                // the layout, the flights and the tiles on the item board
         bool _noBoardLogged = false;             // the node without a board was logged
         Optional<BoardPress> _boardPress;        // noted for the board's tap, which takes it

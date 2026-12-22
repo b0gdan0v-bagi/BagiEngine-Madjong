@@ -1,9 +1,9 @@
 # Components/ — the scene
 
-The glue between the model and the engine's scene and UI. Pure logic lives in `../Table/` (read its `CLAUDE.md`); the node files, the string table and the UI style are in `config/` (`config/CLAUDE.md`).
+The glue between the model and the engine's scene and UI. Pure logic: `../Table/CLAUDE.md`; node files, string table and UI style: `config/CLAUDE.md`.
 
-- `MahjongTableComponent` (node `Table`) draws the felt, gives the tiles and their flights to the item board, plays the person seats, shows the hot-seat cover, swaps `Actions` / `ActionsCompact`. Before any canvas draws it writes `CanvasFloor(file's, TouchDensity)` to every `Screen` canvas (`minScale` is in output pixels). It publishes `MakeTableRegions` to the canvases of `kRegionNodes` (only what changed).
-- `MahjongTableGroundComponent` (node `TableGround`, a child of `Table`): the panels and the marks under the tiles ("The ground canvas").
+- `MahjongTableComponent` (node `Table`, draws nothing) gives the tiles and their flights to the item board, plays the person seats, shows the hot-seat cover, swaps `Actions` / `ActionsCompact`. Before any canvas draws it writes `CanvasFloor(file's, TouchDensity)` to every `Screen` canvas (`minScale` is in output pixels). It publishes `MakeTableRegions` to the canvases of `kRegionNodes` (only what changed).
+- `MahjongTableGroundComponent` (node `TableGround`, a child of `Table`): the felt, the panels and the marks under the tiles ("The ground canvas").
 - `MahjongPaceComponent` (node `Table`, draws nothing): the computers' steps and the score table's hold ("The pace and the hold").
 - `MahjongHudComponent` (node `Hud`): the HUD words and the modal screens.
 - `MahjongBurstsComponent` (node `Bursts`): fires the particle bursts of the table ("The bursts").
@@ -19,18 +19,18 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 ## Rules for every component
 
-- Subscribe with `SubscribeInScene`, so nothing reacts while another scene is active; the exceptions are the application-wide events with plain `Subscribe`, so none is lost while another scene is active: `ConfigChangedEvent` (the table), `ApplicationCleanUpEvent` (the table and the ground), `DeviceResetEvent` (the table). The mouse is not subscribed to: the table and the hints are `PointerTargetComponent`s. Check `MahjongGame::GetActive()` and that a match is started.
+- Subscribe with `SubscribeInScene`, so nothing reacts while another scene is active; the exceptions are the application-wide events with plain `Subscribe`, so none is lost while another scene is active: `ConfigChangedEvent` (the table), `ApplicationCleanUpEvent` and `DeviceResetEvent` (the ground, for its textures). The mouse is not subscribed to: the table and the hints are `PointerTargetComponent`s. Check `MahjongGame::GetActive()` and that a match is started.
 - Change the game only through `TableSession`; a new match goes through `MahjongGame`; in a room an action goes by `OnlineClient::Act`. **The table draws only from the model; hints never act** (no `PerformPerson`, no `Reveal`, no version change).
 - A button handler asks again what is on offer *now* and ignores an event that is not offered.
 - Publish `UIVars` only when something changed: the key is `TableSession::Version()` plus the `UIStrings` version (a language switch rewords everything at the next draw). An unchanged frame must not move the `UIVars` version.
 - `IsTablePaused()` stops everything on the table: clicks, action events, computer steps, the blink and flight clocks, the hints. A held tutorial table is not a pause: it draws and runs its clocks.
 - **Back is Escape:** both run `TakeEscape()` of the HUD or of the online component (a new screen goes there), which acts as the topmost screen's button. Each holds its Back handler only while such a screen is up. The lobby and the hot-seat cover take the press and stay. Exception (the owner's): on `Setup` or Home with `NothingToLose()` Back is left to the system (it quits). Escape on the form goes to Home, on Home it closes the menu.
 - Every component stays in the draw list (no `HasOnDraw()` false) and does its frame work in `OnDraw` / `OnTargetDraw` (bar `MahjongHomeStageComponent`, above, and `MahjongPaceComponent`, which draws nothing and works when the table calls it); the table and the hints would also go deaf, since `PointerTargetComponent::OnDraw` stamps the draw pass the pointer test asks for.
-- **Colours are theme tokens.** The table rereads its `TablePalette` when the themes' version moved; the backs and wall stacks follow the theme (`BackSetOf`), the faces never do. A colour set in code is a token (`SetColorToken`); a mark colour is plain (`SetPlainColor`).
+- **Colours are theme tokens.** The ground rereads the felt colour when the themes' version moved; the backs and wall stacks follow the theme (`BackSetOf`), the faces never do. A colour set in code is a token (`SetColorToken`); a mark colour is plain (`SetPlainColor`).
 
 ## The table (`MahjongTableComponent`)
 
-**Draw order:** the felt (the table's draw), the ground canvas, the tile board. `GetLayout()` is the layout of the last draw, built for the **active view** (`Table/CLAUDE.md`) with the profile `TableProfileFor` gives the window.
+**Draw order:** the ground canvas, the tile board. `GetLayout()` is the layout of the last draw, built for the **active view** (`Table/CLAUDE.md`) with the profile `TableProfileFor` gives the window.
 
 **The tiles on the item board** (`docs/item-board.md`): `MahjongTableModel` (plain class) lays the table out, plans the flights and publishes the `BoardView` through `MahjongTableBoard` to `TileBoard`, one block of draw order after the table (flying tiles on a layer above); the table component hands it the person's choices (`TableChoices`) and draws no tile. Published at the end of `OnUpdate` (no view can be shown in a draw), so a draw that sees the board stale asks one more frame. Flights: the model's class comment; the blink and the hold start at the landing (`FliesTo`). A table pause holds the moves; another hand, viewer, shape or view size lands them. A node `Table` without the board or one of its zones logs one `LOG_ERROR`, shows no tile and waits for no landing.
 
@@ -40,7 +40,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 **No peeking:** while playing only the viewer's concealed tiles are face up; none under the hot-seat cover; all four once the hand is over **and while no seat is a person**. The marks follow the viewer (`Faces::seat`), so a spectator has none. Bottom seat = `BottomSeat(session)`.
 
-**The ground canvas** (`TableGround`): the component draws nothing itself. At each draw, after the table's, it publishes the zones `table.*` of the panels and the regions `ground.*` of the rack, the panel's turn light and dealer mark, the turn backdrop of `CurrentSeat()` (in a claim window the discarder, never `Actor()`), the blink of the set just laid and the calling frames, empty for a mark that is not there (an unpublished region fills the parent). A plate's marks are shown by `style.visible`; code sets the emblem cells and ring tints (a sprite holds a reference of its own, dropped at cleanup). The group `Match` hides with no started match, the canvas under Home's 3D table. It follows `Moves()` and the settled claim windows and runs the two blink clocks.
+**The ground canvas** (`TableGround`): its component draws nothing itself. Under the rest lie the felt (made from pixels, held only by its element's sprite), rim and lip. Each draw, after the table's, publishes the zones `table.*` of the panels and the regions `ground.*` of the rack, the panel's turn light and dealer mark, the turn backdrop of `CurrentSeat()` (in a claim window the discarder, never `Actor()`), the blink of the set just laid and the calling frames, empty for a mark that is not there (an unpublished region fills the parent). A plate's marks are shown by `style.visible`; code sets the emblem cells and ring tints. The group `Match` (all but those) hides with no started match, the canvas under Home's 3D table. It follows `Moves()` and the settled claim windows and runs the two blink clocks.
 
 **Marks** are public data, gold unless said otherwise; the rack is public too, never gold. Not gold: the wind bars (`WindMarkOf` of the viewer's `WindDoubles`), the dealer mark (red), `kClaimLostFrame` on a beaten claimer's plate. The keeps-waiting bars of a declared hand are **not tied to the Hints switch**. The chow frame shows the tiles of the hovered chow button, else of the only chow.
 

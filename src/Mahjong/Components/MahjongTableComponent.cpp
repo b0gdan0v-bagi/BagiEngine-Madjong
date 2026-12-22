@@ -13,10 +13,8 @@
 #include <BECore/UI/UITextComponent.h>
 #include <BECore/UI/UIThemes.h>
 #include <BECore/UI/UIVars.h>
-#include <Events/ApplicationEvents.h>
 #include <Events/ConfigEvents.h>
 #include <Events/InputEvents.h>
-#include <Events/RenderEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongTableComponent.gen.hpp>
 #include <Mahjong/Components/ComponentHelpers.h>
@@ -31,7 +29,6 @@
 #include <Mahjong/Table/SeatName.h>
 #include <Mahjong/Table/TableBursts.h>
 #include <Mahjong/Table/TableLayoutSpecXml.h>
-#include <Mahjong/Table/TableLook.h>
 #include <Mahjong/Table/TapSelect.h>
 #include <Mahjong/Table/TileHover.h>
 #include <Mahjong/Table/TouchRegime.h>
@@ -155,69 +152,15 @@ namespace BECore::Mahjong {
     MahjongTableComponent* MahjongTableComponent::s_active = nullptr;
 
     MahjongTableComponent::~MahjongTableComponent() {
-        ReleaseFelt();
         if (s_active == this) {
             s_active = nullptr;
         }
     }
 
-    void MahjongTableComponent::ReleaseFelt() {
-        if (_felt) {
-            // A frame in flight may still read the texture: the GPU has to be idle before it is freed, unless another renderer made it
-            const auto& renderer = CoreManager::GetRenderer();
-            if (renderer && renderer->GetId() == _feltRenderer) {
-                renderer->WaitIdle();
-            }
-            _felt = {};
-        }
-        _feltRenderer = 0;
-    }
-
-    void MahjongTableComponent::OnApplicationCleanUp() {
-        // A GPU object must go before the renderer is destroyed, and components outlive the renderer
-        ReleaseFelt();
-    }
-
-    void MahjongTableComponent::OnDeviceReset(const RenderEvents::DeviceResetEvent& event) {
-        if (event.targetsOnly) {
-            return;  // only what was drawn into render targets is lost, the felt is made from pixels
-        }
-        // Phase 1 of the engine's two-phase reset: every handle of IRenderer::CreateTexture() goes now and none is made, whichever listener
-        // runs first. The felt is not made again in phase 2 (DeviceRestoredEvent): the next draw's FeltTexture() does it, once, from the
-        // key it keeps, so a steady frame has nothing to do and no second handler has to agree with it
-        ReleaseFelt();
-    }
-
-    void MahjongTableComponent::RefreshPalette() {
-        const UIThemes& themes = CoreManager::GetUIThemes();
-        if (themes.GetVersion() != _paletteVersion) {
-            _palette = MakeTablePalette(themes);
-            _paletteVersion = themes.GetVersion();
-        }
-    }
-
-    ITexture* MahjongTableComponent::FeltTexture(IRenderer& renderer) {
-        BE_PROFILE_SCOPE("MahjongTable::FeltTexture");
-        if (_feltRenderer != 0 && !ColorsEqual(_feltColor, _palette.felt)) {
-            ReleaseFelt();  // the frame before may still read the old texture
-        }
-        if (renderer.GetId() != _feltRenderer) {
-            _felt = {};  // made by another renderer, which has its own way of freeing it
-            _feltRenderer = renderer.GetId();
-            _feltColor = _palette.felt;
-            // A failure is not retried until the renderer, the colour or the device changes (the flat felt is drawn then)
-            const FeltPixels pixels = MakeFeltPixels(kFeltTextureWidth, kFeltTextureHeight, _palette.felt);
-            _felt = renderer.CreateTexture(pixels.rgba.data(), pixels.width, pixels.height);
-        }
-        return _felt.Get();
-    }
-
     void MahjongTableComponent::OnTargetAttached() {
         s_active = this;
         OfferTableLayoutConfig();
-        Subscribe<ApplicationEvents::ApplicationCleanUpEvent, &MahjongTableComponent::OnApplicationCleanUp>(this);
         Subscribe<ConfigEvents::ConfigChangedEvent, &MahjongTableComponent::OnConfigChanged>(this);
-        Subscribe<RenderEvents::DeviceResetEvent, &MahjongTableComponent::OnDeviceReset>(this);
         SubscribeInScene<InputEvents::ActionEvent, &MahjongTableComponent::OnAction>(this);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongTableComponent::OnUpdate>(this);
     }
@@ -850,8 +793,6 @@ namespace BECore::Mahjong {
     void MahjongTableComponent::OnTargetDraw() {
         BE_PROFILE_SCOPE("MahjongTable::OnDraw");
         SetShape(WholeWindowShape(GetScene(), *CoreManager::GetRenderer()));
-        RefreshPalette();
-        IRenderer& renderer = *CoreManager::GetRenderer();
         const ViewSize view = ActiveViewSize(GetScene());
         const WindowNumbers window = ReadWindow();
         // This node draws first, so every canvas lays out with the floor of this window in the same frame
@@ -863,28 +804,6 @@ namespace BECore::Mahjong {
         // Under Home's 3D table nothing of the 2D one is drawn: it would lie over the 3D (the stage component paints the other canvases away)
         const MahjongGame* game = MahjongGame::GetActive();
         const bool underStage = HomeStageOn(game);
-        // The layout is built in design units and scaled to the view: widths measured in units here are scaled the same way
-        const float unit = LayoutScale(viewWidth, viewHeight);
-        const float rim = kRimWidth * unit;
-        if (!underStage) {
-            // Stretched over whichever view is active, the vignette and the grain hide the change of aspect (a portrait texture of its own is for
-            // a look that asks for it); the flat colour without a texture (the backend refused it, a test renderer)
-            if (ITexture* felt = FeltTexture(renderer)) {
-                renderer.DrawTexture(*felt, nullptr, 0.0f, 0.0f, viewWidth, viewHeight);
-            } else {
-                renderer.DrawFilledRect(0.0f, 0.0f, viewWidth, viewHeight, _palette.felt);
-            }
-            renderer.DrawFilledRect(0.0f, 0.0f, viewWidth, rim, _palette.feltRim);
-            renderer.DrawFilledRect(0.0f, viewHeight - rim, viewWidth, rim, _palette.feltRim);
-            renderer.DrawFilledRect(0.0f, rim, rim, viewHeight - 2.0f * rim, _palette.feltRim);
-            renderer.DrawFilledRect(viewWidth - rim, rim, rim, viewHeight - 2.0f * rim, _palette.feltRim);
-            const float lip = kFeltLipWidth * unit;
-            renderer.DrawFilledRect(rim, rim, viewWidth - 2.0f * rim, lip, _palette.feltLip);
-            renderer.DrawFilledRect(rim, viewHeight - rim - lip, viewWidth - 2.0f * rim, lip, _palette.feltLip);
-            renderer.DrawFilledRect(rim, rim + lip, lip, viewHeight - 2.0f * (rim + lip), _palette.feltLip);
-            renderer.DrawFilledRect(viewWidth - rim - lip, rim + lip, lip, viewHeight - 2.0f * (rim + lip), _palette.feltLip);
-        }
-
         _model.BeginDraw();
         PublishScreen(game, window.context, window.minTouchSize);
         RefreshSelection(game);

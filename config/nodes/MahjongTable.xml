@@ -14,6 +14,22 @@
         <component type="MahjongTableGroundComponent" />
         <component type="UICanvasComponent" space="SceneView" inputEnabled="false">
           <elements>
+            <!-- The felt, its picture set from code (FeltFlat is the flat colour of a renderer that gives none), with the rim round the view
+                 and the lip inside the rim; shown with no match too -->
+            <element type="UIElement" name="FeltFlat" anchor="Stretch" visible="false" color="@felt" />
+            <element type="UIElement" name="Felt" anchor="Stretch">
+              <components>
+                <component type="UIImageComponent" stretch="true" />
+              </components>
+            </element>
+            <element type="UIElement" name="RimTop" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" height="8" color="@feltRim" />
+            <element type="UIElement" name="RimBottom" anchorMin="0%,100%" anchorMax="100%,100%" pivot="0.5,1" height="8" color="@feltRim" />
+            <element type="UIElement" name="RimLeft" anchorMin="0%,0%" anchorMax="0%,100%" pivot="0,0.5" margin="0,8,0,8" width="8" color="@feltRim" />
+            <element type="UIElement" name="RimRight" anchorMin="100%,0%" anchorMax="100%,100%" pivot="1,0.5" margin="0,8,0,8" width="8" color="@feltRim" />
+            <element type="UIElement" name="LipTop" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="8,0,8,0" y="8" height="2" color="@feltLip" />
+            <element type="UIElement" name="LipBottom" anchorMin="0%,100%" anchorMax="100%,100%" pivot="0.5,1" margin="8,0,8,0" y="-8" height="2" color="@feltLip" />
+            <element type="UIElement" name="LipLeft" anchorMin="0%,0%" anchorMax="0%,100%" pivot="0,0.5" margin="0,10,0,10" x="8" width="2" color="@feltLip" />
+            <element type="UIElement" name="LipRight" anchorMin="100%,0%" anchorMax="100%,100%" pivot="1,0.5" margin="0,10,0,10" x="-8" width="2" color="@feltLip" />
             <element type="UIElement" name="Match" anchor="Stretch" visible="false">
               <children>
                 <!-- The ground of the centre panel and, by screen position, the four seat plates, in one box style; the words on them are

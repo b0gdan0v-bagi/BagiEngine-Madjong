@@ -5,7 +5,7 @@
 #include <tests/UiStyleTestSupport.h>
 
 /**
- * The table follows the theme (`MahjongTableComponent::RefreshPalette`, `FeltTexture`): the felt texture, the rim, the lip and the rack take the colours of the current theme, the
+ * The table follows the theme (`MahjongTableGroundComponent`, the node file's tokens): the felt texture, the rim, the lip and the rack take the colours of the current theme, the
  * backs and the wall stacks take its cell of the atlas, the faces stay as they are.
  */
 namespace BECore::Mahjong::Tests {

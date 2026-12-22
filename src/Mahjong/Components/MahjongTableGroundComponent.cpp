@@ -3,7 +3,10 @@
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Resource/ResourceManager.h>
 #include <BECore/Time/FrameDemand.h>
+#include <BECore/UI/UIColor.h>
+#include <BECore/UI/UIThemes.h>
 #include <Events/ApplicationEvents.h>
+#include <Events/RenderEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongTableGroundComponent.gen.hpp>
 #include <Mahjong/Components/HomeStageState.h>
@@ -12,6 +15,8 @@
 #include <Mahjong/Table/CenterPanel.h>
 #include <Mahjong/Table/EmblemAtlas.h>
 #include <Mahjong/Table/SeatPlates.h>
+#include <Mahjong/Table/TableLook.h>
+#include <Mahjong/Table/TablePalette.h>
 #include <Mahjong/Table/TableRegions.h>
 #include <Mahjong/Table/UiPalette.h>
 
@@ -21,6 +26,8 @@ namespace BECore::Mahjong {
 
         /// The names of the node file: the elements and the regions of its own (the zones of the panels are `TableRegions.h`).
         struct Ids {
+            static constexpr auto Felt = "Felt"_intern;
+            static constexpr auto FeltFlat = "FeltFlat"_intern;
             static constexpr auto Match = "Match"_intern;
             static constexpr auto Turn = "Turn"_intern;
             static constexpr auto Dealer = "Dealer"_intern;
@@ -63,6 +70,10 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
+    MahjongTableGroundComponent::~MahjongTableGroundComponent() {
+        ReleaseFelt();
+    }
+
     void MahjongTableGroundComponent::OnAttached() {
         _emblems = CoreManager::GetResourceManager().Load<ITexture>(kEmblemAtlasPath);
         if (!_emblems) {
@@ -73,11 +84,13 @@ namespace BECore::Mahjong {
             _plates[position].region = PoolString::Intern(kPlateRegionNames[position]);
         }
         Subscribe<ApplicationEvents::ApplicationCleanUpEvent, &MahjongTableGroundComponent::OnApplicationCleanUp>(this);
+        Subscribe<RenderEvents::DeviceResetEvent, &MahjongTableGroundComponent::OnDeviceReset>(this);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongTableGroundComponent::OnUpdate>(this);
     }
 
     void MahjongTableGroundComponent::OnApplicationCleanUp() {
         // A GPU object must go before the renderer is destroyed, and components outlive the renderer: the sprites hold the atlas too
+        ReleaseFelt();
         for (Plate& plate : _plates) {
             for (const IntrusivePtr<UIImageComponent>& image : {plate.emblemImage, plate.turnRingImage, plate.callingRingImage}) {
                 if (image) {
@@ -87,6 +100,54 @@ namespace BECore::Mahjong {
             plate.atlas = nullptr;
         }
         _emblems = {};
+    }
+
+    void MahjongTableGroundComponent::OnDeviceReset(const RenderEvents::DeviceResetEvent& event) {
+        if (event.targetsOnly) {
+            return;  // only what was drawn into render targets is lost, the felt is made from pixels
+        }
+        // Phase 1 of the engine's two-phase reset: every handle of IRenderer::CreateTexture() goes now and none is made, whichever listener
+        // runs first. The felt is not made again in phase 2 (DeviceRestoredEvent): the next draw's RefreshFelt() does it, once, from the
+        // key it keeps, so a steady frame has nothing to do and no second handler has to agree with it
+        ReleaseFelt();
+    }
+
+    void MahjongTableGroundComponent::RefreshFelt(IRenderer& renderer) {
+        BE_PROFILE_SCOPE("MahjongTableGround::RefreshFelt");
+        const UIThemes& themes = CoreManager::GetUIThemes();
+        if (themes.GetVersion() != _themeVersion) {
+            _themeFelt = MakeTablePalette(themes).felt;
+            _themeVersion = themes.GetVersion();
+        }
+        if (_feltRenderer != 0 && !ColorsEqual(_feltColor, _themeFelt)) {
+            ReleaseFelt();  // the frame before may still read the old texture
+        }
+        if (renderer.GetId() == _feltRenderer) {
+            return;
+        }
+        // A felt of another renderer is just dropped: that renderer has its own way of freeing it
+        UISprite& sprite = _feltImage->GetSprite();
+        sprite.SetTexture({});
+        _feltRenderer = renderer.GetId();
+        _feltColor = _themeFelt;
+        // A failure is not retried until the renderer, the colour or the device changes (the flat felt is shown then)
+        const FeltPixels pixels = MakeFeltPixels(kFeltTextureWidth, kFeltTextureHeight, _feltColor);
+        IntrusivePtr<ITexture> felt = renderer.CreateTexture(pixels.rgba.data(), pixels.width, pixels.height);
+        Show(*_feltFlat, !felt);
+        sprite.SetTexture(std::move(felt));
+    }
+
+    void MahjongTableGroundComponent::ReleaseFelt() {
+        // The sprite holds the only reference; it answers with a texture given to it, whatever the name
+        if (_feltImage && _feltImage->GetSprite().Resolve(PoolString()) != nullptr) {
+            // A frame in flight may still read the texture: the GPU has to be idle before it is freed, unless another renderer made it
+            const auto& renderer = CoreManager::GetRenderer();
+            if (renderer && renderer->GetId() == _feltRenderer) {
+                renderer->WaitIdle();
+            }
+            _feltImage->GetSprite().SetTexture({});
+        }
+        _feltRenderer = 0;
     }
 
     void MahjongTableGroundComponent::SetEmblemTexture(IntrusivePtr<ITexture> texture) {
@@ -116,16 +177,21 @@ namespace BECore::Mahjong {
         }
         _canvas = GetNode().GetComponent<UICanvasComponent>();
         UIElement* match = _canvas ? _canvas->GetRoot().FindByName(Ids::Match) : nullptr;
-        bool found = match != nullptr;
+        UIElement* flat = _canvas ? _canvas->GetRoot().FindByName(Ids::FeltFlat) : nullptr;
+        UIElement* felt = _canvas ? _canvas->GetRoot().FindByName(Ids::Felt) : nullptr;
+        IntrusivePtr<UIImageComponent> feltImage(felt != nullptr ? felt->GetComponent<UIImageComponent>() : nullptr);
+        bool found = match != nullptr && flat != nullptr && feltImage;
         for (int position = 0; found && position < kSeatCount; ++position) {
             found = FindPlate(*match, position);
         }
         if (found) {
             _match = IntrusivePtr<UIElement>(match);
+            _feltFlat = IntrusivePtr<UIElement>(flat);
+            _feltImage = std::move(feltImage);
         } else if (!_noElementsLogged) {
             // A wiring mistake the player would otherwise see only as a table without panels and marks
             _noElementsLogged = true;
-            LOG_ERROR("MahjongTableGroundComponent: the node has no canvas with the elements of the table, there are no panels and no marks under the tiles");
+            LOG_ERROR("MahjongTableGroundComponent: the node has no canvas with the elements of the table, there is no felt, no panel and no mark under the tiles");
         }
         return found;
     }
@@ -305,6 +371,9 @@ namespace BECore::Mahjong {
         // Under Home's 3D table nothing of the 2D one is drawn
         const bool underStage = HomeStageOn(game);
         _canvas->_visible = !underStage;
+        if (!underStage) {
+            RefreshFelt(*CoreManager::GetRenderer());
+        }
         const bool shown = game != nullptr && !underStage && game->GetMatch().GetPhase() != MatchPhase::NotStarted;
         Show(*_match, shown);
         if (!shown) {
