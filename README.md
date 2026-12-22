@@ -75,7 +75,7 @@ python3 engine/tools/mobile/android_apk.py build --manifest build/android-releas
 
 A phone refuses an update signed with another key or with a lower `--version-code` (the CI numbers by the commit count, so a hand build does too). Uninstalling the app to get around that removes its saves.
 
-On the phone saves and match logs are in the app's own storage. There is no online play, no control API and none of the command-line tools.
+On the phone saves and match logs are in the app's own storage. There is no online play, no control API and none of the command-line tools. The phone draws with OpenGL ES 3.0, so Home has its 3D table; a phone without ES 3.0 starts the SDL renderer, which has no 3D, and Home keeps the still motif.
 
 **From the owner's CI.** The pipeline `release` (`pipelines.toml`; `docs/web.md`, "Deploy targets") builds the APK and, after the owner's check on a phone and green tests, puts the same file on `https://engine.bagiz.dev/mahjong-android/`. The scripts read from the `.env` of the main checkout (`.env.example`) `BAGI_APK_KEYSTORE`, `BAGI_APK_KEY_ALIAS`, `BAGI_APK_STORE_PASSWORD`, `BAGI_APK_KEY_PASSWORD` (only when it differs from the store's) and, to publish, `ENGINE_SITE_UPLOAD_TOKEN`; the hand build's `BAGI_KEYSTORE_PASSWORD` plays no part. A `todo/` branch is built and never published. The site keeps the newest APK and the two before it.
 

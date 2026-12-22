@@ -77,10 +77,25 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(flags.has_value());
         const String listed = Format("|{}|", *flags);
         // The file replaces the engine's as a whole, so it repeats what the engine's asks for
-        for (const char* wanted : {"|SDL_WINDOW_FULLSCREEN|", "|SDL_WINDOW_HIGH_PIXEL_DENSITY|", "|SDL_WINDOW_RESIZABLE|"}) {
+        for (const char* wanted : {"|SDL_WINDOW_FULLSCREEN|", "|SDL_WINDOW_OPENGL|", "|SDL_WINDOW_HIGH_PIXEL_DENSITY|", "|SDL_WINDOW_RESIZABLE|"}) {
             EXPECT_NE(listed.find(wanted), String::npos) << wanted << " in " << listed;
         }
-        EXPECT_EQ(listed.find("|SDL_WINDOW_VULKAN|"), String::npos) << "the phone's renderer is the SDL one";
+        EXPECT_EQ(listed.find("|SDL_WINDOW_VULKAN|"), String::npos) << "a phone build has no Vulkan backend";
+    }
+
+    TEST_F(MahjongConfigFilesTest, ThePhoneDrawsWithGlesAndFallsBackToTheSdlRenderer) {
+        const Path root = ShippedConfigDirectory().Parent();
+        XmlConfig phone = XmlConfig::Create();
+        XmlConfig desktop = XmlConfig::Create();
+        ASSERT_TRUE(phone.LoadFromFile(root / "mobile" / "config" / "ApplicationConfig.xml"));
+        ASSERT_TRUE(desktop.LoadFromFile(root / "config" / "ApplicationConfig.xml"));
+        EXPECT_EQ(phone.GetRoot().GetAttribute("renderer").value_or(""), "WebGlRendererBackend");
+        EXPECT_EQ(phone.GetRoot().GetAttribute("fallbackRenderer").value_or(""), "SDLRendererBackend");
+        // Home's table turns by itself on both, so the phone repeats the desktop's rate of that loop
+        const XmlNode phonePacing = phone.GetRoot().GetChild("framePacing");
+        const XmlNode desktopPacing = desktop.GetRoot().GetChild("framePacing");
+        EXPECT_EQ(phonePacing.GetAttribute("decorativeFps").value_or("missing"), desktopPacing.GetAttribute("decorativeFps").value_or("missing"));
+        EXPECT_EQ(phone.GetRoot().GetChild("assets").GetAttribute("budgetMB").value_or(""), "256");
     }
 
 }  // namespace BECore::Mahjong::Tests
