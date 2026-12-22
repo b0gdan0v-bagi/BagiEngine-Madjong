@@ -62,20 +62,16 @@ namespace BECore::Mahjong {
     inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Practice", "Actions", "HandOver"};
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
-    /// The environment variable that puts the table's tiles on the item board (`TileBoard`): set and not `0`, read when the table is
-    /// attached.
-    inline constexpr const char* kBoardHandVariable = "BAGI_MAHJONG_BOARD_HAND";
-
     /**
-     * @brief The table of the active `MahjongGame` on screen: draws the felt, the hands, the open sets, the discards and the wall, plays the
-     *        person seats by mouse and buttons and paces the computer seats. What it draws, marks and animates:
-     *        `src/Mahjong/Components/CLAUDE.md`, "The table (`MahjongTableComponent`)".
+     * @brief The table of the active `MahjongGame` on screen: draws the felt, the rack, the panels and the marks under the tiles, shows the
+     *        tiles on the item board, plays the person seats by mouse and buttons and paces the computer seats. What it draws, marks and
+     *        animates: `src/Mahjong/Components/CLAUDE.md`, "The table (`MahjongTableComponent`)".
      *
      * **Drawing** only reads the game; the game changes only through the session. Every frame builds a `TableInput` and lays it out
-     * (`MakeTableLayout`, for the active view of the scene), then draws the slots with the tile atlas (loaded once in `OnAttached`). Only the
-     * felt is drawn when the active game is not Mahjong or its match is not started. Without an atlas texture (a test gives none) the
-     * tiles are coloured rectangles, so the layout stays visible. The felt is one soft picture stretched over whichever view is active; its
-     * vignette hides that the wide and the narrow view are not its design aspect.
+     * (`MakeTableLayout`, for the active view of the scene). The tiles are not in its draw: they are items of the board `TileBoard` below
+     * the node (`MahjongTableBoard`), which takes the table at the end of each update. A node without that board is logged once and shows
+     * no tile. Only the felt is drawn when the active game is not Mahjong or its match is not started. The felt is one soft picture
+     * stretched over whichever view is active; its vignette hides that the wide and the narrow view are not its design aspect.
      *
      * **The zones come from data.** The table owns the layout spec. The config `TableLayout` is offered to `OfferTableLayoutSpec` at
      * attach and on each `ConfigChangedEvent` of that name, taken with a plain `Subscribe` so that a change made while the scene is not
@@ -95,10 +91,10 @@ namespace BECore::Mahjong {
      *
      * **Marks and flights.** The marks that blink run on `SceneUpdateEvent` time, which stops with the table pause, and change no game
      * state. A new `TableSnapshot` against the last one (`PlanFlights`) makes one batch of flights, whoever made the moves (a click, a
-     * computer, the control API). A flight carries no face: the slot is drawn by the same code and the same face rule at an interpolated
-     * rectangle, so nothing is face up that the slot would not show, and the marks of the slot follow it. The frame of a declared calling
-     * hand and the keeps-waiting bars read public data (`PlayerHand::callingDeclared`), never a tile; the bars do not depend on the
-     * `Hints` switch.
+     * computer, the control API). A flight is a move of the board's item from the place of the slot it leaves, and carries no face: the
+     * item shows what its own slot does, so nothing is face up that the slot would not show, and the marks of the tile go with it. The
+     * frame of a declared calling hand and the keeps-waiting bars read public data (`PlayerHand::callingDeclared`), never a tile; the
+     * bars do not depend on the `Hints` switch.
      *
      * **Playing.** A person acts while `TableSession::ActorIsPerson()` and no cover is up (in the practice: until the position is
      * answered, and the action is that answer; in the tutorial: while its table is not held, and only as the script says); a refused
@@ -108,9 +104,8 @@ namespace BECore::Mahjong {
      * **The pointer.** The table is one `PointerTargetComponent` for all its tiles (they are slots of the layout, not nodes), with the whole
      * output window as its shape, so a click in the bars beside the view still clears a selection. It stands at the draw order of its node,
      * the first of the scene: a canvas above it (a button, a modal) takes a press and a motion before it, and the hints, which only watch,
-     * see a press first. Which tile is under the pointer is the layout's test (`HitHandTile`, `SlotAt`), not the engine's. With the
-     * item board a tap on the hand comes from the board's gestures at the release (`MahjongPointerWatchComponent` gives its point), and
-     * a press here only clears the selection.
+     * see a press first. A tap on the hand comes from the board's gestures at the release (`MahjongPointerWatchComponent` gives its
+     * point, `HitHandTile` its tile), a press here only clears the selection, and the tile named on hover is the one the board marked.
      *
      * **Buttons.** The canvas `Actions` and `ActionsCompact` hold the same buttons by name and exactly one is shown (`NeedsCompactActions`);
      * the legal actions of the person to act decide which buttons show, asked again only when `ButtonsKey` moves, and the answers come as
@@ -150,11 +145,6 @@ namespace BECore::Mahjong {
             return _chowTakes;
         }
 
-        /// Puts the table's tiles on the item board, or takes them back, whatever `kBoardHandVariable` says; seen from the next update on.
-        void UseBoardHand(bool use) noexcept {
-            _useBoardHand = use;
-        }
-
         /// Reads the configs from `configs`, which the table does not own, instead of `CoreManager`'s (a test over a `config` folder of its
         /// own); null goes back to `CoreManager`'s. Reads nothing by itself.
         void UseConfigManager(ConfigManager* configs) noexcept {
@@ -167,17 +157,15 @@ namespace BECore::Mahjong {
             _layoutSpec = eastl::move(spec);
         }
 
-        /// Draws with `texture` (made from pixels, `IRenderer::CreateTexture()`) instead of the atlas from the file; a test hands one.
-        void SetAtlasTexture(IntrusivePtr<ITexture> texture);
-
-        /// The same for the emblem atlas of the seat plates (`Table/EmblemAtlas.h`); an empty texture draws the plates without emblems.
+        /// Draws the emblems of the seat plates with `texture` (made from pixels, `IRenderer::CreateTexture()`) instead of the atlas from the
+        /// file (`Table/EmblemAtlas.h`); a test hands one. An empty texture draws the plates without emblems.
         void SetEmblemTexture(IntrusivePtr<ITexture> texture);
 
-        /// With the board: a press the pointer watcher saw before anything took it. A touch or a pen turns the tap regime on, and the board's
-        /// tap on the hand (`kTapHandAction`) is answered with the point of a left one
+        /// A press the pointer watcher saw before anything took it. A touch or a pen turns the tap regime on, and the board's tap on the hand
+        /// (`kTapHandAction`) is answered with the point of a left one
         void NoteBoardPress(const PointerEvent& event);
-        /// With the board: a motion the pointer watcher saw. The board's hover names a tile only while the pointer that moved last is one
-        /// that rests on it: neither a touch nor a pen
+        /// A motion the pointer watcher saw. The board's hover names a tile only while the pointer that moved last is one that rests on it:
+        /// neither a touch nor a pen
         void NoteBoardMotion(const PointerEvent& event);
 
         /// The index (in the viewer's concealed tiles) of the tile drawn raised by the last `OnDraw`; the hints draw their marks on its `RaisedRect`.
@@ -215,11 +203,11 @@ namespace BECore::Mahjong {
         }
         /// The tiles in the air now.
         [[nodiscard]] size_t FlightCount() const {
-            return _flights.size() + (BoardDraws() ? _tableBoard.FlyingCount() : 0);
+            return _ungivenFlights.size() + _tableBoard.FlyingCount();
         }
 
         /// Whether a tile in the air is bound for the thing `index` of `seat` in the role `role`: a tile of the hand, any tile of a meld, a
-        /// discard by its entry. With the board: until its item has landed, a tile of a hand that closes up included
+        /// discard by its entry. Until its item on the board has landed, a tile of a hand that closes up included
         [[nodiscard]] bool FliesTo(SlotRole role, Seat seat, int index) const;
 
         /// What became news on the table at the last `OnDraw` (`Table/TableEvents.h`). Every draw makes a batch with another `serial`.
@@ -337,7 +325,7 @@ namespace BECore::Mahjong {
             uint64_t starts = 0;
             uint64_t version = 0;
         };
-        /// What the table shows of the viewer's hand beyond the slots, worked out for its own draw and for the board alike
+        /// What the table shows of the viewer's hand beyond the slots
         struct ViewerHandLook {
             Array<HandTileMarks, kMaxConcealedTiles> marks{};
             ChowTakes chowTakes;
@@ -348,10 +336,6 @@ namespace BECore::Mahjong {
         [[nodiscard]] ViewerHandLook LookAtViewerHand(const MahjongGame& game);
         /// The table of `layout` as the board takes it, with no tile in the air; refers to what it is given
         [[nodiscard]] TableBoardInput BoardInputOf(const MahjongGame& game, const TableLayout& layout, const ViewerHandLook& look) const;
-        /// Whether the board stands in for the draw of the tiles
-        [[nodiscard]] bool BoardDraws() const noexcept {
-            return _useBoardHand && _tableBoard.Found() && _layoutSpec.has_value();
-        }
         /// Gives the board its tiles, or takes them off: outside the draw, where a board may not be shown a view. The profile
         /// and the view size are those of the last draw, or of the window before any, so the two agree.
         void PublishTableBoard(const MahjongGame* game);
@@ -380,7 +364,7 @@ namespace BECore::Mahjong {
         /// Sets `selectedTileText` to the name of `tile` (empty for none), only when the tile or the language changed.
         void PublishSelectedText(Tile tile);
         /// The name on hover, from the layout just built: `tileHoverText` and the plate `TileHoverPlate`, shown exactly while the pointer is
-        /// over a face-up tile (`Table/TileHover.h`), with the board the tile its hover has marked. `game` null: nothing is hovered.
+        /// over a face-up tile (`Table/TileHover.h`), the one the board's hover has marked. `game` null: nothing is hovered.
         void PublishHover(const MahjongGame* game, float viewWidth, float viewHeight);
         /// Publishes the regions of `layout` to the canvases of `kRegionNodes`, only when a rectangle or a name moved; a withdrawn name is removed.
         void PublishRegions(const TableLayout& layout);
@@ -403,7 +387,7 @@ namespace BECore::Mahjong {
         /// Whether a frame of `hand` can have a tile to fly against `before`: a move past the first `movesSeen`, a tile drawn from the wall
         /// or a win on a discard, which is no move
         [[nodiscard]] static bool MayFly(const TableSnapshot& before, const HandModel& hand, size_t movesSeen);
-        /// Plans the flights of `_shown` against `before`, the frame drawn last: a new batch ends the running flights at their targets; a
+        /// Plans the flights of `_shown` against `before`, the frame drawn last, for the frames until the board is given this table; a
         /// restart, another viewer, view size, shape or layout profile starts with none.
         void PlanBatch(const TableSnapshot& before, const NewMoves& news, const HandModel& hand);
 
@@ -423,13 +407,12 @@ namespace BECore::Mahjong {
         /// No name from the board's hover until the next motion; its mark goes at the next update
         void DropBoardHover() noexcept;
 
-        /// Ends the running flights where they are; a highlight that waited for them starts.
-        void EndFlights();
+        /// Forgets the flights the board has not been given; a highlight that waited for tiles starts.
+        void DropUngivenFlights();
         /// Whether the tile that won the hand on the table is still in the air
         [[nodiscard]] bool WinningTileFlies(const MahjongGame& game) const;
 
         CanvasTouchFloor _touchFloor;
-        ResourceHandle<ITexture> _atlas;
         ResourceHandle<ITexture> _emblems;               // `Table/EmblemAtlas.h`
         IntrusivePtr<ITexture> _felt;                    // the felt made from pixels (`Table/TableLook.h`); empty when the renderer gave none
         uint64_t _feltRenderer = 0;                      // `IRenderer::GetId()` of the renderer `_felt` was asked of, 0 for none yet
@@ -444,12 +427,11 @@ namespace BECore::Mahjong {
         TableSnapshot _giving;                           // and the one being given: the two trade places, as `_shown` and `_previous` do
         SeenHand _givenHand;                             // the hand of `_given`
         size_t _givenMoves = 0;                          // and how many `Moves()` it had made
-        bool _useBoardHand = false;                      // `UseBoardHand()`
+        bool _noBoardLogged = false;                     // the node without a board was logged
         Optional<BoardPress> _boardPress;                // noted for the board's tap, which takes it
         bool _boardPointerHovers = false;                // the pointer the watcher saw move last rests on what it is over
         bool _unmarkBoard = false;                       // the board's hover mark is to go: the update takes it off, a draw cannot
-        Vector<TileFlight> _flights;                     // the tiles in the air, flying to slots of `_shown.layout`; with the board only the batch it has not been given
-        float _flightElapsed = 0.0f;                     // seconds since the batch of `_flights` was planned
+        Vector<TileFlight> _ungivenFlights;              // the batch a draw saw and the board has not been given yet, to slots of `_shown.layout`
         float _flightSeconds = kTileFlightSeconds;       // at Normal speed: `Seconds(_flightSeconds)` is the length of a flight
         AnimationSpeed _speed = kDefaultAnimationSpeed;  // the game's speed as of the last update or draw
         ActionButtons _published;                        // what the canvases show; the scene file starts with every button hidden
@@ -537,7 +519,7 @@ namespace BECore::Mahjong {
         float _lostLeft = 0.0f;                // seconds of the marks of that window left, 0 for none
         float _handOverHoldLeft = 0.0f;        // seconds the score table is still held back, 0 for none
         SeenHand _handOverHoldOf;              // the hand it is held for: a hold is void in any other
-        bool _handOverHoldWaits = false;       // with the board: the winning tile may still be in the air, and the hold does not count down
+        bool _handOverHoldWaits = false;       // the winning tile may still be in the air, and the hold does not count down
         float _winHoldSeconds = kWinHoldSeconds;
         TableEventWatch _eventWatch;
 

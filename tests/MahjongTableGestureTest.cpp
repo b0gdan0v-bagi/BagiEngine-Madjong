@@ -322,19 +322,6 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(PlaysSince(SoundCue::Click, since), 1u) << "a button's action clicks";
         }
 
-        TEST_F(MahjongTableGestureTest, WithoutTheSwitchTheBoardTakesNoPress) {
-            ASSERT_NO_FATAL_FAILURE(StartDrawn());
-            _table->UseBoardHand(false);
-            Draw();
-            const Vec2 at = MiddleOf(IndexOf(kSeat0, T("9p")));
-
-            Down(at);
-
-            EXPECT_EQ(CoreManager::GetUIInput().LastPressTaker(), static_cast<const IUIInputHandler*>(_table));
-            ExpectDiscarded("9p");
-            Up(at);
-        }
-
         // ----- the name on hover -----
 
         TEST_F(MahjongTableGestureTest, ATileOfTheViewersHandIsMarkedAndNamedInEitherLanguage) {

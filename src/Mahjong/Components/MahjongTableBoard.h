@@ -32,7 +32,7 @@ namespace BECore::Mahjong {
      */
     class MahjongTableBoard {
     public:
-        /// Takes the board `TileBoard`, its gestures and its zones below @p table; false when the node lacks them, and the table draws the tiles itself
+        /// Takes the board `TileBoard`, its gestures and its zones below @p table; false when the node lacks them
         bool Find(const SceneNode& table);
 
         [[nodiscard]] bool Found() const {

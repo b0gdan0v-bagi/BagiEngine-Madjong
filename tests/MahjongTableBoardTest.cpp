@@ -4,6 +4,7 @@
 #include <BECore/Scene/Components/SpriteRendererComponent.h>
 #include <BECore/Scene/NodeBox.h>
 #include <BECore/Time/FrameDemand.h>
+#include <Common/LogRecorder.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/TableBoardView.h>
 #include <Mahjong/Table/TableBursts.h>
@@ -820,19 +821,6 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(item->states.empty()) << "a mark would say something about the tile";
         }
         EXPECT_TRUE(_game->SetTheme("classic"_intern));
-    }
-
-    TEST_F(MahjongTableBoardTest, SwitchedOffTheBoardIsEmptiedAndTheTableDrawsTheHandAgain) {
-        ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
-        Lay(ModelWithPiles(2, 0));
-        Draw();
-        ASSERT_GT(PileItems(), 0u);
-
-        _table->UseBoardHand(false);
-        Draw();
-
-        EXPECT_EQ(TileBoard()->GetItemCount(), 0u);
-        ExpectTableDrawn(false, _table->GetLayout().viewer);
     }
 
     TEST_F(MahjongTableBoardTest, ThePrefabPaintsItsMarksAndShadowAsTheTableDoes) {
@@ -1686,6 +1674,42 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(AnyItemMoves()) << "neither the discard";
         Draw();
         ExpectItemsOnTheSlots("no flights");
+    }
+
+    /// A scene whose node `TileBoard` lacks one of its zones: the table finds no board at any update.
+    class MahjongTableNoBoardTest : public MahjongTableTestBase {
+    protected:
+        void BeforeFirstUpdate() override {
+            SceneNode* board = TileBoard()->TryGetNode();
+            ASSERT_NE(board, nullptr);
+            SceneNode* wall = nullptr;
+            for (const auto& child : board->GetChildren()) {
+                if (child->GetName() == "WallLeft"_intern) {
+                    wall = child.Get();
+                }
+            }
+            ASSERT_NE(wall, nullptr);
+            board->RemoveChild(wall);
+            _log.emplace();
+        }
+
+        Optional<BECore::Tests::LogRecorder> _log;
+    };
+
+    TEST_F(MahjongTableNoBoardTest, ATableWithoutAWholeBoardIsLoggedOnceShowsNoTileAndWaitsForNoLanding) {
+        UseFlights();
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(SpecOf("4p 7p 1s 4s 7s 1m 4m 7m Sw Ww Ew Gd Rd", "9p"))));
+        ASSERT_TRUE(_game->GetSession().PerformPerson(HandAction::MakeDiscard(T("9p"), false)).has_value());
+
+        DrawOnly();  // the draw is the first to see the move
+        EXPECT_EQ(_table->FlightCount(), 0u);
+        Draw();
+
+        EXPECT_EQ(_table->FlightCount(), 0u);
+        EXPECT_TRUE(TileCalls().empty());
+        EXPECT_FALSE(_table->GetLayout().slots.empty()) << "the felt and the marks are still laid out";
+        LogEvent::Flush();
+        EXPECT_EQ(_log->Count(LogLevel::Error, {"MahjongTableComponent", "no item board"}), 1u);
     }
 
 }  // namespace BECore::Mahjong::Tests

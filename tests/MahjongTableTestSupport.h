@@ -611,12 +611,7 @@ namespace BECore::Mahjong::Tests {
             IntrusivePtr<ITexture> atlas = _renderer->CreateTexture(pixels.data(), kTextureSide, kTextureSide);
             _atlasTexture = atlas.Get();
             _standInAtlas = atlas;
-            _table->SetAtlasTexture(std::move(atlas));
-            if (OnBoard()) {
-                ASSERT_NO_FATAL_FAILURE(UseBoardHand());
-            } else {
-                _table->UseBoardHand(false);  // whatever `kBoardHandVariable` says
-            }
+            ASSERT_NO_FATAL_FAILURE(SetUpBoardTiles());
             IntrusivePtr<ITexture> emblems = _renderer->CreateTexture(pixels.data(), kTextureSide, kTextureSide);
             _emblemTexture = emblems.Get();
             _table->SetEmblemTexture(std::move(emblems));
@@ -630,11 +625,6 @@ namespace BECore::Mahjong::Tests {
 
         /// What a fixture has to give the game before the scene first updates (that update makes the online client, which takes its settings then).
         virtual void BeforeFirstUpdate() {}
-
-        /// False for a fixture whose tiles the table draws itself, the item board switched off.
-        virtual bool OnBoard() const {
-            return true;
-        }
 
         /// False for a fixture of a game that runs without its bindings.
         virtual bool HandsBindings() const {
@@ -681,13 +671,9 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        /// One frame as the app runs it: on the item board, which is given a table only in an update, an update with no game time and then the draw
-        /// (`DrawOnly`); else the draw alone.
+        /// One frame as the app runs it: the item board is given a table only in an update, so an update with no game time and then the draw
+        /// (`DrawOnly`).
         void Draw() {
-            if (!OnBoard()) {
-                DrawOnly();
-                return;
-            }
             const float width = _table->GetLayout().viewWidth;
             const float height = _table->GetLayout().viewHeight;
             const TableProfile profile = _table->GetLayout().profile;
@@ -703,12 +689,10 @@ namespace BECore::Mahjong::Tests {
 
         /// The draw of a frame, then its end as `Application::RunFrame` does it after the present (`FrameArena::Advance`), so the frame arena's
         /// memory of the box meshes is given back and a steady frame does not take a new chunk of it every few frames. For a case about the draw
-        /// itself; on the item board the tiles are those of the last update.
+        /// itself; the tiles are those of the last update.
         void DrawOnly() {
             _renderer->ClearCalls();
-            if (OnBoard()) {
-                GiveBoardTilesTheAtlas();
-            }
+            GiveBoardTilesTheAtlas();
             _manager->DrawAll();
             FrameArena::Advance();
         }
@@ -749,10 +733,9 @@ namespace BECore::Mahjong::Tests {
             return nullptr;
         }
 
-        /// Puts every resting and flying tile of the table on the item board, whose item prefabs are read from the source tree; the tile sprites
-        /// of the game's library go in with textures of their own (`GiveBoardTilesTheAtlas`). `SetUp` does it (`OnBoard`); an update publishes
-        /// the tiles.
-        void UseBoardHand() {
+        /// Gives the table's item board its item prefabs from the source tree, and the tile sprites of the game's library textures of their own
+        /// (`GiveBoardTilesTheAtlas`). `SetUp` does it; an update publishes the tiles.
+        void SetUpBoardTiles() {
             ItemBoardComponent* board = TileBoard();
             ASSERT_NE(board, nullptr) << "no item board below the node Table";
             board->UseNodeLoader(MakeDirectoryNodeLoader(ShippedConfigDirectory()));
@@ -761,10 +744,9 @@ namespace BECore::Mahjong::Tests {
                     _boardSprites.push_back(MakeUnique<EvictProbeSprite>(StringView(sprite.name), sprite.rect));
                 }
             }
-            _table->UseBoardHand(true);
         }
 
-        /// Puts the stand-in atlas on the sprites of the board's items, so that a tile the board draws is a tile draw as one of the table is. Not
+        /// Puts the stand-in atlas on the sprites of the board's items, which is how a draw of a tile of the table is told (`IsTileDraw`). Not
         /// through the library, whose tile sprites canvases show too: their pictures are no tiles of the table.
         void GiveBoardTilesTheAtlas() {
             ItemBoardComponent* board = TileBoard();
@@ -799,17 +781,9 @@ namespace BECore::Mahjong::Tests {
             return calls;
         }
 
-        /// Takes the atlas from the table and forgets its address: the texture is freed, and another one made later may be given the same address, which
-        /// `TileCalls` would then count as a tile.
-        void RemoveAtlasTexture() {
-            _table->SetAtlasTexture({});
-            _standInAtlas.Reset();
-            _atlasTexture = nullptr;
-        }
-
-        /// Whether the call draws a tile: from the atlas, and not its white square, which is a flat colour (a tile's shadow).
+        /// Whether the call draws a tile: from the stand-in atlas of the board's sprites.
         bool IsTileDraw(const DrawCall& call) const {
-            return call.kind == DrawKind::Texture && call.texture == _atlasTexture && !SameSource(call, WhiteRect());
+            return call.kind == DrawKind::Texture && call.texture == _atlasTexture;
         }
 
         /// A draw of a tile and, when it was turned, the turn as the renderer was asked for it
@@ -818,9 +792,9 @@ namespace BECore::Mahjong::Tests {
             Optional<TurnedDraw> turn;
         };
 
-        /// The draws of tiles in the order of the layout's slots. The item board draws zone by zone and places by transforms, so on it a draw
-        /// within `kSlotTolerance` of a slot (of the viewer's hand also raised) takes the slot's place in the order and its numbers; the other
-        /// draws (tiles in the air) follow as recorded.
+        /// The draws of tiles in the order of the layout's slots. The item board draws zone by zone and places by transforms, so a draw within
+        /// `kSlotTolerance` of a slot (of the viewer's hand also raised) takes the slot's place in the order and its numbers; the other draws
+        /// (tiles in the air) follow as recorded.
         Vector<TileDraw> TileDraws() const {
             Vector<TileDraw> drawn;
             for (size_t i = 0; i < _renderer->calls.size(); ++i) {
@@ -832,9 +806,6 @@ namespace BECore::Mahjong::Tests {
                     draw.turn = *turn;
                 }
                 drawn.push_back(eastl::move(draw));
-            }
-            if (!OnBoard()) {
-                return drawn;
             }
             const TableLayout& layout = _table->GetLayout();
             const ViewTransform view = ViewTransform::Fit(layout.viewWidth, layout.viewHeight, _renderer->width, _renderer->height);
@@ -1339,7 +1310,7 @@ namespace BECore::Mahjong::Tests {
         MahjongGame* _game = nullptr;
         MahjongTableComponent* _table = nullptr;
         IntrusivePtr<ITexture> _standInAtlas;               // what `_atlasTexture` points at, held for the sprites of the board
-        Vector<UniquePtr<EvictProbeSprite>> _boardSprites;  // `UseBoardHand`
+        Vector<UniquePtr<EvictProbeSprite>> _boardSprites;  // `SetUpBoardTiles`
     };
 
 }  // namespace BECore::Mahjong::Tests

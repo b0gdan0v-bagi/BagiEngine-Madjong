@@ -10,9 +10,9 @@ namespace BECore::Mahjong {
     /**
      * The tiles that arrive somewhere new fly there: a discard to the pile, a claimed tile into the new set, the tiles of a kong, a draw
      * from the wall into the hand. The table component keeps a `TableSnapshot` of the frame it drew last and makes one of the frame it
-     * draws now; `PlanFlights` says which slots are new and where the tile came from. A flight carries no tile identity: the component
-     * draws the slot's own face at an interpolated rectangle (`FlightRect`) and turn (`FlightPlacement`), so a flight shows nothing the
-     * slot itself does not (no peeking).
+     * draws now; `PlanFlights` says which slots are new and which slot each tile comes from. A flight carries no tile identity: the item
+     * of the slot moves there from the source's place and shows what its own slot does, so a flight shows nothing the slot itself does
+     * not (no peeking).
      */
 
     /// Well inside the pace of the computers (`kComputerStepSeconds` in the table component), so a flight never changes the pace.
@@ -58,14 +58,10 @@ namespace BECore::Mahjong {
         int winIndex = -1;
     };
 
-    /// One slot of the new layout that flies, and the rectangle it flies from; a plan is made only for the same viewer and view size, so
-    /// the two layouts share view units.
+    /// One slot of the new layout that flies, and the slot it leaves.
     struct TileFlight {
         SlotKey key;
-        Rect from;
-        /// The turn of the slot the tile leaves.
-        float fromRotation = 0.0f;
-        /// The slot of the old layout the tile leaves, the one `from` is the rectangle of
+        /// The slot of the old layout the tile leaves
         SlotKey source;
     };
 
@@ -92,28 +88,5 @@ namespace BECore::Mahjong {
      * Empty when `before` has no slots, the viewer or the view size differ, or nothing is new. In the order of the slots of `after`.
      */
     [[nodiscard]] Vector<TileFlight> PlanFlights(const TableSnapshot& before, const TableSnapshot& after, Span<const HandMove> newMoves);
-
-    /// How a tile is handed to a draw: the unturned rectangle, the turn in degrees clockwise and the pivot (`DrawTransform`).
-    struct TilePlacement {
-        Rect upright;
-        float rotation = 0.0f;
-        float pivotX = 0.0f;
-        float pivotY = 0.0f;
-    };
-
-    /// The placement of a tile that lies in `screenRect` turned by `rotation` (a slot as laid).
-    [[nodiscard]] TilePlacement PlacementOf(const Rect& screenRect, float rotation) noexcept;
-
-    /**
-     * @brief How a flying tile is drawn at `progress` (0 = the source slot, 1 = `to`, clamped; NaN is 0).
-     *
-     * The centre follows `FlightRect`; the size runs from the unturned size of the source to that of `to`; the turn runs from
-     * `fromRotation` to `to.rotation` the shorter way round (0 and 270 meet through 315). At 0 the placement is that of the source slot,
-     * at 1 exactly that of `to`: no jump at the landing.
-     */
-    [[nodiscard]] TilePlacement FlightPlacement(const TileFlight& flight, const TileSlot& to, float progress);
-
-    /// The rectangle of a flight at `progress` (0 = `from`, 1 = `to`, clamped; NaN is 0): x, y, width and height interpolated.
-    [[nodiscard]] Rect FlightRect(const TileFlight& flight, const Rect& to, float progress);
 
 }  // namespace BECore::Mahjong

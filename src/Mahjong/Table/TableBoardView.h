@@ -11,7 +11,7 @@
 
 namespace BECore::Mahjong {
 
-    /// What one tile of the viewer's hand is marked with: the table's own draw and the board read the same
+    /// What one tile of the viewer's hand is marked with
     struct HandTileMarks {
         bool drawn = false;         ///< the tile just drawn
         bool chow = false;          ///< the offered chow would take it
@@ -83,7 +83,7 @@ namespace BECore::Mahjong {
      * @brief Makes @p view the items of the slots of @p table; true when it changed. Written in place: an unchanged table
      * allocates nothing
      *
-     * A slot shows what the table's own draw shows there (`TileOfSlot`), as an item of `nodes/MahjongTile`; a wall stack is one of
+     * A slot shows the face `TileOfSlot` gives, as an item of `nodes/MahjongTile`; a wall stack is one of
      * `nodes/MahjongStack` and the viewer's hand has the board's own prefab. A face-up tile is named by its tile and which copy of it this is:
      * it keeps the key while it keeps its slot and face, and a face that comes up in another slot takes the key of the same face that
      * left, which the board moves. So @p view has to be the one written last. A face-down tile and a wall stack are named by their place,

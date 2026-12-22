@@ -4,7 +4,7 @@
     <component type="MahjongTableComponent" />
   </components>
   <children>
-    <!-- The table's tiles on the engine's item board (a row for the viewer's hand, a one-row grid for each other hand), behind BAGI_MAHJONG_BOARD_HAND; off, the board is never shown a view. The table writes the zones from its layout.
+    <!-- The table's tiles on the engine's item board (a row for the viewer's hand, a one-row grid for each other hand). The table writes the zones from its layout.
          Every flight is one move, whatever the two zones, and a tile in the air lies over the marks of the resting ones, its shadow too -->
     <node name="TileBoard">
       <components>
