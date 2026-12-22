@@ -76,6 +76,34 @@ namespace BECore::Mahjong {
             return money;
         }
 
+        /// Whether `seat` has discarded terminals and honours only and all of them still lie in the pile: none was claimed.
+        bool IsNagashi(const HandModel& model, Seat seat) noexcept {
+            const int discarded = model.GetHand(seat).discardCount;
+            const auto untaken = eastl::count_if(model.Discards().begin(), model.Discards().end(),
+                                                 [seat](const DiscardEntry& entry) { return entry.seat == seat && (entry.tile.IsTerminal() || entry.tile.IsHonour()); });
+            return discarded > 0 && untaken == discarded;
+        }
+
+        /// Whether the hand of `seat`, as it stands, waits for a tile.
+        bool IsSeatWaiting(const HandModel& model, Seat seat) {
+            const PlayerHand& hand = model.GetHand(seat);
+            return IsWaiting(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), model.GetSettings().rules.sevenPairsAnySuits);
+        }
+
+        /// What a drawn wall moves: nagashi mangan when a seat holds it, else the tenpai payments.
+        void SettleDrawnWall(const HandModel& model, HandSettlement& settlement) {
+            const RuleSet& rules = model.GetSettings().rules;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                settlement.waiting[seat] = rules.drawPool > 0 && IsSeatWaiting(model, seat);
+                settlement.nagashi[seat] = rules.nagashiScore > 0 && IsNagashi(model, seat);
+            }
+            if (eastl::any_of(settlement.nagashi.begin(), settlement.nagashi.end(), [](bool paid) { return paid; })) {
+                SettleNagashi(settlement.nagashi, settlement.east, rules, settlement.deltas);
+            } else {
+                SettleDrawPool(settlement.waiting, rules, settlement.deltas);
+            }
+        }
+
         /// What the score of `seat` reads from the hand and the table, win or no win.
         ScoreInput MakeSeatInput(const HandModel& model, Seat seat) {
             ScoreInput input;
@@ -139,6 +167,9 @@ namespace BECore::Mahjong {
         }
         const RuleSet& rules = finished.GetSettings().rules;
         settlement.deltas = Settle(settlement.scores, ending, rules);
+        if (result.has_value() && result->kind == ResultKind::Drawn) {
+            SettleDrawnWall(finished, settlement);
+        }
         settlement.stakesLeft = SettleTableMoney(MakeTableMoney(finished), ending, rules, settlement.deltas);
         return settlement;
     }

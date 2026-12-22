@@ -67,4 +67,34 @@ namespace BECore::Mahjong {
         return 0;
     }
 
+    void SettleDrawPool(const Array<bool, kSeatCount>& waiting, const RuleSet& rules, SeatScores& change) noexcept {
+        const int waitingSeats = static_cast<int>(eastl::count(waiting.begin(), waiting.end(), true));
+        if (waitingSeats == 0 || waitingSeats == kSeatCount) {
+            return;
+        }
+        const int share = rules.drawPool / (waitingSeats * (kSeatCount - waitingSeats));
+        for (Seat payer = 0; payer < kSeatCount; ++payer) {
+            for (Seat payee = 0; payee < kSeatCount; ++payee) {
+                if (!waiting[payer] && waiting[payee]) {
+                    change[payer] -= share;
+                    change[payee] += share;
+                }
+            }
+        }
+    }
+
+    void SettleNagashi(const Array<bool, kSeatCount>& nagashi, Seat east, const RuleSet& rules, SeatScores& change) {
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            if (!nagashi[seat]) {
+                continue;
+            }
+            SeatScores scores{};
+            scores[seat] = rules.nagashiScore;
+            const SeatScores paid = Settle(scores, {.winner = seat, .east = east, .from = seat, .source = WinSource::SelfDraw}, rules);
+            for (Seat other = 0; other < kSeatCount; ++other) {
+                change[other] += paid[other];
+            }
+        }
+    }
+
 }  // namespace BECore::Mahjong

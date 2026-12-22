@@ -89,6 +89,8 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 - `callingStake`: every seat that declared pays it, but not the one whose declaring discard was won on. The winner takes these and the stakes earlier hands left; a drawn hand leaves them all, and the match gives them to the next deal.
 - `honbaPayment`: what one honba adds per payer of a self-draw; the giver of a discard or a robbed kong pays all three.
 - A hand is told of both at `Begin` and drops what its rules have no number for; they are public (`TableView`). The match counts no honba yet.
+- `drawPool`: tenpai payments of a drawn wall. A seat waits by its tiles and melds alone: no yaku is asked, and a wait whose copies all lie open counts too.
+- `nagashiScore`: nagashi mangan, paid through the table's `payment` as a self-draw. It replaces the tenpai payments of that draw; it is no win, so it takes no honba and leaves the stakes. Claims the seat made itself do not spoil it.
 
 ## Furiten
 

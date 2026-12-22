@@ -174,6 +174,11 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD bool noKuikae = false;
         /// What one honba adds to a win, per payer of a self-draw; the giver of a discard or a robbed kong pays it for all three.
         BE_REFLECT_FIELD int honbaPayment = 0;
+        /// At a drawn wall the seats that do not wait give this to those that do, when there are some of each (tenpai payments).
+        BE_REFLECT_FIELD int drawPool = 0;
+        /// Nagashi mangan: at a drawn wall a seat whose discards are all terminals and honours, none claimed, is paid as a self-draw
+        /// winner with this score.
+        BE_REFLECT_FIELD int nagashiScore = 0;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

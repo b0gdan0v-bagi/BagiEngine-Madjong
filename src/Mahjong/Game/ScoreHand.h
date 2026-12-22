@@ -16,11 +16,16 @@ namespace BECore::Mahjong {
         /// Every seat's score, also in a drawn hand (a seat that does not win scores the sets and the pair that stand).
         Array<ScoreBreakdown, kSeatCount> breakdowns;
         SeatScores scores{};
-        /// The change of each seat's points: what `Settle` makes of `scores` and what the stakes and the honba on the table move. All
-        /// zeros for a drawn hand under rules with neither; they sum to zero only when no stake is left or taken.
+        /// The change of each seat's points: what `Settle` makes of `scores` and what the end of the hand moves beside it
+        /// (`Payments.h`). All zeros for a drawn hand under rules that move nothing then; they sum to zero only when no stake is left
+        /// or taken.
         SeatScores deltas{};
         /// The stakes that stay on the table for the next hand: those of a drawn hand, 0 after a win.
         int stakesLeft = 0;
+        /// The seats that waited at a drawn wall; all false under rules with no `RuleSet::drawPool`.
+        Array<bool, kSeatCount> waiting{};
+        /// The seats paid nagashi mangan (`RuleSet::nagashiScore`).
+        Array<bool, kSeatCount> nagashi{};
     };
 
     /**

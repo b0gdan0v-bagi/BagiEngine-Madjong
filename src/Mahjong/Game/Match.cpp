@@ -9,9 +9,9 @@ namespace BECore::Mahjong {
 
         /// The most the stakes and the honba of one hand move between seats (`SettleTableMoney`).
         constexpr int64_t kMaxTableMoney = static_cast<int64_t>(kMaxTableStakes + kSeatCount + (kSeatCount - 1) * kMaxHonba) * kMaxRulePoints;
-        /// The most a seat's points change in one hand, whatever the rules' payment formula answers: it settles with each of the
-        /// `kSeatCount - 1` other seats, and `Settle` holds the net between two seats to `kMaxPayment`.
-        constexpr int64_t kMaxChangeInHand = static_cast<int64_t>(kSeatCount - 1) * kMaxPayment + kMaxTableMoney;
+        /// The most a seat's points change in one hand, whatever the rules' payment formula answers: a hand calls `Settle` at most once
+        /// per seat (four nagashi), a call moves at most `kMaxPayment` between two seats, and tenpai payments are below one call.
+        constexpr int64_t kMaxChangeInHand = static_cast<int64_t>(kSeatCount) * (kSeatCount - 1) * kMaxPayment + kMaxTableMoney;
         /// What a seat reaches in `kMaxHandsPerMatch` hands. A replayed drawn hand may pay and is not counted, so the hands of a match
         /// have no bound and the scores are held here.
         constexpr int64_t kMaxMatchScore = kMaxScore + kMaxHandsPerMatch * kMaxChangeInHand;

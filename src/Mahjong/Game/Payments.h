@@ -54,4 +54,14 @@ namespace BECore::Mahjong {
      */
     [[nodiscard]] int SettleTableMoney(const TableMoney& money, const HandEnding& end, const RuleSet& rules, SeatScores& change) noexcept;
 
+    /**
+     * @brief Adds to `change` the tenpai payments of a drawn wall: every seat that does not wait gives every waiting one
+     *        `drawPool / (waiting * others)`. Nobody or everybody waiting moves nothing.
+     */
+    void SettleDrawPool(const Array<bool, kSeatCount>& waiting, const RuleSet& rules, SeatScores& change) noexcept;
+
+    /// Adds to `change` what each seat of `nagashi` is paid: `Settle` of a self-draw by it with the score `nagashiScore` and no
+    /// score of the others.
+    void SettleNagashi(const Array<bool, kSeatCount>& nagashi, Seat east, const RuleSet& rules, SeatScores& change);
+
 }  // namespace BECore::Mahjong
