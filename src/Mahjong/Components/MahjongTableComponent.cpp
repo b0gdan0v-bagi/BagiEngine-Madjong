@@ -811,15 +811,56 @@ namespace BECore::Mahjong {
         }
         RefreshSelection(game);
         const Optional<int> hit = HitHandTile(_shown.layout, event.sceneX, event.sceneY);
-        const Seat actor = game->GetSession().Actor();
-        const PlayerHand& held = game->GetMatch().Hand().GetHand(actor);
-        // The layout is the last frame's: it must be of this hand
-        if (hit && (SeenHandOf(*game) != _seenHand || _shown.layout.viewer != actor || *hit < 0 || *hit >= static_cast<int>(held.concealed.size()))) {
+        // With the board a tile is the gestures' (`TapFromBoard`): a press that gets here only clears, also a second finger's on the hand
+        if (BoardDraws() && hit) {
             return true;
         }
         // A handler of the action this makes may switch the scene and destroy the component: nothing of it is touched after the call
-        TapHandTile(*game, hit);
+        ClickHand(*game, hit);
         return true;
+    }
+
+    void MahjongTableComponent::ClickHand(MahjongGame& game, const Optional<int>& hit) {
+        const Seat actor = game.GetSession().Actor();
+        const PlayerHand& held = game.GetMatch().Hand().GetHand(actor);
+        // The layout is the last frame's: it must be of this hand
+        if (hit && (SeenHandOf(game) != _seenHand || _shown.layout.viewer != actor || *hit < 0 || *hit >= static_cast<int>(held.concealed.size()))) {
+            return;
+        }
+        TapHandTile(game, hit);
+    }
+
+    void MahjongTableComponent::NoteBoardPress(const PointerEvent& event) {
+        if (!BoardDraws()) {
+            return;
+        }
+        if (IsTouchOrPen(event)) {
+            _touchSeen = true;
+        }
+        // While the board holds a press this one is another pointer's, and the tap to come is not its
+        if (event.button != SDL_BUTTON_LEFT || (_boardPress && _tableBoard.HoldsPress(_boardPress->which))) {
+            return;
+        }
+        _boardPress.reset();
+        if (const MahjongGame* game = MahjongGame::GetActive()) {
+            const TableSession& session = game->GetSession();
+            _boardPress = BoardPress{event.sceneX, event.sceneY, event.which, &session, session.StartCount(), session.Version()};
+        }
+    }
+
+    void MahjongTableComponent::TapFromBoard() {
+        const Optional<BoardPress> press = _boardPress;
+        _boardPress.reset();
+        MahjongGame* game = PersonToAct();
+        if (!press || game == nullptr || !BoardDraws()) {
+            return;
+        }
+        const TableSession& session = game->GetSession();
+        if (press->session != &session || press->starts != session.StartCount() || press->version != session.Version()) {
+            return;
+        }
+        RefreshSelection(game);
+        ClickHand(*game, HitHandTile(_shown.layout, press->x, press->y));
     }
 
     void MahjongTableComponent::OnPointerEnter(const PointerEvent& event) {
@@ -852,6 +893,10 @@ namespace BECore::Mahjong {
             if (session.HandoffPending()) {
                 session.Reveal();
             }
+            return;
+        }
+        if (event.action.ToStringView() == kTapHandAction) {
+            TapFromBoard();
             return;
         }
         const Optional<ButtonKind> kind = ButtonOf(event.action.ToStringView(), event.value.ToStringView());

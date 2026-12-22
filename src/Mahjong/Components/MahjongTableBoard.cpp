@@ -1,5 +1,6 @@
 #include "MahjongTableBoard.h"
 
+#include <BECore/GameManager/CoreManager.h>
 #include <EASTL/algorithm.h>
 #include <cmath>
 
@@ -42,7 +43,7 @@ namespace BECore::Mahjong {
         _view.items.clear();
         _published.reset();
         const SceneNode* const node = FindChild(table, kBoardNode);
-        if (node == nullptr || !FindZone(*node, TableBoardZones::Side(0).hand, _hand)) {
+        if (node == nullptr || !FindZone(*node, TableBoardZones::Side(0).hand, _hand) || !FindZone(*node, TableBoardZones::handStrip, _strip)) {
             return false;
         }
         if (!FindZone(*node, TableBoardZones::wallTop, _wallTop) || !FindZone(*node, TableBoardZones::wallBottom, _wallBottom) || !FindZone(*node, TableBoardZones::wallRight, _wallRight) ||
@@ -60,7 +61,10 @@ namespace BECore::Mahjong {
                 }
             }
         }
-        _board = node->GetComponent<ItemBoardComponent>();
+        _gestures = node->GetComponent<ItemGesturesComponent>();
+        if (_gestures) {
+            _board = node->GetComponent<ItemBoardComponent>();
+        }
         return _board != nullptr;
     }
 
@@ -69,6 +73,7 @@ namespace BECore::Mahjong {
         published.view = {layout.viewer, layout.shape, layout.profile, layout.viewWidth, layout.viewHeight};
         Geometry& geometry = published.geometry;
         geometry.wall = layout.zones.wall;
+        geometry.strip = HandStripOf(layout);
         Rect last;
         int lastIndex = 0;
         Array<int, kSeatCount> discards{};
@@ -187,6 +192,8 @@ namespace BECore::Mahjong {
             }
         }
         WriteWall(geometry.wall);
+        _strip.transform->SetPosition({geometry.strip.x, geometry.strip.y, 0.0f});
+        _strip.rect->SetSize({geometry.strip.w, geometry.strip.h});
     }
 
     void MahjongTableBoard::Publish(const TableBoardInput& table, const TableBoardMotion& motion) {
@@ -255,7 +262,14 @@ namespace BECore::Mahjong {
         return Found() ? static_cast<size_t>(eastl::count_if(_flying.begin(), _flying.end(), [&](uint32_t key) { return _board->IsMoving(key); })) : 0;
     }
 
+    bool MahjongTableBoard::HoldsPress(uint32_t which) const {
+        return Found() && CoreManager::GetUIInput().HoldsPress(*_gestures, which);
+    }
+
     void MahjongTableBoard::Clear() {
+        if (Found() && _published) {
+            _strip.rect->SetSize({});
+        }
         _published.reset();
         if (Found() && HasTiles()) {
             _view.items.clear();

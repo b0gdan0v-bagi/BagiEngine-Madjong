@@ -286,11 +286,14 @@ namespace BECore::Mahjong {
     /// The rectangle round the slots of meld `meldIndex` of `seat`; empty when there is none.
     [[nodiscard]] Rect BoundsOfMeld(const TableLayout& layout, Seat seat, int meldIndex);
 
-    /// The index (in the viewer's concealed tiles) of the hand tile for a click at (x, y). Forgiving: the region is the unraised strip of
-    /// the hand, from the top of the tiles to a margin under them at the scale of the tile (`kEdge` in the source) and from the first
-    /// tile's left edge to the last one's right edge. The margin reaches the bottom of the fitted table only where the hand lies on the
-    /// rim; the region does not follow the view's own bottom. Inside the region the tile nearest in x wins (the later one on an overlap or
-    /// a tie). The bonus row and the melds lie outside it.
+    /// Where a press is on the viewer's hand. Forgiving: the unraised strip of the hand, from the top of the tiles to a margin under
+    /// them at the scale of the tile (`kEdge` in the source) and from the first tile's left edge to the last one's right edge. The margin
+    /// reaches the bottom of the fitted table only where the hand lies on the rim; the region does not follow the view's own bottom. The
+    /// bonus row and the melds lie outside it. Empty when the layout has no tile of the viewer's hand
+    [[nodiscard]] Rect HandStripOf(const TableLayout& layout);
+
+    /// The index (in the viewer's concealed tiles) of the hand tile for a click at (x, y): inside `HandStripOf` (its bottom edge is out)
+    /// the tile nearest in x wins (the later one on an overlap or a tie), outside it none.
     [[nodiscard]] Optional<int> HitHandTile(const TableLayout& layout, float x, float y);
 
 }  // namespace BECore::Mahjong

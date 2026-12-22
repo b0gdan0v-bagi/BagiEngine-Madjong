@@ -9,6 +9,7 @@
 #include <Generated/MahjongSoundComponent.gen.hpp>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Table/SoundCue.h>
+#include <Mahjong/Table/TableBoardView.h>
 
 namespace BECore::Mahjong {
 
@@ -29,8 +30,11 @@ namespace BECore::Mahjong {
         }
     }
 
-    void MahjongSoundComponent::OnAction(const InputEvents::ActionEvent& /*event*/) {
-        _clicked = true;
+    void MahjongSoundComponent::OnAction(const InputEvents::ActionEvent& event) {
+        // The board's tap on the hand is no button: what it does is heard by its move
+        if (event.action.ToStringView() != kTapHandAction) {
+            _clicked = true;
+        }
     }
 
     void MahjongSoundComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& /*event*/) {

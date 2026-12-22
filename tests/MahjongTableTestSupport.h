@@ -3,6 +3,7 @@
 #include <Apps/AppManager.h>
 #include <BECore/Bindings/BindingsComponent.h>
 #include <BECore/Board/ItemBoardComponent.h>
+#include <BECore/Board/ItemGesturesComponent.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Memory/FrameArena.h>
 #include <BECore/Reflection/XmlDeserializer.h>
@@ -25,6 +26,7 @@
 #include <Events/InputEvents.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
+#include <Mahjong/Components/MahjongPointerWatchComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Table/TablePalette.h>
@@ -727,13 +729,32 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        /// Whether `handler` is the table or the hints: the two pointer targets of the scene's own, which a press passes through to the table.
+        /// Whether `handler` is a pointer target of the table's own: the table, the hints, the board's gestures or the watcher above them.
         bool IsOwnPointerTarget(const IUIInputHandler* handler) const {
-            return handler != nullptr && (handler == static_cast<const IUIInputHandler*>(_table) || handler == static_cast<const IUIInputHandler*>(MahjongHintsComponent::GetActive()));
+            if (handler == nullptr) {
+                return false;
+            }
+            if (handler == static_cast<const IUIInputHandler*>(_table) || handler == static_cast<const IUIInputHandler*>(MahjongHintsComponent::GetActive())) {
+                return true;
+            }
+            const ItemBoardComponent* board = TileBoard();
+            const SceneNode* node = board != nullptr ? board->TryGetNode() : nullptr;
+            if (node == nullptr) {
+                return false;
+            }
+            if (handler == static_cast<const IUIInputHandler*>(node->GetComponent<ItemGesturesComponent>().Get())) {
+                return true;
+            }
+            for (const auto& child : node->GetChildren()) {
+                if (handler == static_cast<const IUIInputHandler*>(child->GetComponent<MahjongPointerWatchComponent>().Get())) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// A left click (press and release) at a point of the view through the engine's input path: a canvas above the table that takes it
-        /// consumes it, otherwise it reaches the table. True when a handler other than the table and the hints took the press.
+        /// consumes it, otherwise it reaches the table. True when a handler other than the table's own targets took the press.
         bool Click(float x, float y, SDL_MouseID which = 0) {
             UIInput& input = CoreManager::GetUIInput();
             const bool dispatched = input.DispatchMouseButtonDown(MouseButton(x, y, true, which));

@@ -3,6 +3,7 @@
 #include <BECore/Board/BoardView.h>
 #include <BECore/Board/GridZoneComponent.h>
 #include <BECore/Board/ItemBoardComponent.h>
+#include <BECore/Board/ItemGesturesComponent.h>
 #include <BECore/Board/RowZoneComponent.h>
 #include <BECore/RefCounted/IntrusivePtr.h>
 #include <BECore/Scene/Components/RectComponent.h>
@@ -31,7 +32,7 @@ namespace BECore::Mahjong {
      */
     class MahjongTableBoard {
     public:
-        /// Takes the board `TileBoard` and its zones below @p table; false when the node lacks them, and the table draws the tiles itself
+        /// Takes the board `TileBoard`, its gestures and its zones below @p table; false when the node lacks them, and the table draws the tiles itself
         bool Find(const SceneNode& table);
 
         [[nodiscard]] bool Found() const {
@@ -52,7 +53,10 @@ namespace BECore::Mahjong {
         /// The items that left the source of a flight and have not landed
         [[nodiscard]] size_t FlyingCount() const;
 
-        /// Takes the tiles off the board; a board that was never shown one is not touched
+        /// Whether the board's gestures hold a press of the pointer @p which
+        [[nodiscard]] bool HoldsPress(uint32_t which) const;
+
+        /// Takes the tiles and the hand strip off the board; a board that was never shown them is not touched
         void Clear();
 
         /// Whether the board was given @p table on the slots of its layout already
@@ -72,7 +76,7 @@ namespace BECore::Mahjong {
             [[nodiscard]] bool operator==(const Block&) const = default;
         };
 
-        /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, the wall ring and the grids by
+        /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, its strip, the wall ring and the grids by
         /// screen position (`others`: by the position less one, as the viewer's hand is a row)
         struct Geometry {
             Rect first;
@@ -82,6 +86,7 @@ namespace BECore::Mahjong {
             Array<Array<Block, kMaxMelds>, kSeatCount> melds{};
             Array<Block, kSeatCount> bonus{};
             Rect wall;
+            Rect strip;  // `HandStripOf`
 
             [[nodiscard]] bool operator==(const Geometry&) const = default;
         };
@@ -130,6 +135,8 @@ namespace BECore::Mahjong {
         void WriteZones(const Geometry& geometry);
 
         IntrusivePtr<ItemBoardComponent> _board;
+        IntrusivePtr<ItemGesturesComponent> _gestures;
+        Zone<RowZoneComponent> _strip;
         Zone<RowZoneComponent> _hand;
         Array<Zone<GridZoneComponent>, kSeatCount - 1> _otherHands;  // as `Geometry::others`
         Array<Zone<GridZoneComponent>, kSeatCount> _piles;           // by screen position, as the melds and bonus rows

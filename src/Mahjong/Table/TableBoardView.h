@@ -40,10 +40,15 @@ namespace BECore::Mahjong {
         static constexpr auto wallRight = "WallRight"_intern;
         static constexpr auto wallBottom = "WallBottom"_intern;
         static constexpr auto wallLeft = "WallLeft"_intern;
+        /// The viewer's hand and its margin (`HandStripOf`): no item is ever in it, it is where the board takes a tap
+        static constexpr auto handStrip = "HandStrip"_intern;
 
         /// The zones at a screen position (`SeatPosition`)
         [[nodiscard]] static const TableBoardSideZones& Side(int position);
     };
+
+    /// The action of the board's tap rule (`config/nodes/MahjongTable.xml`): a tap in `TableBoardZones::handStrip`
+    inline constexpr StringView kTapHandAction = "MahjongTapHand";
 
     /// Where the item of a slot lies on the board
     struct TableBoardSlot {

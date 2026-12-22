@@ -10,7 +10,7 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// The margin under the viewer's hand tiles that still belongs to the hand strip (`HitHandTile`).
+        /// The margin under the viewer's hand tiles that still belongs to the hand strip (`HandStripOf`).
         constexpr float kEdge = 8.0f;
 
         constexpr float Centered(float total, float span) noexcept {
@@ -307,14 +307,12 @@ namespace BECore::Mahjong {
         return BoundsWhere(layout, [seat, meldIndex](const TileSlot& slot) { return slot.role == SlotRole::MeldTile && slot.seat == seat && slot.index == meldIndex; });
     }
 
-    Optional<int> HitHandTile(const TableLayout& layout, float x, float y) {
+    Rect HandStripOf(const TableLayout& layout) {
         bool any = false;
         float left = 0.0f;
         float right = 0.0f;
         float top = 0.0f;
         float bottom = 0.0f;
-        Optional<int> nearest;
-        float nearestDistance = 0.0f;
         for (const TileSlot& slot : layout.slots) {
             if (slot.role != SlotRole::HandTile || slot.seat != layout.viewer) {
                 continue;
@@ -327,15 +325,27 @@ namespace BECore::Mahjong {
             top = any ? eastl::min(top, rect.y) : rect.y;
             bottom = any ? eastl::max(bottom, tileBottom) : tileBottom;
             any = true;
+        }
+        return any ? Rect(left, top, right - left, bottom - top) : Rect();
+    }
+
+    Optional<int> HitHandTile(const TableLayout& layout, float x, float y) {
+        const Rect strip = HandStripOf(layout);
+        if (strip.w <= 0.0f || x < strip.x || x > strip.x + strip.w || y < strip.y || y >= strip.y + strip.h) {
+            return std::nullopt;
+        }
+        Optional<int> nearest;
+        float nearestDistance = 0.0f;
+        for (const TileSlot& slot : layout.slots) {
+            if (slot.role != SlotRole::HandTile || slot.seat != layout.viewer) {
+                continue;
+            }
             // the tile whose span is nearest in x; on a tie the later tile (slots are in index order)
-            const float distance = eastl::max(eastl::max(rect.x - x, x - (rect.x + rect.w)), 0.0f);
+            const float distance = eastl::max(eastl::max(slot.rect.x - x, x - (slot.rect.x + slot.rect.w)), 0.0f);
             if (!nearest || distance <= nearestDistance) {
                 nearest = slot.index;
                 nearestDistance = distance;
             }
-        }
-        if (!any || x < left || x > right || y < top || y >= bottom) {
-            return std::nullopt;
         }
         return nearest;
     }

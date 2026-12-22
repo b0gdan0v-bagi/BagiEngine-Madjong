@@ -108,7 +108,9 @@ namespace BECore::Mahjong {
      * **The pointer.** The table is one `PointerTargetComponent` for all its tiles (they are slots of the layout, not nodes), with the whole
      * output window as its shape, so a click in the bars beside the view still clears a selection. It stands at the draw order of its node,
      * the first of the scene: a canvas above it (a button, a modal) takes a press and a motion before it, and the hints, which only watch,
-     * see a press first. Which tile is under the pointer is the layout's test (`HitHandTile`, `SlotAt`), not the engine's.
+     * see a press first. Which tile is under the pointer is the layout's test (`HitHandTile`, `SlotAt`), not the engine's. With the
+     * item board a tap on the hand comes from the board's gestures at the release (`MahjongPointerWatchComponent` gives its point), and
+     * a press here only clears the selection.
      *
      * **Buttons.** The canvas `Actions` and `ActionsCompact` hold the same buttons by name and exactly one is shown (`NeedsCompactActions`);
      * the legal actions of the person to act decide which buttons show, asked again only when `ButtonsKey` moves, and the answers come as
@@ -170,6 +172,10 @@ namespace BECore::Mahjong {
 
         /// The same for the emblem atlas of the seat plates (`Table/EmblemAtlas.h`); an empty texture draws the plates without emblems.
         void SetEmblemTexture(IntrusivePtr<ITexture> texture);
+
+        /// With the board: a press the pointer watcher saw before anything took it. A touch or a pen turns the tap regime on, and the board's
+        /// tap on the hand (`kTapHandAction`) is answered with the point of a left one
+        void NoteBoardPress(const PointerEvent& event);
 
         /// The index (in the viewer's concealed tiles) of the tile drawn raised by the last `OnDraw`; the hints draw their marks on its `RaisedRect`.
         [[nodiscard]] Optional<int> SelectedHandIndex() const noexcept {
@@ -282,6 +288,10 @@ namespace BECore::Mahjong {
         void RefreshSelection(const MahjongGame* game);
         /// A click on a hand tile: `StepTap` says what it does. Needs `PersonToAct()`.
         void TapHandTile(MahjongGame& game, const Optional<int>& hit);
+        /// `TapHandTile` for a tile the layout of the last draw was hit at: one of another hand than the person's is ignored
+        void ClickHand(MahjongGame& game, const Optional<int>& hit);
+        /// The board's tap on the hand: the noted press, once, if the table is still at the version it was made at
+        void TapFromBoard();
         /// What the person to act at @p actor may do now: `LegalActions` of the hand, in a room the server's own list (`OnlineTable::actions`,
         /// without `next_hand`: a display hand lists nothing), in the practice the position's discards that declare nothing, in the
         /// tutorial what its table offers (`TutorialTable::Offered`). Valid until the next call.
@@ -315,6 +325,15 @@ namespace BECore::Mahjong {
             bool operator==(const SeenHand&) const = default;
         };
         [[nodiscard]] static SeenHand SeenHandOf(const MahjongGame& game);
+        /// A left press the pointer watcher saw: its point in the view and the table it was made on
+        struct BoardPress {
+            float x = 0.0f;
+            float y = 0.0f;
+            uint32_t which = 0;
+            const TableSession* session = nullptr;
+            uint64_t starts = 0;
+            uint64_t version = 0;
+        };
         /// What the table shows of the viewer's hand beyond the slots, worked out for its own draw and for the board alike
         struct ViewerHandLook {
             Array<HandTileMarks, kMaxConcealedTiles> marks{};
@@ -420,6 +439,7 @@ namespace BECore::Mahjong {
         SeenHand _givenHand;                             // the hand of `_given`
         size_t _givenMoves = 0;                          // and how many `Moves()` it had made
         bool _useBoardHand = false;                      // `UseBoardHand()`
+        Optional<BoardPress> _boardPress;                // noted for the board's tap, which takes it
         Vector<TileFlight> _flights;                     // the tiles in the air, flying to slots of `_shown.layout`; with the board only the batch it has not been given
         float _flightElapsed = 0.0f;                     // seconds since the batch of `_flights` was planned
         float _flightSeconds = kTileFlightSeconds;       // at Normal speed: `Seconds(_flightSeconds)` is the length of a flight

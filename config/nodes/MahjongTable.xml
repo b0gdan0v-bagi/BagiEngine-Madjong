@@ -14,6 +14,13 @@
             <move duration="0.3" ease="CubicOut" />
           </moves>
         </component>
+        <!-- A tap on the hand strip; the table picks the tile by the point of the press. The threshold is past any window, so the release alone says
+             whether it was a tap -->
+        <component type="ItemGesturesComponent" dragThreshold="100000">
+          <rules>
+            <rule gesture="Tap" from="HandStrip" action="MahjongTapHand" />
+          </rules>
+        </component>
       </components>
       <children>
         <node name="DiscardsBottom">
@@ -239,6 +246,19 @@
             <component type="TransformComponent" />
             <component type="RectComponent" width="0" height="64" />
             <component type="RowZoneComponent" />
+          </components>
+        </node>
+        <node name="HandStrip">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="RowZoneComponent" />
+          </components>
+        </node>
+        <!-- A child of the board, so it is asked before the board's gestures: it sees a press and takes none -->
+        <node name="PointerWatch">
+          <components>
+            <component type="MahjongPointerWatchComponent" />
           </components>
         </node>
       </children>
