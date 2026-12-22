@@ -122,6 +122,8 @@ namespace BECore::Mahjong {
         Seat from = kNoSeat;
         bool loose = false;
         bool lastLiveTile = false;
+        /// The seats that win on the same tile besides `winner` (`RuleSet::allRonWin`); each holds the 13 tiles it waited with.
+        Array<bool, kSeatCount> alsoWon{};
     };
 
     /// A tile in the shared discard pile, in the order discarded; a tile that is claimed leaves the pile.
@@ -164,7 +166,8 @@ namespace BECore::Mahjong {
      *        is said aloud. `Moves()` holds carried-out claims only, so a claim that lost is only here.
      *
      * `serial` counts the windows settled in this hand from 1, so a front end tells a new result from one it has seen. `winner` is
-     * `kNoSeat` when all passed (`winningKind` is then not read). `beaten`: every seat that claimed and did not win, in seat order.
+     * `kNoSeat` when all passed (`winningKind` is then not read). `beaten`: every seat that claimed and did not win, in seat order
+     * (not those of `HandResult::alsoWon`).
      */
     struct ClaimWindowResult {
         int serial = 0;
@@ -228,7 +231,7 @@ namespace BECore::Mahjong {
      * `HandStatus` and never assert on a bad input: a refused action leaves the model exactly as it was. Nothing is compulsory.
      *
      * A discard opens `Phase::Claim` only when some other seat has a legal claim (`LegalClaims`), otherwise the next seat draws at
-     * once. The window is settled as soon as no seat still to decide could beat the best claim made, so such a seat is not asked.
+     * once. The window is settled as soon as no seat still to decide could change the outcome, so such a seat is not asked.
      * The turn after a claim goes to the seat after the claimer (also after a kong, which draws a loose tile first).
      *
      * An upgraded kong can be robbed, only to win: `Phase::RobKong` opens when another seat can win on the tile; the robber takes the
@@ -448,16 +451,17 @@ namespace BECore::Mahjong {
         /// False (no window) when no seat other than `from` has a legal claim on `tile`.
         bool OpenWindow(Phase phase, Seat from, Tile tile);
         void ResolveClaims();
-        /// True when no seat still to decide could change the outcome (a chow cannot beat a mahjong claim, so it is not waited for).
+        /// True when no seat still to decide could change the outcome (a chow cannot beat a mahjong claim, so it is not waited for;
+        /// under `allRonWin` every other mahjong claim is).
         [[nodiscard]] bool WindowIsDecided() const;
-        /// The seat whose claim wins: the best priority, a tie going to the seat farther counter-clockwise from `_current`;
-        /// `kNoSeat` when nobody claimed.
+        /// The seat whose claim wins: the best priority, a tie going to the seat farther counter-clockwise from `_current` (to the
+        /// nearer one under `allRonWin`); `kNoSeat` when nobody claimed.
         [[nodiscard]] Seat BestClaimant() const;
         /// Under `furiten`: `tile` of seat `from` (with `concealedKong`, the tile of its concealed kong) has gone by every other seat
         /// that would have completed its hand with it.
         void MarkPassedWins(Seat from, Tile tile, bool concealedKong) noexcept;
         /// Ends the robbing window: `robber` takes `tile` from the kong of `owner` and wins, or (`kNoSeat`) the kong is completed.
-        void ResolveRobbery(Seat owner, Seat robber, Tile tile);
+        void ResolveRobbery(Seat owner, Seat robber, Tile tile, const Array<bool, kSeatCount>& alsoWon);
         /// Makes the declared kong of `tile`: the open pung of `seat` grows by the fourth tile of its hand, or without a pung its four
         /// tiles become a concealed kong; then the indicator and the loose-tile draw. The seat holds the tiles: the declaration checked
         /// it, and no hand changes while the robbing window is open.

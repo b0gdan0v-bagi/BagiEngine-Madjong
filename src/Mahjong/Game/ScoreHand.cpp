@@ -172,7 +172,8 @@ namespace BECore::Mahjong {
         // still in the pile.
         if (static_cast<int>(input.hand.concealed.size()) + kTilesPerSet * static_cast<int>(input.hand.melds.size()) == kDealtTiles) {
             input.hand.AddConcealed(win.winningTile);
-            if (win.source == WinSource::Discard) {
+            // A further winner of a finished hand: the tile has left the pile with the first one.
+            if (win.source == WinSource::Discard && model.GetPhase() != Phase::Finished) {
                 --input.visibleWinningTileCopies;
             }
         }
@@ -186,9 +187,17 @@ namespace BECore::Mahjong {
         settlement.winner = settlement.kind == ResultKind::Win ? result->winner : kNoSeat;
         settlement.east = finished.East();
         settlement.roundWind = finished.RoundWind();
+        if (settlement.kind == ResultKind::Win) {
+            settlement.alsoWon = result->alsoWon;
+        }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            const bool wins = settlement.winner == seat;
-            settlement.breakdowns[seat] = ScoreSeat(wins ? MakeWinInput(finished, *result) : MakeSeatInput(finished, seat));
+            if (settlement.winner == seat || settlement.alsoWon[seat]) {
+                HandResult win = *result;
+                win.winner = seat;
+                settlement.breakdowns[seat] = ScoreSeat(MakeWinInput(finished, win));
+            } else {
+                settlement.breakdowns[seat] = ScoreSeat(MakeSeatInput(finished, seat));
+            }
             settlement.scores[seat] = settlement.breakdowns[seat].score;
         }
         HandEnding ending{.winner = settlement.winner, .east = settlement.east};
@@ -203,6 +212,18 @@ namespace BECore::Mahjong {
         }
         const Seat liable = IsSeat(settlement.winner) ? LiableSeat(finished, settlement.winner, settlement.breakdowns[settlement.winner]) : kNoSeat;
         SettleLiability(liable, ending, settlement.deltas);
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            if (!settlement.alsoWon[seat]) {
+                continue;
+            }
+            HandEnding further = ending;
+            further.winner = seat;
+            SeatScores paid = Settle(settlement.scores, further, rules);
+            SettleLiability(LiableSeat(finished, seat, settlement.breakdowns[seat]), further, paid);
+            for (Seat other = 0; other < kSeatCount; ++other) {
+                settlement.deltas[other] += paid[other];
+            }
+        }
         settlement.stakesLeft = SettleTableMoney(MakeTableMoney(finished, liable), ending, rules, settlement.deltas);
         return settlement;
     }

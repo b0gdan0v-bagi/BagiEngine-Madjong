@@ -181,6 +181,8 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int nagashiScore = 0;
         /// Pao: the seat whose tile made a winner's third dragon set or fourth wind set pays for the big three dragons or four winds.
         BE_REFLECT_FIELD bool liability = false;
+        /// Every mahjong claim of one tile wins, not only the best placed one (`HandResult::alsoWon`).
+        BE_REFLECT_FIELD bool allRonWin = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

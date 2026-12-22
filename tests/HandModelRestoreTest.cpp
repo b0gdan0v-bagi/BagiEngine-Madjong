@@ -75,6 +75,9 @@ namespace BECore::Mahjong::Tests {
                 const HandResult& result = *state.result;
                 AppendFormat(text, " result {}/{}/{}/{}/{}/{}/{}", static_cast<int>(result.kind), result.winner, ToString(result.winningTile), static_cast<int>(result.source), result.from,
                              result.loose, result.lastLiveTile);
+                for (const bool also : result.alsoWon) {
+                    AppendFormat(text, " {}", also);
+                }
             } else {
                 text += " open";
             }

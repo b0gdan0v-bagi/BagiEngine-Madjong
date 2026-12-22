@@ -446,6 +446,10 @@ namespace BECore::Mahjong {
             if (result.kind == ResultKind::Win ? (!IsSeat(result.winner) || !IsSeat(result.from) || !result.winningTile.IsPlayable()) : result.winner != kNoSeat) {
                 return std::unexpected(Format("the result does not fit its kind (a win needs a winner, an origin and a tile; a drawn hand has no winner)"));
             }
+            if (result.alsoWon != Array<bool, kSeatCount>{} &&
+                (!state.settings.rules.allRonWin || result.kind != ResultKind::Win || result.source == WinSource::SelfDraw || result.alsoWon[result.winner] || result.alsoWon[result.from])) {
+                return std::unexpected(Format("further winners need the rule, another seat's tile and seats besides the winner and the giver"));
+            }
         }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const PlayerHand& hand = state.hands[seat];
@@ -953,14 +957,17 @@ namespace BECore::Mahjong {
 
     Seat HandModel::BestClaimant() const {
         // Seats are looked at in counter-clockwise order from `_current`, so on a tie of priority (two mahjong claims) the farther
-        // seat is the one that comes last.
+        // seat is the one that comes last; under `allRonWin` the nearer one, met first, is kept.
+        const bool nearerWinsTie = _settings.rules.allRonWin;
         Seat winner = kNoSeat;
         for (int step = 1; step < kSeatCount; ++step) {
             const Seat seat = (_current + step) % kSeatCount;
             if (_claimStatus[seat] != ClaimStatus::Claimed) {
                 continue;
             }
-            if (winner == kNoSeat || ClaimPriority(_claims[seat].kind) >= ClaimPriority(_claims[winner].kind)) {
+            const int priority = ClaimPriority(_claims[seat].kind);
+            const int held = winner == kNoSeat ? 0 : ClaimPriority(_claims[winner].kind);
+            if (priority > held || (priority == held && !nearerWinsTie)) {
                 winner = seat;
             }
         }
@@ -976,12 +983,13 @@ namespace BECore::Mahjong {
             if (best == kNoSeat) {
                 return false;
             }
-            // The waiting seat would win with its strongest option: a higher priority, or the same one from farther away.
+            // The waiting seat matters with a higher priority, the same one from farther away, or a mahjong that would win too.
             const int bestPriority = ClaimPriority(_claims[best].kind);
             const bool farther = Offset(_current, seat) > Offset(_current, best);
             for (const ClaimOption& option : PendingClaimOptions(seat)) {
                 const int priority = ClaimPriority(option.kind);
-                if (priority > bestPriority || (priority == bestPriority && farther)) {
+                const bool shares = _settings.rules.allRonWin && option.kind == ClaimKind::Mahjong;
+                if (shares || priority > bestPriority || (priority == bestPriority && farther)) {
                     return false;
                 }
             }
@@ -998,10 +1006,16 @@ namespace BECore::Mahjong {
         const ClaimOption claim = winner == kNoSeat ? ClaimOption{} : _claims[winner];
         const bool robbing = _phase == Phase::RobKong;
         const Tile tile = _pendingTile;
+        Array<bool, kSeatCount> alsoWon{};
+        if (_settings.rules.allRonWin && winner != kNoSeat && claim.kind == ClaimKind::Mahjong) {
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                alsoWon[seat] = seat != winner && _claimStatus[seat] == ClaimStatus::Claimed && _claims[seat].kind == ClaimKind::Mahjong;
+            }
+        }
         if (!robbing) {
             ClaimWindowResult record{.serial = ++_windowSerial, .from = from, .tile = tile, .winner = winner, .winningKind = claim.kind};
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                if (_claimStatus[seat] == ClaimStatus::Claimed && seat != winner) {
+                if (_claimStatus[seat] == ClaimStatus::Claimed && seat != winner && !alsoWon[seat]) {
                     record.beaten.push_back({seat, _claims[seat].kind, _claims[seat].chowFirst});
                 }
             }
@@ -1015,7 +1029,7 @@ namespace BECore::Mahjong {
             MarkPassedWins(from, tile, robbing && FindPung(_hands[from], tile) == nullptr);
         }
         if (robbing) {
-            ResolveRobbery(from, winner, tile);
+            ResolveRobbery(from, winner, tile, alsoWon);
             return;
         }
         if (winner == kNoSeat) {
@@ -1027,6 +1041,7 @@ namespace BECore::Mahjong {
         if (claim.kind == ClaimKind::Mahjong) {
             _hands[winner].AddConcealed(tile);
             FinishWin(winner, tile, WinSource::Discard, from, false);
+            _result->alsoWon = alsoWon;
             return;
         }
         ExposeClaim(winner, claim, from, tile);
@@ -1045,7 +1060,7 @@ namespace BECore::Mahjong {
         }
     }
 
-    void HandModel::ResolveRobbery(Seat owner, Seat robber, Tile tile) {
+    void HandModel::ResolveRobbery(Seat owner, Seat robber, Tile tile, const Array<bool, kSeatCount>& alsoWon) {
         if (robber == kNoSeat) {
             CompleteKong(owner, tile);
             return;
@@ -1055,6 +1070,7 @@ namespace BECore::Mahjong {
         ASSERT(removed, "ResolveRobbery: the robbed tile is not in the owner's hand");
         _hands[robber].AddConcealed(tile);
         FinishWin(robber, tile, WinSource::RobbedKong, owner, false);
+        _result->alsoWon = alsoWon;
     }
 
     void HandModel::CompleteKong(Seat seat, Tile tile) {

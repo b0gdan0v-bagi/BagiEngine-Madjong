@@ -92,6 +92,7 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 - `drawPool`: tenpai payments of a drawn wall. A seat waits by its tiles and melds alone: no yaku is asked, and a wait whose copies all lie open counts too.
 - `nagashiScore`: nagashi mangan, paid through the table's `payment` as a self-draw. It replaces the tenpai payments of that draw; it is no win, so it takes no honba and leaves the stakes. Claims the seat made itself do not spoil it.
 - `liability` (pao): the liable seat is the one whose tile a pung or kong claimed for the third dragon set, or the fourth wind set, of a winner whose hand scores that yakuman; a concealed kong or a set in the hand makes nobody liable. After a self-draw it pays all the winner is paid for the hand, after another seat's tile it and the giver pay halves, and the honba are its own. It pays the whole hand, other yakuman of it too.
+- `allRonWin`: every mahjong claim of one tile wins, so the window waits for each seat that could make one. `winner` is then the claimer nearest after the giver (without the switch the farthest one wins alone) and the only one to hold the tile, so the tiles stay the set's; the others are `alsoWon`. Each is scored and paid by a `Settle` of its own, so the payment formula has to pay the winner alone, each with its own pao; the stakes and the honba are `winner`'s. East keeps the deal when it is any of them.
 
 ## Furiten
 

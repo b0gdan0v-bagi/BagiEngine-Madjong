@@ -31,7 +31,7 @@ namespace BECore::Mahjong {
      *
      * East wins: East deals again (the hand counts as `kEastRepeatCountsAsHand` says). A drawn hand with `settings.replayDrawnHand`
      * moves nothing and does not count; a drawn hand without it is drawn, not replayed: the hand counts and the deal moves on. `winner`
-     * is read only for `ResultKind::Win`.
+     * is read only for `ResultKind::Win`; of several winners it is East when East is one of them.
      */
     [[nodiscard]] MatchProgress NextProgress(MatchProgress progress, ResultKind kind, Seat winner, const MahjongSettings& settings) noexcept;
 

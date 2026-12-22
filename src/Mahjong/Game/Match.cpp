@@ -10,7 +10,7 @@ namespace BECore::Mahjong {
         /// The most the stakes and the honba of one hand move between seats (`SettleTableMoney`).
         constexpr int64_t kMaxTableMoney = static_cast<int64_t>(kMaxTableStakes + kSeatCount + (kSeatCount - 1) * kMaxHonba) * kMaxRulePoints;
         /// The most a seat's points change in one hand, whatever the rules' payment formula answers: a hand calls `Settle` at most once
-        /// per seat (four nagashi), a call moves at most `kMaxPayment` between two seats, and tenpai payments are below one call.
+        /// per seat (four nagashi, three winners of one tile), a call moves at most `kMaxPayment` between two seats, and tenpai payments are below one call.
         constexpr int64_t kMaxChangeInHand = static_cast<int64_t>(kSeatCount) * (kSeatCount - 1) * kMaxPayment + kMaxTableMoney;
         /// What a seat reaches in `kMaxHandsPerMatch` hands. A replayed drawn hand may pay and is not counted, so the hands of a match
         /// have no bound and the scores are held here.
@@ -139,7 +139,9 @@ namespace BECore::Mahjong {
         if (_phase != MatchPhase::InHand || IsRemote()) {
             return std::unexpected(MatchError::NotInHand);
         }
-        const MatchProgress next = NextProgress(_progress, settlement.kind, settlement.winner, _settings);
+        // East keeps the deal when it is any of the winners.
+        const Seat winner = settlement.alsoWon[_progress.east] ? _progress.east : settlement.winner;
+        const MatchProgress next = NextProgress(_progress, settlement.kind, winner, _settings);
         const bool over = IsMatchOver(next.handsPlayed, _settings);
         SeatScores scores = _scores;
         for (Seat seat = 0; seat < kSeatCount; ++seat) {

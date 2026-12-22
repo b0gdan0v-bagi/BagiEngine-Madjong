@@ -11,6 +11,8 @@ namespace BECore::Mahjong {
         ResultKind kind = ResultKind::Drawn;
         /// `kNoSeat` for a drawn hand.
         Seat winner = kNoSeat;
+        /// `HandResult::alsoWon`: each of them is scored and paid as a winner; the stakes and the honba are `winner`'s alone.
+        Array<bool, kSeatCount> alsoWon{};
         Seat east = 0;
         Wind roundWind = Wind::East;
         /// Every seat's score, also in a drawn hand (a seat that does not win scores the sets and the pair that stand).
@@ -43,13 +45,15 @@ namespace BECore::Mahjong {
      * @brief What a win is scored from, for the settlement of a finished hand and for the minimum score of one not yet made, so the
      *        two cannot differ.
      *
-     * `win` is the result of `model`, or a win `model` is only asked about: a self-draw by the current seat, or a claim in an open
-     * window, where the winner does not hold the tile yet.
+     * `win` is the result of `model`, the same with a seat of `alsoWon` as its winner, or a win `model` is only asked about: a
+     * self-draw by the current seat, or a claim in an open window. A winner that does not hold the tile yet is given it here.
      */
     [[nodiscard]] ScoreInput MakeWinInput(const HandModel& model, const HandResult& win);
 
     /**
      * @brief Scores the four seats of a finished hand and settles the payments.
+     *
+     * Several winners are paid one `Settle` each, so their payment formula has to pay the winner alone.
      *
      * Precondition: `finished.GetPhase() == Phase::Finished`. A hand that is not finished is settled like a drawn one: scores for
      * everyone, no payments.
