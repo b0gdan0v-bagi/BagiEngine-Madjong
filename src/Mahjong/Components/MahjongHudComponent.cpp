@@ -15,7 +15,6 @@
 #include <Mahjong/Components/CardPublish.h>
 #include <Mahjong/Components/ColorTokens.h>
 #include <Mahjong/Components/ComponentHelpers.h>
-#include <Mahjong/Components/MahjongOnlineComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/Components/MahjongTutorialComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
@@ -882,9 +881,6 @@ namespace BECore::Mahjong {
         MahjongGame* game = MahjongGame::GetActive();
         if (game == nullptr || game->IsOnlineOpen()) {
             return false;  // the online panel owns the press while it is up (`MahjongOnlineComponent`)
-        }
-        if (const MahjongOnlineComponent* online = MahjongOnlineComponent::GetActive(); online != nullptr && online->IsNicknameEntryOpen()) {
-            return false;  // so does the nickname pad over `Options`: it goes back to the page
         }
         // The modal of the question covers the buttons of the end screens
         const MahjongUploadComponent* upload = MahjongUploadComponent::GetActive();

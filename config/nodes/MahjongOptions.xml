@@ -22,7 +22,10 @@
   UploadRow, NicknameRow and NicknameNote are hidden here and MahjongUploadComponent shows them (and grows the plate's maxHeight by the maxHeight of each
   of the three and a gap each) only where the page can post, so the desktop page is the one above. UploadRow is the shape of a row of segments (action
   MahjongSetUpload, value on or off, variable uploadChoice, empty while the question of MahjongConsent is up; the words are the question's buttons), NicknameField
-  a button (MahjongNickname) that opens the pad OnlineEntry on the nickname and says {uploadNickname}, NicknameNote is the line under it. On a canvas of at most 660
+  a text field (UITextFieldComponent) over the variable uploadNickname, its placeholder the word for no nickname, its allowed list the one of the name in
+  MahjongOnline (the byte limit is the game's to hold, not maxLength's), NicknameNote is the line under it. A text field cannot shrink its text, so on a canvas
+  of at most 440 units high it takes the small size and the whole row, and on one of at most 360 a height of its own that holds a line of it, since the rows
+  of the smallest windows are a little lower than that. On a canvas of at most 660
   units high the note is hidden (a word of 12 units does not fit its share of the height), on one of at most 440 wide so is the caption of UploadRow.
   The roomy shape (a canvas of 1280 x 720 units) is the anatomy of the modal screens: the plate is the safe area at most 520 high
   (32 padding + 48 title band + 5 x 64 rows + 64 ButtonRow + 7 x 8 spacing; BackGap is empty, so the 8 + 8 round it set the buttons 16 apart
@@ -224,8 +227,8 @@
                 </element>
                 <element type="UIElement" name="NicknameField" flex="1" height="87.5%" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
                   <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{uploadNickname}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongNickname"/>
+                    <component type="UIInputClicker"/>
+                    <component type="UITextFieldComponent" bind="uploadNickname" placeholder="{#options.nicknameNone}" maxLength="24" allowed="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯЁабвгдежзийклмнопрстуфхцчшщъыьэюяё" fontFamily="PT Sans" fontWeight="700" textColor="@text" caretColor="@text" focusColor="@text" placeholderColor="@textMuted"/>
                   </components>
                 </element>
               </children>
@@ -278,9 +281,15 @@
         </element>
       </elements>
       <variants>
+        <variant when="maxHeight:440">
+          <overrides>
+            <set element="NicknameField" height="100%" fontSize="18" />
+          </overrides>
+        </variant>
         <variant when="maxHeight:360">
           <overrides>
             <set element="Title" visible="false" />
+            <set element="NicknameField" height="24" />
           </overrides>
         </variant>
         <variant when="maxHeight:660">
@@ -309,7 +318,6 @@
             <set element="SoundChoice" height="100%" />
             <set element="ThemeChoice" height="100%" />
             <set element="UploadChoice" height="100%" />
-            <set element="NicknameField" height="100%" />
             <set element="BackGap" visible="false" />
           </overrides>
         </variant>

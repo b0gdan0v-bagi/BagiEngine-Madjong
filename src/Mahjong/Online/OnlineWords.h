@@ -126,7 +126,7 @@ namespace BECore::Mahjong {
     inline constexpr StringView kOnlineCopiedKey = "online.copied";
     inline constexpr StringView kOnlineCopyFailedKey = "online.copyFailed";
     inline constexpr StringView kOnlinePasteKey = "online.paste";
-    /// The note of the pad when a paste did not give a code: the text holds none, the clipboard is empty, the browser refused to be read.
+    /// The notice when a paste did not give a code: the text holds none, the clipboard is empty, the browser refused to be read.
     inline constexpr StringView kOnlinePasteNotCodeKey = "online.paste.notCode";
     inline constexpr StringView kOnlinePasteEmptyKey = "online.paste.empty";
     inline constexpr StringView kOnlinePasteRefusedKey = "online.paste.refused";

@@ -13,7 +13,6 @@
 #include <Generated/MahjongOnlineComponent.gen.hpp>
 #include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
-#include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Online/OnlineWords.h>
@@ -30,8 +29,6 @@ namespace BECore::Mahjong {
             static constexpr auto onlineStatus = "onlineStatus"_intern;
             static constexpr auto onlineName = "onlineName"_intern;
             static constexpr auto onlineCode = "onlineCode"_intern;
-            static constexpr auto onlineEntryValue = "onlineEntryValue"_intern;
-            static constexpr auto onlineEntryNote = "onlineEntryNote"_intern;
             static constexpr auto onlineCopy = "onlineCopy"_intern;
             static constexpr auto onlineHands = "onlineHands"_intern;
             static constexpr auto onlineLevel = "onlineLevel"_intern;
@@ -46,7 +43,6 @@ namespace BECore::Mahjong {
             static constexpr auto onlineRoom = "onlineRoom"_intern;
             static constexpr auto onlineMore = "onlineMore"_intern;
             static constexpr auto onlineCanvas = "Online"_intern;
-            static constexpr auto entryCanvas = "OnlineEntry"_intern;
             static constexpr auto nameField = "OnlineName"_intern;
         };
 
@@ -55,9 +51,6 @@ namespace BECore::Mahjong {
         constexpr StringView kHostAction = "MahjongOnlineHost";
         constexpr StringView kJoinAction = "MahjongOnlineJoin";
         constexpr StringView kResumeAction = "MahjongOnlineResume";
-        constexpr StringView kKeyAction = "MahjongOnlineKey";
-        constexpr StringView kBackspaceAction = "MahjongOnlineBackspace";
-        constexpr StringView kDoneAction = "MahjongOnlineDone";
         constexpr StringView kHandsAction = "MahjongOnlineHands";
         constexpr StringView kLevelAction = "MahjongOnlineLevel";
         constexpr StringView kHintsAction = "MahjongOnlineHints";
@@ -77,8 +70,6 @@ namespace BECore::Mahjong {
         constexpr StringView kMoreAction = "MahjongOnlineMore";
         constexpr StringView kRoomsHostAction = "MahjongOnlineRoomsHost";
         constexpr StringView kBackAction = "MahjongOnlineBack";
-        /// A key held with one of these is a shortcut and types nothing.
-        constexpr SDL_Keymod kShortcutMods = SDL_KMOD_CTRL | SDL_KMOD_GUI;
         constexpr StringView kCodeValue = "code";
         constexpr StringView kHintsAllowedValue = "allowed";
         constexpr StringView kHintsOffValue = "off";
@@ -125,12 +116,7 @@ namespace BECore::Mahjong {
             Enter,
             Start,
             Leave,
-            EntryCaptionName,
-            EntryCaptionCode,
-            EntryCaptionNickname,
             Copy,
-            EntryPaste,
-            EntryNote,
             TitleRooms,
             MenuRooms,
             OpenRow,
@@ -150,16 +136,11 @@ namespace BECore::Mahjong {
         };
 
         constexpr const char* kItemNames[] = {
-            "OnlineTitleMenu",  "OnlineTitleHost",  "OnlineTitleJoin",      "OnlineTitleLobby", "OnlineNotice",
-            "OnlineStatus",     "OnlineWaiting",    "OnlineHostLine",       "OnlineMenuHost",   "OnlineMenuJoin",
-            "OnlineMenuReturn", "OnlineNameRow",    "OnlineCodeRow",        "OnlineHandsRow",   "OnlineLevelRow",
-            "OnlineHintsRow",   "OnlineSeatRow0",   "OnlineSeatRow1",       "OnlineSeatRow2",   "OnlineSeatRow3",
-            "OnlineSit0",       "OnlineSit1",       "OnlineSit2",           "OnlineSit3",       "OnlineGap",
-            "OnlineButtons",    "OnlineCreate",     "OnlineEnter",          "OnlineStart",      "OnlineLeave",
-            "EntryCaptionName", "EntryCaptionCode", "EntryCaptionNickname", "OnlineCopy",       "EntryPaste",
-            "EntryNote",        "OnlineTitleRooms", "OnlineMenuRooms",      "OnlineOpenRow",    "OnlineRoomRow0",
-            "OnlineRoomRow1",   "OnlineRoomRow2",   "OnlineRefresh",        "OnlineMore",       "OnlineRoomsHost",
-            "OnlineRoomsBack",  "OnlineRules",      "OnlineRulesLine",      "OnlineTurnRow",    "OnlineLevelRatingLine",
+            "OnlineTitleMenu", "OnlineTitleHost",  "OnlineTitleJoin", "OnlineTitleLobby", "OnlineNotice",     "OnlineStatus",    "OnlineWaiting",   "OnlineHostLine", "OnlineMenuHost",
+            "OnlineMenuJoin",  "OnlineMenuReturn", "OnlineNameRow",   "OnlineCodeRow",    "OnlineHandsRow",   "OnlineLevelRow",  "OnlineHintsRow",  "OnlineSeatRow0", "OnlineSeatRow1",
+            "OnlineSeatRow2",  "OnlineSeatRow3",   "OnlineSit0",      "OnlineSit1",       "OnlineSit2",       "OnlineSit3",      "OnlineGap",       "OnlineButtons",  "OnlineCreate",
+            "OnlineEnter",     "OnlineStart",      "OnlineLeave",     "OnlineCopy",       "OnlineTitleRooms", "OnlineMenuRooms", "OnlineOpenRow",   "OnlineRoomRow0", "OnlineRoomRow1",
+            "OnlineRoomRow2",  "OnlineRefresh",    "OnlineMore",      "OnlineRoomsHost",  "OnlineRoomsBack",  "OnlineRules",     "OnlineRulesLine", "OnlineTurnRow",  "OnlineLevelRatingLine",
             "OnlinePaste",
         };
         static_assert(sizeof(kItemNames) / sizeof(kItemNames[0]) == ItemCount, "one name per item");
@@ -254,15 +235,6 @@ namespace BECore::Mahjong {
         for (size_t i = 0; i < kListRowCount; ++i) {
             _listVars[i] = IndexedName("onlineListRow", i);
         }
-        for (size_t i = 0; i < TextEntry::kPadMaxKeys; ++i) {
-            _padVars[i] = IndexedName("padKey", i);
-            _padKeyNames[i] = IndexedName("PadKey", i);
-            _padKeys[i] = -1;
-        }
-        for (size_t i = 0; i < TextEntry::kPadRowCount; ++i) {
-            _padRowNames[i] = IndexedName("PadRow", i);
-            _padRows[i] = -1;
-        }
         SubscribeInScene<InputEvents::ActionEvent, &MahjongOnlineComponent::OnAction>(this);
         SubscribeInScene<SDLEvents::KeyDownEvent, &MahjongOnlineComponent::OnKeyDown>(this);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongOnlineComponent::OnUpdate>(this);
@@ -305,16 +277,11 @@ namespace BECore::Mahjong {
             Follow(*game);
         }
         Publish(game);
-        const bool closable = game != nullptr && (_nicknameActive || game->IsOnlineOpen());
+        const bool closable = game != nullptr && game->IsOnlineOpen();
         _back.Sync(closable, [this] { return IsEnabled() && IsSceneActive() && TakeEscape(); });
     }
 
     void MahjongOnlineComponent::Follow(MahjongGame& game) {
-        if (_nicknameActive && (_nicknameClosing || !game.IsOptionsOpen())) {
-            // After `Done` or Escape (the HUD heard that Escape in the same frame and needs the pad still up), or `Options` went away under it
-            _nicknameActive = false;
-            _nicknameClosing = false;
-        }
         if (_closeRequested) {
             _closeRequested = false;
             game.CloseOnline();
@@ -394,30 +361,14 @@ namespace BECore::Mahjong {
     // ---- Input -------------------------------------------------------------------------------------------------------------------
 
     void MahjongOnlineComponent::OnKeyDown(const SDLEvents::KeyDownEvent& event) {
-        if (event.key == SDLK_ESCAPE) {
-            if (!event.repeat) {
-                TakeEscape();
-            }
-            return;
-        }
-        MahjongGame* game = MahjongGame::GetActive();
-        if (game != nullptr && _nicknameActive) {
-            OnNicknameKey(*game, event);
+        if (event.key == SDLK_ESCAPE && !event.repeat) {
+            TakeEscape();
         }
     }
 
     bool MahjongOnlineComponent::TakeEscape() {
         MahjongGame* game = MahjongGame::GetActive();
-        if (game == nullptr) {
-            return false;
-        }
-        if (_nicknameActive) {
-            if (!_nicknameClosing) {
-                FinishNickname();
-            }
-            return true;
-        }
-        if (!game->IsOnlineOpen()) {
+        if (game == nullptr || !game->IsOnlineOpen()) {
             return false;
         }
         if (_screens.IsOpen()) {
@@ -482,10 +433,6 @@ namespace BECore::Mahjong {
                 game->OpenOnline();
                 Follow(*game);
             }
-            return;
-        }
-        if (_nicknameActive) {
-            OnNicknameAction(*game, action, event.value.ToStringView());
             return;
         }
         if (!game->IsOnlineOpen() || !_screens.IsOpen()) {
@@ -575,64 +522,6 @@ namespace BECore::Mahjong {
         _screens.Refresh(CoreManager::GetUIStrings());
     }
 
-    // ---- The nickname of the tester ---------------------------------------------------------------------------------------------
-
-    bool MahjongOnlineComponent::OpenNicknameEntry(StringView current) {
-        const MahjongGame* game = MahjongGame::GetActive();
-        if (game == nullptr || !game->IsOptionsOpen() || _nicknameActive) {
-            return false;
-        }
-        if (!_nicknameEntry.Replace(current)) {
-            _nicknameEntry.Clear();
-        }
-        _nicknameActive = true;
-        _nicknameClosing = false;
-        _nicknameDirty = true;
-        return true;
-    }
-
-    void MahjongOnlineComponent::FinishNickname() {
-        if (MahjongUploadComponent* upload = MahjongUploadComponent::GetActive()) {
-            upload->SetNickname(_nicknameEntry.Text());
-        }
-        // The pad goes at the next `Follow`, not now: the HUD hears the same Escape and must find the pad still up
-        _nicknameClosing = true;
-        _nicknameDirty = true;
-    }
-
-    void MahjongOnlineComponent::OnNicknameKey(MahjongGame& /*game*/, const SDLEvents::KeyDownEvent& event) {
-        if (_nicknameClosing) {
-            return;
-        }
-        if ((event.mod & kShortcutMods) != 0) {
-            // A shortcut types nothing
-        } else if (event.key == SDLK_BACKSPACE) {
-            _nicknameDirty = _nicknameEntry.Backspace() || _nicknameDirty;
-        } else if (event.repeat) {
-            // A held key types once; Enter does not repeat
-        } else if (event.key == SDLK_RETURN || event.key == SDLK_KP_ENTER) {
-            FinishNickname();
-        } else if (const Optional<char> typed = TextEntry::CharFromKeycode(static_cast<uint32_t>(event.key), (event.mod & SDL_KMOD_SHIFT) != 0)) {
-            const char character = *typed;
-            _nicknameDirty = _nicknameEntry.Append(StringView(&character, 1)) || _nicknameDirty;
-        }
-    }
-
-    void MahjongOnlineComponent::OnNicknameAction(MahjongGame& /*game*/, StringView action, StringView value) {
-        if (_nicknameClosing) {
-            return;
-        }
-        if (action == kKeyAction) {
-            if (const Optional<size_t> index = ParseIndex(value); index && *index < _nicknamePad.size()) {
-                _nicknameDirty = _nicknameEntry.Append(_nicknamePad[*index]) || _nicknameDirty;
-            }
-        } else if (action == kBackspaceAction) {
-            _nicknameDirty = _nicknameEntry.Backspace() || _nicknameDirty;
-        } else if (action == kDoneAction) {
-            FinishNickname();
-        }
-    }
-
     // ---- Publishing --------------------------------------------------------------------------------------------------------------
 
     void MahjongOnlineComponent::SetItem(size_t item, bool visible) {
@@ -642,40 +531,15 @@ namespace BECore::Mahjong {
         }
     }
 
-    void MahjongOnlineComponent::SetPadKey(size_t key, bool visible) {
-        if (_padKeys[key] != static_cast<int8_t>(visible)) {
-            _padKeys[key] = static_cast<int8_t>(visible);
-            UICanvasComponent::SetElementVisibleByName(GetScene(), _padKeyNames[key], visible);
-        }
-    }
-
-    void MahjongOnlineComponent::SetPadRow(size_t row, bool visible) {
-        if (_padRows[row] != static_cast<int8_t>(visible)) {
-            _padRows[row] = static_cast<int8_t>(visible);
-            UICanvasComponent::SetElementVisibleByName(GetScene(), _padRowNames[row], visible);
-        }
-    }
-
     void MahjongOnlineComponent::Publish(MahjongGame* game) {
         const bool open = game != nullptr && game->IsOnlineOpen() && _screens.IsOpen();
-        const bool nickname = game != nullptr && _nicknameActive;
         Scene& scene = GetScene();
         if (open != _onlineShown) {
             _onlineShown = open;
             UICanvasComponent::SetVisibleByName(scene, Ids::onlineCanvas, open);
         }
-        if (nickname != _entryShown) {
-            _entryShown = nickname;
-            UICanvasComponent::SetVisibleByName(scene, Ids::entryCanvas, nickname);
-        }
-        if (!nickname) {
-            _nicknamePublished = false;
-        }
-        if (!open || nickname) {
+        if (!open) {
             _published = false;
-            if (nickname) {
-                PublishNickname(CoreManager::GetUIStrings());
-            }
             return;
         }
 
@@ -798,41 +662,6 @@ namespace BECore::Mahjong {
             vars.Set(_listVars[row], has ? StringView(RoomRowText(strings, listed[_screens.RoomIndex(static_cast<int>(row))])) : StringView());
         }
         vars.Set(Ids::onlineMore, StringView(Tr(strings, kRoomsPageKey, {{"n", Format("{}", _screens.RoomsPage() + 1)}, {"m", Format("{}", _screens.RoomsPageCount())}})));
-    }
-
-    void MahjongOnlineComponent::PublishNickname(const UIStrings& strings) {
-        SetItem(EntryCaptionName, false);
-        SetItem(EntryCaptionCode, false);
-        SetItem(EntryCaptionNickname, true);
-        SetItem(EntryPaste, false);
-        SetItem(EntryNote, false);
-        const bool padMoved = !_nicknamePublished || _nicknameStrings != strings.GetVersion();
-        if (!padMoved && !_nicknameDirty) {
-            return;
-        }
-        _nicknameDirty = false;
-        UIVars& vars = CoreManager::GetUIVars();
-        vars.Set(Ids::onlineEntryValue, StringView(_nicknameEntry.Text()));
-        vars.Set(Ids::onlineEntryNote, StringView());
-        if (!padMoved) {
-            return;
-        }
-        _nicknamePublished = true;
-        _nicknameStrings = strings.GetVersion();
-        _nicknamePad = _nicknameEntry.Pad(strings);
-        PublishPadKeys(_nicknamePad);
-    }
-
-    void MahjongOnlineComponent::PublishPadKeys(const Vector<String>& pad) {
-        UIVars& vars = CoreManager::GetUIVars();
-        for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
-            const bool has = key < pad.size();
-            vars.Set(_padVars[key], has ? StringView(pad[key]) : StringView());
-            SetPadKey(key, has);
-        }
-        for (size_t row = 0; row < TextEntry::kPadRowCount; ++row) {
-            SetPadRow(row, row * TextEntry::kPadKeysPerRow < pad.size());
-        }
     }
 
 }  // namespace BECore::Mahjong

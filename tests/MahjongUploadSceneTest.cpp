@@ -1,9 +1,9 @@
-#include <BECore/Lifecycle/AppLifecycle.h>
+#include <BECore/Input/UIInput.h>
+#include <BECore/UI/UITextFieldComponent.h>
 #include <Common/Printers.h>
 #include <Events/SDLEvents.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MatchLogJson.h>
-#include <Mahjong/Online/TextEntry.h>
 #include <Mahjong/Save/MatchSaveStore.h>
 #include <Mahjong/UploadPrefs.h>
 #include <tests/MahjongButtonSupport.h>
@@ -32,11 +32,9 @@ namespace BECore::Mahjong::Tests {
         constexpr int kPumpFrames = 400;
         constexpr int kRoomVersions = 10;
         constexpr const char* kOptions = "Options";
-        constexpr const char* kEntry = "OnlineEntry";
         constexpr const char* kSend = "UploadSend";
         constexpr const char* kKeep = "UploadKeep";
         constexpr const char* kNicknameField = "NicknameField";
-        constexpr const char* kEntryDone = "EntryDone";
         constexpr const char* kUploadRows[] = {"UploadRow", "NicknameRow", "NicknameNote"};
         constexpr const char* kUploadControls[] = {"UploadSend", "UploadKeep", "NicknameField"};
 
@@ -152,36 +150,39 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(OptionsShown());
         }
 
-        bool EntryShown() const {
-            return CanvasShown(kEntry);
+        const UITextFieldComponent& NicknameText() const {
+            return Require(Require(Element(kOptions, kNicknameField)).GetComponent<UITextFieldComponent>());
         }
 
-        /// The pad key whose letter is @p letter (the pad is the name pad of the language); the index, else -1
-        int PadIndexOf(const char* letter) const {
-            for (int key = 0; key < static_cast<int>(TextEntry::kPadMaxKeys); ++key) {
-                if (Var(Format("padKey{}", key).c_str()) == letter) {
-                    return key;
-                }
+        String FieldValue() const {
+            const StringView value = NicknameText().GetValue();
+            return String(value.data(), value.size());
+        }
+
+        bool FieldFocused() const {
+            return Require(Canvas(kOptions)).GetTextFocus() == Element(kOptions, kNicknameField);
+        }
+
+        /// A key as the platform layer hands it on: the focused field's, else the game's; and the frame after it
+        void PressKeyboard(SDL_Keycode key, SDL_Keymod mod = SDL_KMOD_NONE) {
+            if (!CoreManager::GetUIInput().GetTextInput().DispatchKeyDown(key, mod, false)) {
+                SDLEvents::KeyDownEvent::Emit(key, mod, false);
             }
-            return -1;
-        }
-
-        void TypeKey(const char* letter) {
-            const int index = PadIndexOf(letter);
-            ASSERT_GE(index, 0) << letter;
-            EmitAction("MahjongOnlineKey", BECore::ToString(index).c_str());
             Frames(1);
         }
 
-        void PressKeyboard(SDL_Keycode key, bool shift = false) {
-            SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_Keymod{SDL_KMOD_LSHIFT} : SDL_Keymod{SDL_KMOD_NONE}, false);
-            Frames(1);
-        }
-
-        void OpenPad() {
+        /// A click on the field with its whole value selected, so what is typed next replaces it
+        void FocusTheField() {
             ASSERT_TRUE(ClickElement(kOptions, kNicknameField));
             Frames();
-            ASSERT_TRUE(EntryShown());
+            ASSERT_TRUE(FieldFocused());
+            PressKeyboard(SDLK_A, SDL_KMOD_LCTRL);
+        }
+
+        /// What the platform gives a focused field, and the frame after it
+        void TypeText(StringView text) {
+            ASSERT_TRUE(CoreManager::GetUIInput().GetTextInput().DispatchText(text));
+            Frames(1);
         }
 
         FakeUploadPoster _poster;
@@ -531,9 +532,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(Require(Element(kOptions, row)).rect.IsEmpty()) << row;
         }
         EmitAction("MahjongSetUpload", "on");
-        EmitAction("MahjongNickname");
         Frames();
-        EXPECT_FALSE(EntryShown());
         EXPECT_EQ(_game->GetUploadPrefs(), UploadPrefs());
         EXPECT_FALSE(BECore::Tests::PathExists(PrefsFile()));
     }
@@ -604,14 +603,16 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Component().Sink().QueuedPieces(), 0U);
     }
 
-    TEST_F(MahjongUploadSceneTest, TheNicknameFieldShowsNoneInGreyThenTheNameAndTheNoteSaysWhatItIsFor) {
+    TEST_F(MahjongUploadSceneTest, TheNicknameFieldShowsNoneAsItsPlaceholderThenTheNameAndTheNoteSaysWhatItIsFor) {
         ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             const UIStrings& strings = CoreManager::GetUIStrings();
             Frames();
-            EXPECT_EQ(DisplayText(Element(kOptions, kNicknameField)), Tr(strings, "options.nicknameNone").c_str());
-            EXPECT_TRUE(SameColor(Require(Require(Element(kOptions, kNicknameField)).GetComponent<UITextComponent>()).textColor, PaletteColor("textMuted")));
+            EXPECT_EQ(FieldValue(), "");
+            EXPECT_EQ(String(NicknameText().GetShownPlaceholder().data(), NicknameText().GetShownPlaceholder().size()), Tr(strings, "options.nicknameNone").c_str());
+            EXPECT_EQ(NicknameText().placeholderColor.token, "textMuted"_intern);
+            EXPECT_EQ(NicknameText().textColor.token, "text"_intern);
             EXPECT_EQ(DisplayText(Element(kOptions, "NicknameNote")), Tr(strings, "options.nicknameNote").c_str());
             EXPECT_EQ(DisplayText(Element(kOptions, "NicknameCaption")), Tr(strings, "options.nickname").c_str());
             EXPECT_EQ(DisplayText(Element(kOptions, "UploadCaption")), Tr(strings, "options.upload").c_str());
@@ -624,115 +625,76 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Tr(CoreManager::GetUIStrings(), "options.nicknameNote"), "Уходит вместе с матчами");
         ASSERT_TRUE(CoreManager::GetUIStrings().SetLanguage("en"_intern));
 
-        UploadPrefs typed = _game->GetUploadPrefs();
-        typed.nickname = kNickname;
-        _game->GetUploadPrefs() = typed;
+        _game->GetUploadPrefs().nickname = kNickname;
         Frames();
-        EXPECT_EQ(DisplayText(Element(kOptions, kNicknameField)), kNickname);
-        EXPECT_TRUE(SameColor(Require(Require(Element(kOptions, kNicknameField)).GetComponent<UITextComponent>()).textColor, PaletteColor("text")));
-        EXPECT_EQ(Require(Require(Element(kOptions, kNicknameField)).GetComponent<UITextComponent>()).textColor.token, "text"_intern) << "a token, so a theme recolours it";
+        EXPECT_EQ(FieldValue(), kNickname);
     }
 
-    TEST_F(MahjongUploadSceneTest, TheNicknameTypedOnThePadLandsInTheFileAndInTheStartOfTheNextPostedMatch) {
+    TEST_F(MahjongUploadSceneTest, TheNicknameTypedInTheFieldLandsInTheFileOnceTheFieldIsLeftAndInTheStartOfTheNextPostedMatch) {
         ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
-        ASSERT_NO_FATAL_FAILURE(OpenPad());
-        EXPECT_TRUE(OptionsShown()) << "the pad lies over the page";
-        EXPECT_FALSE(Require(Canvas("Online")).TakesInput());
-        EXPECT_FALSE(Require(Element(kEntry, "EntryCaptionNickname")).rect.IsEmpty());
-        EXPECT_TRUE(Require(Element(kEntry, "EntryCaptionName")).rect.IsEmpty());
-        ASSERT_NO_FATAL_FAILURE(TypeKey("B"));
-        ASSERT_NO_FATAL_FAILURE(TypeKey("O"));
-        EXPECT_EQ(Var("onlineEntryValue"), "BO");
-        EmitAction("MahjongOnlineBackspace");
-        Frames(1);
-        EXPECT_EQ(Var("onlineEntryValue"), "B");
-        EXPECT_EQ(Stored().nickname, String()) << "stored when the pad is done";
-        ASSERT_NO_FATAL_FAILURE(PressKeyboard(SDLK_A, true));
-        ASSERT_NO_FATAL_FAILURE(PressKeyboard(SDLK_N));
-        EXPECT_EQ(Var("onlineEntryValue"), "BAn");
-        ASSERT_TRUE(ClickElement(kEntry, kEntryDone));
-        Frames();
-        EXPECT_FALSE(EntryShown());
-        EXPECT_TRUE(OptionsShown());
-        EXPECT_FALSE(Require(Canvas("Online")).TakesInput());
+        ASSERT_NO_FATAL_FAILURE(FocusTheField());
+        ASSERT_NO_FATAL_FAILURE(TypeText("BAn"));
+        EXPECT_EQ(FieldValue(), "BAn");
+        EXPECT_EQ(Stored().nickname, String()) << "not written at each key";
+
+        PressKeyboard(SDLK_ESCAPE);
+        EXPECT_FALSE(FieldFocused());
+        EXPECT_TRUE(OptionsShown()) << "the first Escape only drops the focus";
         EXPECT_EQ(Stored().nickname, String("BAn"));
         EXPECT_EQ(_game->GetUploadPrefs().nickname, String("BAn"));
-        EXPECT_EQ(DisplayText(Element(kOptions, kNicknameField)), "BAn");
+        EXPECT_EQ(FieldValue(), "BAn");
         EXPECT_EQ(_game->GetLocalSession().LogOrigin().nickname, String("BAn"));
 
-        _game->CloseOptions();
+        PressKeyboard(SDLK_ESCAPE);
+        EXPECT_FALSE(OptionsShown());
         ASSERT_NO_FATAL_FAILURE(PlayMatch());
         ASSERT_NO_FATAL_FAILURE(Drain());
         ASSERT_NO_FATAL_FAILURE(ExpectPostedMatchReplays());
         EXPECT_NE(_poster.posts.front().body.find("\"nickname\":\"BAn\""), String::npos);
     }
 
-    TEST_F(MahjongUploadSceneTest, EscapeAndEnterOnThePadStoreTheNicknameAndGoBackToTheOptionsPage) {
+    TEST_F(MahjongUploadSceneTest, EnterAndAPageClosedFromUnderTheFieldKeepTheNicknameToo) {
         ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
-        ASSERT_NO_FATAL_FAILURE(OpenPad());
-        ASSERT_NO_FATAL_FAILURE(PressKeyboard(SDLK_X));
-        ASSERT_NO_FATAL_FAILURE(PressKeyboard(SDLK_ESCAPE));
-        EXPECT_FALSE(EntryShown());
-        EXPECT_TRUE(OptionsShown()) << "the Escape of the pad is not the page's";
-        EXPECT_TRUE(_game->IsOptionsOpen());
+        ASSERT_NO_FATAL_FAILURE(FocusTheField());
+        ASSERT_NO_FATAL_FAILURE(TypeText("x"));
+        PressKeyboard(SDLK_RETURN);
+        EXPECT_FALSE(FieldFocused());
+        EXPECT_TRUE(OptionsShown());
         EXPECT_EQ(Stored().nickname, String("x"));
 
-        ASSERT_NO_FATAL_FAILURE(OpenPad());
-        EXPECT_EQ(Var("onlineEntryValue"), "x") << "the pad starts on the nickname";
-        ASSERT_NO_FATAL_FAILURE(PressKeyboard(SDLK_Y));
-        ASSERT_NO_FATAL_FAILURE(PressKeyboard(SDLK_RETURN));
-        EXPECT_FALSE(EntryShown());
-        EXPECT_TRUE(OptionsShown());
-        EXPECT_EQ(Stored().nickname, String("xy"));
-
-        PressKeyboard(SDLK_ESCAPE);  // with the pad down this one is the page's
+        ASSERT_NO_FATAL_FAILURE(FocusTheField());
+        ASSERT_NO_FATAL_FAILURE(TypeText("y"));
+        _game->CloseSetup();  // a control action or a new match closes every page
+        Frames();
         EXPECT_FALSE(OptionsShown());
+        EXPECT_EQ(Stored().nickname, String("y"));
     }
 
-    TEST_F(MahjongUploadSceneTest, BackOnThePadStoresTheNicknameAndOnlyAfterAFrameTheNextOneClosesTheOptionsPage) {
+    TEST_F(MahjongUploadSceneTest, ANicknameOverTheByteLimitStaysOutOfTheFieldAndOfTheFile) {
         ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
-        ASSERT_NO_FATAL_FAILURE(OpenPad());
-        ASSERT_NO_FATAL_FAILURE(PressKeyboard(SDLK_X));
-        AppLifecycle& lifecycle = CoreManager::GetLifecycle();
-
-        EXPECT_TRUE(lifecycle.HandleBack());
-        EXPECT_TRUE(lifecycle.HandleBack()) << "the pad is still up: taken, so no quit";
-        EXPECT_EQ(Stored().nickname, String("x"));
-        EXPECT_TRUE(_game->IsOptionsOpen());
-        Frames(1);
-        EXPECT_FALSE(EntryShown());
-        EXPECT_TRUE(OptionsShown()) << "the Back of the pad is not the page's";
-
-        EXPECT_TRUE(lifecycle.HandleBack());
-        Frames(1);
-        EXPECT_FALSE(OptionsShown());
+        ASSERT_NO_FATAL_FAILURE(FocusTheField());
+        ASSERT_NO_FATAL_FAILURE(TypeText("Anna"));
+        PressKeyboard(SDLK_A, SDL_KMOD_LCTRL);
+        // Within the field's count of characters and over the server's count of bytes
+        ASSERT_NO_FATAL_FAILURE(TypeText("ЯЯЯЯЯЯЯЯЯЯЯЯЯ"));
+        EXPECT_EQ(FieldValue(), "Anna");
+        PressKeyboard(SDLK_ESCAPE);
+        EXPECT_EQ(Stored().nickname, String("Anna"));
     }
 
     TEST_F(MahjongUploadSceneTest, ANicknameTypedWhileTheConsentIsDeclinedIsKeptAndGoesIntoNoLog) {
         ASSERT_NO_FATAL_FAILURE(ShowQuestion());
         ASSERT_NO_FATAL_FAILURE(Answer(kDecline));
         ASSERT_NO_FATAL_FAILURE(OpenOptionsPage());
-        ASSERT_NO_FATAL_FAILURE(OpenPad());
-        ASSERT_NO_FATAL_FAILURE(TypeKey("Z"));
-        ASSERT_TRUE(ClickElement(kEntry, kEntryDone));
-        Frames();
+        ASSERT_NO_FATAL_FAILURE(FocusTheField());
+        ASSERT_NO_FATAL_FAILURE(TypeText("Z"));
+        PressKeyboard(SDLK_ESCAPE);
         EXPECT_EQ(Stored().nickname, String("Z"));
         EXPECT_EQ(Stored().consent, UploadConsent::Declined);
         EXPECT_TRUE(_game->GetLocalSession().LogOrigin().nickname.empty());
         ASSERT_TRUE(ClickElement(kOptions, kSend));
         Frames();
         EXPECT_EQ(_game->GetLocalSession().LogOrigin().nickname, String("Z"));
-    }
-
-    TEST_F(MahjongUploadSceneTest, ThePadForTheNicknameGoesWhenThePageIsClosedUnderIt) {
-        ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
-        ASSERT_NO_FATAL_FAILURE(OpenPad());
-        ASSERT_NO_FATAL_FAILURE(TypeKey("Q"));
-        _game->CloseSetup();  // a control action or a new match closes every page
-        Frames();
-        EXPECT_FALSE(EntryShown());
-        EXPECT_FALSE(OptionsShown());
-        EXPECT_TRUE(Stored().nickname.empty()) << "nothing was confirmed";
     }
 
     TEST_F(MahjongUploadSceneTest, TheOptionsPageWithTheRowsPassesTheSizeMatrixAtTheTouchSizeInBothLanguages) {
@@ -794,20 +756,6 @@ namespace BECore::Mahjong::Tests {
                         EXPECT_GE(std::min(control->rect.w, control->rect.h) * resolved.scale / window.pixelDensity, minTouch - 0.01f) << label << " " << name;
                     }
                 }
-            }
-        });
-    }
-
-    TEST_F(MahjongUploadSceneTest, ThePadForTheNicknameSaysItsCaptionInBothLanguagesAndFitsTheMatrix) {
-        ASSERT_NO_FATAL_FAILURE(OpenOptionsGranted());
-        ASSERT_NO_FATAL_FAILURE(OpenPad());
-        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
-            SCOPED_TRACE(language.ToStringView().data());
-            Frames();
-            EXPECT_EQ(DisplayText(Element(kEntry, "EntryCaptionNickname")), Tr(CoreManager::GetUIStrings(), "upload.field.nickname").c_str());
-            ExpectPassesTheMatrix(kEntry, EngineTouchMinimum());
-            for (const ViewSize& output : kWordOutputs) {
-                ExpectWordsFit(kEntry, output.width, output.height, kButtonAir);
             }
         });
     }

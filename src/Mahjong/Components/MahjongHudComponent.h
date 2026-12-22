@@ -163,7 +163,7 @@ namespace BECore::Mahjong {
         /// Escape (a held one once) is `TakeEscape()`.
         void OnKeyDown(const SDLEvents::KeyDownEvent& event);
         /// Escape or Back (the class comment, "Escape and Back"). True when one of its screens took the press, whether or not anything changed.
-        /// False, with nothing changed, when none of them is up and while the online panel or the nickname pad is: the press is
+        /// False, with nothing changed, when none of them is up and while the online panel is: the press is
         /// `MahjongOnlineComponent`'s then.
         bool TakeEscape();
         void OnUpdate(const SceneEvents::SceneUpdateEvent& event);

@@ -1049,7 +1049,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(expectNotice(kOnlinePasteRefusedKey));
     }
 
-    // ----- the tester upload: the question, the rows of Options and the pad of the nickname -----
+    // ----- the tester upload: the question, the rows of Options and the nickname field -----
 
     namespace {
 
@@ -1130,20 +1130,17 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(OnScreen("Options", "UploadSend"));
     }
 
-    TEST_F(MahjongUploadAllocTest, ThePadOfTheNicknameAllocatesNothingInTheWholeFrame) {
+    TEST_F(MahjongUploadAllocTest, TheNicknameFieldBeingTypedIntoAllocatesNothingInTheWholeFrame) {
         ASSERT_NO_FATAL_FAILURE(OpenOptionsAnswered());
         ASSERT_TRUE(ClickElement("Options", "NicknameField"));
         Draw();
-        ASSERT_TRUE(OnScreen("OnlineEntry", "PadKey0"));
-        const MahjongOnlineComponent& online = Require(MahjongOnlineComponent::GetActive());
-        ASSERT_TRUE(online.IsNicknameEntryOpen());
+        ASSERT_NE(Require(Canvas("Options")).GetTextFocus(), nullptr);
         ExpectSteadyFrameInBothLanguages("empty");
-        EXPECT_TRUE(online.IsNicknameEntryOpen());
-        EmitAction("MahjongOnlineKey", "0");
+        EXPECT_NE(Require(Canvas("Options")).GetTextFocus(), nullptr);
+        ASSERT_TRUE(CoreManager::GetUIInput().GetTextInput().DispatchText("Anna"));
         Draw();
-        ExpectSteadyFrameInBothLanguages("a key typed");
-        EXPECT_TRUE(online.IsNicknameEntryOpen());
-        EXPECT_TRUE(OnScreen("OnlineEntry", "PadKey0"));
+        ExpectSteadyFrameInBothLanguages("typed, not kept yet");
+        EXPECT_NE(Require(Canvas("Options")).GetTextFocus(), nullptr);
     }
 
     TEST_F(MahjongOnlineScreensAllocTest, TheRoomsPageWithAListAndWithNoneAllocatesNothingInTheWholeFrame) {

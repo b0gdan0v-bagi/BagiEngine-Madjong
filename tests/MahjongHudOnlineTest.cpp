@@ -18,8 +18,8 @@
 #include <tests/StringsTestSupport.h>
 
 /**
- * The node files `Online` and `OnlineEntry` of the shipped scene (`config/nodes/MahjongOnline.xml`, `MahjongOnlineEntry.xml`): the
- * actions and values of their controls, their words in the languages, and the size matrix over every page as `MahjongOnlineComponent`
+ * The node file `Online` of the shipped scene (`config/nodes/MahjongOnline.xml`): the
+ * actions and values of its controls, its words in the languages, and the size matrix over every page as `MahjongOnlineComponent`
  * shows it in a room of the in-memory hub or on the way to one, with the longest texts in place of the ones it wrote.
  */
 namespace BECore::Mahjong::Tests {
@@ -27,10 +27,9 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr const char* kOnline = "Online";
-        constexpr const char* kEntry = "OnlineEntry";
         constexpr size_t kListRows = 3;
         constexpr float kFullOptionHeight = 56.0f;
-        /// The longest a name can be, which the value of a field shows whole. The widest letter of the pad of the language repeats up to it.
+        /// The longest a name can be, which the value of a field shows whole.
         constexpr size_t kNameBytes = RoomLimits::kMaxNameBytes;
         /// A person's seat row holds the seat's number, the name and what is said of it (away, unrated, the rating), and in a canvas of 262 units the text has about 220 of them: a name
         /// longer than this many bytes of wide letters is cut at the smallest text size (it is the player's text, not a word of the game).
@@ -45,14 +44,12 @@ namespace BECore::Mahjong::Tests {
         /// The lines that take the place under the title, one at a time.
         const char* const kInfoLines[] = {"OnlineNotice", "OnlineStatus", "OnlineWaiting", "OnlineHostLine", "OnlineRulesLine"};
 
-        /// The widest character of @p candidates by the number of code points of a text of it, which is how a line is measured; here the longest text in a language is wanted,
-        /// so the first of the pad.
+        /// A letter of the alphabet of the language of @p strings up to @p bytes.
         String RepeatedLetter(const UIStrings& strings, size_t bytes) {
-            const Vector<String> pad = TextEntry(TextEntry::Kind::Name).Pad(strings);
-            const String& letter = At(pad, 0);
+            const StringView letter = strings.GetLanguage() == "ru"_intern ? "А" : "A";
             String name;
-            while (!letter.empty() && name.size() + letter.size() <= bytes) {
-                name += letter;
+            while (name.size() + letter.size() <= bytes) {
+                name.append(letter.data(), letter.size());
             }
             return name;
         }
@@ -236,17 +233,17 @@ namespace BECore::Mahjong::Tests {
         }
     };
 
-    TEST_F(MahjongHudOnlineTest, BothCanvasesAreModalScreenCanvasesWithAFloorAndHiddenAtTheStart) {
+    TEST_F(MahjongHudOnlineTest, TheCanvasIsAModalScreenCanvasWithAFloorAndHiddenAtTheStart) {
         ASSERT_NO_FATAL_FAILURE(Prepare());
-        for (const char* node : {kOnline, kEntry}) {
-            const auto canvas = Canvas(node);
-            ASSERT_TRUE(canvas) << node;
+        {
+            const auto canvas = Canvas(kOnline);
+            ASSERT_TRUE(canvas);
             canvas->UpdateLayout(kViewWidth, kViewHeight);  // the reflected fields of the component reach the layout on its first update
             const UICanvasScaleParams& params = canvas->GetLayout().params;
-            EXPECT_EQ(params.space, CanvasSpace::Screen) << node;
-            EXPECT_EQ(params.scaleMode, CanvasScaleMode::ScaleWithScreen) << node;
-            EXPECT_GE(params.minScale, 0.6f) << node << ": a 56 unit control stays above 32 px";
-            EXPECT_FALSE(canvas->TakesInput()) << node << " is hidden until the component shows it";
+            EXPECT_EQ(params.space, CanvasSpace::Screen);
+            EXPECT_EQ(params.scaleMode, CanvasScaleMode::ScaleWithScreen);
+            EXPECT_GE(params.minScale, 0.6f) << "a 56 unit control stays above 32 px";
+            EXPECT_FALSE(canvas->TakesInput()) << "hidden until the component shows it";
         }
         ASSERT_NO_FATAL_FAILURE(SetCanvasShown(kOnline, true));
         Draw();
@@ -270,8 +267,8 @@ namespace BECore::Mahjong::Tests {
             {kOnline, "OnlineHands8", "MahjongOnlineHands", "8"},       {kOnline, "OnlineCreate", "MahjongOnlineCreate", ""},   {kOnline, "OnlineHintsAllowed", "MahjongOnlineHints", "allowed"},
             {kOnline, "OnlineHintsOff", "MahjongOnlineHints", "off"},   {kOnline, "OnlineTurn0", "MahjongOnlineTurn", "0"},     {kOnline, "OnlineTurn30", "MahjongOnlineTurn", "30"},
             {kOnline, "OnlineTurn60", "MahjongOnlineTurn", "60"},       {kOnline, "OnlineEnter", "MahjongOnlineEnter", ""},     {kOnline, "OnlineStart", "MahjongOnlineStart", ""},
-            {kOnline, "OnlineLeave", "MahjongOnlineLeave", ""},         {kEntry, "EntryDelete", "MahjongOnlineBackspace", ""},  {kEntry, "EntryDone", "MahjongOnlineDone", ""},
-            {kOnline, "OnlineCopy", "MahjongOnlineCopy", ""},           {kOnline, "OnlineTitleLobby", "MahjongOnlineCopy", ""}, {kOnline, "OnlinePaste", "MahjongOnlinePaste", ""},
+            {kOnline, "OnlineLeave", "MahjongOnlineLeave", ""},         {kOnline, "OnlineCopy", "MahjongOnlineCopy", ""},       {kOnline, "OnlineTitleLobby", "MahjongOnlineCopy", ""},
+            {kOnline, "OnlinePaste", "MahjongOnlinePaste", ""},
         };
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             controls.push_back({kOnline, Format("OnlineSit{}", seat).c_str(), "MahjongOnlineSit", Format("{}", seat).c_str()});
@@ -284,13 +281,6 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(element, nullptr) << control.element;
             EXPECT_EQ(ButtonAction(element), PoolString::Intern(control.action)) << control.element;
             EXPECT_EQ(ButtonValue(element), PoolString::Intern(control.value.c_str())) << control.element;
-        }
-        // The pad: key i sends the index i, in rows of eight
-        for (size_t key = 0; key < TextEntry::kPadMaxKeys; ++key) {
-            const UIElement* element = Element(kEntry, Format("PadKey{}", key).c_str());
-            ASSERT_NE(element, nullptr) << key;
-            EXPECT_EQ(ButtonAction(element), "MahjongOnlineKey"_intern) << key;
-            EXPECT_EQ(ButtonValue(element), PoolString::Intern(Format("{}", key).c_str())) << key;
         }
         const auto* level = Element(kOnline, "OnlineLevel");
         ASSERT_NE(level, nullptr);
@@ -364,16 +354,14 @@ namespace BECore::Mahjong::Tests {
         dropdown.Close();
     }
 
-    TEST_F(MahjongHudOnlineTest, TheCanvasesAsShippedPassTheMatrixWithNoVariablesSet) {
+    TEST_F(MahjongHudOnlineTest, TheCanvasAsShippedPassesTheMatrixWithNoVariablesSet) {
         ASSERT_NO_FATAL_FAILURE(Prepare());
-        for (const char* node : {kOnline, kEntry}) {
-            ASSERT_NO_FATAL_FAILURE(SetCanvasShown(node, true));
-            ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
-                SCOPED_TRACE(language.ToStringView().data());
-                Draw();
-                ExpectPassesTheMatrix(node, EngineTouchMinimum());
-            });
-        }
+        ASSERT_NO_FATAL_FAILURE(SetCanvasShown(kOnline, true));
+        ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            Draw();
+            ExpectPassesTheMatrix(kOnline, EngineTouchMinimum());
+        });
     }
 
     TEST_F(MahjongHudOnlineTest, EveryPageOfThePanelPassesTheSizeMatrixInEveryLanguageWithTheLongestTexts) {
@@ -449,11 +437,17 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongHudOnlineTest, AFieldLetsInExactlyTheCharactersTheGameTakes) {
         ASSERT_NO_FATAL_FAILURE(Prepare());
         struct Field {
+            const char* node;
             const char* element;
             TextEntry::Kind kind;
         };
-        for (const Field& field : {Field{"OnlineName", TextEntry::Kind::Name}, Field{"OnlineCode", TextEntry::Kind::Code}}) {
-            const UIElement& element = Require(Element(kOnline, field.element));
+        const Field fields[] = {
+            {kOnline, "OnlineName", TextEntry::Kind::Name},
+            {kOnline, "OnlineCode", TextEntry::Kind::Code},
+            {"Options", "NicknameField", TextEntry::Kind::Name},
+        };
+        for (const Field& field : fields) {
+            const UIElement& element = Require(Element(field.node, field.element));
             const auto* component = element.GetComponent<UITextFieldComponent>();
             ASSERT_NE(component, nullptr) << field.element;
             UITextEdit edit;
@@ -508,8 +502,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Text(kOnline, "OnlineHintsOff"), "Нельзя");
         EXPECT_EQ(Text(kOnline, "OnlineCreate"), "Создать");
         EXPECT_EQ(Text(kOnline, "OnlineEnter"), "Войти");
-        EXPECT_EQ(Text(kEntry, "EntryDone"), "Готово");
-        EXPECT_EQ(Text(kEntry, "EntryDelete"), "Стереть");
         EXPECT_EQ(Text(kOnline, "OnlinePaste"), "Вставить");
         EXPECT_EQ(Text(kOnline, "OnlineMenuRooms"), "Открытые комнаты");
         EXPECT_EQ(Text(kOnline, "OnlineRefresh"), "Обновить");
