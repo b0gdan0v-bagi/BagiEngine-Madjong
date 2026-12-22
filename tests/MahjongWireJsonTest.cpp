@@ -84,7 +84,8 @@ namespace BECore::Mahjong::Tests {
                     HandAction::MakeClaim(ClaimKind::Pung),
                     HandAction::MakeClaim(ClaimKind::Kong),
                     HandAction::MakeClaim(ClaimKind::Mahjong),
-                    HandAction::MakePass()};
+                    HandAction::MakePass(),
+                    HandAction::MakeAbortDraw()};
         }
 
         void ExpectActionRefused(const char* text, const char* message) {
@@ -278,6 +279,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(text(HandAction::MakeClaim(ClaimKind::Chow, T("4m"))), "{\"claim\":\"chow\",\"first\":\"4m\",\"type\":\"claim\"}");
         EXPECT_EQ(text(HandAction::MakeClaim(ClaimKind::Pung)), "{\"claim\":\"pung\",\"type\":\"claim\"}");
         EXPECT_EQ(text(HandAction::MakePass()), "{\"type\":\"pass\"}");
+        EXPECT_EQ(text(HandAction::MakeAbortDraw()), "{\"type\":\"abort_draw\"}");
         EXPECT_EQ(Written([](JsonWriter& writer) { WriteNextHandAction(writer); }), "{\"type\":\"next_hand\"}");
     }
 
@@ -308,7 +310,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongWireJsonTest, AMalformedActionIsRefusedWithTheMemberNamed) {
-        const char* const typeText = "'type' has to be a string: discard, win, concealed_kong, upgrade_kong, claim, pass or next_hand";
+        const char* const typeText = "'type' has to be a string: discard, win, concealed_kong, upgrade_kong, claim, pass, abort_draw or next_hand";
         ExpectActionRefused("[1]", typeText);
         ExpectActionRefused("{}", typeText);
         ExpectActionRefused(R"({"type":3})", typeText);

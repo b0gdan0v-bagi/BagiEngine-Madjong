@@ -91,6 +91,9 @@ namespace BECore::Mahjong {
     /// tiles of the shanten.
     [[nodiscard]] bool HasTileNearby(const TileCounts& counts, uint8_t id) noexcept;
 
+    /// The number of different terminals and honours `counts` holds.
+    [[nodiscard]] int CountOrphanKinds(const TileCounts& counts) noexcept;
+
     /// Thirteen orphans: every terminal and every honour at least once, 14 tiles, nothing else (so one of them twice).
     [[nodiscard]] bool IsThirteenOrphans(const TileCounts& counts) noexcept;
 

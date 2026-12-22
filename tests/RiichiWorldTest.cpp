@@ -28,6 +28,8 @@ namespace BECore::Mahjong::Tests {
             settings.rules.lockedCalling = true;
             settings.rules.furiten = true;
             settings.rules.noKuikae = true;
+            settings.rules.allRonWin = true;
+            settings.rules.abortiveDraws = true;
             settings.rules.play.callingRequired = false;
             settings.rules.play.minimumScore = minimum;
             return settings;
@@ -261,6 +263,15 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(model.GetPhase(), Phase::Discard);
         ASSERT_EQ(model.Capture().pendingIndicators, 1);
         ExpectWorldsFit(model, kSeat1, "after an added kong");
+    }
+
+    TEST(RiichiWorldTest, ANineTerminalsTurnListsTheAbortInEveryWorld) {
+        FixedWallSpec spec = OrphansSpec();
+        spec.hands[0] = "1p 9p 1s 9s 1m 9m Ew Sw Ww 2s 3s 4s 5p";
+        spec.live = "5m";
+        const HandModel model = Begin(spec);
+        ASSERT_TRUE(Has(model.LegalActions(kSeat0), HandAction::MakeAbortDraw()));
+        ExpectWorldsFit(model, kSeat0, "nine terminals");
     }
 
     TEST(RiichiWorldTest, TheWindowOnAConcealedKongHoldsItsFourTiles) {

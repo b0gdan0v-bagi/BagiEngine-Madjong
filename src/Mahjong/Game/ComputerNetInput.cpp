@@ -171,6 +171,8 @@ namespace BECore::Mahjong {
                 return kNetConcealedKong + action.tile.Id();
             case ActionKind::UpgradeKong:
                 return kNetUpgradeKong + action.tile.Id();
+            // The network has no output for an abort: no network plays rules that list it.
+            case ActionKind::AbortDraw:
             case ActionKind::Pass:
                 return kNetPass;
             case ActionKind::Claim:

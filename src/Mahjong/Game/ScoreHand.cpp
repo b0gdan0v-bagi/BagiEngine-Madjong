@@ -90,14 +90,15 @@ namespace BECore::Mahjong {
             return HasLine(breakdown, ScoreKind::BigFourWinds) ? FeederOfSet(melds, &Tile::IsWind, kWindSets) : kNoSeat;
         }
 
-        /// Who owes a stake and what lies on the table. A declaration whose own discard is won on is void: its seat owes nothing.
+        /// Who owes a stake and what lies on the table. A declaration whose own discard is won on, also by the three wins that abort
+        /// the hand, is void: its seat owes nothing.
         TableMoney MakeTableMoney(const HandModel& model, Seat liable) {
             TableMoney money;
             money.liable = liable;
             money.tableStakes = model.TableStakes();
             money.honba = model.Honba();
             const Optional<HandResult>& result = model.Result();
-            const bool onDiscard = result.has_value() && result->kind == ResultKind::Win && result->source == WinSource::Discard;
+            const bool onDiscard = result.has_value() && (result->kind == ResultKind::Win || result->draw == DrawnKind::ThreeWins) && result->source == WinSource::Discard;
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 const PlayerHand& hand = model.GetHand(seat);
                 const bool voided = onDiscard && result->from == seat && hand.discardCount == hand.callingAtDiscardCount + 1;
@@ -187,8 +188,9 @@ namespace BECore::Mahjong {
         settlement.winner = settlement.kind == ResultKind::Win ? result->winner : kNoSeat;
         settlement.east = finished.East();
         settlement.roundWind = finished.RoundWind();
-        if (settlement.kind == ResultKind::Win) {
+        if (result.has_value()) {
             settlement.alsoWon = result->alsoWon;
+            settlement.draw = result->draw;
         }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             if (settlement.winner == seat || settlement.alsoWon[seat]) {
@@ -207,7 +209,7 @@ namespace BECore::Mahjong {
         }
         const RuleSet& rules = finished.GetSettings().rules;
         settlement.deltas = Settle(settlement.scores, ending, rules);
-        if (result.has_value() && result->kind == ResultKind::Drawn) {
+        if (result.has_value() && result->kind == ResultKind::Drawn && result->draw == DrawnKind::Exhaustive) {
             SettleDrawnWall(finished, settlement);
         }
         const Seat liable = IsSeat(settlement.winner) ? LiableSeat(finished, settlement.winner, settlement.breakdowns[settlement.winner]) : kNoSeat;

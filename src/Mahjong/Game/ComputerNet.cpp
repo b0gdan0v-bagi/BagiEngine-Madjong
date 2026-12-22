@@ -281,6 +281,10 @@ namespace BECore::Mahjong {
         const HandAction* best = nullptr;
         int32_t most = 0;
         for (const HandAction& action : view.legal) {
+            // A computer never aborts the hand; a discard is always listed beside it.
+            if (action.kind == ActionKind::AbortDraw) {
+                continue;
+            }
             const int32_t value = output[static_cast<size_t>(NetActionIndex(view, action))];
             if (best == nullptr || value > most) {
                 best = &action;

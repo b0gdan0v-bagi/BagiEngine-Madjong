@@ -30,7 +30,8 @@ namespace BECore::Mahjong {
               CannotDeclare,   // the rules let the seat declare no calling hand now (`closedCalling`, `callingStake`)
               HandLocked,      // a declared hand under `lockedCalling` discards only the tile it has drawn
               Furiten,         // the seat is in furiten (`RuleSet::furiten`): no win on another seat's tile
-              BarredDiscard    // the tile is barred right after a claim (`RuleSet::noKuikae`)
+              BarredDiscard,   // the tile is barred right after a claim (`RuleSet::noKuikae`)
+              CannotAbort      // the hand may not be aborted for nine terminals now (`HandModel::DeclareAbortDraw`)
     )
 
     /// The most honba, and stakes left by earlier hands, that a hand is told of (`HandModel::Begin`); `Match.cpp` bounds its sums with them.
@@ -61,7 +62,7 @@ namespace BECore::Mahjong {
     using ClaimOptionList = FixedVector<ClaimOption, kMostClaimOptions>;
 
     /// The kinds of action a seat can take (`HandAction`).
-    CORE_ENUM(ActionKind, uint8_t, Discard, DeclareWin, ConcealedKong, UpgradeKong, Claim, Pass)
+    CORE_ENUM(ActionKind, uint8_t, Discard, DeclareWin, ConcealedKong, UpgradeKong, Claim, Pass, AbortDraw)
 
     /**
      * @brief One thing a seat can do, as data: the item of `HandModel::LegalActions` and the argument of `HandModel::Apply`.
@@ -96,6 +97,9 @@ namespace BECore::Mahjong {
         [[nodiscard]] static HandAction MakePass() {
             return {ActionKind::Pass, Tile{}, false, ClaimKind::Chow, Tile{}};
         }
+        [[nodiscard]] static HandAction MakeAbortDraw() {
+            return {ActionKind::AbortDraw, Tile{}, false, ClaimKind::Chow, Tile{}};
+        }
     };
 
     /// Where a seat stands in the claim window.
@@ -106,13 +110,17 @@ namespace BECore::Mahjong {
 
     CORE_ENUM(WinSource, uint8_t, Discard, SelfDraw, RobbedKong)
 
+    /// How a drawn hand ended: the wall ran out, or one of the abortive draws (`RuleSet::abortiveDraws`).
+    CORE_ENUM(DrawnKind, uint8_t, Exhaustive, NineTerminals, FourWinds, FourDeclarations, FourKongs, ThreeWins)
+
     /**
      * @brief The outcome of a hand, with everything scoring needs.
      *
-     * A drawn hand has no winner (`winner` and `from` are `kNoSeat`). `from` is the discarder (`Discard`), the kong's owner
-     * (`RobbedKong`) or the winner itself (`SelfDraw`). `loose`: the tile came from the loose reserve. `lastLiveTile` only for a
-     * self-drawn win on the last live-wall tile: not for a discard, a loose tile (even one whose refill emptied the live wall) or a
-     * robbed kong.
+     * A drawn hand has no winner (`winner` is `kNoSeat`), and `from` is `kNoSeat` but for two abortive draws: the seat of the nine
+     * terminals (`SelfDraw`) and the giver of the three wins (`Discard` or `RobbedKong`). Of a win `from` is the discarder
+     * (`Discard`), the kong's owner (`RobbedKong`) or the winner itself (`SelfDraw`). `loose`: the tile came from the loose
+     * reserve. `lastLiveTile` only for a self-drawn win on the last live-wall tile: not for a discard, a loose tile (even one whose
+     * refill emptied the live wall) or a robbed kong.
      */
     struct HandResult {
         ResultKind kind = ResultKind::Drawn;
@@ -124,6 +132,8 @@ namespace BECore::Mahjong {
         bool lastLiveTile = false;
         /// The seats that win on the same tile besides `winner` (`RuleSet::allRonWin`); each holds the 13 tiles it waited with.
         Array<bool, kSeatCount> alsoWon{};
+        /// `Exhaustive` for a win too.
+        DrawnKind draw = DrawnKind::Exhaustive;
     };
 
     /// A tile in the shared discard pile, in the order discarded; a tile that is claimed leaves the pile.
@@ -232,6 +242,8 @@ namespace BECore::Mahjong {
      *
      * A discard opens `Phase::Claim` only when some other seat has a legal claim (`LegalClaims`), otherwise the next seat draws at
      * once. The window is settled as soon as no seat still to decide could change the outcome, so such a seat is not asked.
+     * Under `RuleSet::abortiveDraws` a discard that completes four winds, four declarations or four kongs is offered for mahjong
+     * only, and with no win the hand ends drawn instead of the next draw; three wins on one tile end it drawn too.
      * The turn after a claim goes to the seat after the claimer (also after a kong, which draws a loose tile first).
      *
      * An upgraded kong can be robbed, only to win: `Phase::RobKong` opens when another seat can win on the tile; the robber takes the
@@ -377,6 +389,14 @@ namespace BECore::Mahjong {
         HandStatus DeclareWin(Seat seat);
 
         /**
+         * @brief The current seat aborts the hand for the terminals and honours it was dealt (`DrawnKind::NineTerminals`). Optional.
+         *
+         * Under `RuleSet::abortiveDraws`, on the first turn of the seat with no meld on the table and at least nine different
+         * terminals and honours among its concealed tiles; otherwise `CannotAbort`. Also `WrongPhase` and `NotYourTurn`.
+         */
+        HandStatus DeclareAbortDraw(Seat seat);
+
+        /**
          * @brief The current seat declares a concealed kong: four equal tiles of its hand become a concealed `Meld`.
          *
          * The seat then draws a loose tile and discards, or `Phase::RobKong` opens first (`orphansRobConcealedKong`). Errors:
@@ -411,9 +431,9 @@ namespace BECore::Mahjong {
         HandStatus Claim(Seat seat, ClaimKind kind, Tile chowFirst = Tile{});
 
         /// Everything `seat` can do now, in this order: the discards (each distinct tile, also with the calling-hand declaration where
-        /// `Discard` accepts it), `DeclareWin`, the kongs; or, in a window, the `LegalClaims` plus `Pass`. Empty for a seat that is
-        /// not to act and for a number that is no seat. The returned list is its one allocation and an empty answer makes none, except
-        /// under a minimum score, where a winning shape is scored.
+        /// `Discard` accepts it), `DeclareWin`, the kongs, `AbortDraw`; or, in a window, the `LegalClaims` plus `Pass`. Empty for a
+        /// seat that is not to act and for a number that is no seat. The returned list is its one allocation and an empty answer makes
+        /// none, except under a minimum score, where a winning shape is scored.
         [[nodiscard]] Vector<HandAction> LegalActions(Seat seat) const;
         /// Carries out `action` for `seat` through the method of its kind, with its errors. An action that `LegalActions` would not
         /// list (once the fields its kind ignores are left empty) is refused.
@@ -448,6 +468,8 @@ namespace BECore::Mahjong {
         void Receive(Seat seat, Optional<Tile> first, bool loose);
         void StartTurn(Seat seat);
         void AfterDiscard(Seat seat, Tile tile);
+        /// Nobody won on the discard of `from`: the next seat draws, or the hand ends in the abortive draw the discard brought.
+        void LeaveDiscard(Seat from);
         /// False (no window) when no seat other than `from` has a legal claim on `tile`.
         bool OpenWindow(Phase phase, Seat from, Tile tile);
         void ResolveClaims();
@@ -475,7 +497,7 @@ namespace BECore::Mahjong {
         /// an added or claimed one leaves it waiting.
         void OpenKongIndicator(bool concealed) noexcept;
 
-        void FinishDrawn();
+        void FinishDrawn(DrawnKind draw = DrawnKind::Exhaustive, Seat from = kNoSeat, WinSource source = WinSource::SelfDraw);
         void FinishWin(Seat winner, Tile tile, WinSource source, Seat from, bool loose);
 
         MahjongSettings _settings;

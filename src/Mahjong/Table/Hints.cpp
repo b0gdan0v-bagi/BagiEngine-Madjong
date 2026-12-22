@@ -35,6 +35,8 @@ namespace BECore::Mahjong {
                             return "hints.advice.claimMahjong";
                     }
                     break;
+                // No computer advises an abort.
+                case ActionKind::AbortDraw:
                 case ActionKind::Pass:
                     break;
             }
@@ -99,6 +101,7 @@ namespace BECore::Mahjong {
                 return Tr(strings, key);
             case ActionKind::DeclareWin:
             case ActionKind::Pass:
+            case ActionKind::AbortDraw:
                 break;
         }
         return Tr(strings, key);

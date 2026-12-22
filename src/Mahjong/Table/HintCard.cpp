@@ -50,6 +50,7 @@ namespace BECore::Mahjong {
                     break;
                 case ActionKind::DeclareWin:
                 case ActionKind::Pass:
+                case ActionKind::AbortDraw:
                     break;
             }
             return tiles;
@@ -86,6 +87,7 @@ namespace BECore::Mahjong {
                 case ActionKind::DeclareWin:
                     return Tr(strings, "hints.card.mahjong");
                 case ActionKind::Pass:
+                case ActionKind::AbortDraw:
                     break;
             }
             return Tr(strings, "hints.card.pass");

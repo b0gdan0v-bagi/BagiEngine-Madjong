@@ -78,6 +78,7 @@ namespace BECore::Mahjong::Tests {
                 for (const bool also : result.alsoWon) {
                     AppendFormat(text, " {}", also);
                 }
+                AppendFormat(text, " draw {}", static_cast<int>(result.draw));
             } else {
                 text += " open";
             }

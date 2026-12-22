@@ -110,6 +110,9 @@ namespace BECore::Mahjong {
                 case ActionKind::Pass:
                     Show(buttons, ButtonKind::Pass, action, rules);
                     break;
+                // No button yet: the control API alone offers it.
+                case ActionKind::AbortDraw:
+                    break;
                 case ActionKind::Claim:
                     switch (action.claim) {
                         case ClaimKind::Chow:

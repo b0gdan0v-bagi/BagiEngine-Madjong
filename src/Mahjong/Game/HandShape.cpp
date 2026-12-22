@@ -91,15 +91,6 @@ namespace BECore::Mahjong {
             return false;
         }
 
-        /// The number of different terminals and honours `counts` holds.
-        int CountOrphanKinds(const TileCounts& counts) noexcept {
-            int kinds = 0;
-            for (uint8_t id = 0; id < kKindCount; ++id) {
-                kinds += counts[id] > 0 && IsOrphan(Tile{id}) ? 1 : 0;
-            }
-            return kinds;
-        }
-
         /// The number of kinds `counts` holds exactly twice.
         int CountPairKinds(const TileCounts& counts) noexcept {
             return static_cast<int>(eastl::count(counts.begin(), counts.end(), static_cast<uint8_t>(kTilesInPair)));
@@ -234,6 +225,14 @@ namespace BECore::Mahjong {
             return false;
         });
         return found;
+    }
+
+    int CountOrphanKinds(const TileCounts& counts) noexcept {
+        int kinds = 0;
+        for (uint8_t id = 0; id < kKindCount; ++id) {
+            kinds += counts[id] > 0 && IsOrphan(Tile{id}) ? 1 : 0;
+        }
+        return kinds;
     }
 
     bool IsThirteenOrphans(const TileCounts& counts) noexcept {

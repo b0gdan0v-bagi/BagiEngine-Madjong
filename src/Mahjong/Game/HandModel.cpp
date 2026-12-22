@@ -88,8 +88,9 @@ namespace BECore::Mahjong {
 
         using ChowStartList = FixedVector<Tile, kMostChowStarts>;
 
-        /// What a discard turn can list at most: for each tile of the hand the discard, the declaring discard and a kong, and the win.
-        constexpr int kMostTurnActions = 3 * (kDealtTiles + 1) + 1;
+        /// What a discard turn can list at most: for each tile of the hand the discard, the declaring discard and a kong, the win and
+        /// the abort.
+        constexpr int kMostTurnActions = 3 * (kDealtTiles + 1) + 2;
         /// Every claim and the pass.
         constexpr int kMostWindowActions = kMostClaimOptions + 1;
 
@@ -126,6 +127,59 @@ namespace BECore::Mahjong {
                 kongs += KongsOf(model.GetHand(seat));
             }
             return kongs;
+        }
+
+        bool HasAnyMeld(const HandModel& model) noexcept {
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (!model.GetHand(seat).melds.empty()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// The terminals and honours, by kind, that let a seat abort its first turn.
+        constexpr int kTerminalKindsOfAnAbort = 9;
+        /// The kongs of more than one seat that abort the hand.
+        constexpr int kKongsOfAnAbort = 4;
+
+        /// Whether `seat`, on its turn, may abort the hand (`DrawnKind::NineTerminals`). Read from what its view holds, so a sampled
+        /// world answers the same.
+        bool MayAbort(const HandModel& model, Seat seat) noexcept {
+            const PlayerHand& hand = model.GetHand(seat);
+            return model.GetSettings().rules.abortiveDraws && hand.discardCount == 0 && !HasAnyMeld(model) && CountOrphanKinds(CountTiles(hand.concealed)) >= kTerminalKindsOfAnAbort;
+        }
+
+        /// The abortive draw the last discard brings unless it is won on. Read from the state alone, so a restored and a sampled hand
+        /// answer the same.
+        Optional<DrawnKind> AbortOfDiscard(const HandModel& model) noexcept {
+            if (!model.GetSettings().rules.abortiveDraws) {
+                return std::nullopt;
+            }
+            int declared = 0;
+            int kongs = 0;
+            int mostKongs = 0;
+            bool oneDiscardEach = true;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                const PlayerHand& hand = model.GetHand(seat);
+                declared += hand.callingDeclared ? 1 : 0;
+                kongs += KongsOf(hand);
+                mostKongs = eastl::max(mostKongs, KongsOf(hand));
+                oneDiscardEach = oneDiscardEach && hand.discardCount == 1;
+            }
+            const Vector<DiscardEntry>& pile = model.Discards();
+            // With one discard of each and no meld, the pile holds those four.
+            if (oneDiscardEach && !HasAnyMeld(model) &&
+                eastl::all_of(pile.begin(), pile.end(), [&pile](const DiscardEntry& entry) { return entry.tile.IsWind() && entry.tile == pile.front().tile; })) {
+                return DrawnKind::FourWinds;
+            }
+            if (declared == kSeatCount) {
+                return DrawnKind::FourDeclarations;
+            }
+            if (kongs >= kKongsOfAnAbort && mostKongs < kongs) {
+                return DrawnKind::FourKongs;
+            }
+            return std::nullopt;
         }
 
         /// Whether the rules let nothing but a win follow: the switch `quietLastTile` with the live wall empty.
@@ -218,7 +272,7 @@ namespace BECore::Mahjong {
                 MeetsMinimum(model, MakeWin(model, seat, tile, source, from, false))) {
                 options.push_back({ClaimKind::Mahjong, Tile{}});
             }
-            if (robbing || IsQuiet(model) || IsLocked(model, seat)) {
+            if (robbing || IsQuiet(model) || IsLocked(model, seat) || AbortOfDiscard(model).has_value()) {
                 return options;
             }
             const int copies = hand.CountConcealed(tile);
@@ -256,6 +310,34 @@ namespace BECore::Mahjong {
             return kChowPriority;
         }
 
+        /// Whether `seat` holds a tile more than a waiting hand in a hand ended as `result`: the winner, and the seat whose extra tile
+        /// an abortive draw left where it was.
+        bool HoldsExtraTile(const HandResult& result, Seat seat) noexcept {
+            if (result.kind == ResultKind::Win) {
+                return result.winner == seat;
+            }
+            return result.from == seat && (result.draw == DrawnKind::NineTerminals || (result.draw == DrawnKind::ThreeWins && result.source == WinSource::RobbedKong));
+        }
+
+        /// Whether `result` of an abortive draw fits `rules`: its kind, its seat and its source.
+        bool FitsAbortiveDraw(const HandResult& result, const RuleSet& rules) noexcept {
+            if (!rules.abortiveDraws || result.kind != ResultKind::Drawn) {
+                return false;
+            }
+            switch (result.draw) {
+                case DrawnKind::NineTerminals:
+                    return IsSeat(result.from) && result.source == WinSource::SelfDraw;
+                case DrawnKind::ThreeWins:
+                    return rules.allRonWin && IsSeat(result.from) && result.source != WinSource::SelfDraw;
+                case DrawnKind::Exhaustive:
+                case DrawnKind::FourWinds:
+                case DrawnKind::FourDeclarations:
+                case DrawnKind::FourKongs:
+                    break;
+            }
+            return result.from == kNoSeat;
+        }
+
         /// How many tiles a seat holds in a hand of this phase, the way the model counts a hand (a meld is three tiles, a kong too):
         /// 13, and one more for the seat that acts and for a winner.
         int HeldTilesExpected(const HandState& state, Seat seat) {
@@ -266,7 +348,7 @@ namespace BECore::Mahjong {
                 case Phase::Claim:
                     return kDealtTiles;
                 case Phase::Finished:
-                    return state.result.has_value() && state.result->kind == ResultKind::Win && state.result->winner == seat ? kDealtTiles + 1 : kDealtTiles;
+                    return state.result.has_value() && HoldsExtraTile(*state.result, seat) ? kDealtTiles + 1 : kDealtTiles;
             }
             return kDealtTiles;
         }
@@ -449,6 +531,9 @@ namespace BECore::Mahjong {
             if (result.alsoWon != Array<bool, kSeatCount>{} &&
                 (!state.settings.rules.allRonWin || result.kind != ResultKind::Win || result.source == WinSource::SelfDraw || result.alsoWon[result.winner] || result.alsoWon[result.from])) {
                 return std::unexpected(Format("further winners need the rule, another seat's tile and seats besides the winner and the giver"));
+            }
+            if (result.draw != DrawnKind::Exhaustive && !FitsAbortiveDraw(result, state.settings.rules)) {
+                return std::unexpected(Format("the abortive draw does not fit the rules, the kind of the result or its origin"));
             }
         }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -711,6 +796,17 @@ namespace BECore::Mahjong {
         return {};
     }
 
+    HandStatus HandModel::DeclareAbortDraw(Seat seat) {
+        if (const HandStatus turn = CheckOwnTurn(seat); !turn) {
+            return turn;
+        }
+        if (!MayAbort(*this, seat)) {
+            return std::unexpected(HandError::CannotAbort);
+        }
+        FinishDrawn(DrawnKind::NineTerminals, seat, WinSource::SelfDraw);
+        return {};
+    }
+
     HandStatus HandModel::DeclareConcealedKong(Seat seat, Tile tile) {
         if (const HandStatus turn = CheckOwnTurn(seat); !turn) {
             return turn;
@@ -863,6 +959,9 @@ namespace BECore::Mahjong {
                     actions.push_back(HandAction::MakeUpgradeKong(tile));
                 }
             }
+            if (MayAbort(*this, seat)) {
+                actions.push_back(HandAction::MakeAbortDraw());
+            }
         } else if (AwaitsClaim(seat)) {
             actions.reserve(kMostWindowActions);
             for (const ClaimOption& option : PendingClaimOptions(seat)) {
@@ -893,6 +992,8 @@ namespace BECore::Mahjong {
                 return Claim(seat, action.claim, action.chowFirst);
             case ActionKind::Pass:
                 return Pass(seat);
+            case ActionKind::AbortDraw:
+                return DeclareAbortDraw(seat);
         }
         return std::unexpected(HandError::WrongPhase);
     }
@@ -922,8 +1023,16 @@ namespace BECore::Mahjong {
     void HandModel::AfterDiscard(Seat seat, Tile tile) {
         if (!OpenWindow(Phase::Claim, seat, tile)) {
             MarkPassedWins(seat, tile, false);
-            StartTurn(NextSeat(seat));
+            LeaveDiscard(seat);
         }
+    }
+
+    void HandModel::LeaveDiscard(Seat from) {
+        if (const Optional<DrawnKind> abort = AbortOfDiscard(*this)) {
+            FinishDrawn(*abort);
+            return;
+        }
+        StartTurn(NextSeat(from));
     }
 
     void HandModel::MarkPassedWins(Seat from, Tile tile, bool concealedKong) noexcept {
@@ -1002,7 +1111,11 @@ namespace BECore::Mahjong {
             return;
         }
         const Seat from = _current;
-        const Seat winner = BestClaimant();
+        // Three wins on one tile abort the hand: nobody is the winner and every claim is beaten.
+        const auto claimsMahjong = [this](Seat seat) { return _claimStatus[seat] == ClaimStatus::Claimed && _claims[seat].kind == ClaimKind::Mahjong; };
+        const bool threeWins =
+            _settings.rules.abortiveDraws && _settings.rules.allRonWin && claimsMahjong(NextSeat(from)) && claimsMahjong(NextSeat(NextSeat(from))) && claimsMahjong(NextSeat(NextSeat(NextSeat(from))));
+        const Seat winner = threeWins ? kNoSeat : BestClaimant();
         const ClaimOption claim = winner == kNoSeat ? ClaimOption{} : _claims[winner];
         const bool robbing = _phase == Phase::RobKong;
         const Tile tile = _pendingTile;
@@ -1028,12 +1141,17 @@ namespace BECore::Mahjong {
         if (winner == kNoSeat || claim.kind != ClaimKind::Mahjong) {
             MarkPassedWins(from, tile, robbing && FindPung(_hands[from], tile) == nullptr);
         }
+        if (threeWins) {
+            // The tile stays where it was.
+            FinishDrawn(DrawnKind::ThreeWins, from, robbing ? WinSource::RobbedKong : WinSource::Discard);
+            return;
+        }
         if (robbing) {
             ResolveRobbery(from, winner, tile, alsoWon);
             return;
         }
         if (winner == kNoSeat) {
-            StartTurn(NextSeat(from));
+            LeaveDiscard(from);
             return;
         }
 
@@ -1146,8 +1264,8 @@ namespace BECore::Mahjong {
         ++(concealed ? _openIndicators : _pendingIndicators);
     }
 
-    void HandModel::FinishDrawn() {
-        _result = HandResult{};
+    void HandModel::FinishDrawn(DrawnKind draw, Seat from, WinSource source) {
+        _result = HandResult{.source = source, .from = from, .draw = draw};
         _phase = Phase::Finished;
     }
 

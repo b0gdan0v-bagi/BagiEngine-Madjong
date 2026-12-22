@@ -338,6 +338,8 @@ namespace BECore::Mahjong::Analyzer {
                 return ClaimText(action);
             case ActionKind::Pass:
                 return "pass";
+            case ActionKind::AbortDraw:
+                return "abort draw";
         }
         return "pass";
     }
