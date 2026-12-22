@@ -82,14 +82,6 @@ namespace BECore::Mahjong::Tests {
             return match;
         }
 
-        /// Rules that bring a length and a starting score of their own.
-        RulePreset Bringing() {
-            RulePreset preset{.name = "bringing"_intern};
-            preset.rules.startingScore = kStart;
-            preset.rules.handsPerMatch = kShortMatchHands;
-            return preset;
-        }
-
         /// The sample position with `honba` and `tableStakes` on the table.
         FixedStart PositionWith(int honba, int tableStakes) {
             FixedStart start = MakeSamplePosition(0, 0);
@@ -260,8 +252,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RiichiMatchRulesTest, APresetBringsTheStartAndTheLengthAndTakesThemBack) {
         const RulePreset& classic = Require(FindRulePreset(kClassicRulesName));
-        MahjongSettings settings;
-        ApplyPreset(settings, Bringing());
+        MahjongSettings settings = RiichiSettings();
         EXPECT_EQ(settings.startingScore, kStart);
         EXPECT_EQ(settings.handsPerMatch, kShortMatchHands);
 
@@ -269,7 +260,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(settings.startingScore, kStartingScore);
         EXPECT_EQ(settings.handsPerMatch, kFullMatchHands);
 
-        ApplyPreset(settings, Bringing());
+        ApplyPreset(settings, RiichiPreset());
         settings.startingScore = kTarget;
         settings.handsPerMatch = kRoundsPerMatch;
         ApplyPreset(settings, classic);
@@ -282,7 +273,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RiichiMatchRulesTest, TheStartAndTheLengthOfRulesAreBounded) {
-        RuleSet rules = Bringing().rules;
+        RuleSet rules = RiichiPreset().rules;
         EXPECT_TRUE(IsPlayable(rules));
         for (const int hands : {-kRoundsPerMatch, kRoundsPerMatch + 2, kMaxHandsPerMatch + kRoundsPerMatch}) {
             rules.handsPerMatch = hands;
@@ -356,10 +347,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(RiichiMatchRulesTest, ACallOfSetStateWinsOverTheRulesItNames) {
-        MahjongSettings game;
-        ApplyPreset(game, Bringing());
         SetStateDefaults defaults;
-        defaults.settings = game;
+        defaults.settings = RiichiSettings();
         const String deal = JsonWith("{}", "/deal", FixedDealText(MakeSamplePosition().deal));
         const String text = JsonWith(StringView(deal.c_str(), deal.size()), "/settings", R"({"rules": "classic", "handsPerMatch": 8})");
 

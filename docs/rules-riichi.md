@@ -158,7 +158,7 @@ As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`,
 As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`, "The end of a hand".
 
 - **Riichi bet** [T]: 1000, paid when the hand is settled; a seat whose declaring discard is won on pays none. The winner takes the bets of the hand and those earlier drawn hands left; at a drawn hand they stay on the table for the next deal.
-- **Honba** [W]: 300 on a discard or a robbed kong, 100 from each payer of a self-draw. The match counts none yet.
+- **Honba** [W]: 300 on a discard or a robbed kong, 100 from each payer of a self-draw; how they are counted is in "The match".
 - **Tenpai payments** [W]: at a drawn wall with 1 to 3 waiting seats, 3000 goes from the seats that do not wait to those that do, in equal parts. No yaku is asked. A wait whose copies all lie open counts, one on a tile the seat holds four of does not `*`.
 - **Nagashi mangan**: a seat whose discards are all 1, 9 and honours, none claimed, is paid a mangan as a self-draw at a drawn wall. It replaces the tenpai payments, takes no honba and leaves the bets `*`.
 - **Pao** (choice 15): the seat that fed the third dragon set or the fourth wind set of a daisangen or daisuushi. After a self-draw it pays all; after a discard it and the discarder pay halves; the honba are its own. It pays the whole hand, other yakuman of it too `*`. A third set closed by a concealed kong or in the hand makes nobody liable `*`.
@@ -172,11 +172,23 @@ As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`,
 
   The discard that makes four winds, four riichi or four kongs can be claimed only for a win `*`; with no win the hand ends there.
 
+## The match
+
+As built; the switches: `src/Mahjong/Rules/CLAUDE.md`, "The match", and `Match::EndsMatch` (`src/Mahjong/Game/Match.h`).
+
+- **Start and length** [T] (choice 3): 25000 points a seat, East and South. A round wind is one deal per seat, and only a deal that passes counts, so a repeat makes the match longer.
+- **Repeats** [T]: the dealer deals again after its win (as any of several winners), a drawn wall it waits at and an abortive draw; else the deal passes.
+- **Honba** `*`: one more after every drawn hand and every win of the dealer, none after another seat's win.
+- **The target and West** [T] (choice 13): when the last scheduled deal passes with no seat at 30000, one more wind is played, and it ends after the first hand that leaves a seat there, a repeat too `*`. It ends when its fourth deal passes, whatever the scores are `*`. An East match goes on into South the same way.
+- **A score below 0** ends the match (choice 12) [T]; exactly 0 plays on.
+- **The leading dealer** (choice 14) [T]: on the last scheduled deal a dealer that would deal again, is first and has 30000 ends the match, after a win or a tenpai draw and not after an abortive one `*`.
+- **Places** [T]: equal scores rank by the starting order, the first dealer first. Bets left on the table at the end go to first place.
+- **The bound:** the deal of number `kMaxDealsPerMatch` ends the match, so that repeats cannot go on for ever; no rule of riichi.
+
 ## What the preset does not have yet
 
-The match is still the classic's, and the computer and the screens do not know riichi. The list below is what later work brings.
+The computer and the screens do not know riichi. The list below is what later work brings.
 
-- **Match** [T]: 25000 to start, 30000 to reach; the dealer repeats on a win or a tenpai draw and after an abortive one; honba are counted, grow on a repeat and on every draw and reset when another seat than the dealer wins `*`; choices 3 and 12-14 above; equal scores rank by the starting order; bets left over go to first place.
 - **Red fives** (choice 2).
 - **The computer** does not know the yaku or the dora: it claims hands into positions with none, declares no riichi and calls no nine terminals, and so wins few hands.
 - **Screens and online:** words, pages of the rules, the buttons of riichi and nine terminals, indicators, the end of a hand with several winners or an abortive draw, rooms and statistics.
