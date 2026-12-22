@@ -26,7 +26,8 @@ namespace BECore::Mahjong {
         SeatScores deltas{};
         /// The stakes that stay on the table for the next hand: those of a drawn hand, 0 after a win.
         int stakesLeft = 0;
-        /// The seats that waited at a drawn wall; all false under rules with no `RuleSet::drawPool` and in an abortive draw.
+        /// The seats that waited at a drawn wall; all false in an abortive draw and under rules with neither `RuleSet::drawPool` nor
+        /// `RuleSet::dealerRepeats`.
         Array<bool, kSeatCount> waiting{};
         /// The seats paid nagashi mangan (`RuleSet::nagashiScore`).
         Array<bool, kSeatCount> nagashi{};

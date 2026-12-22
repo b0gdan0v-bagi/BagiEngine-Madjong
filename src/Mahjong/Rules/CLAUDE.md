@@ -88,12 +88,17 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 
 - `callingStake`: every seat that declared pays it, but not the one whose declaring discard was won on. The winner takes these and the stakes earlier hands left; a drawn hand leaves them all, and the match gives them to the next deal.
 - `honbaPayment`: what one honba adds per payer of a self-draw; the giver of a discard or a robbed kong pays all three.
-- A hand is told of both at `Begin` and drops what its rules have no number for; they are public (`TableView`). The match counts no honba yet.
+- A hand is told of both at `Begin` and drops what its rules have no number for; they are public (`TableView`).
 - `drawPool`: tenpai payments of a drawn wall. A seat waits by its tiles and melds alone: no yaku is asked, and a wait whose copies all lie open counts too.
 - `nagashiScore`: nagashi mangan, paid through the table's `payment` as a self-draw. It replaces the tenpai payments of that draw; it is no win, so it takes no honba and leaves the stakes. Claims the seat made itself do not spoil it.
 - `liability` (pao): the liable seat is the one whose tile a pung or kong claimed for the third dragon set, or the fourth wind set, of a winner whose hand scores that yakuman; a concealed kong or a set in the hand makes nobody liable. After a self-draw it pays all the winner is paid for the hand, after another seat's tile it and the giver pay halves, and the honba are its own. It pays the whole hand, other yakuman of it too.
 - `allRonWin`: every mahjong claim of one tile wins, so the window waits for each seat that could make one. `winner` is then the claimer nearest after the giver (without the switch the farthest one wins alone) and the only one to hold the tile, so the tiles stay the set's; the others are `alsoWon`. Each is scored and paid by a `Settle` of its own, so the payment formula has to pay the winner alone, each with its own pao; the stakes and the honba are `winner`'s. East keeps the deal when it is any of them.
 - `abortiveDraws`: a hand may end with no winner before the wall runs out (`DrawnKind`), with no tenpai payments and no nagashi; the stakes stay. Nine terminals is the one a seat chooses, on its first turn with no meld on the table (no computer does). A discard that leaves four equal winds as the first four discards, all four seats declared, or four kongs of more than one seat is offered for mahjong only, and with no win ends the hand; three wins on one tile end it too (with `allRonWin`). Every one is read from what a view holds.
+
+## The match
+
+- `dealerRepeats`: East deals again after its win, its wait at a drawn wall or an abortive draw, else the deal passes. Only passes count as hands and a round wind is a deal per seat; the drawn hand's replay setting is not read.
+- Honba are counted wherever `honbaPayment` pays them, repeats or not: one more after a drawn hand or East's win, none after another seat's.
 
 ## Furiten
 

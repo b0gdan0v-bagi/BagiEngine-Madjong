@@ -30,24 +30,41 @@ namespace BECore::Mahjong {
             return shortOfStake;
         }
 
+        [[nodiscard]] bool IsEastWin(const HandSettlement& settlement, Seat east) noexcept {
+            return settlement.kind == ResultKind::Win && (settlement.winner == east || settlement.alsoWon[east]);
+        }
+
     }  // namespace
 
-    MatchProgress NextProgress(MatchProgress progress, ResultKind kind, Seat winner, const MahjongSettings& settings) noexcept {
-        if (kind == ResultKind::Drawn && settings.replayDrawnHand) {
+    MatchProgress NextProgress(MatchProgress progress, const HandSettlement& settlement, const MahjongSettings& settings) noexcept {
+        const bool eastWon = IsEastWin(settlement, progress.east);
+        const bool drawn = settlement.kind == ResultKind::Drawn;
+        if (settings.rules.dealerRepeats) {
+            const bool eastStays = eastWon || (drawn && (settlement.draw != DrawnKind::Exhaustive || settlement.waiting[progress.east]));
+            if (!eastStays) {
+                ++progress.handsPlayed;
+                progress.east = NextSeat(progress.east);
+            }
             return progress;
         }
-        const bool eastKeeps = kind == ResultKind::Win && winner == progress.east;
-        if (!eastKeeps || kEastRepeatCountsAsHand) {
+        if (drawn && settings.replayDrawnHand) {
+            return progress;
+        }
+        if (!eastWon || kEastRepeatCountsAsHand) {
             ++progress.handsPlayed;
         }
-        if (!eastKeeps) {
+        if (!eastWon) {
             progress.east = NextSeat(progress.east);
         }
         return progress;
     }
 
+    int HandsPerRound(const MahjongSettings& settings) noexcept {
+        return settings.rules.dealerRepeats ? kSeatCount : settings.handsPerMatch / kRoundsPerMatch;
+    }
+
     Wind RoundWindOf(int handsPlayed, const MahjongSettings& settings) noexcept {
-        const int handsPerRound = settings.handsPerMatch / kRoundsPerMatch;
+        const int handsPerRound = HandsPerRound(settings);
         if (handsPerRound <= 0 || handsPlayed <= 0) {
             return Wind::East;
         }
@@ -64,12 +81,11 @@ namespace BECore::Mahjong {
                (settings.flowers || !settings.rules.flowers) && !(settings.flowers && settings.rules.doraWall);
     }
 
-    MatchStatus Match::DealHand(const MatchProgress& progress, const SeatScores& scores, int tableStakes, HandModel& hand) {
+    MatchStatus Match::DealHand(const MatchProgress& progress, const SeatScores& scores, int honba, int tableStakes, HandModel& hand) {
         BE_PROFILE_SCOPE("Match::DealHand");
         Wall wall = MakeWall(_rng, _settings, progress.east);
-        // No honba yet: the match does not count them.
-        const HandStatus begun =
-            hand.Begin(_settings, eastl::move(wall), MakeSeatWinds(progress.east), RoundWindOf(progress.handsPlayed, _settings), ShortOfStake(scores, _settings.rules.callingStake), 0, tableStakes);
+        const HandStatus begun = hand.Begin(_settings, eastl::move(wall), MakeSeatWinds(progress.east), RoundWindOf(progress.handsPlayed, _settings),
+                                            ShortOfStake(scores, _settings.rules.callingStake), honba, tableStakes);
         if (!begun.has_value()) {
             return std::unexpected(MatchError::HandRefused);
         }
@@ -86,7 +102,7 @@ namespace BECore::Mahjong {
         next._progress = MatchProgress{0, EastOf(RollSeatWinds(next._rng))};
         ASSERT(IsSeat(next._progress.east));
         next._scores.fill(settings.startingScore);
-        if (const MatchStatus dealt = next.DealHand(next._progress, next._scores, next._tableStakes, next._hand); !dealt.has_value()) {
+        if (const MatchStatus dealt = next.DealHand(next._progress, next._scores, next._honba, next._tableStakes, next._hand); !dealt.has_value()) {
             return dealt;
         }
         next._phase = MatchPhase::InHand;
@@ -139,24 +155,25 @@ namespace BECore::Mahjong {
         if (_phase != MatchPhase::InHand || IsRemote()) {
             return std::unexpected(MatchError::NotInHand);
         }
-        // East keeps the deal when it is any of the winners.
-        const Seat winner = settlement.alsoWon[_progress.east] ? _progress.east : settlement.winner;
-        const MatchProgress next = NextProgress(_progress, settlement.kind, winner, _settings);
+        const MatchProgress next = NextProgress(_progress, settlement, _settings);
         const bool over = IsMatchOver(next.handsPlayed, _settings);
         SeatScores scores = _scores;
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             scores[seat] = static_cast<int>(eastl::clamp(int64_t{scores[seat]} + settlement.deltas[seat], -kMaxMatchScore, kMaxMatchScore));
         }
         const int tableStakes = eastl::clamp(settlement.stakesLeft, 0, kMaxTableStakes);
+        const bool addsHonba = _settings.rules.honbaPayment > 0 && (settlement.kind == ResultKind::Drawn || IsEastWin(settlement, _progress.east));
+        const int honba = addsHonba ? eastl::min(_honba + 1, kMaxHonba) : 0;
         HandModel nextHand;
         if (!over) {
             // Before anything changes, so a refusal leaves the scores, the history and the hand as they were.
-            if (const MatchStatus dealt = DealHand(next, scores, tableStakes, nextHand); !dealt.has_value()) {
+            if (const MatchStatus dealt = DealHand(next, scores, honba, tableStakes, nextHand); !dealt.has_value()) {
                 return dealt;
             }
         }
         _scores = scores;
         _tableStakes = tableStakes;
+        _honba = honba;
         _history.push_back(settlement);
         _progress = next;
         if (over) {

@@ -163,7 +163,14 @@ namespace BECore::Mahjong {
         out.matchOver = table.phase == SessionPhase::MatchOver;
         out.handsPlayed = table.handsPlayed;
         // After the last hand `Match::East()` is the dealer of the hand that would come next, the view's `east` the last hand's.
-        out.east = out.matchOver && over ? NextProgress(MatchProgress{table.handsPlayed, table.east}, table.result->kind, table.result->winner, hand.settings).east : table.east;
+        out.east = table.east;
+        if (out.matchOver && over) {
+            // The view names neither a waiting seat nor a kind of draw: a room plays no rules that ask for them.
+            HandSettlement last;
+            last.kind = table.result->kind;
+            last.winner = table.result->winner;
+            out.east = NextProgress(MatchProgress{table.handsPlayed, table.east}, last, hand.settings).east;
+        }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const size_t index = static_cast<size_t>(seat);
             const OnlineLobbySeat& lobbySeat = lobby.seats[index];

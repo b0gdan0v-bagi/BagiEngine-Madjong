@@ -11,7 +11,7 @@
 
 namespace BECore::Mahjong {
 
-    /// The rounds of a match, one per wind: the round wind of the hand number `n` is `Wind(n / handsPerRound)`.
+    /// The rounds of a match, one per wind: the round wind of the hand number `n` is `Wind(n / HandsPerRound(settings))`.
     inline constexpr int kRoundsPerMatch = 4;
 
     /// Whether a hand that East wins (and so deals again) counts towards `handsPerMatch`. The one place of this rule: with `true` a match
@@ -27,16 +27,24 @@ namespace BECore::Mahjong {
     };
 
     /**
-     * @brief The progress after a hand: pure bookkeeping, so a test covers every case without playing a hand.
+     * @brief The progress after a hand: pure bookkeeping, so a test covers every case without playing a hand. East wins when it is
+     *        the winner or one of `alsoWon`.
      *
-     * East wins: East deals again (the hand counts as `kEastRepeatCountsAsHand` says). A drawn hand with `settings.replayDrawnHand`
-     * moves nothing and does not count; a drawn hand without it is drawn, not replayed: the hand counts and the deal moves on. `winner`
-     * is read only for `ResultKind::Win`; of several winners it is East when East is one of them.
+     * Under `RuleSet::dealerRepeats` East deals again after its win, after a drawn wall it waits at (`HandSettlement::waiting`,
+     * nagashi or not) and after an abortive draw; else the deal passes. The count is of the passes only, so East moves exactly when
+     * it does, and neither `settings.replayDrawnHand` nor `kEastRepeatCountsAsHand` is read.
+     *
+     * Without it: East wins and deals again (the hand counts as `kEastRepeatCountsAsHand` says). A drawn hand with
+     * `settings.replayDrawnHand` moves nothing and does not count; a drawn hand without it is drawn, not replayed: the hand counts
+     * and the deal moves on.
      */
-    [[nodiscard]] MatchProgress NextProgress(MatchProgress progress, ResultKind kind, Seat winner, const MahjongSettings& settings) noexcept;
+    [[nodiscard]] MatchProgress NextProgress(MatchProgress progress, const HandSettlement& settlement, const MahjongSettings& settings) noexcept;
 
-    /// The round wind of the hand that follows `handsPlayed` counted hands: one wind per quarter of `settings.handsPerMatch`, North
-    /// beyond the match, East for a `handsPerMatch` below 4.
+    /// The deals of one round wind: one per seat under `RuleSet::dealerRepeats`, else a quarter of `settings.handsPerMatch`.
+    [[nodiscard]] int HandsPerRound(const MahjongSettings& settings) noexcept;
+
+    /// The round wind of the hand that follows `handsPlayed` counted hands: one wind per `HandsPerRound`, North beyond the fourth,
+    /// East for a round of no hands.
     [[nodiscard]] Wind RoundWindOf(int handsPlayed, const MahjongSettings& settings) noexcept;
 
     [[nodiscard]] bool IsMatchOver(int handsPlayed, const MahjongSettings& settings) noexcept;
@@ -106,6 +114,11 @@ namespace BECore::Mahjong {
         [[nodiscard]] int TableStakes() const noexcept {
             return _tableStakes;
         }
+        /// The honba of the hand in progress: under `RuleSet::honbaPayment`, the drawn hands and East's wins in a row up to it, to
+        /// `kMaxHonba`; else 0.
+        [[nodiscard]] int Honba() const noexcept {
+            return _honba;
+        }
         /// The dealer of the hand in progress (of the next hand once the match is over).
         [[nodiscard]] Seat East() const noexcept {
             return _progress.east;
@@ -162,7 +175,7 @@ namespace BECore::Mahjong {
 
     private:
         /// Deals the hand of `progress` into `hand`; `scores` say who cannot pay the stake of a declaration in it.
-        MatchStatus DealHand(const MatchProgress& progress, const SeatScores& scores, int tableStakes, HandModel& hand);
+        MatchStatus DealHand(const MatchProgress& progress, const SeatScores& scores, int honba, int tableStakes, HandModel& hand);
 
         MahjongSettings _settings;
         MahjongRng _rng;
@@ -170,6 +183,7 @@ namespace BECore::Mahjong {
         MatchProgress _progress;
         SeatScores _scores{};
         int _tableStakes = 0;
+        int _honba = 0;
         HandModel _hand;
         Vector<HandSettlement> _history;
     };

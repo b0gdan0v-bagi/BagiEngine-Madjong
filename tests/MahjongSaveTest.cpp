@@ -147,7 +147,7 @@ namespace BECore::Mahjong::Tests {
         /// Whether the hand `HandOver` waits for is the last one of the match.
         bool SettlesTheMatch(const Table& table) {
             const HandSettlement settled = SettleHand(table.match.Hand());
-            const MatchProgress next = NextProgress(MatchProgress{table.match.HandsPlayed(), table.match.East()}, settled.kind, settled.winner, table.match.GetSettings());
+            const MatchProgress next = NextProgress(MatchProgress{table.match.HandsPlayed(), table.match.East()}, settled, table.match.GetSettings());
             return IsMatchOver(next.handsPlayed, table.match.GetSettings());
         }
 

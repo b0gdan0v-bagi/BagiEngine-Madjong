@@ -126,7 +126,7 @@ namespace BECore::Mahjong {
         void SettleDrawnWall(const HandModel& model, HandSettlement& settlement) {
             const RuleSet& rules = model.GetSettings().rules;
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                settlement.waiting[seat] = rules.drawPool > 0 && IsSeatWaiting(model, seat);
+                settlement.waiting[seat] = (rules.drawPool > 0 || rules.dealerRepeats) && IsSeatWaiting(model, seat);
                 settlement.nagashi[seat] = rules.nagashiScore > 0 && IsNagashi(model, seat);
             }
             if (eastl::any_of(settlement.nagashi.begin(), settlement.nagashi.end(), [](bool paid) { return paid; })) {

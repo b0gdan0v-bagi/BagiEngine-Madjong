@@ -455,7 +455,11 @@ namespace BECore::Mahjong::Tests {
         };
 
         for (const Case& test : cases) {
-            const MatchProgress after = NextProgress(test.before, test.kind, test.winner, Settings(kExpectedFullHands, test.replay));
+            HandSettlement settlement;
+            settlement.kind = test.kind;
+            settlement.winner = test.winner;
+
+            const MatchProgress after = NextProgress(test.before, settlement, Settings(kExpectedFullHands, test.replay));
 
             EXPECT_EQ(after.handsPlayed, test.after.handsPlayed) << test.name;
             EXPECT_EQ(after.east, test.after.east) << test.name;

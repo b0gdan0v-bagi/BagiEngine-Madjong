@@ -186,6 +186,9 @@ namespace BECore::Mahjong {
         /// The abortive draws end a hand with no winner: nine terminals, four winds, four declarations, four kongs and, with
         /// `allRonWin`, three wins (`DrawnKind`).
         BE_REFLECT_FIELD bool abortiveDraws = false;
+        /// East keeps the deal after its win, its wait at a drawn wall or an abortive draw, else the deal passes; only passes count, and
+        /// a round wind is a deal per seat (`NextProgress`, `HandsPerRound`). `MahjongSettings::replayDrawnHand` is not read.
+        BE_REFLECT_FIELD bool dealerRepeats = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

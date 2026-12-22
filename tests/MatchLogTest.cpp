@@ -135,7 +135,7 @@ namespace BECore::Mahjong::Tests {
             }
             ASSERT_LT(index, events.size());
             ASSERT_EQ(events[index].kind, MatchLogKind::Settlement) << "event " << index;
-            progress = NextProgress(progress, events[index].settlement.kind, events[index].settlement.winner, settings);
+            progress = NextProgress(progress, events[index].settlement, settings);
             ++hands;
             ++index;
         }
