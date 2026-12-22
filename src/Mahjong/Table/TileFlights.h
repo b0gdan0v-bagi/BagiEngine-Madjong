@@ -9,10 +9,10 @@ namespace BECore::Mahjong {
 
     /**
      * The tiles that arrive somewhere new fly there: a discard to the pile, a claimed tile into the new set, the tiles of a kong, a draw
-     * from the wall into the hand. The table component keeps a `TableSnapshot` of the frame it drew last and makes one of the frame it
-     * draws now; `PlanFlights` says which slots are new and which slot each tile comes from. A flight carries no tile identity: the item
-     * of the slot moves there from the source's place and shows what its own slot does, so a flight shows nothing the slot itself does
-     * not (no peeking).
+     * from the wall into the hand. `MahjongTableModel` keeps a `TableSnapshot` of the table before and makes one of the table now;
+     * `PlanFlights` says which slots are new and which slot each tile comes from. A flight carries no tile identity: the item of the
+     * slot moves there from the source's place and shows what its own slot does, so a flight shows nothing the slot itself does not
+     * (no peeking).
      */
 
     /// Well inside the pace of the computers (`kComputerStepSeconds` of `MahjongPaceComponent`), so a flight never changes the pace.

@@ -36,6 +36,18 @@ namespace BECore::Mahjong {
 
     [[nodiscard]] SeenHand SeenHandOf(const MahjongGame& game);
 
+    /// What an answer about a seat of the table was made from: the model moves only through the session, which bumps its version, so
+    /// an answer that allocates is kept until the key moves.
+    struct TableAnswerKey {
+        const MahjongGame* game = nullptr;
+        const TableSession* session = nullptr;  // the table shown: the local game, a room and the practice count apart
+        uint64_t version = 0;
+        uint64_t starts = 0;
+        Seat seat = kNoSeat;
+
+        bool operator==(const TableAnswerKey&) const = default;
+    };
+
     /// Whether the table is played now: not while a screen is open over it (`IsTablePaused()`).
     [[nodiscard]] bool TableIsLive(const MahjongGame& game);
     /// Whether the tutorial's table is held: its player is reading, and nobody plays.

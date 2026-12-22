@@ -11,7 +11,7 @@ namespace BECore::Mahjong {
      */
 
     /// The tile `slot` shows face up, none for a back, a wall stack and an index outside the model. It is the one face rule of the table
-    /// (`seatFaceUp` is `Faces::Shows(seat)` of `MahjongTableComponent`): the board's view and the hover both read it, so the hover cannot
+    /// (`seatFaceUp` is `Faces::Shows(seat)`, `Components/MahjongTableState.h`): the board's view and the hover both read it, so the hover cannot
     /// read what is not on screen.
     [[nodiscard]] Optional<Tile> TileOfSlot(const HandModel& hand, const TileSlot& slot, bool seatFaceUp) noexcept;
 
