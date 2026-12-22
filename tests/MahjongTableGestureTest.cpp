@@ -9,7 +9,7 @@
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTutorialSceneSupport.h>
 
-/// Input through the board's gestures, behind the switch of the item board, on the shipped scene.
+/// Input through the gestures of the item board, on the shipped scene.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -19,22 +19,10 @@ namespace BECore::Mahjong::Tests {
 
         class MahjongTableGestureTest : public MahjongTableTestBase {
         protected:
-            void SetUp() override {
-                MahjongTableTestBase::SetUp();
-                if (!HasFatalFailure()) {
-                    UseBoardHand();
-                }
-            }
-
-            /// The board takes the table of the last draw at the update, and the frame is drawn with it
-            void Frame() {
-                UpdateScene();
-                Draw();
-            }
-
+            /// A second frame after the one of `StartWith`: what its draw made (the buttons) reaches the board at the next update
             void StartShown(const SeatSetup& seats, const HandModel& model) {
                 StartWith(seats, model);
-                Frame();
+                Draw();
             }
 
             /// Seat 0 to discard from `hand` and the 9p it drew
@@ -214,13 +202,13 @@ namespace BECore::Mahjong::Tests {
             const uint64_t version = _game->GetSession().Version();
 
             _game->OpenOptions();
-            Frame();
+            Draw();
             SettleTransitions();
             EXPECT_TRUE(Click(at.x, at.y)) << "the screen above takes it";
             EXPECT_EQ(_game->GetSession().Version(), version);
 
             _game->CloseOptions();
-            Frame();
+            Draw();
             SettleTransitions();
             Down(at);
             _game->OpenOptions();
@@ -240,9 +228,9 @@ namespace BECore::Mahjong::Tests {
         TEST_F(MahjongTableGestureTest, UnderTheHotSeatCoverNothingIsTaken) {
             ASSERT_NO_FATAL_FAILURE(StartShown(kTwoPeople, MakeModel(SpecOf(kPlainHand, "9p"))));
             _game->GetSession().Reveal();
-            Frame();
+            Draw();
             ClickHandTile(IndexOf(kSeat0, T("9p")));  // the discard hands the table to the next person
-            Frame();
+            Draw();
             ASSERT_TRUE(_game->GetSession().HandoffPending());
             const uint64_t version = _game->GetSession().Version();
 
@@ -255,7 +243,7 @@ namespace BECore::Mahjong::Tests {
         TEST_F(MahjongTableGestureTest, WhileDeclaringOnlyATileThatDeclaresIsDiscarded) {
             ASSERT_NO_FATAL_FAILURE(StartDrawn(kWaitingHand));
             EmitAction("MahjongDeclare", "on");
-            Frame();
+            Draw();
             const uint64_t version = _game->GetSession().Version();
 
             ClickHandTile(IndexOf(kSeat0, T("Ew")));
@@ -293,7 +281,7 @@ namespace BECore::Mahjong::Tests {
             Up(at);
             EXPECT_EQ(_game->GetSession().Version(), moved) << "the table moved between the press and the release";
 
-            Frame();
+            Draw();
             Tap(at.x, at.y);
             Draw();
             ASSERT_TRUE(_table->SelectedHandIndex().has_value());
@@ -337,7 +325,7 @@ namespace BECore::Mahjong::Tests {
         TEST_F(MahjongTableGestureTest, WithoutTheSwitchTheBoardTakesNoPress) {
             ASSERT_NO_FATAL_FAILURE(StartDrawn());
             _table->UseBoardHand(false);
-            Frame();
+            Draw();
             const Vec2 at = MiddleOf(IndexOf(kSeat0, T("9p")));
 
             Down(at);
@@ -367,13 +355,11 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(StartDrawn());
             ASSERT_TRUE(_game->GetSession().PerformPerson(HandAction::MakeDiscard(T("9p"), false)).has_value());
             Draw();
-            Frame();
             PointAt(RectOf(SlotRole::DiscardTile, kSeat0, 0));
             EXPECT_EQ(PlateText(), "9 Dots");
 
             Lay(UpgradeModel());
             Draw();
-            Frame();
             for (int part = 0; part < 3; ++part) {
                 PointAt(RectOf(SlotRole::MeldTile, kSeat1, 0, part));
                 EXPECT_EQ(PlateText(), "5 Dots") << "part " << part;
@@ -381,7 +367,6 @@ namespace BECore::Mahjong::Tests {
 
             Lay(MakeModel(SpecOf("F1 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p"), kSeat0, Wind::East, true));
             Draw();
-            Frame();
             ASSERT_FALSE(Hand().GetHand(kSeat0).bonus.empty());
             PointAt(RectOf(SlotRole::BonusTile, kSeat0, 0));
             EXPECT_EQ(PlateText(), NameOf(Hand().GetHand(kSeat0).bonus[0]));
@@ -402,7 +387,6 @@ namespace BECore::Mahjong::Tests {
         TEST_F(MahjongTableGestureTest, ASpectatorReadsTheOpenHands) {
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
             Draw();
-            Frame();
             for (Seat seat = kSeat0; seat < kSeatCount; ++seat) {
                 PointAt(RectOf(SlotRole::HandTile, seat, 0));
                 EXPECT_EQ(PlateText(), NameOf(Hand().GetHand(seat).concealed[0])) << "seat " << seat;
@@ -412,16 +396,16 @@ namespace BECore::Mahjong::Tests {
         TEST_F(MahjongTableGestureTest, TheCoverTakesTheNameAndTheMarkAway) {
             ASSERT_NO_FATAL_FAILURE(StartShown(kTwoPeople, MakeModel(SpecOf(kPlainHand, "9p"))));
             _game->GetSession().Reveal();
-            Frame();
+            Draw();
             const int index = IndexOf(kSeat0, T("9p"));
             PointAt(RectOf(SlotRole::HandTile, kSeat0, index));
             ASSERT_EQ(PlateText(), "9 Dots");
 
             ClickHandTile(index);
-            Draw();
+            DrawOnly();
             ASSERT_TRUE(_game->GetSession().HandoffPending());
             EXPECT_EQ(PlateText(), "");
-            Frame();
+            Draw();
             EXPECT_EQ(MarkedItems(), 0u);
         }
 
@@ -432,13 +416,13 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(PlateText(), "");
 
             _game->OpenSetup();
-            Draw();
+            DrawOnly();
             EXPECT_EQ(PlateText(), "");
             UpdateScene();
             EXPECT_EQ(MarkedItems(), 0u);
 
             _game->CloseSetup();
-            Frame();
+            Draw();
             SettleTransitions();
             EXPECT_EQ(PlateText(), "");
 
@@ -481,22 +465,14 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(PlateText(), "");
             const uint64_t version = CoreManager::GetUIVars().GetVersion();
 
-            Frame();
-            Frame();
+            Draw();
+            Draw();
 
             EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), version);
         }
 
-        /// The guided hand of the tutorial played with the board: its scripted tile is tapped through the gestures
-        class MahjongTableGestureTutorialTest : public MahjongTutorialSceneBase {
-        protected:
-            void SetUp() override {
-                MahjongTutorialSceneBase::SetUp();
-                if (!HasFatalFailure()) {
-                    UseBoardHand();
-                }
-            }
-        };
+        /// The guided hand of the tutorial: its scripted tile is tapped through the gestures
+        class MahjongTableGestureTutorialTest : public MahjongTutorialSceneBase {};
 
         TEST_F(MahjongTableGestureTutorialTest, TheGuidedHandIsPlayedThrough) {
             ASSERT_NO_FATAL_FAILURE(BeginByTheOffer());

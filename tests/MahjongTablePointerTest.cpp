@@ -39,6 +39,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTablePointerTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         /// A match with East (the person, seat 0) holding `hand` and drawing 9p; the screens that open with it are closed.
         void StartWith(const char* hand = kPlainHand, const SeatSetup& seats = kDefaultSeatSetup) {
             ASSERT_NO_FATAL_FAILURE(Start(seats));

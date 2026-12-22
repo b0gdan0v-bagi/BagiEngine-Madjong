@@ -50,6 +50,10 @@ namespace BECore::Mahjong::Tests {
     /// A game on a save folder of its own, so that a test can have a match to continue.
     class MahjongHomeTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         void SetUp() override {
             _folder = TestTempDirectory("BagiMahjongHomeTest");
             BECore::Tests::RemoveDirectory(_folder);

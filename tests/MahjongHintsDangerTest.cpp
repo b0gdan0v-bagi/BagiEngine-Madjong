@@ -42,6 +42,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongHintsDangerTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         /// The table of the notes above; `declared` is false for a table where seat 1 has not declared, `viewerDeclares` makes seat 0 declare
         /// with its first discard. Seat 0 is to act with the Rd drawn.
         static HandModel PlayedModel(bool declared = true, bool viewerDeclares = false) {

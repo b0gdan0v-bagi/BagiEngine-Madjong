@@ -12,7 +12,7 @@
 #include <numbers>
 #include <tests/TableShapeTestSupport.h>
 
-/// The table's tiles on the item board, behind the switch, on the shipped scene.
+/// The table's tiles on the item board, on the shipped scene.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -107,17 +107,9 @@ namespace BECore::Mahjong::Tests {
 
         class MahjongTableBoardTest : public MahjongTableShapeTestBase {
         protected:
-            void SetUp() override {
-                MahjongTableShapeTestBase::SetUp();
-                if (!HasFatalFailure()) {
-                    UseBoardHand();
-                }
-            }
-
-            /// The board takes the hand of the last draw at the update, and the frame is drawn with it
-            void Frame() {
-                UpdateScene();
-                Draw();
+            /// Every slot of the layout has one draw of a tile and nothing else does: the board draws them all and the table none
+            void ExpectEachTileDrawnOnce(const char* what) const {
+                EXPECT_EQ(TileCalls().size(), _table->GetLayout().slots.size()) << what;
             }
 
             const Vector<Tile>& Concealed() const {
@@ -446,8 +438,7 @@ namespace BECore::Mahjong::Tests {
                 HandModel model = MakeModel(SpecOf(kPlainHand, "9p Gd Rd Wd 8s"));
                 ASSERT_TRUE(Lap(model, "9p Gd Rd"));
                 ASSERT_NO_FATAL_FAILURE(StartWith(DesignWindowOf(TableShape::Landscape), kDefaultSeatSetup, model));
-                Frame();
-                Frame();
+                Draw();
             }
 
             /// Changes the hand as a move of the game does and lets the table publish it, before any draw sees it
@@ -478,9 +469,11 @@ namespace BECore::Mahjong::Tests {
                 const TableLayout before = _table->GetLayout();
                 if (drawFirst) {
                     move(_game->GetMatch().Hand());
-                    MarkChangedAndDraw();
+                    _game->GetSession().MarkChanged();
+                    DrawOnly();
                     EXPECT_FALSE(AnyItemMoves()) << what << ": the board waits for its update";
                     UpdateScene();
+                    DrawOnly();
                 } else {
                     Play(move);
                     Draw();
@@ -525,12 +518,12 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_TRUE(inHand) << what << ": " << item.zone.CStr() << " " << item.index << " moves";
                 });
                 expectAll(0.0f);
-                EXPECT_TRUE(TileCalls().empty()) << what;
+                ExpectEachTileDrawnOnce(what);
 
                 AdvanceTime(kHalfFlight);
                 Draw();
                 expectAll(Ease(kTileFlightEase, 0.5f));
-                EXPECT_TRUE(TileCalls().empty()) << what;
+                ExpectEachTileDrawnOnce(what);
 
                 AdvanceTime(kHalfFlight);
                 Draw();
@@ -538,15 +531,14 @@ namespace BECore::Mahjong::Tests {
                     EXPECT_FALSE(TileBoard()->IsMoving(tile.key)) << what;
                 }
                 expectAll(1.0f);
-                EXPECT_TRUE(TileCalls().empty()) << what;
+                ExpectEachTileDrawnOnce(what);
             }
 
             /// Flights on and `model` on the table, which the board shows
             void StartShown(const HandModel& model, const SeatSetup& seats = kDefaultSeatSetup) {
                 UseFlights();
                 ASSERT_NO_FATAL_FAILURE(StartWith(DesignWindowOf(TableShape::Landscape), seats, model));
-                Frame();
-                Frame();
+                Draw();
             }
 
             void ExpectCentre(uint32_t key, const Vec2& expected) const {
@@ -570,7 +562,8 @@ namespace BECore::Mahjong::Tests {
             void Show(FunctionRef<void(HandModel&)> move, bool drawFirst) {
                 if (drawFirst) {
                     move(_game->GetMatch().Hand());
-                    MarkChangedAndDraw();
+                    _game->GetSession().MarkChanged();
+                    DrawOnly();
                     UpdateScene();
                 } else {
                     Play(move);
@@ -648,16 +641,16 @@ namespace BECore::Mahjong::Tests {
         bool phone = false;
         for (const MatrixWindow& window : windows) {
             ASSERT_NO_FATAL_FAILURE(StartIn(window));
-            Frame();
+            Draw();
             phone = phone || _table->GetLayout().profile.phone;
             ExpectItemsOnTheSlots(window.label.c_str());
         }
         EXPECT_TRUE(phone) << "no window of the list took the phone profile";
     }
 
-    TEST_F(MahjongTableBoardTest, TheBoardShowsTheFacesAndTheTableDrawsNoTile) {
+    TEST_F(MahjongTableBoardTest, TheBoardShowsTheFacesAndEachTileIsDrawnOnce) {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
-        Frame();
+        Draw();
 
         const int count = static_cast<int>(Concealed().size());
         for (int i = 0; i < count; ++i) {
@@ -665,7 +658,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NE(face, nullptr);
             EXPECT_EQ(Require(face->GetComponent<SpriteRendererComponent>())._spriteId, PoolString::Intern(SpriteName(Concealed()[static_cast<size_t>(i)])));
         }
-        EXPECT_TRUE(TileCalls().empty());
+        ExpectEachTileDrawnOnce("the dealt hand");
     }
 
     TEST_F(MahjongTableBoardTest, TheFourHandsStandOnTheirSlotsInEveryShapeAsBacksWhileHiddenAndAsFacesWithNoPersonToHideThemFrom) {
@@ -675,18 +668,18 @@ namespace BECore::Mahjong::Tests {
         for (const bool watched : {false, true}) {
             for (const MatrixWindow& window : windows) {
                 ASSERT_NO_FATAL_FAILURE(StartIn(window, watched ? kWatched : kDefaultSeatSetup));
-                Frame();
+                Draw();
 
                 const String what = Format("{}, watched {}", window.label, watched);
                 ASSERT_NO_FATAL_FAILURE(ExpectHandsOnTheSlots(what.c_str(), watched));
-                EXPECT_TRUE(TileCalls().empty()) << what.c_str() << ": the table draws no resting tile";
+                ExpectEachTileDrawnOnce(what.c_str());
             }
         }
     }
 
     TEST_F(MahjongTableBoardTest, SwappingHiddenTilesChangesNothingOfWhatTheBoardShows) {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
-        Frame();
+        Draw();
         const Vector<String> shown = ShownLines();
         ASSERT_FALSE(shown.empty());
 
@@ -696,7 +689,6 @@ namespace BECore::Mahjong::Tests {
         eastl::reverse(state.live.begin(), state.live.end());
         Lay(HandModel::ForDisplay(state));
         Draw();
-        Frame();
 
         EXPECT_EQ(ShownLines(), shown);
     }
@@ -707,19 +699,17 @@ namespace BECore::Mahjong::Tests {
         Lay(MakeModel(SpecOf(kPlainHand, "5p"), kSeat0));
         _game->GetSession().Reveal();
         Draw();
-        Frame();
         ASSERT_EQ(_table->GetLayout().viewer, kSeat0);
         ASSERT_NO_FATAL_FAILURE(ExpectHandsOnTheSlots("the first person", false));
 
         Lay(MakeModel(SpecOf(kPlainHand, "5p"), kSeat1));
         ASSERT_TRUE(_game->GetSession().HandoffPending());
         Draw();
-        Frame();
         EXPECT_FALSE(AnyItemMoves()) << "under the cover";
         TileBoard()->VisitShownItems([&](const BoardItemShown& item) { EXPECT_TRUE(item.face == "Back"_intern || item.face == "Stack"_intern) << item.zone.CStr() << " " << item.index; });
 
         _game->GetSession().Reveal();
-        Draw();
+        DrawOnly();
         EXPECT_FALSE(AnyItemMoves()) << "published before the draw with the new viewer";
         UpdateScene();
         EXPECT_FALSE(AnyItemMoves()) << "the new viewer's table";
@@ -734,11 +724,10 @@ namespace BECore::Mahjong::Tests {
                                            PhoneWindows().front()};
         for (const MatrixWindow& window : windows) {
             ASSERT_NO_FATAL_FAILURE(StartIn(window));
-            Frame();
+            Draw();
             const Pair<float, float> point = HandTilePoint(window, 3);
             Tap(point.first, point.second);
             Draw();
-            Frame();
             ASSERT_EQ(_table->SelectedHandIndex(), 3) << window.label.c_str();
             ExpectItemsOnTheSlots(window.label.c_str(), 3);
         }
@@ -746,7 +735,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableBoardTest, TheDrawnTileAndTheWindTilesAreMarked) {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
-        Frame();
+        Draw();
 
         const Seat viewer = _table->GetLayout().viewer;
         const int drawn = IndexOf(viewer, T("9p"));
@@ -763,7 +752,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
         Lay(ClaimWindowModel("4p 6p 2s 5s 8s 2m 5m 8m Ww Nw Ew Gd Rd"));
         Draw();
-        Frame();  // the buttons are made by the first draw, the board reads them at the next update
+        Draw();  // the buttons are made by the first draw, the board reads them at the next update
 
         const Seat viewer = _table->GetLayout().viewer;
         ASSERT_EQ(viewer, kSeat1);
@@ -780,7 +769,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EmitAction("MahjongDeclare", "on");
         Draw();
-        Frame();
+        Draw();  // as above
         const Seat viewer = _table->GetLayout().viewer;
         for (int i = 0; i < static_cast<int>(Concealed().size()); ++i) {
             const Tile tile = Concealed()[static_cast<size_t>(i)];
@@ -797,7 +786,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(Lap(declared, "Gd Rd Wd Gd", {kSeat0, kSeat1, kSeat2, kSeat3}));
         Lay(declared);
         Draw();
-        Frame();
+        Draw();  // as above: the draw drops the declare switch
         const int drawn = IndexOf(viewer, T("9s"));
         EXPECT_TRUE(Shows(drawn, "Keeps"));
         EXPECT_FALSE(Shows(drawn, "Veil"));
@@ -809,7 +798,7 @@ namespace BECore::Mahjong::Tests {
         Lay(MakeModel(SpecOf(kPlainHand, "5p")));
         Draw();
         ASSERT_TRUE(_game->GetSession().HandoffPending());
-        Frame();
+        Draw();
 
         const int count = static_cast<int>(Concealed().size());
         ASSERT_GT(count, 0);
@@ -827,11 +816,10 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
         Lay(ModelWithPiles(2, 0));
         Draw();
-        Frame();
         ASSERT_GT(PileItems(), 0u);
 
         _table->UseBoardHand(false);
-        Frame();
+        Draw();
 
         EXPECT_EQ(TileBoard()->GetItemCount(), 0u);
         ExpectTableDrawn(false, _table->GetLayout().viewer);
@@ -839,7 +827,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableBoardTest, ThePrefabPaintsItsMarksAndShadowAsTheTableDoes) {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
-        Frame();
+        Draw();
         const uint32_t key = KeyAt(0);
 
         const auto colorOf = [&](const char* node, const char* part = nullptr) {
@@ -877,10 +865,9 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NO_FATAL_FAILURE(StartIn(window));
                 Lay(ModelWithPiles(perSeat, more));
                 Draw();
-                Frame();
 
                 ExpectPilesOnTheSlots(window.label.c_str());
-                EXPECT_TRUE(TileCalls().empty()) << window.label.c_str();
+                ExpectEachTileDrawnOnce(window.label.c_str());
             }
         }
     }
@@ -889,7 +876,6 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
         Lay(ClaimWindowModel("4p 6p 2s 5s 8s 2m 5m 8m Ww Nw Ew Gd Rd"));
         Draw();
-        Frame();
 
         const Vector<PileSlot> slots = PileSlots();
         ASSERT_FALSE(slots.empty());
@@ -922,7 +908,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(turned) << "no pile of a side seat on the table";
     }
 
-    TEST_F(MahjongTableBoardTest, TheStacksStandOnTheCellsOfTheRingInEveryShapeAndTheTableDrawsNone) {
+    TEST_F(MahjongTableBoardTest, TheStacksStandOnTheCellsOfTheRingInEveryShapeEachDrawnOnce) {
         const Vector<MatrixWindow> windows{DesignWindowOf(TableShape::Landscape), DesignWindowOf(TableShape::Portrait), DesignWindowOf(TableShape::Wide), DesignWindowOf(TableShape::Narrow),
                                            PhoneWindows().front()};
         // A full ring, one that ends on the bottom side, one that ends on the left side and none
@@ -931,26 +917,22 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NO_FATAL_FAILURE(StartIn(window));
                 Lay(ModelWithWall(tiles));
                 Draw();
-                Frame();
 
                 const String what = Format("{}, {} tiles", window.label, tiles);
                 ASSERT_EQ(WallItems(), static_cast<size_t>(WallStackCount(tiles))) << what.c_str();
                 ExpectStacksOnTheSlots(what.c_str(), "Stack"_intern);
-                for (const DrawCall& call : TileCalls()) {
-                    EXPECT_FALSE(call.source.has_value() && SameRect(*call.source, StackRect())) << what.c_str() << ": the table draws a stack";
-                }
+                ExpectEachTileDrawnOnce(what.c_str());
             }
         }
     }
 
     TEST_F(MahjongTableBoardTest, TheStacksFollowTheThemeOfTheBacks) {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
-        Frame();
+        Draw();
         ASSERT_NO_FATAL_FAILURE(ExpectStacksOnTheSlots("classic", "Stack"_intern));
 
         ASSERT_TRUE(_game->SetTheme("navy"_intern));
         Draw();
-        Frame();
         ExpectStacksOnTheSlots("navy", "Stack_navy"_intern);
         EXPECT_TRUE(_game->SetTheme("classic"_intern));
     }
@@ -966,7 +948,6 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NO_FATAL_FAILURE(StartIn(window));
                 Lay(ModelWithSets(bonus));
                 Draw();
-                Frame();
 
                 const String what = Format("{}, bonus tiles {} {} {} {}", window.label, bonus[0], bonus[1], bonus[2], bonus[3]);
                 ASSERT_NO_FATAL_FAILURE(ExpectStripsOnTheSlots(what.c_str()));
@@ -979,7 +960,7 @@ namespace BECore::Mahjong::Tests {
                             << what.c_str() << ": the row is not squeezed at " << slot.index;
                     }
                 }
-                EXPECT_TRUE(TileCalls().empty()) << what.c_str();
+                ExpectEachTileDrawnOnce(what.c_str());
             }
         }
     }
@@ -988,7 +969,6 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Narrow)));
         Lay(ModelWithSets({2, 2, 2, 2}));
         Draw();
-        Frame();
 
         const SceneNode* hand = TileBoard()->FindItemNode(KeyAt(0));
         ASSERT_NE(hand, nullptr);
@@ -1003,7 +983,6 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
         Lay(ModelWithEveryClaim());
         Draw();
-        Frame();
 
         size_t claimed = 0;
         for (const StripSlot& strip : StripSlots()) {
@@ -1039,7 +1018,6 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
         Lay(ModelWithSets({}));
         Draw();
-        Frame();
 
         const Seat viewer = _table->GetLayout().viewer;
         for (const StripSlot& strip : StripSlots()) {
@@ -1054,8 +1032,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableBoardTest, TheDiscardsAndDrawsOfAGameFlyOnTheBoardFromTheFirstFrame) {
         UseFlights();
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
-        Frame();
-        Frame();
+        Draw();
         ASSERT_EQ(PileItems(), 0u);
 
         ClickHandTile(IndexOf(kSeat0, T("4s")));
@@ -1073,7 +1050,7 @@ namespace BECore::Mahjong::Tests {
             Draw();
             ExpectEveryDiscardOnTheBoard("while the computers play");
             drawsInTheAir += ExpectEveryHiddenHandTileOnTheBoard("while the computers play");
-            EXPECT_TRUE(TileCalls().empty());
+            ExpectEachTileDrawnOnce("while the computers play");
             ASSERT_FALSE(HasNonfatalFailure()) << "frame " << frame;
             piled = eastl::max(piled, PileItems());
         }
@@ -1379,7 +1356,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(demand.Plan(now, {}).kind, FramePlanKind::Frame) << "the loop sleeps on a held score table after " << frames << " frames";
             demand.BeginFrame(now);
             AdvanceTime(1.0f / 32.0f);
-            Draw();
+            DrawOnly();  // the update of this frame ran with its time
             demand.EndFrame();
             ++frames;
             particles = eastl::max(particles, WinParticles());
@@ -1437,7 +1414,6 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
         Lay(ModelWithPiles(1, 0));
         Draw();
-        Frame();
         const Vector<PileSlot> slots = PileSlots();
         ASSERT_FALSE(slots.empty());
         const SceneNode* item = TileBoard()->FindItemNode(slots.front().key);
@@ -1487,7 +1463,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_EQ(_table->FlightCount(), 2u) << "the discard of seat 3 and the draw";
         EXPECT_TRUE(_table->FliesTo(SlotRole::HandTile, kSeat0, index));
-        EXPECT_TRUE(TileCalls().empty());
+        ExpectEachTileDrawnOnce("a discard and a draw in the air");
         const Rect slot = Require(HandSlot(index)).rect;
 
         AdvanceTime(kTileFlightSeconds * 0.5f);
@@ -1556,7 +1532,6 @@ namespace BECore::Mahjong::Tests {
 
         SetWindow(*_renderer, DesignWindowOf(TableShape::Portrait));
         Draw();
-        Frame();
 
         ASSERT_EQ(_table->GetLayout().shape, TableShape::Portrait);
         EXPECT_FALSE(TileBoard()->IsMoving(key));
@@ -1566,8 +1541,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableBoardTest, ADiscardedTileLeavesTheBoardAtOnceAndTheRowClosesUpByAMove) {
         UseFlights();
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
-        Frame();
-        Frame();
+        Draw();
         const int index = IndexOf(kSeat0, T("4s"));
         const uint32_t next = KeyAt(index + 1);
         const Rect was = ItemRect(next);

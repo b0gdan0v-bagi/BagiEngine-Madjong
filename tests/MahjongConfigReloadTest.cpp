@@ -29,6 +29,10 @@ namespace BECore::Mahjong::Tests {
 
         class MahjongConfigReloadTest : public MahjongTableTestBase {
         protected:
+            bool OnBoard() const override {
+                return false;
+            }
+
             void SetUp() override {
                 ASSERT_NO_FATAL_FAILURE(MahjongTableTestBase::SetUp());
                 BECore::Tests::WriteFile(LayoutFile(), BECore::Tests::ReadFile(ShippedTableLayoutFile()));

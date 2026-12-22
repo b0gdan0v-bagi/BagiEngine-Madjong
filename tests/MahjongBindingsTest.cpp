@@ -28,6 +28,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongBindingsTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         /// How often the binding `id` of what runs called its method; a failure of the test when there is no such binding.
         uint64_t CallsOf(const char* id) const {
             const BindingsComponent* bindings = Bindings();

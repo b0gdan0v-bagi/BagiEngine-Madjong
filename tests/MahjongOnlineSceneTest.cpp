@@ -673,6 +673,10 @@ namespace BECore::Mahjong::Tests {
     /// The game of the scene in a room on the in-memory hub: the slot `online` of its save folder is written by the HUD's flush.
     class MahjongOnlineRoomTest : public MahjongHubSceneLayer<MahjongOnlineSceneTest> {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         /// Frames of the scene and of the other people of the room until @p done.
         template <typename Done>
         bool PumpUntil(Done done, const Vector<HubPlayer*>& others = {}) {

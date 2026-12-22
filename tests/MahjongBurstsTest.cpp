@@ -85,6 +85,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongBurstsTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         size_t Live(const char* name) const {
             return LiveOf(TableScene(), name);
         }

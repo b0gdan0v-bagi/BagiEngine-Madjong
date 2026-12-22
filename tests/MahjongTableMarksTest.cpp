@@ -32,6 +32,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableMarksTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         /// The slots of the hand of `seat` in the order of the concealed tiles.
         Vector<const TileSlot*> HandSlots(Seat seat) const {
             Vector<const TileSlot*> found;

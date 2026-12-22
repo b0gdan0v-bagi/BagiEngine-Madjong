@@ -29,6 +29,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableFlightTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         void SetUp() override {
             MahjongTableTestBase::SetUp();
             if (HasFatalFailure()) {

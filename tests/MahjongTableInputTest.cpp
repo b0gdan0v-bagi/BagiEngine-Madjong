@@ -25,6 +25,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableInputTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         using MahjongTableTestBase::StartWith;
 
         /// A match with `seats`, then a fixed hand laid: seat 0 holds `seat0Hand` (the quiet hands for the others), `eastSeat` deals.

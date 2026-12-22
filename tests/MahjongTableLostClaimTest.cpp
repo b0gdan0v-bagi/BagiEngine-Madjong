@@ -54,6 +54,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableLostClaimTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         void SetUp() override {
             MahjongTableTestBase::SetUp();
             if (HasFatalFailure()) {

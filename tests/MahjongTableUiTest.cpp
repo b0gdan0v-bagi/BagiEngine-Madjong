@@ -29,6 +29,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableUiTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         /// A hand of four computers played until it has an open set, a bonus tile and discards (a copy of the model: any viewer can lay it).
         HandModel TableWithMeldBonusAndDiscards() {
             for (uint32_t seed = 1; seed <= kSeedsToTry; ++seed) {

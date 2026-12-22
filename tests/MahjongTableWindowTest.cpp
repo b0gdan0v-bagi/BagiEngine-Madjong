@@ -100,6 +100,10 @@ namespace BECore::Mahjong::Tests {
         const int last = static_cast<int>(Hand().Discards().size()) - 1;
         const auto slot = std::find_if(_table->GetLayout().slots.begin(), _table->GetLayout().slots.end(), [last](const TileSlot& s) { return s.role == SlotRole::DiscardTile && s.index == last; });
         ASSERT_NE(slot, _table->GetLayout().slots.end());
+        // The shadows of the item scale with it
+        const Vec2 scale = ItemScaleOf(*slot);
+        const Vec2 offset{kTileShadowOffset * scale.x, kTileShadowOffset * scale.y};
+        const Rect shadow(slot->rect.x + offset.x, slot->rect.y + offset.y, slot->rect.w, slot->rect.h);
         int shadowAt = -1;
         int softAt = -1;
         int frameAt = -1;
@@ -107,10 +111,10 @@ namespace BECore::Mahjong::Tests {
             const DrawCall& call = _renderer->calls[i];
             if (call.kind == DrawKind::Rect && SameColor(call.color, kPendingFrame)) {
                 frameAt = static_cast<int>(i);
-            } else if (SameColor(call.color, kTileShadow) && call.rect.x == slot->rect.x + kTileShadowOffset && call.rect.y == slot->rect.y + kTileShadowOffset) {
+            } else if (SameColor(call.color, kTileShadow) && SameRect(call.rect, shadow, kSlotTolerance)) {
                 shadowAt = static_cast<int>(i);
-            } else if (SameColor(call.color, kTileShadowSoft) && call.rect.x < slot->rect.x + kTileShadowOffset && call.rect.x + call.rect.w > slot->rect.x + slot->rect.w + kTileShadowOffset &&
-                       call.rect.y < slot->rect.y + kTileShadowOffset && call.rect.y + call.rect.h > slot->rect.y + slot->rect.h + kTileShadowOffset) {
+            } else if (SameColor(call.color, kTileShadowSoft) && call.rect.x < shadow.x && call.rect.x + call.rect.w > shadow.x + shadow.w && call.rect.y < shadow.y &&
+                       call.rect.y + call.rect.h > shadow.y + shadow.h) {
                 softAt = static_cast<int>(i);
             }
         }

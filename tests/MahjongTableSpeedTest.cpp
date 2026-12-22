@@ -17,6 +17,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableSpeedTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         /// A match with seat 1 (a computer) to act on a plain hand, drawn.
         void StartWithComputerToAct(AnimationSpeed speed) {
             ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));

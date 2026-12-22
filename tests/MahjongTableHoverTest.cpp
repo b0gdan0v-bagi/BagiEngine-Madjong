@@ -21,6 +21,10 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableHoverTest : public MahjongTableTestBase {
     protected:
+        bool OnBoard() const override {
+            return false;
+        }
+
         /// A match of computers played `kStepsIntoTheHand` steps in: nobody is the person, so every hand is face down.
         void StartSpectating() {
             ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));

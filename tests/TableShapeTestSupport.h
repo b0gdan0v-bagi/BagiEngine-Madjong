@@ -21,10 +21,15 @@ namespace BECore::Mahjong::Tests {
         return SameRect(a, b, kPixel);
     }
 
-    /// The four bars of width `width` on the border of `rect`, inside it, as the table draws a frame.
+    /// The four bars on the border of `rect`, inside it, `width.x` wide at the sides and `width.y` high at the top and the bottom.
+    inline Vector<Rect> BarsOf(const Rect& rect, const Vec2& width) {
+        return {Rect(rect.x, rect.y, rect.w, width.y), Rect(rect.x, rect.y + rect.h - width.y, rect.w, width.y), Rect(rect.x, rect.y + width.y, width.x, rect.h - 2.0f * width.y),
+                Rect(rect.x + rect.w - width.x, rect.y + width.y, width.x, rect.h - 2.0f * width.y)};
+    }
+
+    /// The bars of one width, as the table draws a frame.
     inline Vector<Rect> BarsOf(const Rect& rect, float width) {
-        return {Rect(rect.x, rect.y, rect.w, width), Rect(rect.x, rect.y + rect.h - width, rect.w, width), Rect(rect.x, rect.y + width, width, rect.h - 2.0f * width),
-                Rect(rect.x + rect.w - width, rect.y + width, width, rect.h - 2.0f * width)};
+        return BarsOf(rect, Vec2{width, width});
     }
 
     class MahjongTableShapeTestBase : public MahjongTableTestBase {
@@ -151,7 +156,9 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_NE(claimed, nullptr) << window.label.c_str();
                 EXPECT_EQ(claimed->seat, kSeat1);
                 EXPECT_EQ(claimed->claimEdge, Edge::Bottom) << "seat 1 is on the right, the claimed tile came from seat 0 below it";
-                EXPECT_EQ(CountDrawn(window, kClaimedEdge, {BarOf(claimed->rect, Edge::Bottom)}), 1) << window.label.c_str();
+                // The bar of the tile's prefab is twice `kClaimedEdgeWidth` wide and scales with the item
+                const Rect bar = BarOf(claimed->rect, Edge::Bottom, 2.0f * kClaimedEdgeWidth * ItemScaleOf(*claimed).y);
+                EXPECT_EQ(CountDrawn(window, kClaimedEdge, {bar}), 1) << window.label.c_str();
 
                 const Rect hand = BoundsOf(layout, SlotRole::HandTile, kSeat2);
                 EXPECT_EQ(CountDrawn(window, kCallingFrame, BarsOf(Grown(hand, kActingMargin), kCallingFrameWidth)), 4) << window.label.c_str() << ": the frame of the hand at the top";
@@ -177,6 +184,7 @@ namespace BECore::Mahjong::Tests {
                 motion.y = y;
                 CoreManager::GetUIInput().DispatchMouseMotion(motion);
                 Draw();
+                Draw();  // the board takes the frame of the draw above at the next update
 
                 const ChowTakes& takes = _table->GetChowTakes();
                 ASSERT_EQ(takes.count, 2) << window.label.c_str();
@@ -185,7 +193,8 @@ namespace BECore::Mahjong::Tests {
                     const int index = IndexOf(kSeat1, takes.tiles[static_cast<size_t>(k)]);
                     const TileSlot* slot = SlotOf(SlotRole::HandTile, kSeat1, index);
                     ASSERT_NE(slot, nullptr);
-                    for (const Rect& bar : BarsOf(slot->rect, kPendingMargin)) {
+                    const Vec2 scale = ItemScaleOf(*slot);
+                    for (const Rect& bar : BarsOf(slot->rect, Vec2{kPendingMargin * scale.x, kPendingMargin * scale.y})) {
                         expected.push_back(bar);
                     }
                 }
@@ -193,7 +202,7 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        /// A tapped hand tile rises over its slot and is drawn last; in the fullest table of the viewer no raised hand tile covers a tile of
+        /// A tapped hand tile rises over its slot; in the fullest table of the viewer no raised hand tile covers a tile of
         /// the viewer's bonus and meld rows. `windows` are windows where a tap selects.
         void ExpectSelectedTileRisesClearOfTheRows(const Vector<MatrixWindow>& windows) {
             for (const MatrixWindow& window : windows) {
@@ -209,8 +218,8 @@ namespace BECore::Mahjong::Tests {
                 const Rect raised = RaisedRect(slotRect);
                 EXPECT_FLOAT_EQ(raised.y, slotRect.y - kSelectedTileRise);
                 const Vector<DrawCall> calls = TileCalls();
-                ASSERT_FALSE(calls.empty());
-                EXPECT_TRUE(NearRect(calls.back().rect, Out(window, raised))) << window.label.c_str() << ": the raised tile is drawn last, at its raised rect";
+                EXPECT_TRUE(std::any_of(calls.begin(), calls.end(), [&](const DrawCall& call) { return NearRect(call.rect, Out(window, raised)); }))
+                    << window.label.c_str() << ": the raised tile is drawn at its raised rect";
 
                 const TableLayout worst = MakeWorstCaseTableLayout(0, window);
                 for (const TileSlot& hand : worst.slots) {
