@@ -4,9 +4,13 @@
 #include <BECore/Scene/SceneManager.h>
 #include <BECore/Tutorial/TutorialData.h>
 #include <BECore/Values/ValueLinkScope.h>
+#include <BECore/Widgets/PanelAssets/PanelAsset.h>
 #include <Common/ConfigFilesCheck.h>
 #include <Common/EngineEnvironment.h>
+#include <CoreSDL/SDLWindowConfig.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
+#include <Mahjong/Rules/RulePresets.h>
+#include <Mahjong/Rules/ScoreTableReader.h>
 #include <Mahjong/Table/HudFacts.h>
 #include <Mahjong/Table/TutorialFacts.h>
 #include <Mahjong/Table/TutorialScript.h>
@@ -47,6 +51,51 @@ namespace BECore::Mahjong::Tests {
             {"UIThemes", "UIThemes::LoadFromXml; MahjongThemesTest.TheShippedFileLoadsWithNoProblem"},
         };
         BECore::Tests::ExpectConfigFilesClean(ShippedConfigDirectory(), readers, byHand);
+    }
+
+    TEST_F(MahjongConfigFilesTest, TheSubfolderAndOverlayConfigsAreCleanUnderTheStrictMode) {
+        // `config/bots/` needs no call: only the arena reads it, its reader is strict itself and `ArenaProfileFileTest` reads the
+        // shipped file.
+        const Path root = ShippedConfigDirectory().Parent();
+
+        Vector<BECore::Tests::ConfigReader> presets;
+        for (const RulePresetFile& file : ShippedRulePresetFiles()) {
+            presets.push_back({file.fileName.substr(0, file.fileName.rfind('.')), [](IDeserializer& d) {
+                                   // The keys of a preset that the values are not: the preset reader takes them
+                                   d.NoteKnownKey("name");
+                                   d.NoteKnownKey("base");
+                                   d.NoteKnownKey(kScoreTableElement);
+                                   RuleSet{}.Deserialize(d);
+                               }});
+        }
+        BECore::Tests::ExpectConfigFilesClean(ShippedConfigDirectory() / "rules", presets, {});
+
+        const Vector<BECore::Tests::ConfigReader> panels{
+            {"MahjongDebugPanel",
+             [](IDeserializer& d) {
+                 const ValueLinkScope scope("MahjongDebugPanel");
+                 d.SetStrictValues(true);
+                 New<PanelAsset>()->Deserialize(d);
+             }},
+        };
+        BECore::Tests::ExpectConfigFilesClean(ShippedConfigDirectory() / "panels", panels, {});
+
+        const Vector<BECore::Tests::ConfigReader> page{
+            {"ApplicationConfig", [](IDeserializer& d) { ApplicationConfig{}.Deserialize(d); }},
+        };
+        BECore::Tests::ExpectConfigFilesClean(root / "web" / "config", page, {});
+
+        const Vector<BECore::Tests::ConfigReader> phone{
+            {"ApplicationConfig", [](IDeserializer& d) { ApplicationConfig{}.Deserialize(d); }},
+            {"SDLWindowConfig",
+             [](IDeserializer& d) {
+                 if (d.BeginObject("window")) {
+                     SDLWindowConfig{}.Deserialize(d);
+                     d.EndObject();
+                 }
+             }},
+        };
+        BECore::Tests::ExpectConfigFilesClean(root / "mobile" / "config", phone, {});
     }
 
     TEST_F(MahjongConfigFilesTest, ThePageAndThePhoneKeepTheGamesClearColourAndPacing) {
