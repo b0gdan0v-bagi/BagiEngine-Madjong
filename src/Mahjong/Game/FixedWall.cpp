@@ -54,9 +54,23 @@ namespace BECore::Mahjong {
             return Format("hands[{}]", seat);
         }
 
+        /// The indicators of `member` the wall takes: none under a shape without them, at most `kMostDoraIndicators`.
+        Vector<Tile> Indicators(const Vector<Tile>& tiles, const String& member, WallShape shape, Vector<FixedDealProblem>& problems) {
+            if (!tiles.empty() && shape != kDoraWallShape) {
+                problems.push_back({member, "the wall of these rules has no indicators"});
+                return {};
+            }
+            Vector<Tile> valid = ValidTiles(tiles, member, problems);
+            if (valid.size() > kMostDoraIndicators) {
+                problems.push_back({member, Format("at most {} indicators, has {}", kMostDoraIndicators, valid.size())});
+                valid.resize(kMostDoraIndicators);
+            }
+            return valid;
+        }
+
     }  // namespace
 
-    FixedWallBuild BuildFixedWall(const FixedDeal& deal, bool flowers) {
+    FixedWallBuild BuildFixedWall(const FixedDeal& deal, bool flowers, WallShape shape) {
         FixedWallBuild build;
         Vector<FixedDealProblem>& problems = build.problems;
 
@@ -80,6 +94,14 @@ namespace BECore::Mahjong {
         }
         const Vector<Tile> live = ValidTiles(deal.live, "live", problems);
         const Vector<Tile> loose = ValidTiles(deal.loose, "loose", problems);
+        const Vector<Tile> dora = Indicators(deal.dora, "dora", shape, problems);
+        const Vector<Tile> ura = Indicators(deal.ura, "ura", shape, problems);
+        for (const Tile tile : dora) {
+            set.Take(tile, "dora");
+        }
+        for (const Tile tile : ura) {
+            set.Take(tile, "ura");
+        }
         for (const Tile tile : live) {
             set.Take(tile, "live");
         }
@@ -87,7 +109,7 @@ namespace BECore::Mahjong {
             set.Take(tile, "loose");
         }
 
-        // Unused tiles in the order of the set: the front pads, the last 14 are the dead wall.
+        // Unused tiles in the order of the set: the front pads, the last ones are the dead wall.
         Vector<Tile> pool;
         for (uint8_t id = 0; id < kTileIdCount; ++id) {
             pool.insert(pool.end(), static_cast<size_t>(set.Left(id)), Tile{id});
@@ -106,16 +128,16 @@ namespace BECore::Mahjong {
         };
 
         Vector<Tile> order;
-        // The reserve; the tiles after the first two refill it from the live tail.
+        // The reserve; the tiles past its size refill it from the live tail.
         Vector<Tile> refills;
         for (size_t i = 0; i < loose.size(); ++i) {
-            if (i < kLooseTiles) {
+            if (i < shape.reserve) {
                 order.push_back(loose[i]);
             } else {
                 refills.push_back(loose[i]);
             }
         }
-        while (order.size() < kLooseTiles) {
+        while (order.size() < shape.reserve) {
             order.push_back(pad());
         }
 
@@ -139,7 +161,7 @@ namespace BECore::Mahjong {
         const size_t ringSize = static_cast<size_t>(RingSize(StacksPerSide(flowers)));
         const size_t dealtSize = order.size();
         const size_t liveNeeded = live.size() + refills.size();
-        const size_t liveAvailable = ringSize > dealtSize + kDeadWallTiles ? ringSize - dealtSize - kDeadWallTiles : 0;
+        const size_t liveAvailable = ringSize > dealtSize + shape.dead ? ringSize - dealtSize - shape.dead : 0;
         size_t liveWanted = liveAvailable;
         if (deal.liveAfterDeal.has_value()) {
             const int cut = *deal.liveAfterDeal;
@@ -165,19 +187,31 @@ namespace BECore::Mahjong {
             order.push_back(*it);
         }
 
-        if (pool.size() - nextPad < kDeadWallTiles) {
+        const size_t unnamed = shape.dead - dora.size() - ura.size();
+        if (pool.size() - nextPad < unnamed) {
             problems.push_back({"", "the set has too few unused tiles for the dead wall"});
         }
-        const size_t deadBegin = pool.size() >= kDeadWallTiles ? pool.size() - kDeadWallTiles : 0;
-        for (size_t i = deadBegin; i < pool.size(); ++i) {
-            order.push_back(pool[i]);
+        Vector<Tile> dead(shape.dead);
+        const auto place = [&dead](const Vector<Tile>& tiles, size_t at) { eastl::copy(tiles.begin(), tiles.end(), dead.begin() + at); };
+        place(dora, 0);
+        place(ura, kMostDoraIndicators);
+        size_t nextDead = pool.size() >= unnamed ? pool.size() - unnamed : 0;
+        for (Tile& tile : dead) {
+            if (!tile.IsValid() && nextDead < pool.size()) {
+                tile = pool[nextDead++];
+            }
         }
-        build.wall = Wall::FromOrder(eastl::move(order));
+        for (const Tile tile : dead) {
+            if (tile.IsValid()) {
+                order.push_back(tile);
+            }
+        }
+        build.wall = Wall::FromOrder(eastl::move(order), shape);
         return build;
     }
 
-    std::expected<Wall, String> TryBuildFixedWall(const FixedDeal& deal, bool flowers) {
-        FixedWallBuild build = BuildFixedWall(deal, flowers);
+    std::expected<Wall, String> TryBuildFixedWall(const FixedDeal& deal, bool flowers, WallShape shape) {
+        FixedWallBuild build = BuildFixedWall(deal, flowers, shape);
         if (!build.problems.empty()) {
             const FixedDealProblem& first = build.problems.front();
             return std::unexpected(first.member.empty() ? Format("deal: {}", first.what) : Format("deal.{}: {}", first.member, first.what));

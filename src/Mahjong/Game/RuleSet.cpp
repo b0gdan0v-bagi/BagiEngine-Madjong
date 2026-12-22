@@ -35,6 +35,7 @@ namespace BECore::Mahjong {
         constexpr StringView kLimitField = "limit";
         constexpr StringView kSevenPairsAnySuitsField = "sevenPairsAnySuits";
         constexpr StringView kWaitShapesField = "waitShapes";
+        constexpr StringView kDoraWallField = "doraWall";
         /// Room for any `int` in decimal
         constexpr size_t kDecimalBytes = 12;
 
@@ -49,7 +50,7 @@ namespace BECore::Mahjong {
         /// Whether field `name` holds the value that keeps the play the rules had before it, so it stays out of the hash.
         [[nodiscard]] bool KeepsOldPlay(const RuleSet& rules, StringView name) noexcept {
             return (name == kFlowersField && !rules.flowers) || (name == kLimitField && rules.limit == 0) || (name == kSevenPairsAnySuitsField && !rules.sevenPairsAnySuits) ||
-                   (name == kWaitShapesField && !rules.waitShapes);
+                   (name == kWaitShapesField && !rules.waitShapes) || (name == kDoraWallField && !rules.doraWall);
         }
 
         /// A number or a switch as `name=value;`, a nested struct as `name{...}`: no two rule sets give one text.
@@ -81,7 +82,7 @@ namespace BECore::Mahjong {
     RuleSet::RuleSet() noexcept : RuleSet(ClassicRules()) {}
 
     bool IsPlayable(const RuleSet& rules) noexcept {
-        return ScoreTableOf(rules) != nullptr && ArePlayable(rules.points) && ArePlayable(rules.doubles) && IsWithin(rules.play.minimumScore, 0, kMaxLimit) &&
+        return ScoreTableOf(rules) != nullptr && !(rules.flowers && rules.doraWall) && ArePlayable(rules.points) && ArePlayable(rules.doubles) && IsWithin(rules.play.minimumScore, 0, kMaxLimit) &&
                IsWithin(rules.rounding, 1, kMaxScoreRounding) && IsWithin(rules.severalKongsCount, 1, kMaxSeveralKongsCount) && IsWithin(rules.obviousCopies, 1, kCopiesPerTile) &&
                IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor) && IsWithin(rules.limit, 0, kMaxLimit);
     }

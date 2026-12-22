@@ -54,6 +54,10 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 
 `sevenPairsAnySuits` lets seven pairs of mixed suits and honours win too (`../Game/HandShape.h`: each function there takes it, so a new caller passes the rules' own). Such a winner is read with no sets and no pair. The classic limit row `SevenPairsOneSuit` takes every seven pairs that are not all honours, so a preset with the switch turns it off.
 
+## The wall with dora
+
+`doraWall` plays riichi's wall (`WallShapeOf`, `../Game/Wall.h`): a reserve of four replacement tiles, refilled from the live tail, so each kong makes the live wall one shorter, and a dead wall of the five dora indicators in the order they open, then the five ura ones. The shuffle and the dice are the classic wall's, so a seed gives the same ring. A fixed deal names them `dora` and `ura`. It never plays with flowers, whose replacements the reserve could not hold: the rules and the settings refuse the pair and `ApplyPreset` drops flowers turned on apart.
+
 ## The wait of a reading
 
 `waitShapes` has a winner read once per place of the winning tile, a self-draw too, so that `reading.wait` can say what it waited on. It is off where no row asks: more readings are more to score at every win and every computer's question.

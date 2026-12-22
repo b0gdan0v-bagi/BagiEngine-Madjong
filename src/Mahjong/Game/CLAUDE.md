@@ -22,7 +22,7 @@ Classic Chinese mahjong for four seats. No scene, renderer, XML or JSON: a test 
 
 ## Wall conventions
 
-The break, the loose reserve (refilled from the live tail) and the dead wall (never drawn) are this repository's assumptions (`Wall.h`).
+Break, loose reserve (refilled from the live tail) and dead wall (never drawn) are assumed (`Wall.h`); sizes: `WallShapeOf`.
 
 ## HandModel
 

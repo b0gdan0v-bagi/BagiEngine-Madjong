@@ -691,6 +691,10 @@ namespace BECore::Mahjong {
 
     void WriteFixedDeal(JsonWriter& writer, const FixedDeal& deal) {
         writer.BeginObject();
+        if (!deal.dora.empty()) {
+            writer.Key("dora");
+            WriteTiles(writer, deal.dora);
+        }
         writer.Member("east", deal.east);
         writer.Key("hands");
         writer.BeginArray();
@@ -705,6 +709,10 @@ namespace BECore::Mahjong {
         }
         writer.Key("loose");
         WriteTiles(writer, deal.loose);
+        if (!deal.ura.empty()) {
+            writer.Key("ura");
+            WriteTiles(writer, deal.ura);
+        }
         writer.EndObject();
     }
 
@@ -746,6 +754,16 @@ namespace BECore::Mahjong {
             return std::unexpected(loose.error());
         }
         deal.loose = std::move(*loose);
+        auto dora = ReadOptionalTileList(json, "dora");
+        if (!dora) {
+            return std::unexpected(dora.error());
+        }
+        deal.dora = std::move(*dora);
+        auto ura = ReadOptionalTileList(json, "ura");
+        if (!ura) {
+            return std::unexpected(ura.error());
+        }
+        deal.ura = std::move(*ura);
         if (FindParam(json, "east")) {
             const auto east = ReadSeat(json, "east");
             if (!east) {

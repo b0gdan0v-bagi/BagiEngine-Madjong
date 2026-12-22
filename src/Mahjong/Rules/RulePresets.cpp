@@ -130,6 +130,9 @@ namespace BECore::Mahjong {
             if (ScoreTableOf(rules) == nullptr) {
                 return kScoreTableElement;
             }
+            if (rules.flowers && rules.doraWall) {
+                return "doraWall";
+            }
             const auto playableAlone = [&rules](auto member) {
                 MahjongSettings settings;
                 settings.rules.*member = rules.*member;
@@ -366,7 +369,7 @@ namespace BECore::Mahjong {
         const bool turnedOnApart = settings.flowers && !settings.rules.flowers;
         const bool limitOfTheRules = settings.rules.limit > 0 && settings.limit == settings.rules.limit;
         settings.rules = preset.rules;
-        settings.flowers = preset.rules.flowers || turnedOnApart;
+        settings.flowers = preset.rules.flowers || (turnedOnApart && !preset.rules.doraWall);
         if (preset.rules.limit > 0) {
             settings.limit = preset.rules.limit;
         } else if (limitOfTheRules) {

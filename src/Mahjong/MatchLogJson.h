@@ -107,10 +107,11 @@ namespace BECore::Mahjong {
     void AppendEventLine(String& out, const MatchLogEvent& event, EventBreakdowns breakdowns = EventBreakdowns::Keep);
 
     /// The `deal` object of a position (`start.state.deal`, and of the control's `set_state`): `hands` four lists of 13 tiles, in deal
-    /// order, `live` and `loose` (may be left out), `east` (seat, default 0), `liveAfterDeal` (may be left out). A list of tiles is an
-    /// array of notation strings or one text of notation. Checked as far as the text goes (the wall refuses the rest, `TryBuildFixedWall`);
-    /// the error names the member from the object down (`hands[2]: needs 13 tiles, has 12`). The writer writes `east`, `hands`, `live`,
-    /// `liveAfterDeal` (when set) and `loose`.
+    /// order, `live` and `loose` (may be left out), `dora` and `ura` (the indicators of a wall that has them; may be left out), `east`
+    /// (seat, default 0), `liveAfterDeal` (may be left out). A list of tiles is an array of notation strings or one text of notation.
+    /// Checked as far as the text goes (the wall refuses the rest, `TryBuildFixedWall`); the error names the member from the object down
+    /// (`hands[2]: needs 13 tiles, has 12`). The writer writes `dora` (when not empty), `east`, `hands`, `live`, `liveAfterDeal` (when
+    /// set), `loose` and `ura` (when not empty).
     [[nodiscard]] std::expected<FixedDeal, String> FixedDealFromJson(JsonView json);
     void WriteFixedDeal(JsonWriter& writer, const FixedDeal& deal);
     [[nodiscard]] String FixedDealText(const FixedDeal& deal);

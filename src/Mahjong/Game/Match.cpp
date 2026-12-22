@@ -49,7 +49,7 @@ namespace BECore::Mahjong {
     bool IsPlayable(const MahjongSettings& settings) noexcept {
         return settings.handsPerMatch > 0 && settings.handsPerMatch <= kMaxHandsPerMatch && settings.handsPerMatch % kRoundsPerMatch == 0 && settings.limit >= 0 && settings.limit <= kMaxLimit &&
                IsScoreInBounds(settings.startingScore) && IsPlayable(settings.rules) && settings.rules.play.minimumScore <= LimitCap(settings.limit, settings.rules.rounding) &&
-               (settings.flowers || !settings.rules.flowers);
+               (settings.flowers || !settings.rules.flowers) && !(settings.flowers && settings.rules.doraWall);
     }
 
     MatchStatus Match::DealHand(const MatchProgress& progress, HandModel& hand) {
@@ -87,7 +87,7 @@ namespace BECore::Mahjong {
         if (state.handsPlayed < 0 || IsMatchOver(state.handsPlayed, settings) || !eastl::all_of(state.scores.begin(), state.scores.end(), IsScoreInBounds)) {
             return std::unexpected(MatchError::BadDeal);
         }
-        std::expected<Wall, String> wall = TryBuildFixedWall(state.deal, settings.flowers);
+        std::expected<Wall, String> wall = TryBuildFixedWall(state.deal, settings.flowers, WallShapeOf(settings.rules));
         if (!wall.has_value()) {
             return std::unexpected(MatchError::BadDeal);
         }

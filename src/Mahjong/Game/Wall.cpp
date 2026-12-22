@@ -4,10 +4,10 @@
 
 namespace BECore::Mahjong {
 
-    Wall Wall::FromOrder(Vector<Tile> order) {
+    Wall Wall::FromOrder(Vector<Tile> order, WallShape shape) {
         Wall wall;
-        const size_t loose = eastl::min(kLooseTiles, order.size());
-        const size_t dead = eastl::min(kDeadWallTiles, order.size() - loose);
+        const size_t loose = eastl::min(shape.reserve, order.size());
+        const size_t dead = eastl::min(shape.dead, order.size() - loose);
         const size_t liveEnd = order.size() - dead;
         wall._loose.assign(order.begin(), order.begin() + loose);
         wall._dead.assign(order.begin() + liveEnd, order.end());
@@ -57,7 +57,7 @@ namespace BECore::Mahjong {
         wallBreak.index = BreakIndex(wallBreak.eastDice, wallBreak.ownerDice, StacksPerSide(settings.flowers));
 
         eastl::rotate(ring.begin(), ring.begin() + wallBreak.index, ring.end());
-        Wall wall = Wall::FromOrder(eastl::move(ring));
+        Wall wall = Wall::FromOrder(eastl::move(ring), WallShapeOf(settings.rules));
         wall._break = wallBreak;
         return wall;
     }

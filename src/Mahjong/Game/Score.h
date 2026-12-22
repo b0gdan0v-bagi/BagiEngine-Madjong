@@ -6,6 +6,7 @@
 #include <Mahjong/Game/RuleSet.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Game/Tile.h>
+#include <Mahjong/Game/Wall.h>
 
 namespace BECore::Mahjong {
 
@@ -43,10 +44,6 @@ namespace BECore::Mahjong {
               // kinds of riichi: fu, then yaku, dora and limit hands
               ClosedRon, WaitFu, OpenNoFu, Riichi, DoubleRiichi, Ippatsu, ConcealedSelfDraw, Pinfu, AllSimples, TwinChows, DoubleTwinChows, LastDiscard, SevenPairs, ThreeSuitChows, ThreeSuitPungs,
               FullStraight, OutsideHand, TerminalOutsideHand, ThreeConcealedPungs, ThreeKongs, Dora, UraDora, HeavenlyHand, EarthlyHand)
-
-    /// The most indicators of one sort a hand has: the first and one per kong.
-    inline constexpr size_t kMostDoraIndicators = 5;
-    using DoraIndicators = FixedVector<Tile, kMostDoraIndicators>;
 
     /// What a seat's hand is scored from. Scoring is a pure function of this, so a test builds a hand from notation, no `HandModel`.
     struct ScoreInput {
