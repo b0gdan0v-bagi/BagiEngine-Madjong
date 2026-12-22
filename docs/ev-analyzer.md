@@ -15,8 +15,8 @@ action it is asked about, and the tiles it cannot see are drawn uniformly at ran
 best move in mahjong". A person and a stronger bot would leave different numbers, and a defence the Normal bots do not make is not
 priced: a discard that is safe only against a careful table looks the same as a risky one against Normal bots.
 
-The points are those of **this hand only** (the `SettleHand` change of the seat's score; a drawn hand pays 0). The match is not modeled:
-no score situation, no last hands.
+The points are those of **this hand only** (the `SettleHand` change of the seat's score; a drawn hand pays 0, except under rules with tenpai payments, nagashi or a stake: `src/Mahjong/Rules/CLAUDE.md`, "The end of a hand").
+The match is not modeled: no score situation, no last hands.
 
 The program only measures. It reads `src/Mahjong/Game/` through `BeginSearchOver` (the seam of the search player) and changes nothing there.
 
@@ -166,7 +166,7 @@ single legal action as `{"skipped": "single legal action", ...}`. A reader (a ch
   of "discard 5p" is the value of discarding 5p **and then playing like Normal**.
 - The hidden tiles are sampled uniformly (the approximations of `ComputerWorld.h`: the opponents' hands are not conditioned on what
   their discards say beyond what the world sampler keeps).
-- One hand's points; no defence is modeled beyond what Normal does; a drawn hand pays 0.
+- One hand's points; no defence is modeled beyond what Normal does; a drawn hand pays 0, except under rules with tenpai payments, nagashi or a stake (`src/Mahjong/Rules/CLAUDE.md`, "The end of a hand").
 - Worlds that cannot be sampled or played are dropped and counted in the header (`dropped`).
 
 ## How many worlds

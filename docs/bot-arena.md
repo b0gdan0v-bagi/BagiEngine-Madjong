@@ -141,7 +141,7 @@ such a `B - A` need not be the `B` column minus the `A` column. Rules that take 
 without) or cut the wall elsewhere (those with `doraWall`, the draft `riichi`, against those without) play other walls: `B - A` is the difference of the two means and its half-width `sqrt(hA^2 + hB^2)`.
 
 **The hands.** Compared: drawn %; discards per hand (how long a hand is); declared % (the seats that declared the calling hand); the
-winning score; points moved per hand (what the seats that gained points gained together, 0 in a drawn hand); the losing seat score
+winning score; points moved per hand (what the seats that gained points gained together, 0 in a drawn hand, except under rules with tenpai payments or nagashi: `src/Mahjong/Rules/CLAUDE.md`, "The end of a hand"); the losing seat score
 (the mean score of the three seats that did not win a won hand). Shown for each rules without a difference: the self-draw share of
 the wins; the spread of the winning score (standard deviation, nearest-rank median and 90th percentile, maximum); the standard
 deviation of a seat's change of points over all seat-hands.
@@ -282,7 +282,7 @@ They are those of `ComputerStrengthTest`, so the old numbers come out exactly:
   `ComputerPlayer(SeatSeed(seed, i), level)`; the random seats share one `MahjongRng(seed * 13 + 5)`.
 - **Seeds.** `--first=4000 --seeds=1000` is the seeds 4000 .. 4999. The seeds are a range you give, not a random draw, so a run is
   reproducible; the numbers below are for 4000 .. 4999.
-- **Points** are the change of the focus seat in the hand (`deltas` of `SettleHand`); a drawn hand pays nothing.
+- **Points** are the change of the focus seat in the hand (`deltas` of `SettleHand`); a drawn hand pays nothing, except under rules with tenpai payments, nagashi or a stake (`src/Mahjong/Rules/CLAUDE.md`, "The end of a hand").
 
 ## How to read the interval
 

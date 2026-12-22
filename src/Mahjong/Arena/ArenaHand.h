@@ -39,7 +39,7 @@ namespace BECore::Mahjong::Arena {
         Seat winner = kNoSeat;
         /// The rounded score of each seat (`HandSettlement::scores`).
         SeatScores scores{};
-        /// The change of each seat's points (`HandSettlement::deltas`; zeros for a drawn hand).
+        /// The change of each seat's points (`HandSettlement::deltas`).
         SeatScores deltas{};
         Seat east = 0;
         /// How the hand was won (meaningful when `winner` is a seat).
