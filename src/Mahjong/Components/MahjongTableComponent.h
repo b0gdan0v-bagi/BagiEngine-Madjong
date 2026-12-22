@@ -2,7 +2,6 @@
 
 #include <BECore/Renderer/IRenderer.h>
 #include <BECore/Renderer/ITexture.h>
-#include <BECore/Resource/ResourceHandle.h>
 #include <BECore/Scene/Components/PointerTargetComponent.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/Utils/EnumUtils.h>
@@ -10,7 +9,6 @@
 #include <Mahjong/Components/MahjongTableModel.h>
 #include <Mahjong/Components/MahjongTableState.h>
 #include <Mahjong/Table/ActionButtons.h>
-#include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/DangerMarks.h>
 #include <Mahjong/Table/TableEvents.h>
 #include <Mahjong/Table/TableLayout.h>
@@ -53,7 +51,7 @@ namespace BECore::Mahjong {
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
     /**
-     * @brief The table of the active `MahjongGame` on screen: draws the felt and the panels, shows the tiles on the item board and plays
+     * @brief The table of the active `MahjongGame` on screen: draws the felt, shows the tiles on the item board and plays
      *        the person seats by mouse and buttons. What it draws, marks and animates: `src/Mahjong/Components/CLAUDE.md`, "The table
      *        (`MahjongTableComponent`)".
      *
@@ -76,10 +74,6 @@ namespace BECore::Mahjong {
      * **No peeking.** While the hand is played only the viewer's concealed tiles (`TableSession::Viewer()`) are face up, none under the
      * hot-seat cover. When the hand is over, and all the time while no seat is a person (a watched match), all four hands are face up: a
      * choice of the screen only, the computers still decide from `MakeTableView`. The marks follow the viewer, so a spectator has none.
-     *
-     * **Marks.** The marks that blink run on `SceneUpdateEvent` time, which stops with the table pause, and change no game state. The
-     * frame of a declared calling hand and the keeps-waiting bars read public data (`PlayerHand::callingDeclared`), never a tile; the
-     * bars do not depend on the `Hints` switch. What flies: `MahjongTableModel`.
      *
      * **Playing.** A person acts while `TableSession::ActorIsPerson()` and no cover is up (in the practice: until the position is
      * answered, and the action is that answer; in the tutorial: while its table is not held, and only as the script says); a refused
@@ -133,10 +127,6 @@ namespace BECore::Mahjong {
             _layoutSpec = eastl::move(spec);
         }
 
-        /// Draws the emblems of the seat plates with `texture` (made from pixels, `IRenderer::CreateTexture()`) instead of the atlas from the
-        /// file (`Table/EmblemAtlas.h`); a test hands one. An empty texture draws the plates without emblems.
-        void SetEmblemTexture(IntrusivePtr<ITexture> texture);
-
         /// A press the pointer watcher saw before anything took it. A touch or a pen turns the tap regime on, and the board's tap on the hand
         /// (`kTapHandAction`) is answered with the point of a left one
         void NoteBoardPress(const PointerEvent& event);
@@ -152,17 +142,6 @@ namespace BECore::Mahjong {
         /// The floors the `Screen` canvases were given by their files.
         [[nodiscard]] const CanvasTouchFloor& GetTouchFloor() const noexcept {
             return _touchFloor;
-        }
-
-        /// The capacities of the scratch lists the panels are meshed into (`DrawPanel`): a steady frame leaves both as they were.
-        struct PanelScratch {
-            size_t vertices = 0;
-            size_t indices = 0;
-
-            [[nodiscard]] bool operator==(const PanelScratch&) const = default;
-        };
-        [[nodiscard]] PanelScratch PanelScratchCapacity() const noexcept {
-            return PanelScratch{_panelVertices.capacity(), _panelIndices.capacity()};
         }
 
         /// The layout of the last `OnDraw` in the view units of the scene; empty before the first draw and while nothing is drawn.
@@ -297,22 +276,6 @@ namespace BECore::Mahjong {
         /// cover to the canvases, only what changed. `window` and `minTouchSize` are the ones the draw read.
         void PublishScreen(const MahjongGame* game, const UILayoutContext& window, float minTouchSize);
 
-        /// Starts the marks of the claims that lost in the window settled since the last frame (by its serial).
-        void FollowLostClaims(const MahjongGame& game, const MahjongTableModel::NewMoves& news);
-
-        /// A panel (a seat plate, the centre panel) is one `DrawGeometry` into the member scratch lists: `DrawPanel` meshes shadow, fill, border
-        /// and highlight of `rect` (with `turn`, also the turn tint and frame); `DrawPanelTint` and `DrawPanelFrame` add one more layer over a
-        /// plate. `unit` is the table's `LayoutScale`: radius and widths are in design units.
-        void DrawPanel(IRenderer& renderer, const Rect& rect, float unit, bool turn);
-        void DrawPanelTint(IRenderer& renderer, const Rect& rect, float unit, const Color& color);
-        void DrawPanelFrame(IRenderer& renderer, const Rect& rect, float unit, float width, const Color& color);
-        /// Empties the scratch lists and gives them their first capacity, so only the first frame allocates them.
-        void BeginPanelMesh();
-
-        [[nodiscard]] float Seconds(float baseSeconds) const noexcept {
-            return ScaledSeconds(baseSeconds, _speed);
-        }
-
         /// No name from the board's hover until the next motion; its mark goes at the next update
         void DropBoardHover() noexcept;
 
@@ -320,26 +283,24 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool WinningTileFlies(const MahjongGame& game) const;
 
         CanvasTouchFloor _touchFloor;
-        ResourceHandle<ITexture> _emblems;               // `Table/EmblemAtlas.h`
-        IntrusivePtr<ITexture> _felt;                    // the felt made from pixels (`Table/TableLook.h`); empty when the renderer gave none
-        uint64_t _feltRenderer = 0;                      // `IRenderer::GetId()` of the renderer `_felt` was asked of, 0 for none yet
-        Color _feltColor;                                // the felt colour `_felt` was made with
-        TablePalette _palette;                           // the colours the table paints in, of the theme at `_paletteVersion`
-        uint64_t _paletteVersion = 0;                    // `UIThemes::GetVersion()` that `_palette` was read at; 0 for never
-        MahjongTableModel _model;                        // the layout, the flights and the tiles on the item board
-        bool _noBoardLogged = false;                     // the node without a board was logged
-        Optional<BoardPress> _boardPress;                // noted for the board's tap, which takes it
-        bool _boardPointerHovers = false;                // the pointer the watcher saw move last rests on what it is over
-        bool _unmarkBoard = false;                       // the board's hover mark is to go: the update takes it off, a draw cannot
-        AnimationSpeed _speed = kDefaultAnimationSpeed;  // the game's speed as of the last update or draw
-        ActionButtons _published;                        // what the canvases show; the scene file starts with every button hidden
-        Optional<TableAnswerKey> _offeredKey;            // what `_offered` was made from, as `LegalActions` allocates; none while no person acts
-        ActionButtons _offered;                          // `MakeActionButtons` of the person to act, made again only when the key moves
-        Array<bool, kTileIdCount> _declaring{};          // the tiles whose discard declares, made with `_offered`
-        Vector<HandAction> _legal;                       // `LegalFor`, a member so that it keeps its capacity
-        Optional<ButtonKind> _hoveredButton;             // the shown button of `Actions` under the pointer at the last publication
-        StringView _hintKey;                             // the key of the sentence in `actionHint`: a literal of `HintKey`, which lives as long as the program
-        uint64_t _hintStringsVersion = 0;                // the string table version that sentence was looked up at
+        IntrusivePtr<ITexture> _felt;            // the felt made from pixels (`Table/TableLook.h`); empty when the renderer gave none
+        uint64_t _feltRenderer = 0;              // `IRenderer::GetId()` of the renderer `_felt` was asked of, 0 for none yet
+        Color _feltColor;                        // the felt colour `_felt` was made with
+        TablePalette _palette;                   // the colours the table paints in, of the theme at `_paletteVersion`
+        uint64_t _paletteVersion = 0;            // `UIThemes::GetVersion()` that `_palette` was read at; 0 for never
+        MahjongTableModel _model;                // the layout, the flights and the tiles on the item board
+        bool _noBoardLogged = false;             // the node without a board was logged
+        Optional<BoardPress> _boardPress;        // noted for the board's tap, which takes it
+        bool _boardPointerHovers = false;        // the pointer the watcher saw move last rests on what it is over
+        bool _unmarkBoard = false;               // the board's hover mark is to go: the update takes it off, a draw cannot
+        ActionButtons _published;                // what the canvases show; the scene file starts with every button hidden
+        Optional<TableAnswerKey> _offeredKey;    // what `_offered` was made from, as `LegalActions` allocates; none while no person acts
+        ActionButtons _offered;                  // `MakeActionButtons` of the person to act, made again only when the key moves
+        Array<bool, kTileIdCount> _declaring{};  // the tiles whose discard declares, made with `_offered`
+        Vector<HandAction> _legal;               // `LegalFor`, a member so that it keeps its capacity
+        Optional<ButtonKind> _hoveredButton;     // the shown button of `Actions` under the pointer at the last publication
+        StringView _hintKey;                     // the key of the sentence in `actionHint`: a literal of `HintKey`, which lives as long as the program
+        uint64_t _hintStringsVersion = 0;        // the string table version that sentence was looked up at
         bool _handoffShown = false;
         /// What the words of the cover (`handoffSeat`) were made from.
         struct HandoffKey {
@@ -368,14 +329,7 @@ namespace BECore::Mahjong {
         uint64_t _hoverStringsVersion = 0;
         DangerMark _hoverDanger = DangerMark::None;  // the danger mark `tileHoverDanger` words now
         DeclareTurn _declareTurn;                    // the turn `_declareNext` was set on
-        int _windowSeen = 0;                         // the serial of the last claim window looked at (`ClaimWindowResult::serial`), 0 for none
-        Seat _lostWinner = kNoSeat;                  // the seat that won the window whose losers are marked
-        Array<bool, kSeatCount> _lostSeats{};        // the seats whose claim lost in it
-        float _lostLeft = 0.0f;                      // seconds of the marks of that window left, 0 for none
         TableEventWatch _eventWatch;
-
-        Vector<GeometryVertex> _panelVertices;  // the scratch of `DrawPanel`: cleared before each panel, never made again
-        Vector<int> _panelIndices;
 
         Vector<TableRegion> _regions;                                              // the regions of the last layout (refilled every draw, for its capacity)
         Vector<TableRegion> _publishedRegions;                                     // what the canvases of `_regionCanvases` hold,

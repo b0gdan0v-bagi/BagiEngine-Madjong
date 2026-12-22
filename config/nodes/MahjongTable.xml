@@ -6,16 +6,122 @@
     <component type="MahjongPaceComponent" />
   </components>
   <children>
-    <!-- What lies under the tiles, elements of one canvas: the component publishes the regions `ground.*` to it at every draw, empty for
-         a mark that is not there. After the table's draw and before the board's. The sizes and the colours that are no theme tokens are the
-         constants of Table/UiPalette.h (MahjongUiStyleTest) -->
+    <!-- What lies under the tiles, elements of one canvas: the component publishes the regions `ground.*` and those of the panels to it at
+         every draw, empty for a mark that is not there, and shows and hides the marks of the plates. After the table's draw and before the
+         board's. The sizes and the colours that are no theme tokens are the constants of Table/UiPalette.h (MahjongUiStyleTest) -->
     <node name="TableGround">
       <components>
         <component type="MahjongTableGroundComponent" />
         <component type="UICanvasComponent" space="SceneView" inputEnabled="false">
           <elements>
-            <element type="UIElement" name="Marks" anchor="Stretch" visible="false">
+            <element type="UIElement" name="Match" anchor="Stretch" visible="false">
               <children>
+                <!-- The ground of the centre panel and, by screen position, the four seat plates, in one box style; the words on them are
+                     the nodes CenterPanel and SeatPlates -->
+                <element type="UIElement" name="CenterPanel" region="table.centerPanel" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="PanelLight" region="ground.panelLight" anchor="Stretch" color="255,214,80,250" />
+                    <element type="UIElement" name="PanelDealer" region="ground.panelDealer" anchor="Stretch" color="200,70,60,250" />
+                  </children>
+                </element>
+                <!-- A plate's marks in the order drawn. The emblem and its rings are cells of one atlas over one square, which the component
+                     gives them; CallingBox is the calling mark of a table without the atlas -->
+                <element type="UIElement" name="Plate0" region="table.plate.0" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="Turn" anchor="Stretch" visible="false" color="255,214,80,90" cornerRadius="12" borderWidth="4" borderColor="255,214,80,240" />
+                    <element type="UIElement" name="Dealer" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="12,0,12,0" height="6" visible="false" color="200,70,60,255" />
+                    <element type="UIElement" name="Emblem" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="TurnRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingBox" anchor="Top" y="8" width="44" height="44" visible="false" borderWidth="3" borderColor="255,214,80,160" />
+                    <element type="UIElement" name="Blink" anchor="Stretch" visible="false" color="255,214,80,120" cornerRadius="12" />
+                    <element type="UIElement" name="Lost" anchor="Stretch" visible="false" cornerRadius="12" borderWidth="4" borderColor="255,214,80,180" />
+                  </children>
+                </element>
+                <element type="UIElement" name="Plate1" region="table.plate.1" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="Turn" anchor="Stretch" visible="false" color="255,214,80,90" cornerRadius="12" borderWidth="4" borderColor="255,214,80,240" />
+                    <element type="UIElement" name="Dealer" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="12,0,12,0" height="6" visible="false" color="200,70,60,255" />
+                    <element type="UIElement" name="Emblem" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="TurnRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingBox" anchor="Top" y="8" width="44" height="44" visible="false" borderWidth="3" borderColor="255,214,80,160" />
+                    <element type="UIElement" name="Blink" anchor="Stretch" visible="false" color="255,214,80,120" cornerRadius="12" />
+                    <element type="UIElement" name="Lost" anchor="Stretch" visible="false" cornerRadius="12" borderWidth="4" borderColor="255,214,80,180" />
+                  </children>
+                </element>
+                <element type="UIElement" name="Plate2" region="table.plate.2" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="Turn" anchor="Stretch" visible="false" color="255,214,80,90" cornerRadius="12" borderWidth="4" borderColor="255,214,80,240" />
+                    <element type="UIElement" name="Dealer" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="12,0,12,0" height="6" visible="false" color="200,70,60,255" />
+                    <element type="UIElement" name="Emblem" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="TurnRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingBox" anchor="Top" y="8" width="44" height="44" visible="false" borderWidth="3" borderColor="255,214,80,160" />
+                    <element type="UIElement" name="Blink" anchor="Stretch" visible="false" color="255,214,80,120" cornerRadius="12" />
+                    <element type="UIElement" name="Lost" anchor="Stretch" visible="false" cornerRadius="12" borderWidth="4" borderColor="255,214,80,180" />
+                  </children>
+                </element>
+                <element type="UIElement" name="Plate3" region="table.plate.3" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="Turn" anchor="Stretch" visible="false" color="255,214,80,90" cornerRadius="12" borderWidth="4" borderColor="255,214,80,240" />
+                    <element type="UIElement" name="Dealer" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="12,0,12,0" height="6" visible="false" color="200,70,60,255" />
+                    <element type="UIElement" name="Emblem" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="TurnRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingBox" anchor="Top" y="8" width="44" height="44" visible="false" borderWidth="3" borderColor="255,214,80,160" />
+                    <element type="UIElement" name="Blink" anchor="Stretch" visible="false" color="255,214,80,120" cornerRadius="12" />
+                    <element type="UIElement" name="Lost" anchor="Stretch" visible="false" cornerRadius="12" borderWidth="4" borderColor="255,214,80,180" />
+                  </children>
+                </element>
                 <!-- The whole plate is the lip, the wood lies on it and leaves the lip on three sides -->
                 <element type="UIElement" name="Rack" region="ground.rack" anchor="Stretch" color="@handRackLip">
                   <children>

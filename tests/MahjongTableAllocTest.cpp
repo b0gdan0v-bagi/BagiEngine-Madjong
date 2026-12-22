@@ -492,8 +492,8 @@ namespace BECore::Mahjong::Tests {
         });
     }
 
-    /// The seat plates and the centre panel are meshed (`UIBoxMesh`) into the scratch lists of the component at the scale of the window: once the lists have their capacity, a frame allocates
-    /// nothing whichever plate has the turn tint and frame (`MahjongTableUiTest` holds that the capacity stays equal in a build without the counter).
+    /// The seat plates and the centre panel are boxes meshed at the scale of the window: once the turn has moved, a frame allocates nothing
+    /// whichever plate has the turn tint and frame.
     TEST_F(MahjongTableAllocTest, ThePanelsMeshedAtAnotherScaleAllocateNothingOnceTheTurnHasMoved) {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         SetWindow(*_renderer, MakePhoneWindow(915.0f, 330.0f, 2.6f));
@@ -502,9 +502,7 @@ namespace BECore::Mahjong::Tests {
 
         InBothLanguages([&](const String& language) {
             ASSERT_NO_FATAL_FAILURE(BeginComputerPause());
-            const MahjongTableComponent::PanelScratch capacity = _table->PanelScratchCapacity();
             ExpectSteadyPause(language);
-            EXPECT_EQ(_table->PanelScratchCapacity(), capacity) << language.c_str();
         });
     }
 

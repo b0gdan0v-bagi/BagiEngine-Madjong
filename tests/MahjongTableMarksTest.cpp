@@ -263,12 +263,6 @@ namespace BECore::Mahjong::Tests {
             return _table->GetLayout().zones.seatPlates[static_cast<size_t>(seat)];
         }
 
-        /// The four bars `DrawFrame` should lay on the border of `rect`, worked out here (the frame of the emblem box is still bars).
-        static Vector<Rect> BarsOf(const Rect& rect, float width) {
-            return {Rect(rect.x, rect.y, rect.w, width), Rect(rect.x, rect.y + rect.h - width, rect.w, width), Rect(rect.x, rect.y + width, width, rect.h - 2.0f * width),
-                    Rect(rect.x + rect.w - width, rect.y + width, width, rect.h - 2.0f * width)};
-        }
-
         /// How many of the draws of `color` are `rect`: a rect equal to it, or a rounded layer (a geometry call) whose box is it to within the feather.
         int CountOf(const Color& color, const Rect& rect) const {
             int found = 0;
@@ -279,15 +273,15 @@ namespace BECore::Mahjong::Tests {
             return found;
         }
 
-        /// The plate of `seat` carries the tint and the frame of the turn, each once, in the one call that is its base.
+        /// The plate of `seat` carries the tint and the frame of the turn, each once, in one call over its base.
         bool TurnShownOn(Seat seat) const {
-            const Vector<size_t> tints = CallsOf(kTurnMark);
-            const Vector<size_t> frames = CallsOf(kSeatTurnFrame);
             const int base = PanelCallAt(_renderer->calls, PlateOf(seat), Palette());
             if (base < 0 || CountOf(kTurnMark, PlateOf(seat)) != 1 || CountOf(kSeatTurnFrame, PlateOf(seat)) != 1) {
                 return false;
             }
-            return std::find(tints.begin(), tints.end(), static_cast<size_t>(base)) != tints.end() && std::find(frames.begin(), frames.end(), static_cast<size_t>(base)) != frames.end();
+            const Vector<size_t> tints = CallsOf(kTurnMark);
+            const Vector<size_t> frames = CallsOf(kSeatTurnFrame);
+            return std::any_of(tints.begin(), tints.end(), [&](size_t tint) { return tint > static_cast<size_t>(base) && std::find(frames.begin(), frames.end(), tint) != frames.end(); });
         }
 
         /// The bar of the dealer lies along the top edge of the plate of `seat`, inset by the corner radius at both ends.
@@ -1433,7 +1427,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableMarksTest, WithoutTheEmblemAtlasThePlatesAreDrawnWithoutEmblemsAndTheCallingRingIsAFrame) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
-        _table->SetEmblemTexture({});
+        Ground()->SetEmblemTexture({});
         Lay(UpgradeModel({kSeat2}));
         Draw();
         // The freed texture's address may be the felt's now, so look for the cells of the atlas by their source rectangles
@@ -1445,9 +1439,8 @@ namespace BECore::Mahjong::Tests {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(PanelCountAt(_renderer->calls, PlateOf(seat), Palette()), 1) << "the base of the plate of seat " << seat;
         }
-        EXPECT_EQ(RectsOf(kCallingFrame).size(), 5u) << "the frame of the hand and the bars round the box";
-        const Rect box = EmblemBox(PlateOf(kSeat2), 1.0f);
-        EXPECT_EQ(CountOf(kCallingFrame, Rect(box.x, box.y, box.w, kCallingFrameWidth)), 1);
+        EXPECT_EQ(RectsOf(kCallingFrame).size(), 2u) << "the frame of the hand and the one on the box of the emblem";
+        EXPECT_EQ(CountOf(kCallingFrame, EmblemBox(PlateOf(kSeat2), 1.0f)), 1);
     }
 
     TEST_F(MahjongTableMarksTest, EveryEmblemDrawLiesInsideItsPlateInEveryWindowOfTheMatrix) {

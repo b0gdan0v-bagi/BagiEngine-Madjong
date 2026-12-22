@@ -1,5 +1,6 @@
 #include <BECore/UI/UIValueText.h>
 #include <Common/Printers.h>
+#include <Mahjong/Table/SeatPlates.h>
 #include <cmath>
 #include <tests/ShippedScene.h>
 #include <tests/UiStyleTestSupport.h>
@@ -7,8 +8,8 @@
 /**
  * The look of the shipped scene file (`config/SceneConfig.xml` with its node files expanded, `ShippedScene.h`) held to the style of `Table/UiPalette.h`: every colour is a theme token of
  * `kUiPaletteNames` (`@role`, the colours themselves are in `config/UIThemes.xml`), the tints of a picture are literal white. Pure logic, parsed with pugixml, no engine services. A
- * deliberately broken copy of the text shows that each check can fail. The node `TableGround` is no screen but the table's paint under the tiles (the marks' constants, off the UI
- * grid and palette): it is left to a case of its own.
+ * deliberately broken copy of the text shows that each check can fail. The node `TableGround` is no screen but the table's paint under the tiles (the marks' constants and the
+ * table's tokens, some sizes off the UI grid): it is left to a case of its own.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -706,24 +707,46 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongUiStyleTest, TheGroundOfTheTablePaintsInTheMarksAndTokensOfTheTable) {
-        const GroundMark marks[] = {{"Acting", "color", kTurnMark},
-                                    {"NewSet", "color", kClaimHighlight},
-                                    {"Calling0", "borderColor", kCallingFrame},
-                                    {"Calling1", "borderColor", kCallingFrame},
-                                    {"Calling2", "borderColor", kCallingFrame},
-                                    {"Calling3", "borderColor", kCallingFrame}};
+        const GroundMark marks[] = {{"PanelLight", "color", kPanelTurnLight},   {"PanelDealer", "color", kPanelDealerMark}, {"Turn", "color", kTurnMark},
+                                    {"Turn", "borderColor", kSeatTurnFrame},    {"Dealer", "color", kDealerMark},           {"CallingBox", "borderColor", kCallingFrame},
+                                    {"Blink", "color", kClaimHighlight},        {"Lost", "borderColor", kClaimLostFrame},   {"Acting", "color", kTurnMark},
+                                    {"NewSet", "color", kClaimHighlight},       {"Calling0", "borderColor", kCallingFrame}, {"Calling1", "borderColor", kCallingFrame},
+                                    {"Calling2", "borderColor", kCallingFrame}, {"Calling3", "borderColor", kCallingFrame}};
+        const String corner = Format("{}", kSeatPlateCorner);
         const String calling = Format("{}", kCallingFrameWidth);
-        const GroundSize sizes[] = {{"RackWood", "margin", Format("{},0,{},{}", kHandRackLipWidth, kHandRackLipWidth, kHandRackLipWidth)},
+        const String turnWidth = Format("{}", kSeatTurnFrameWidth);
+        const String shadow = Format("0,{},{},0,@plateShadow", kShadowOffsetY, kShadowBlur);
+        const String emblem = Format("{}", kEmblemBoxSize);
+        // Every element of the name has each of its sizes
+        Vector<GroundSize> sizes = {{"RackWood", "margin", Format("{},0,{},{}", kHandRackLipWidth, kHandRackLipWidth, kHandRackLipWidth)},
+                                    {"Turn", "cornerRadius", corner},
+                                    {"Turn", "borderWidth", turnWidth},
+                                    {"Dealer", "margin", Format("{},0,{},0", kSeatPlateCorner, kSeatPlateCorner)},
+                                    {"Dealer", "height", Format("{}", kDealerMarkHeight)},
+                                    {"Blink", "cornerRadius", corner},
+                                    {"Lost", "cornerRadius", corner},
+                                    {"Lost", "borderWidth", turnWidth},
+                                    {"CallingBox", "borderWidth", calling},
                                     {"Calling0", "borderWidth", calling},
                                     {"Calling1", "borderWidth", calling},
                                     {"Calling2", "borderWidth", calling},
                                     {"Calling3", "borderWidth", calling}};
+        for (const char* box : {"Emblem", "TurnRing", "CallingRing", "CallingBox"}) {
+            sizes.push_back({box, "y", Format("{}", kEmblemBoxTop)});
+            sizes.push_back({box, "width", emblem});
+            sizes.push_back({box, "height", emblem});
+        }
+        for (const char* panel : {"CenterPanel", "Plate0", "Plate1", "Plate2", "Plate3"}) {
+            sizes.push_back({panel, "cornerRadius", corner});
+            sizes.push_back({panel, "borderWidth", Format("{}", kSeatPlateBorder)});
+            sizes.push_back({panel, "shadow", shadow});
+        }
         pugi::xml_document document;
         ASSERT_TRUE(document.load_string(_text.c_str()));
         const pugi::xpath_node_set elements = document.select_nodes(Format("//node[@name='{}']//element", kGroundNode).c_str());
         ASSERT_FALSE(elements.empty());
 
-        size_t literals = 0;
+        Array<int, std::size(marks)> painted{};
         for (const pugi::xpath_node& found : elements) {
             const pugi::xml_node element = found.node();
             const String name = AttributeOf(element, "name");
@@ -737,13 +760,18 @@ namespace BECore::Mahjong::Tests {
                 const Optional<Color> color = UIText::ParseColor(text.c_str());
                 ASSERT_TRUE(color) << name.c_str() << " " << attribute;
                 EXPECT_TRUE(SameColor(*color, mark->color)) << name.c_str() << " " << attribute;
-                ++literals;
+                ++painted[static_cast<size_t>(mark - std::begin(marks))];
             }
         }
-        EXPECT_EQ(literals, std::size(marks));
+        for (size_t i = 0; i < std::size(marks); ++i) {
+            EXPECT_GT(painted[i], 0) << marks[i].element << " " << marks[i].attribute << ": painted by no element";
+        }
         for (const GroundSize& size : sizes) {
-            const pugi::xpath_node element = document.select_node(Format("//node[@name='{}']//element[@name='{}']", kGroundNode, size.element).c_str());
-            EXPECT_EQ(AttributeOf(element.node(), size.attribute), size.value) << size.element << " " << size.attribute;
+            const pugi::xpath_node_set named = document.select_nodes(Format("//node[@name='{}']//element[@name='{}']", kGroundNode, size.element).c_str());
+            EXPECT_FALSE(named.empty()) << size.element;
+            for (const pugi::xpath_node& element : named) {
+                EXPECT_EQ(AttributeOf(element.node(), size.attribute), size.value) << size.element << " " << size.attribute;
+            }
         }
     }
 

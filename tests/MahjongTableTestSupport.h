@@ -30,6 +30,7 @@
 #include <Mahjong/Components/MahjongPaceComponent.h>
 #include <Mahjong/Components/MahjongPointerWatchComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
+#include <Mahjong/Components/MahjongTableGroundComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Table/TablePalette.h>
 #include <Mahjong/Table/TableRegions.h>
@@ -630,7 +631,9 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(SetUpBoardTiles());
             IntrusivePtr<ITexture> emblems = _renderer->CreateTexture(pixels.data(), kTextureSide, kTextureSide);
             _emblemTexture = emblems.Get();
-            _table->SetEmblemTexture(std::move(emblems));
+            MahjongTableGroundComponent* ground = Ground();
+            ASSERT_NE(ground, nullptr) << "no ground component below the node Table";
+            ground->SetEmblemTexture(std::move(emblems));
             // Tiles are at their slots in every test but those of the flights (`MahjongTableFlightTest`), which switch them on
             _table->SetTileFlightSeconds(0.0f);
             // The score table is up with the end of a hand but in `MahjongWinHoldTest`, which switches the hold of a won one on
@@ -755,10 +758,10 @@ namespace BECore::Mahjong::Tests {
             return node != nullptr ? node->GetComponent<ItemBoardComponent>().Get() : nullptr;
         }
 
-        /// The canvas of what lies under the tiles (node `TableGround`); null when the scene has none.
-        IntrusivePtr<UICanvasComponent> GroundCanvas() const {
+        /// The component of what lies under the tiles (node `TableGround`); null when the scene has none.
+        MahjongTableGroundComponent* Ground() const {
             SceneNode* node = TableChild("TableGround");
-            return node != nullptr ? node->GetComponent<UICanvasComponent>() : IntrusivePtr<UICanvasComponent>{};
+            return node != nullptr ? node->GetComponent<MahjongTableGroundComponent>().Get() : nullptr;
         }
 
         /// Gives the table's item board its item prefabs from the source tree, and the tile sprites of the game's library textures of their own
@@ -1332,7 +1335,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         const ITexture* _atlasTexture = nullptr;
-        const ITexture* _emblemTexture = nullptr;  // the emblem atlas of the seat plates (`MahjongTableComponent::SetEmblemTexture`)
+        const ITexture* _emblemTexture = nullptr;  // the emblem atlas of the seat plates (`MahjongTableGroundComponent::SetEmblemTexture`)
         IntrusivePtr<TurnRecordingRenderer> _renderer;
         IntrusivePtr<SceneManager> _manager;
         MahjongGame* _game = nullptr;

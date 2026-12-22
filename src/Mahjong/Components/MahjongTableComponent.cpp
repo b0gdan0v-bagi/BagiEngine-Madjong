@@ -4,10 +4,8 @@
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Input/PointerId.h>
 #include <BECore/Renderer/IRenderer.h>
-#include <BECore/Resource/ResourceManager.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/Time/FrameDemand.h>
-#include <BECore/UI/UIBoxMesh.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIColor.h>
 #include <BECore/UI/UIEnvironment.h>
@@ -29,11 +27,8 @@
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Platform.h>
-#include <Mahjong/Table/CenterPanel.h>
-#include <Mahjong/Table/EmblemAtlas.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
-#include <Mahjong/Table/SeatPlates.h>
 #include <Mahjong/Table/TableBursts.h>
 #include <Mahjong/Table/TableLayoutSpecXml.h>
 #include <Mahjong/Table/TableLook.h>
@@ -65,8 +60,6 @@ namespace BECore::Mahjong {
         };
 
         constexpr StringView kRevealAction = "MahjongReveal";
-        /// The emblem cells hold their own colours, and white leaves them as they are
-        constexpr Color kUntinted{255, 255, 255, 255};
 
         /// The two nodes of the action buttons (the names of the scene file).
         PoolString ActionsNode() {
@@ -135,11 +128,6 @@ namespace BECore::Mahjong {
             return event.touch || IsPenPointer(event.which);
         }
 
-        /// The blink of `kClaimHighlight`: on for the first half of each period `blinkSeconds` of the `elapsed` time of a mark.
-        bool BlinkIsOn(float elapsed, float blinkSeconds) {
-            return std::fmod(elapsed, blinkSeconds) < blinkSeconds * 0.5f;
-        }
-
         /// The size of the view the scene draws in now (the active view); the landscape design size before the scene has a view.
         struct ViewSize {
             float width = kViewWidth;
@@ -160,53 +148,6 @@ namespace BECore::Mahjong {
         bool HasSmallHandTile(const WindowNumbers& window, const ViewSize& view, const TableProfile& profile) {
             const UILayoutContext& context = window.context;
             return UsesTapToSelect(false, context.outputWidth, context.outputHeight, context.pixelDensity, window.minTouchSize, profile.handTileW, view.width, view.height);
-        }
-
-        /// Four bars of `width` on the border of `rect`, inside it; the two side bars lie between the top and the bottom one, so no
-        /// corner is drawn twice (the colour is translucent).
-        void DrawFrame(IRenderer& renderer, const Rect& rect, float width, const Color& color) {
-            renderer.DrawFilledRect(rect.x, rect.y, rect.w, width, color);
-            renderer.DrawFilledRect(rect.x, rect.y + rect.h - width, rect.w, width, color);
-            renderer.DrawFilledRect(rect.x, rect.y + width, width, rect.h - 2.0f * width, color);
-            renderer.DrawFilledRect(rect.x + rect.w - width, rect.y + width, width, rect.h - 2.0f * width, color);
-        }
-
-        /// The first capacity of the scratch lists of a panel: above what a base with its shadow, tint and frame needs (`UIBoxMesh` has the most one call can add).
-        constexpr size_t kPanelVertexReserve = 1536;
-        constexpr size_t kPanelIndexReserve = 6144;
-
-        UICorners PanelCorners(float unit) {
-            return UICorners::Uniform(kSeatPlateCorner * unit);
-        }
-
-        /// `bar`, a bar along an edge of a rounded panel, shortened by `inset` at both ends along its length, so it stays on the straight part of the edge.
-        Rect InsetAlong(const Rect& bar, float inset) {
-            if (bar.w >= bar.h) {
-                return bar.w > 2.0f * inset ? Rect(bar.x + inset, bar.y, bar.w - 2.0f * inset, bar.h) : bar;
-            }
-            return bar.h > 2.0f * inset ? Rect(bar.x, bar.y + inset, bar.w, bar.h - 2.0f * inset) : bar;
-        }
-
-        /// The emblem of a seat in its ring box, then the turn ring and the calling ring over it (both can show together). Without the atlas
-        /// the calling ring falls back to a frame on the box; the turn is the plate's own frame then.
-        void DrawEmblem(IRenderer& renderer, ITexture* atlas, const Rect& box, const SeatPlateFacts& facts, float unit) {
-            const auto drawCell = [&](int cell, const Color& tint) {
-                const Rect source = EmblemRect(cell);
-                renderer.DrawTexture(*atlas, &source, box.x, box.y, box.w, box.h, tint);
-            };
-            if (atlas == nullptr) {
-                if (facts.calling) {
-                    DrawFrame(renderer, box, kCallingFrameWidth * unit, kCallingFrame);
-                }
-                return;
-            }
-            drawCell(facts.kind == SeatKind::Computer ? ComputerCell(facts.level) : PersonCell(), kUntinted);
-            if (facts.turn) {
-                drawCell(kTurnRingCell, kSeatTurnFrame);
-            }
-            if (facts.calling) {
-                drawCell(kCallingRingCell, kCallingFrame);
-            }
         }
 
     }  // namespace
@@ -273,10 +214,6 @@ namespace BECore::Mahjong {
 
     void MahjongTableComponent::OnTargetAttached() {
         s_active = this;
-        _emblems = CoreManager::GetResourceManager().Load<ITexture>(kEmblemAtlasPath);
-        if (!_emblems) {
-            LOG_WARNING("MahjongTableComponent: the emblem atlas '{}' did not load, the seat plates have no emblems", kEmblemAtlasPath);
-        }
         OfferTableLayoutConfig();
         Subscribe<ApplicationEvents::ApplicationCleanUpEvent, &MahjongTableComponent::OnApplicationCleanUp>(this);
         Subscribe<ConfigEvents::ConfigChangedEvent, &MahjongTableComponent::OnConfigChanged>(this);
@@ -710,30 +647,6 @@ namespace BECore::Mahjong {
         return hand.Result() && hand.Result()->winner != kNoSeat && FliesTo(SlotRole::HandTile, hand.Result()->winner, WinningTileIndex(hand));
     }
 
-    void MahjongTableComponent::FollowLostClaims(const MahjongGame& game, const MahjongTableModel::NewMoves& news) {
-        BE_PROFILE_SCOPE("MahjongTable::FollowLostClaims");
-        const HandModel& hand = game.GetMatch().Hand();
-        if (news.restarted) {
-            // Another hand, match or game: what is on the table now is not news
-            _lostLeft = 0.0f;
-            _windowSeen = WindowSerial(hand);
-            return;
-        }
-        // A pass is no claim: a window that nobody claimed in marks nothing
-        if (const Optional<ClaimWindowResult>& window = hand.LastClaimWindow(); window && window->serial != _windowSeen) {
-            _windowSeen = window->serial;
-            _lostLeft = 0.0f;
-            if (!window->beaten.empty()) {
-                _lostWinner = window->winner;
-                _lostSeats.fill(false);
-                for (const LostClaim& lost : window->beaten) {
-                    _lostSeats[lost.seat] = true;
-                }
-                _lostLeft = Seconds(kClaimLostSeconds);
-            }
-        }
-    }
-
     void MahjongTableComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& event) {
         BE_PROFILE_SCOPE("MahjongTable::OnUpdate");
         MahjongGame* game = MahjongGame::GetActive();
@@ -745,11 +658,7 @@ namespace BECore::Mahjong {
             PublishTableBoard(nullptr);
             return;
         }
-        _speed = game->GetAnimationSpeed();
         RefreshSelection(game);
-        if (_lostLeft > 0.0f && TableIsLive(*game)) {
-            _lostLeft = eastl::max(0.0f, _lostLeft - event.deltaTime);
-        }
         // Before the board is given the table: a computer's action is on it in this update
         if (pace != nullptr) {
             pace->PlayFrame(*game, event.deltaTime);
@@ -794,10 +703,7 @@ namespace BECore::Mahjong {
     }
 
     bool MahjongTableComponent::ClockRuns(const MahjongGame& game) const {
-        if (!TableIsLive(game)) {
-            return false;
-        }
-        return _lostLeft > 0.0f || _model.HasUngivenFlights();
+        return TableIsLive(game) && _model.HasUngivenFlights();
     }
 
     void MahjongTableComponent::PublishSelectedText(Tile tile) {
@@ -941,54 +847,6 @@ namespace BECore::Mahjong {
         _publishedRegions = _regions;
     }
 
-    void MahjongTableComponent::SetEmblemTexture(IntrusivePtr<ITexture> texture) {
-        _emblems = ResourceHandle<ITexture>(std::move(texture));
-    }
-
-    void MahjongTableComponent::BeginPanelMesh() {
-        if (_panelVertices.capacity() == 0) {
-            _panelVertices.reserve(kPanelVertexReserve);
-            _panelIndices.reserve(kPanelIndexReserve);
-        }
-        _panelVertices.clear();
-        _panelIndices.clear();
-    }
-
-    void MahjongTableComponent::DrawPanel(IRenderer& renderer, const Rect& rect, float unit, bool turn) {
-        BeginPanelMesh();
-        const float pixelsPerUnit = renderer.GetViewTransform().scale;
-        const UICorners corners = PanelCorners(unit);
-        // The order of `UIElement::DrawBoxIn`, with the marks of the turn over it
-        const UIShadowSpec shadow{0.0f, kShadowOffsetY * unit, kShadowBlur * unit, 0.0f, _palette.seatPlateShadow};
-        UIBoxMesh::AppendShadow(_panelVertices, _panelIndices, rect, corners, shadow, pixelsPerUnit);
-        UIBoxMesh::AppendFill(_panelVertices, _panelIndices, rect, corners, _palette.seatPlate, UIGradientSpec{UIGradientDirection::Vertical, _palette.seatPlateDeep}, pixelsPerUnit);
-        UIBoxMesh::AppendBorder(_panelVertices, _panelIndices, rect, corners, kSeatPlateBorder * unit, _palette.seatPlateFrame, pixelsPerUnit);
-        UIBoxMesh::AppendHighlight(_panelVertices, _panelIndices, rect, corners, _palette.seatPlateHighlight, pixelsPerUnit);
-        if (turn) {
-            UIBoxMesh::AppendFill(_panelVertices, _panelIndices, rect, corners, kTurnMark, UIGradientSpec{}, pixelsPerUnit);
-            UIBoxMesh::AppendBorder(_panelVertices, _panelIndices, rect, corners, kSeatTurnFrameWidth * unit, kSeatTurnFrame, pixelsPerUnit);
-        }
-        if (!_panelVertices.empty()) {
-            renderer.DrawGeometry(nullptr, _panelVertices, _panelIndices, 0.0f, 0.0f);
-        }
-    }
-
-    void MahjongTableComponent::DrawPanelTint(IRenderer& renderer, const Rect& rect, float unit, const Color& color) {
-        BeginPanelMesh();
-        UIBoxMesh::AppendFill(_panelVertices, _panelIndices, rect, PanelCorners(unit), color, UIGradientSpec{}, renderer.GetViewTransform().scale);
-        if (!_panelVertices.empty()) {
-            renderer.DrawGeometry(nullptr, _panelVertices, _panelIndices, 0.0f, 0.0f);
-        }
-    }
-
-    void MahjongTableComponent::DrawPanelFrame(IRenderer& renderer, const Rect& rect, float unit, float width, const Color& color) {
-        BeginPanelMesh();
-        UIBoxMesh::AppendBorder(_panelVertices, _panelIndices, rect, PanelCorners(unit), width, color, renderer.GetViewTransform().scale);
-        if (!_panelVertices.empty()) {
-            renderer.DrawGeometry(nullptr, _panelVertices, _panelIndices, 0.0f, 0.0f);
-        }
-    }
-
     void MahjongTableComponent::OnTargetDraw() {
         BE_PROFILE_SCOPE("MahjongTable::OnDraw");
         SetShape(WholeWindowShape(GetScene(), *CoreManager::GetRenderer()));
@@ -1028,9 +886,6 @@ namespace BECore::Mahjong {
         }
 
         _model.BeginDraw();
-        if (game != nullptr) {
-            _speed = game->GetAnimationSpeed();
-        }
         PublishScreen(game, window.context, window.minTouchSize);
         RefreshSelection(game);
         // Under the 3D table the table is as one that has no match: nothing is selected, hovered or in flight, and it starts as a new one when Home closes
@@ -1044,10 +899,7 @@ namespace BECore::Mahjong {
             _eventWatch.Forget();
             return;
         }
-        const TableSession& session = game->GetSession();
-        const HandModel& hand = game->GetMatch().Hand();
         const MahjongTableModel::NewMoves news = _model.FollowMoves(*game);
-        FollowLostClaims(*game, news);
         FollowEvents(*game);
         if (!_layoutSpec && !_noLayoutSpecLogged) {
             // A wiring mistake the player would otherwise see only as an empty table
@@ -1064,44 +916,6 @@ namespace BECore::Mahjong {
         // The board shows the table of the last update; a change the draw is the first to see needs one more frame
         if (_layoutSpec && _model.BoardLags(*game)) {
             CoreManager::GetFrameDemand().Request();
-        }
-
-        // The centre panel and the seat plates show public facts only, so they show under the cover and for a spectator
-        const Array<SeatPlateFacts, kSeatCount> facts = MakeSeatPlateFacts(session, hand);
-        const Rect& panel = layout.zones.centerPanel;
-        DrawPanel(renderer, panel, unit, false);
-        const float corner = kSeatPlateCorner * unit;
-        const Seat bottom = BottomSeat(session);
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            if (facts[seat].turn) {
-                const Rect light = InsetAlong(PanelTurnLight(panel, SeatPosition(bottom, seat), kPanelTurnLightWidth * unit), corner);
-                renderer.DrawFilledRect(light.x, light.y, light.w, light.h, kPanelTurnLight);
-            }
-        }
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            if (facts[seat].dealer) {
-                const Rect mark = PanelDealerMark(panel, SeatPosition(bottom, seat), kDealerMarkHeight * unit);
-                renderer.DrawFilledRect(mark.x, mark.y, mark.w, mark.h, kPanelDealerMark);
-            }
-        }
-
-        // The blink and frame of the last claim window go over the plate, its dealer bar and its emblem
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            const Rect& box = layout.zones.seatPlates[seat];
-            DrawPanel(renderer, box, unit, facts[seat].turn);
-            if (facts[seat].dealer) {
-                const Rect bar = InsetAlong(Rect(box.x, box.y, box.w, kDealerMarkHeight * unit), corner);
-                renderer.DrawFilledRect(bar.x, bar.y, bar.w, bar.h, kDealerMark);
-            }
-            DrawEmblem(renderer, _emblems.Get(), EmblemBox(box, unit), facts[seat], unit);
-            if (_lostLeft > 0.0f) {
-                if (seat == _lostWinner && BlinkIsOn(Seconds(kClaimLostSeconds) - _lostLeft, Seconds(kClaimBlinkSeconds))) {
-                    DrawPanelTint(renderer, box, unit, kClaimHighlight);
-                }
-                if (_lostSeats[seat]) {
-                    DrawPanelFrame(renderer, box, unit, kSeatTurnFrameWidth * unit, kClaimLostFrame);
-                }
-            }
         }
 
         PublishHover(game, viewWidth, viewHeight);

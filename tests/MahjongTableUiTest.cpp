@@ -409,22 +409,6 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST_F(MahjongTableUiTest, TwoDrawsOfAnUnchangedTableLeaveTheScratchListsOfThePanelsAsTheyWere) {
-        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
-        Draw();
-        const MahjongTableComponent::PanelScratch first = _table->PanelScratchCapacity();
-        EXPECT_GT(first.vertices, 0u);
-        EXPECT_GT(first.indices, 0u);
-        Draw();
-        EXPECT_EQ(_table->PanelScratchCapacity(), first);
-        Draw();
-        EXPECT_EQ(_table->PanelScratchCapacity(), first);
-        // A table that moves on (the turn goes to another plate) does not outgrow the first capacity either
-        ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
-        Draw();
-        EXPECT_EQ(_table->PanelScratchCapacity(), first);
-    }
-
     TEST_F(MahjongTableUiTest, EveryTileThatIsNotAWallStackHasAShadowOfTwoOffsetLayers) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
