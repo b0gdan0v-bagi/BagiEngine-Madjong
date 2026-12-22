@@ -30,7 +30,7 @@ Per frame:
 | software | table | 346 | 354 | 12086 | 24 | 0 / 0 / 3 | 350552 |
 | software | board | 346 | 354 | 12086 | 24 | 0 / 0 / 3 | 350552 |
 
-The board draws the same quads as the table did, and on a GPU two draw calls fewer. The likely reason (inferred from the draw order, not traced call by call): the table draws tile by tile, so the untextured frame on a marked tile breaks the atlas batch before the next tile; the board draws by layer (all shadows, all faces, all marks). The software renderer does not batch, so it shows no difference. **Rendering is no argument in either direction.**
+The board draws the same quads as the table did, and on a GPU two draw calls fewer. The likely reason (inferred from the draw order, not traced call by call): the table draws tile by tile, so the untextured frame on a marked tile breaks the atlas batch before the next tile; the board draws by layer (all shadows, all faces, all marks). The software renderer does not batch, so it shows no difference. **By these counts, rendering is no argument.**
 
 **Allocations: not measured.** The counters exist only in the profile build, which the agents do not make. `tests/MahjongTableAllocTest.cpp` has two cases for the switch (a person's turn in both languages, the frames of a running board move); they were only syntax-checked:
 
@@ -41,9 +41,17 @@ build/macos-profile/bin/MahjongTests --gtest_filter='*Alloc*'
 
 (`export PATH="$PWD/engine/.venv/bin:$PATH"` first if the generator misses `jinja2`.)
 
+**CPU time of a frame: not measured.** The counts above say nothing about what the pooled items cost: 22 nodes a tile are walked and updated, and the hand is published every update. The measuring command on a Release build, off and on, answers it (`cpuMs` of its result):
+
+```bash
+cmake --preset macos-release && python3 engine/tools/runlog/runlog.py build --preset macos-release --target BagiMahjong
+BAGI_MAHJONG_SAVE_DIR= BAGI_MAHJONG_LOG_DIR= BAGI_MAHJONG_BOARD_HAND=<0|1> python3 engine/tools/perf/headless_frames.py \
+  --exe build/macos-release/bin/BagiMahjong --backend <sdl-gpu|vulkan> --call reset '{"seed": 1, "seats": "PCCC"}' --frames 600
+```
+
 ### What `board_state` answers
 
-The control API reads the hand off the board with no code of the game. From the running game on the position above (one of the 13 items; the zones `Hand`, `Raised` and `Source` hold 13, 0 and 0):
+The control API reads the hand off the board with no code of the game. From the running game on the position above (one of the 13 items, shortened: its fields `grabbed` and `marks` are left out; the zones `Hand`, `Raised` and `Source` hold 13, 0 and 0):
 
 ```json
 {"centre": {"x": 336.0, "y": 680.0}, "face": "2m", "index": 5, "key": 77, "moving": false,
@@ -81,7 +89,7 @@ The layout's solver finds the tile sizes, so it stays; game code would write eac
 
 | Part | Board | Note |
 |---|---|---|
-| Discards | a `GridZoneComponent` per seat (6 columns, `rows` 5) | its row squeeze is the table's. A side seat: the zone node turned, with a flip. The frame behind a pending discard is a node under the item's own face. Shadows lie under all items, so squeezed rows lose the shadow of one row on the next |
+| Discards | a `GridZoneComponent` per seat (6 columns, `rows` of the layout, 5 by default) | its row squeeze is the table's. A side seat: the zone node turned, with a flip. The frame behind a pending discard is a node under the item's own face. Shadows lie under all items, so squeezed rows lose the shadow of one row on the next |
 | Wall | no stock zone fits: `RingZoneComponent` is an ellipse, the wall a rectangle of cells | two rows and two one-column grids, the game mapping a stack to a side; a stack is one item. `StackZoneComponent` is not needed |
 | Melds | no stock zone: groups with a gap, squeezed as a whole | a zone per meld, or a layout of the game derived from `ItemZoneComponent`. The claimed tile is marked by a bar on one edge (not turned): a state per edge |
 | Bonus tiles | a `RowZoneComponent` with a width | |
@@ -124,6 +132,6 @@ Possible engine entries, whatever is decided here:
 
 ## Recommendation
 
-**Close the question for now: keep the table's own draw and do not merge the hand onto the board.** The board's zones hold most of the table (the wall and melds need zones or arithmetic of the game), but for Mahjong the gain is small: the table is computed by its solver and drawn on demand, rendering is equal, and the move costs more code than it removes. It becomes worth another look when the game wants what only the board gives: dragging tiles, or a client that reads the table from `board_state`. Then move all at once, not the hand alone, in this order: discards and wall, melds and bonus tiles, the other hands, and last the flights and the removal of the table's draw, since flights need both ends on one board.
+**Close the question for now: keep the table's own draw and do not merge the hand onto the board.** The board's zones hold most of the table (the wall and melds need zones or arithmetic of the game), but for Mahjong the gain is small: the table is computed by its solver and drawn on demand, the draw counts are nearly equal (the CPU time of a frame is not measured), and the move costs more code than it removes. It becomes worth another look when the game wants what only the board gives: dragging tiles, or a client that reads the table from `board_state`. Then move all at once, not the hand alone, in this order: discards and wall, melds and bonus tiles, the other hands, and last the flights and the removal of the table's draw, since flights need both ends on one board.
 
-The prototype stays on its branch behind the switch so it can be tried; dropping its two code commits leaves only this page.
+The prototype stays on its branch behind the switch so it can be tried. To keep only this page, take the file `docs/item-board.md` alone from the branch, not the commit that added it (that commit also changes the prototype's doc and test); its section "Switching the prototype on" and its links to the prototype's files then need to be changed.

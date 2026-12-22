@@ -749,9 +749,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(OnScreen("Actions", "PracticeNext"));
     }
 
-    /// The table of a room: the display pair is made again only when the client's version moved (`SyncOnlineTable`), the buttons and the
-    /// keeps-waiting bars only when the display session moved, the words only when the session, the language or the client moved. The
-    /// clock of the world stands still in the measured frames, so nothing comes from the server in them.
     /// The hand on the item board is published by every update: an unchanged one writes nothing
     TEST_F(MahjongTableAllocTest, HandBoardAPersonsTurnAllocatesNothingInTheWholeFrame) {
         UseBoardHand();
@@ -785,6 +782,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(HandBoard()->IsMoving(drawn));
     }
 
+    /// The table of a room: the display pair is made again only when the client's version moved (`SyncOnlineTable`), the buttons and the
+    /// keeps-waiting bars only when the display session moved, the words only when the session, the language or the client moved. The
+    /// clock of the world stands still in the measured frames, so nothing comes from the server in them.
     class MahjongOnlineTableAllocTest : public SteadyFrameChecks<MahjongOnlineTableTestBase> {};
 
     TEST_F(MahjongOnlineTableAllocTest, APersonsTurnInARoomAllocatesNothingInTheWholeFrame) {
