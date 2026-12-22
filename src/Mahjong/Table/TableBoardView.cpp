@@ -192,14 +192,14 @@ namespace BECore::Mahjong {
             }
         }
 
-        /// Calls @p visit with what each held slot of the layout is to show, in the order of the slots
+        /// Calls @p visit with what each slot of the layout is to show, in the order of the slots
         void ForEachShown(const TableBoardInput& table, auto&& visit) {
             const Seat viewer = table.layout.viewer;
             Array<int32_t, kSeatCount> piles{};
             for (const TileSlot& slot : table.layout.slots) {
-                // The index of a discard in its zone is its cell in the seat's own pile, counted whether or not it is held
+                // The index of a discard in its zone is its cell in the seat's own pile, counted whether or not a flight leaves it out
                 const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
-                if (!table.holds(slot, viewer) || eastl::any_of(table.flights.begin(), table.flights.end(), [&](const TileFlight& flight) { return flight.key.Matches(slot); })) {
+                if (eastl::any_of(table.flights.begin(), table.flights.end(), [&](const TileFlight& flight) { return flight.key.Matches(slot); })) {
                     continue;
                 }
                 const TableBoardSideZones& side = TableBoardZones::Side(SeatPosition(viewer, slot.seat));
@@ -330,10 +330,6 @@ namespace BECore::Mahjong {
             {Zones::handLeft, Zones::discardsLeft, Zones::bonusLeft, {Zones::meldLeft0, Zones::meldLeft1, Zones::meldLeft2, Zones::meldLeft3}},
         }};
         return sides[static_cast<size_t>(position)];
-    }
-
-    bool IsBoardSlot(const TileSlot& slot, Seat viewer) {
-        return slot.role != SlotRole::HandTile || slot.seat == viewer;
     }
 
     bool WriteTableBoardView(const TableBoardInput& table, BoardView& view) {

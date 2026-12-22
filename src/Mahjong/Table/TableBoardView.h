@@ -46,24 +46,20 @@ namespace BECore::Mahjong {
         [[nodiscard]] static const TableBoardSideZones& Side(int position);
     };
 
-    /// Whether the board holds the tile of @p slot for @p viewer; the table draws the others itself
-    [[nodiscard]] bool IsBoardSlot(const TileSlot& slot, Seat viewer);
-
     /// The table as the board is to show it. It refers to what its caller holds
     struct TableBoardInput {
-        const TableLayout& layout;                                        ///< what lies where, and the viewer
-        const HandModel& hand;                                            ///< what each slot holds
-        Array<bool, kSeatCount> faceUp{};                                 ///< by seat: whose concealed tiles are seen
-        Span<const HandTileMarks> marks;                                  ///< of the viewer's hand, by index; a tile past the end has none
-        const TileBackSet* backs = &kTileBackSets[0];                     ///< an element of `kTileBackSets`
-        Span<const TileFlight> flights;                                   ///< a slot one of them is bound for has no item: the table draws the tile in the air
-        int pendingDiscard = -1;                                          ///< the entry of the pile the viewer may claim; -1: none
-        int lastDiscard = -1;                                             ///< the entry of the pile that was the last move; -1: none
-        bool (*holds)(const TileSlot& slot, Seat viewer) = &IsBoardSlot;  ///< which slots the view has
+        const TableLayout& layout;                     ///< what lies where, and the viewer
+        const HandModel& hand;                         ///< what each slot holds
+        Array<bool, kSeatCount> faceUp{};              ///< by seat: whose concealed tiles are seen
+        Span<const HandTileMarks> marks;               ///< of the viewer's hand, by index; a tile past the end has none
+        const TileBackSet* backs = &kTileBackSets[0];  ///< an element of `kTileBackSets`
+        Span<const TileFlight> flights;                ///< a slot one of them is bound for has no item: the table draws the tile in the air
+        int pendingDiscard = -1;                       ///< the entry of the pile the viewer may claim; -1: none
+        int lastDiscard = -1;                          ///< the entry of the pile that was the last move; -1: none
     };
 
     /**
-     * @brief Makes @p view the items of the slots of @p table that it holds; true when it changed. Written in place: an unchanged table
+     * @brief Makes @p view the items of the slots of @p table; true when it changed. Written in place: an unchanged table
      * allocates nothing
      *
      * A slot shows what the table's own draw shows there (`TileOfSlot`), as an item of `nodes/MahjongTile`; a wall stack is one of

@@ -1624,7 +1624,6 @@ namespace BECore::Mahjong {
         if (boardDraws && !_tableBoard.Shows(BoardInputOf(*game, layout, look, _flights))) {
             CoreManager::GetFrameDemand().Request();
         }
-        const auto drawnByBoard = [&](const TileSlot& slot) { return boardDraws && IsBoardSlot(slot, bottom); };
 
         // A face or the back (nullopt) placed as `place` says, from the atlas else a plain rectangle; `stack` draws the wall stack seen from
         // above instead. A turned tile gets the unturned rectangle and the turn about the pivot; else `place.upright` is the screen rectangle.
@@ -1839,7 +1838,8 @@ namespace BECore::Mahjong {
         // The raised tile is drawn after the other slots: it rises over the bonus row above the hand, which comes later in the layout
         const TileSlot* raised = nullptr;
         for (const TileSlot& slot : layout.slots) {
-            if (flightOf(slot) != nullptr || drawnByBoard(slot)) {
+            // With the board the table draws only what flies
+            if (boardDraws || flightOf(slot) != nullptr) {
                 continue;
             }
             if (_drawnSelected && slot.role == SlotRole::HandTile && slot.seat == bottom && slot.index == *_drawnSelected) {

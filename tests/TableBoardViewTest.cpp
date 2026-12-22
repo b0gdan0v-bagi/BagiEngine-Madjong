@@ -10,10 +10,6 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        bool Everything(const TileSlot& /*slot*/, Seat /*viewer*/) {
-            return true;
-        }
-
         /// A table with every kind of slot: seat 1 has a concealed kong and a pung claimed from the viewer, seats 0 and 2 have discarded
         HandState TableState() {
             HandState state;
@@ -34,7 +30,6 @@ namespace BECore::Mahjong::Tests {
             Vector<HandTileMarks> marks;
             bool allUp = false;
             const TileBackSet* backs = &kTileBackSets[0];
-            bool (*holds)(const TileSlot&, Seat) = &Everything;
             Span<const TileFlight> flights;
             int pendingDiscard = -1;
             int lastDiscard = -1;
@@ -59,8 +54,7 @@ namespace BECore::Mahjong::Tests {
                         .backs = backs,
                         .flights = flights,
                         .pendingDiscard = pendingDiscard,
-                        .lastDiscard = lastDiscard,
-                        .holds = holds};
+                        .lastDiscard = lastDiscard};
             }
 
             const BoardViewItem* At(PoolString zone, int index) const {
@@ -128,16 +122,13 @@ namespace BECore::Mahjong::Tests {
         ExpectNoKeyTwice(table.view);
     }
 
-    TEST(TableBoardViewTest, ByDefaultTheViewHoldsAllButTheOtherSeatsHands) {
+    TEST(TableBoardViewTest, EveryTileButTheViewersHandHasAPrefabOfItsOwn) {
         Writer table;
-        table.holds = &IsBoardSlot;
         table.Write(TableState());
 
-        ASSERT_EQ(table.view.items.size(), 4u + 1u + 4u + 3u + 3u + 2u) << "the hand, the bonus tile, both melds, the piles and the wall";
-        for (const BoardViewItem& item : table.view.items) {
-            EXPECT_TRUE(item.zone != Hand(1) && item.zone != Hand(2)) << item.zone.CStr();
-        }
         EXPECT_TRUE(table.At(Hand(0), 0)->prefab.Empty()) << "the board's own";
+        EXPECT_EQ(table.At(Hand(1), 0)->prefab, "nodes/MahjongTile"_intern);
+        EXPECT_EQ(table.At(Hand(2), 0)->prefab, "nodes/MahjongTile"_intern);
         EXPECT_EQ(table.At(Discards(0), 0)->prefab, "nodes/MahjongTile"_intern);
         EXPECT_EQ(table.At(TableBoardZones::wallTop, 0)->prefab, "nodes/MahjongStack"_intern);
     }

@@ -62,7 +62,7 @@ namespace BECore::Mahjong {
     inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Practice", "Actions", "HandOver"};
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
-    /// The environment variable that puts the viewer's hand on the item board (`TileBoard`): set and not `0`, read when the table is
+    /// The environment variable that puts the table's resting tiles on the item board (`TileBoard`): set and not `0`, read when the table is
     /// attached.
     inline constexpr const char* kBoardHandVariable = "BAGI_MAHJONG_BOARD_HAND";
 
@@ -148,7 +148,7 @@ namespace BECore::Mahjong {
             return _chowTakes;
         }
 
-        /// Puts the viewer's hand on the item board, or takes it back, whatever `kBoardHandVariable` says; seen from the next update on.
+        /// Puts the table's resting tiles on the item board, or takes them back, whatever `kBoardHandVariable` says; seen from the next update on.
         void UseBoardHand(bool use) noexcept {
             _useBoardHand = use;
         }
@@ -325,7 +325,7 @@ namespace BECore::Mahjong {
         [[nodiscard]] ViewerHandLook LookAtViewerHand(const MahjongGame& game);
         /// The table of `layout` as the board takes it, without the slots `flights` are bound for; refers to what it is given
         [[nodiscard]] TableBoardInput BoardInputOf(const MahjongGame& game, const TableLayout& layout, const ViewerHandLook& look, Span<const TileFlight> flights) const;
-        /// Whether the board stands in for the draw of the tiles it holds (`IsBoardSlot`)
+        /// Whether the board stands in for the draw of the resting tiles
         [[nodiscard]] bool BoardDraws() const noexcept {
             return _useBoardHand && _tableBoard.Found() && _layoutSpec.has_value();
         }

@@ -59,7 +59,7 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool Shows(const TableBoardInput& table) const;
 
     private:
-        /// Where the cells of one grid zone lie: a pile, a meld or a bonus row
+        /// Where the cells of one grid zone lie: a pile, a meld, a bonus row or another seat's hand
         struct Block {
             Rect first;  // the slot of the tile of index 0, as seen
             float rotation = 0.0f;
@@ -73,10 +73,11 @@ namespace BECore::Mahjong {
         };
 
         /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, the wall ring and the grids by
-        /// screen position
+        /// screen position (`others`: by the position less one, as the viewer's hand is a row)
         struct Geometry {
             Rect first;
             float pitch = 0.0f;
+            Array<Block, kSeatCount - 1> others{};
             Array<Block, kSeatCount> piles{};
             Array<Array<Block, kMaxMelds>, kSeatCount> melds{};
             Array<Block, kSeatCount> bonus{};
@@ -114,7 +115,7 @@ namespace BECore::Mahjong {
         [[nodiscard]] static Published Describe(const TableLayout& layout);
         /// Takes into @p pile the slot of the tile of cell @p cell of a seat's pile; the cells come in order
         static void AddToPile(Block& pile, const TileSlot& slot, int cell);
-        /// Takes into @p strip the slot of the tile @p index of a meld or a bonus row; the tiles come in order. The grid has @p capacity
+        /// Takes into @p strip the slot of the tile @p index of a meld, a bonus row or another seat's hand; the tiles come in order. The grid has @p capacity
         /// columns, so a tile keeps its cell as its row grows
         static void AddToStrip(Block& strip, const TileSlot& slot, int index, int capacity);
         template <typename Layout>
@@ -130,6 +131,7 @@ namespace BECore::Mahjong {
 
         IntrusivePtr<ItemBoardComponent> _board;
         Zone<RowZoneComponent> _hand;
+        Array<Zone<GridZoneComponent>, kSeatCount - 1> _otherHands;  // as `Geometry::others`
         Zone<RowZoneComponent> _source;
         Array<Zone<GridZoneComponent>, kSeatCount> _piles;  // by screen position, as the melds and bonus rows
         Array<Array<Zone<GridZoneComponent>, kMaxMelds>, kSeatCount> _melds;

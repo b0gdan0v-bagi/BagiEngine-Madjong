@@ -51,7 +51,7 @@ namespace BECore::Mahjong {
         }
         for (int position = 0; position < kSeatCount; ++position) {
             const TableBoardSideZones& side = TableBoardZones::Side(position);
-            if (!FindZone(*node, side.discards, _piles[position]) || !FindZone(*node, side.bonus, _bonus[position])) {
+            if (!FindZone(*node, side.discards, _piles[position]) || !FindZone(*node, side.bonus, _bonus[position]) || (position > 0 && !FindZone(*node, side.hand, _otherHands[position - 1]))) {
                 return false;
             }
             for (int meld = 0; meld < kMaxMelds; ++meld) {
@@ -85,7 +85,8 @@ namespace BECore::Mahjong {
                     AddToStrip(geometry.bonus[position], slot, slot.index, kMaxBonusTiles);
                     break;
                 case SlotRole::HandTile:
-                    if (slot.seat != layout.viewer || slot.index < 0) {
+                    if (position > 0) {
+                        AddToStrip(geometry.others[position - 1], slot, slot.index, kMaxConcealedTiles);
                         break;
                     }
                     if (slot.index == 0) {
@@ -211,6 +212,9 @@ namespace BECore::Mahjong {
         if (moved) {
             WriteRow(_hand, now.geometry.first, now.geometry.pitch);
             for (int position = 0; position < kSeatCount; ++position) {
+                if (position > 0) {
+                    WriteBlock(_otherHands[position - 1], now.geometry.others[position - 1]);
+                }
                 WriteBlock(_piles[position], now.geometry.piles[position]);
                 WriteBlock(_bonus[position], now.geometry.bonus[position]);
                 for (int meld = 0; meld < kMaxMelds; ++meld) {
