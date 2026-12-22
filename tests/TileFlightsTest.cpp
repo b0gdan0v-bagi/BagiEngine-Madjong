@@ -120,12 +120,16 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The middle hand slot of `seat` in `snapshot` (`kHandSize` tiles: index 6).
-        Rect MiddleOf(const TableSnapshot& snapshot, Seat seat) {
+        SlotKey MiddleSlot(const TableSnapshot& snapshot, Seat seat) {
             int count = 0;
             for (const TileSlot& slot : snapshot.layout.slots) {
                 count += slot.role == SlotRole::HandTile && slot.seat == seat ? 1 : 0;
             }
-            return Require(Find(snapshot, SlotKey{SlotRole::HandTile, seat, count / 2, 0})).rect;
+            return SlotKey{SlotRole::HandTile, seat, count / 2, 0};
+        }
+
+        Rect MiddleOf(const TableSnapshot& snapshot, Seat seat) {
+            return Require(Find(snapshot, MiddleSlot(snapshot, seat))).rect;
         }
 
         Rect SlotRectOf(const TableSnapshot& snapshot, const SlotKey& key) {
@@ -188,6 +192,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(flights.size(), 1u);
         EXPECT_TRUE(flights[0].key == Discard(1, 0));
         ExpectRect(flights[0].from, MiddleOf(beforeSnapshot, 1));
+        EXPECT_TRUE(flights[0].source == MiddleSlot(beforeSnapshot, 1));
         ExpectOnlySlotsOfAfter(flights, after);
     }
 
@@ -293,6 +298,7 @@ namespace BECore::Mahjong::Tests {
             const TileFlight* flight = FlightOf(flights, MeldPart(2, 0, part));
             ASSERT_NE(flight, nullptr) << "part " << part;
             ExpectRect(flight->from, part == claimed ? SlotRectOf(beforeSnapshot, Discard(1, 0)) : MiddleOf(beforeSnapshot, 2));
+            EXPECT_TRUE(flight->source == (part == claimed ? Discard(1, 0) : MiddleSlot(beforeSnapshot, 2))) << "part " << part;
         }
         ExpectOnlySlotsOfAfter(flights, after);
     }
@@ -387,6 +393,7 @@ namespace BECore::Mahjong::Tests {
         const int claimed = ClaimedPartOf(after, 2, 0);
         for (int part = 0; part < 3; ++part) {
             ExpectRect(Require(FlightOf(flights, MeldPart(2, 0, part))).from, part == claimed ? MiddleOf(beforeSnapshot, 1) : MiddleOf(beforeSnapshot, 2));
+            EXPECT_TRUE(Require(FlightOf(flights, MeldPart(2, 0, part))).source == MiddleSlot(beforeSnapshot, part == claimed ? 1 : 2)) << "part " << part;
         }
     }
 
@@ -507,6 +514,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(flights.size(), 1u);
         EXPECT_TRUE(flights[0].key == Hand(0, 13));
         ExpectRect(flights[0].from, SlotRectOf(beforeSnapshot, SlotKey{SlotRole::WallStack, 0, WallStackCount(kWallTiles) - 1, 0}));
+        EXPECT_TRUE(flights[0].source == (SlotKey{SlotRole::WallStack, 0, WallStackCount(kWallTiles) - 1, 0}));
     }
 
     TEST(TileFlightsTest, TheDrawnIndexNeedNotBeTheLastSlot) {
@@ -664,6 +672,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(flights.size(), 1u) << "seat " << seat;
             EXPECT_TRUE(flights[0].key == Discard(seat, 0)) << "seat " << seat;
             ExpectRect(flights[0].from, SlotRectOf(beforeSnapshot, Hand(seat, 4)));
+            EXPECT_TRUE(flights[0].source == Hand(seat, 4)) << "seat " << seat;
             // the tile leaves the slot as it lay: a side seat keeps the turn of its source slot
             EXPECT_FLOAT_EQ(flights[0].fromRotation, Require(Find(beforeSnapshot, Hand(seat, 4))).rotation) << "seat " << seat;
         }
@@ -738,6 +747,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(flights.size(), 1u) << "winner " << winner;
             EXPECT_TRUE(flights[0].key == Hand(winner, 6)) << "winner " << winner;
             ExpectRect(flights[0].from, SlotRectOf(beforeSnapshot, Discard(discarder, 0)));
+            EXPECT_TRUE(flights[0].source == Discard(discarder, 0)) << "winner " << winner;
             ExpectOnlySlotsOfAfter(flights, after);
         }
     }

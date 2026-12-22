@@ -65,6 +65,8 @@ namespace BECore::Mahjong {
         Rect from;
         /// The turn of the slot the tile leaves.
         float fromRotation = 0.0f;
+        /// The slot of the old layout the tile leaves, the one `from` is the rectangle of
+        SlotKey source;
     };
 
     /// The slot of `before` a drawn tile flies from: the last wall stack; null when the wall of the new table, `wallRemaining`, gave nothing.

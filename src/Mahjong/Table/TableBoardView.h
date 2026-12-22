@@ -46,6 +46,16 @@ namespace BECore::Mahjong {
         [[nodiscard]] static const TableBoardSideZones& Side(int position);
     };
 
+    /// Where the item of a slot lies on the board
+    struct TableBoardSlot {
+        PoolString zone;
+        int32_t index = 0;
+    };
+
+    /// The zone and index of the item of the slot @p key of @p layout (a discard is counted by its cell in the seat's own pile); none when the
+    /// layout has no such slot
+    [[nodiscard]] Optional<TableBoardSlot> TableBoardSlotOf(const TableLayout& layout, const SlotKey& key);
+
     /// The table as the board is to show it. It refers to what its caller holds
     struct TableBoardInput {
         const TableLayout& layout;                     ///< what lies where, and the viewer
@@ -53,7 +63,8 @@ namespace BECore::Mahjong {
         Array<bool, kSeatCount> faceUp{};              ///< by seat: whose concealed tiles are seen
         Span<const HandTileMarks> marks;               ///< of the viewer's hand, by index; a tile past the end has none
         const TileBackSet* backs = &kTileBackSets[0];  ///< an element of `kTileBackSets`
-        Span<const TileFlight> flights;                ///< a slot one of them is bound for has no item: the table draws the tile in the air
+        Span<const TileFlight> flights;                ///< the tiles in the air: the slots they are bound for and leave
+        const TableLayout* sources = nullptr;          ///< the layout the flights start from; null: a slot one of them is bound for has no item
         int pendingDiscard = -1;                       ///< the entry of the pile the viewer may claim; -1: none
         int lastDiscard = -1;                          ///< the entry of the pile that was the last move; -1: none
     };
@@ -67,10 +78,14 @@ namespace BECore::Mahjong {
      * it keeps the key while it keeps its slot and face, and a face that comes up in another slot takes the key of the same face that
      * left, which the board moves. So @p view has to be the one written last. A face-down tile and a wall stack are named by their place,
      * in ranges of their own, so hidden tiles are named by nothing.
+     *
+     * A slot a flight is bound for has an item that names the flight's source slot in `from` and `fromIndex`, where the board starts an item of
+     * a key new to it. Its key is taken after those of the tiles no flight is bound for, so a tile that only shifts keeps its own. Every other
+     * item has an empty `from`.
      */
     bool WriteTableBoardView(const TableBoardInput& table, BoardView& view);
 
-    /// Whether @p view shows @p table already: writing it would change nothing
+    /// Whether @p view shows @p table already: writing it would change nothing that is seen. Where an item comes from is not looked at
     [[nodiscard]] bool TableBoardViewShows(const TableBoardInput& table, const BoardView& view);
 
 }  // namespace BECore::Mahjong

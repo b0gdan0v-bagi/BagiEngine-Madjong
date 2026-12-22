@@ -31,6 +31,7 @@ namespace BECore::Mahjong::Tests {
             bool allUp = false;
             const TileBackSet* backs = &kTileBackSets[0];
             Span<const TileFlight> flights;
+            const TableLayout* sources = nullptr;
             int pendingDiscard = -1;
             int lastDiscard = -1;
 
@@ -53,6 +54,7 @@ namespace BECore::Mahjong::Tests {
                         .marks = {marks.data(), marks.size()},
                         .backs = backs,
                         .flights = flights,
+                        .sources = sources,
                         .pendingDiscard = pendingDiscard,
                         .lastDiscard = lastDiscard};
             }
@@ -174,6 +176,68 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(table.Shows(state));
         EXPECT_TRUE(table.Write(state));
         EXPECT_EQ(table.At(Discards(0), 0)->face, "Ew"_intern);
+    }
+
+    TEST(TableBoardViewTest, ATileInTheAirComesFromTheZoneAndIndexOfItsSourceAndNoOtherItemDoes) {
+        const HandState state = TableState();
+        const TableLayout before = MakeTableLayout(InputOfModel(HandModel::ForDisplay(state)));
+        const int lastStack = WallStackCount(static_cast<int>(state.live.size())) - 1;
+        const Vector<TileFlight> flights{
+            // Seat 0's second discard out of seat 1's hand, a draw off the wall, a claimed tile off the pile, a set's tile to the pile
+            {.key = {SlotRole::DiscardTile, kSeat0, 2, 0}, .source = {SlotRole::HandTile, kSeat1, 1, 0}},
+            {.key = {SlotRole::HandTile, kSeat0, 3, 0}, .source = {SlotRole::WallStack, 0, lastStack, 0}},
+            {.key = {SlotRole::MeldTile, kSeat1, 1, 0}, .source = {SlotRole::DiscardTile, kSeat0, 2, 0}},
+            {.key = {SlotRole::DiscardTile, kSeat2, 1, 0}, .source = {SlotRole::MeldTile, kSeat1, 0, 2}},
+        };
+        Writer table{.flights = {flights.data(), flights.size()}, .sources = &before};
+        table.Write(state);
+
+        const auto expectFrom = [&](PoolString zone, int index, PoolString from, int fromIndex) {
+            const BoardViewItem* item = table.At(zone, index);
+            ASSERT_NE(item, nullptr);
+            EXPECT_EQ(item->from, from) << zone.CStr() << " " << index;
+            EXPECT_EQ(item->fromIndex, fromIndex) << zone.CStr() << " " << index;
+        };
+        expectFrom(Discards(0), 1, Hand(1), 1);
+        expectFrom(Hand(0), 3, TableBoardZones::wallTop, lastStack);
+        expectFrom(MeldZone(1, 1), 0, Discards(0), 1);
+        expectFrom(Discards(2), 0, MeldZone(1, 0), 2);
+        EXPECT_EQ(eastl::count_if(table.view.items.begin(), table.view.items.end(), [](const BoardViewItem& item) { return !item.from.Empty(); }), 4);
+        ExpectNoKeyTwice(table.view);
+    }
+
+    TEST(TableBoardViewTest, SwappingHiddenTilesChangesNeitherWhatFliesNorWhereItComesFrom) {
+        const HandState state = TableState();
+        const TableLayout before = MakeTableLayout(InputOfModel(HandModel::ForDisplay(state)));
+        const Vector<TileFlight> flights{{.key = {SlotRole::HandTile, kSeat1, 2, 0}, .source = {SlotRole::HandTile, kSeat2, 1, 0}}};
+        Writer table{.flights = {flights.data(), flights.size()}, .sources = &before};
+        table.Write(state);
+        ASSERT_EQ(table.At(Hand(1), 2)->from, Hand(2));
+
+        HandState swapped = state;
+        swapped.hands[kSeat1].concealed = {T("Ew"), T("Gd"), T("Wd")};
+        swapped.hands[kSeat2].concealed = {T("1m"), T("1m")};
+        EXPECT_FALSE(table.Write(swapped));
+    }
+
+    TEST(TableBoardViewTest, ATileThatComesInFlightDoesNotTakeTheKeyOfTheSameFaceThatShifts) {
+        HandState state = TableState();
+        state.hands[kSeat0].concealed = {T("5p"), T("9s")};
+        const TableLayout before = MakeTableLayout(InputOfModel(HandModel::ForDisplay(state)));
+        Writer table;
+        table.Write(state);
+        const uint32_t five = table.KeyAt(Hand(0), 0);
+
+        // Another 5p flies to the slot of the one the hand holds, which moves on
+        state.hands[kSeat0].concealed = {T("5p"), T("5p"), T("9s")};
+        const Vector<TileFlight> flights{{.key = {SlotRole::HandTile, kSeat0, 0, 0}, .source = {SlotRole::WallStack, 0, 0, 0}}};
+        table.flights = {flights.data(), flights.size()};
+        table.sources = &before;
+        table.Write(state);
+
+        EXPECT_EQ(table.KeyAt(Hand(0), 1), five);
+        EXPECT_NE(table.KeyAt(Hand(0), 0), five);
+        ExpectNoKeyTwice(table.view);
     }
 
     TEST(TableBoardViewTest, ThePileMarksAreViewStatesOfTheirEntries) {

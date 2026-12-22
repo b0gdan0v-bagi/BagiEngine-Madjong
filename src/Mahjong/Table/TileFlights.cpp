@@ -86,9 +86,9 @@ namespace BECore::Mahjong {
             }
 
         private:
-            /// `source` is the slot of `before` the tile leaves: its rectangle and its turn are where the flight starts.
+            /// `source` is the slot of `before` the tile leaves: the flight starts from it, at its rectangle and turn.
             void Add(const TileSlot& slot, const TileSlot& source) {
-                _flights.push_back(TileFlight{SlotKey::Of(slot), source.rect, source.rotation});
+                _flights.push_back(TileFlight{SlotKey::Of(slot), source.rect, source.rotation, SlotKey::Of(source)});
             }
 
             /// The slot of `before` a tile of `seat` leaves its hand from; null when the seat has no hand slot there.

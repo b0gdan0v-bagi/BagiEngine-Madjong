@@ -123,6 +123,9 @@ namespace BECore::Mahjong {
             PoolString prefab;
             Tile tile;              ///< valid: face up
             uint32_t placeKey = 0;  ///< the key of a face-down one
+            bool flown = false;     ///< a flight is bound for the slot
+            PoolString from;        ///< the zone of the flight's source, with `fromIndex` of its slot
+            int32_t fromIndex = 0;
             Array<PoolString, kMaxStates> states;
             size_t stateCount = 0;
 
@@ -174,22 +177,40 @@ namespace BECore::Mahjong {
             return kStates[(side + kCount - quarters % kCount) % kCount];
         }
 
-        /// Puts a wall stack on the zone of its side of the ring
-        void PlaceStack(int stack, SlotShown& shown) {
+        /// The zone of the side of the ring a wall stack lies on, and its cell there
+        TableBoardSlot StackSlot(int stack) {
             const WallCell cell = WallCellOf(stack);
             if (cell.row == 0 && cell.column < kWallRight) {
-                shown.zone = TableBoardZones::wallTop;
-                shown.index = cell.column;
-            } else if (cell.column == kWallRight && cell.row < kWallBottom) {
-                shown.zone = TableBoardZones::wallRight;
-                shown.index = cell.row;
-            } else if (cell.row == kWallBottom && cell.column > 0) {
-                shown.zone = TableBoardZones::wallBottom;
-                shown.index = cell.column - 1;
-            } else {
-                shown.zone = TableBoardZones::wallLeft;
-                shown.index = cell.row - 1;
+                return {TableBoardZones::wallTop, cell.column};
             }
+            if (cell.column == kWallRight && cell.row < kWallBottom) {
+                return {TableBoardZones::wallRight, cell.row};
+            }
+            if (cell.row == kWallBottom && cell.column > 0) {
+                return {TableBoardZones::wallBottom, cell.column - 1};
+            }
+            return {TableBoardZones::wallLeft, cell.row - 1};
+        }
+
+        /// Where the item of @p slot lies for the viewer at @p viewer; @p cell is that of a discard in its seat's own pile
+        TableBoardSlot BoardSlotAt(Seat viewer, const TileSlot& slot, int32_t cell) {
+            if (slot.role == SlotRole::WallStack) {
+                return StackSlot(slot.index);
+            }
+            const TableBoardSideZones& side = TableBoardZones::Side(SeatPosition(viewer, slot.seat));
+            switch (slot.role) {
+                case SlotRole::HandTile:
+                    return {side.hand, slot.index};
+                case SlotRole::MeldTile:
+                    return {side.melds[static_cast<size_t>(slot.index)], slot.part};
+                case SlotRole::BonusTile:
+                    return {side.bonus, slot.index};
+                case SlotRole::DiscardTile:
+                    return {side.discards, cell};
+                case SlotRole::WallStack:
+                    break;
+            }
+            return {};
         }
 
         /// Calls @p visit with what each slot of the layout is to show, in the order of the slots
@@ -199,30 +220,21 @@ namespace BECore::Mahjong {
             for (const TileSlot& slot : table.layout.slots) {
                 // The index of a discard in its zone is its cell in the seat's own pile, counted whether or not a flight leaves it out
                 const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
-                if (eastl::any_of(table.flights.begin(), table.flights.end(), [&](const TileFlight& flight) { return flight.key.Matches(slot); })) {
+                const auto flight = eastl::find_if(table.flights.begin(), table.flights.end(), [&](const TileFlight& candidate) { return candidate.key.Matches(slot); });
+                const bool flown = flight != table.flights.end();
+                if (flown && table.sources == nullptr) {
                     continue;
                 }
-                const TableBoardSideZones& side = TableBoardZones::Side(SeatPosition(viewer, slot.seat));
                 SlotShown shown;
-                shown.index = slot.index;
-                switch (slot.role) {
-                    case SlotRole::HandTile:
-                        shown.zone = side.hand;
-                        break;
-                    case SlotRole::MeldTile:
-                        shown.zone = side.melds[static_cast<size_t>(slot.index)];
-                        shown.index = slot.part;
-                        break;
-                    case SlotRole::BonusTile:
-                        shown.zone = side.bonus;
-                        break;
-                    case SlotRole::DiscardTile:
-                        shown.zone = side.discards;
-                        shown.index = cell;
-                        break;
-                    case SlotRole::WallStack:
-                        PlaceStack(slot.index, shown);
-                        break;
+                const TableBoardSlot at = BoardSlotAt(viewer, slot, cell);
+                shown.zone = at.zone;
+                shown.index = at.index;
+                if (flown) {
+                    shown.flown = true;
+                    if (const Optional<TableBoardSlot> source = TableBoardSlotOf(*table.sources, flight->source)) {
+                        shown.from = source->zone;
+                        shown.fromIndex = source->index;
+                    }
                 }
                 const Optional<Tile> tile = TileOfSlot(table.hand, slot, table.faceUp[slot.seat]);
                 if (tile && tile->IsValid()) {
@@ -332,11 +344,22 @@ namespace BECore::Mahjong {
         return sides[static_cast<size_t>(position)];
     }
 
+    Optional<TableBoardSlot> TableBoardSlotOf(const TableLayout& layout, const SlotKey& key) {
+        Array<int32_t, kSeatCount> piles{};
+        for (const TileSlot& slot : layout.slots) {
+            const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
+            if (key.Matches(slot)) {
+                return BoardSlotAt(layout.viewer, slot, cell);
+            }
+        }
+        return std::nullopt;
+    }
+
     bool WriteTableBoardView(const TableBoardInput& table, BoardView& view) {
         FaceUpKeys keys(view);
         // The tiles that stay take their keys first, so that none goes to a tile that came
         ForEachShown(table, [&](const SlotShown& shown) {
-            if (shown.tile.IsValid()) {
+            if (shown.tile.IsValid() && !shown.flown) {
                 keys.Stay(shown.tile, shown.zone, shown.index);
             }
         });
@@ -344,21 +367,26 @@ namespace BECore::Mahjong {
         bool changed = false;
         size_t count = 0;
         ForEachShown(table, [&](const SlotShown& shown) {
-            uint32_t key = shown.placeKey;
-            if (shown.tile.IsValid()) {
-                const uint32_t stayed = keys.Stay(shown.tile, shown.zone, shown.index);
-                key = stayed != 0 ? stayed : keys.Take(shown.tile);
-            }
             if (count == view.items.size()) {
                 view.items.emplace_back();
                 changed = true;
             }
             BoardViewItem& item = view.items[count++];
-            changed |= Assign(item.key, key);
+            // A flown face takes its key below, once every other tile has its own
+            if (!shown.flown || !shown.tile.IsValid()) {
+                uint32_t key = shown.placeKey;
+                if (shown.tile.IsValid()) {
+                    const uint32_t stayed = keys.Stay(shown.tile, shown.zone, shown.index);
+                    key = stayed != 0 ? stayed : keys.Take(shown.tile);
+                }
+                changed |= Assign(item.key, key);
+            }
             changed |= Assign(item.zone, shown.zone);
             changed |= Assign(item.index, shown.index);
             changed |= Assign(item.face, shown.face);
             changed |= Assign(item.prefab, shown.prefab);
+            changed |= Assign(item.from, shown.from);
+            changed |= Assign(item.fromIndex, shown.fromIndex);
             if (!SameStates(item, shown.States())) {
                 item.states.assign(shown.States().begin(), shown.States().end());
                 changed = true;
@@ -366,6 +394,15 @@ namespace BECore::Mahjong {
         });
         changed |= count != view.items.size();
         view.items.resize(count);
+        if (!table.flights.empty()) {
+            size_t at = 0;
+            ForEachShown(table, [&](const SlotShown& shown) {
+                BoardViewItem& item = view.items[at++];
+                if (shown.flown && shown.tile.IsValid()) {
+                    changed |= Assign(item.key, keys.Take(shown.tile));
+                }
+            });
+        }
         return changed;
     }
 
