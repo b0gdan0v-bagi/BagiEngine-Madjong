@@ -7,7 +7,7 @@
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Components/CanvasTouchFloor.h>
-#include <Mahjong/Components/MahjongHandBoard.h>
+#include <Mahjong/Components/MahjongTableBoard.h>
 #include <Mahjong/ComputerThinking.h>
 #include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Table/ActionButtons.h>
@@ -62,7 +62,7 @@ namespace BECore::Mahjong {
     inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Practice", "Actions", "HandOver"};
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
-    /// The environment variable that puts the viewer's hand on the item board (`HandBoard`): set and not `0`, read when the table is
+    /// The environment variable that puts the viewer's hand on the item board (`TileBoard`): set and not `0`, read when the table is
     /// attached.
     inline constexpr const char* kBoardHandVariable = "BAGI_MAHJONG_BOARD_HAND";
 
@@ -323,17 +323,17 @@ namespace BECore::Mahjong {
         };
         /// Reads the buttons of the last draw for the chow; `_keeps` and `_windDoubles` are made again only when their keys moved.
         [[nodiscard]] ViewerHandLook LookAtViewerHand(const MahjongGame& game);
-        /// The hand of `look` as the board takes it
-        [[nodiscard]] HandBoardInput BoardInputOf(const MahjongGame& game, const ViewerHandLook& look) const;
-        /// Whether the board stands in for the draw of the viewer's hand
-        [[nodiscard]] bool BoardHoldsHand() const noexcept {
-            return _useBoardHand && _handBoard.Found() && _layoutSpec.has_value();
+        /// The table of `layout` as the board takes it; refers to `layout` and `look`
+        [[nodiscard]] TableBoardInput BoardInputOf(const MahjongGame& game, const TableLayout& layout, const ViewerHandLook& look) const;
+        /// Whether the board stands in for the draw of the tiles it holds (`IsBoardSlot`)
+        [[nodiscard]] bool BoardDraws() const noexcept {
+            return _useBoardHand && _tableBoard.Found() && _layoutSpec.has_value();
         }
-        /// How the board takes the hand of this update: a tile flies in where `PlanFlights` would fly it from the last drawn table.
-        [[nodiscard]] HandBoardMotion BoardMotionOf(const MahjongGame& game) const;
-        /// Gives the board the viewer's hand, or takes it off: outside the draw, where a board may not be shown a view. The profile
+        /// How the board takes the table of this update: a tile flies into the hand where `PlanFlights` would fly it from the last drawn table.
+        [[nodiscard]] TableBoardMotion BoardMotionOf(const MahjongGame& game) const;
+        /// Gives the board its tiles, or takes them off: outside the draw, where a board may not be shown a view. The profile
         /// and the view size are those of the last draw, or of the window before any, so the two agree.
-        void PublishHandBoard(const MahjongGame* game);
+        void PublishTableBoard(const MahjongGame* game);
         /// Starts the hold of the score table (`HandOverHeld`) when the claim window settled since `serialBefore` ended the hand with a
         /// mahjong that beat the claim of a person; called only after an action the component carried out itself.
         void HoldScoreTableIfBeaten(const MahjongGame& game, int serialBefore);
@@ -410,8 +410,8 @@ namespace BECore::Mahjong {
         TableSnapshot _shown;                            // what the last `OnDraw` drew
         TableSnapshot _previous;                         // `OnDraw` swaps the two and refills one, so their lists keep their capacity
         TableInput _input;                               // kept for the capacity of its lists
-        MahjongHandBoard _handBoard;                     // the viewer's hand on the item board
-        TableLayout _boardLayout;                        // the layout `PublishHandBoard` builds, kept for the capacity of its slots
+        MahjongTableBoard _tableBoard;                   // the tiles on the item board
+        TableLayout _boardLayout;                        // the layout `PublishTableBoard` builds, kept for the capacity of its slots
         bool _useBoardHand = false;                      // `UseBoardHand()`
         Vector<TileFlight> _flights;                     // the tiles in the air, flying to slots of `_shown.layout`
         float _flightElapsed = 0.0f;                     // seconds since the batch of `_flights` was planned

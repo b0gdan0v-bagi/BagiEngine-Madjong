@@ -13,21 +13,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kPlateW = 200.0f;
         constexpr float kPlateH = 48.0f;
 
-        TableInput InputOfModel(const HandModel& hand) {
-            TableInput input;
-            for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                const PlayerHand& held = hand.GetHand(seat);
-                input.concealedCount[seat] = static_cast<int>(held.concealed.size());
-                input.melds[seat] = held.melds;
-                input.bonusCount[seat] = static_cast<int>(held.bonus.size());
-            }
-            for (const DiscardEntry& entry : hand.Discards()) {
-                input.discardSeats.push_back(entry.seat);
-            }
-            input.wallRemaining = static_cast<int>(hand.GetWall().Remaining());
-            return input;
-        }
-
         const TileSlot* Find(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
             for (const TileSlot& slot : layout.slots) {
                 if (slot.role == role && slot.seat == seat && slot.index == index && slot.part == part) {

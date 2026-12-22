@@ -1,0 +1,330 @@
+#include "TableBoardView.h"
+
+#include <EASTL/algorithm.h>
+#include <EASTL/array.h>
+#include <Mahjong/Table/TileHover.h>
+
+namespace BECore::Mahjong {
+
+    namespace {
+
+        /// The keys of face-up tiles are 1 .. kFaceUpKeys
+        constexpr uint32_t kFaceUpKeys = kTileIdCount * kCopiesPerTile;
+        constexpr uint32_t kTilesPerMeldPlace = 4;
+        /// The keys of what is named by its place, a range of its own for each kind of place
+        constexpr uint32_t kHandBackKeys = 1 + kFaceUpKeys;
+        constexpr uint32_t kMeldBackKeys = kHandBackKeys + kSeatCount * kMaxConcealedTiles;
+        constexpr uint32_t kWallKeys = kMeldBackKeys + kSeatCount * kMaxMelds * kTilesPerMeldPlace;
+
+        /// The names of the view states of the item prefab (`config/nodes/MahjongHandTile.xml`)
+        struct States {
+            static constexpr auto drawn = "drawn"_intern;
+            static constexpr auto chow = "chow"_intern;
+            static constexpr auto advised = "advised"_intern;
+            static constexpr auto keeps = "keeps"_intern;
+            static constexpr auto windSeat = "windSeat"_intern;
+            static constexpr auto windRound = "windRound"_intern;
+            static constexpr auto windBoth = "windBoth"_intern;
+            static constexpr auto veil = "veil"_intern;
+            static constexpr auto raised = "raised"_intern;
+        };
+
+        /// The names of the zones of the node `TileBoard`, by screen position
+        struct Zones {
+            static constexpr auto handBottom = "HandBottom"_intern;
+            static constexpr auto discardsBottom = "DiscardsBottom"_intern;
+            static constexpr auto bonusBottom = "BonusBottom"_intern;
+            static constexpr auto meldBottom0 = "MeldBottom0"_intern;
+            static constexpr auto meldBottom1 = "MeldBottom1"_intern;
+            static constexpr auto meldBottom2 = "MeldBottom2"_intern;
+            static constexpr auto meldBottom3 = "MeldBottom3"_intern;
+            static constexpr auto handRight = "HandRight"_intern;
+            static constexpr auto discardsRight = "DiscardsRight"_intern;
+            static constexpr auto bonusRight = "BonusRight"_intern;
+            static constexpr auto meldRight0 = "MeldRight0"_intern;
+            static constexpr auto meldRight1 = "MeldRight1"_intern;
+            static constexpr auto meldRight2 = "MeldRight2"_intern;
+            static constexpr auto meldRight3 = "MeldRight3"_intern;
+            static constexpr auto handTop = "HandTop"_intern;
+            static constexpr auto discardsTop = "DiscardsTop"_intern;
+            static constexpr auto bonusTop = "BonusTop"_intern;
+            static constexpr auto meldTop0 = "MeldTop0"_intern;
+            static constexpr auto meldTop1 = "MeldTop1"_intern;
+            static constexpr auto meldTop2 = "MeldTop2"_intern;
+            static constexpr auto meldTop3 = "MeldTop3"_intern;
+            static constexpr auto handLeft = "HandLeft"_intern;
+            static constexpr auto discardsLeft = "DiscardsLeft"_intern;
+            static constexpr auto bonusLeft = "BonusLeft"_intern;
+            static constexpr auto meldLeft0 = "MeldLeft0"_intern;
+            static constexpr auto meldLeft1 = "MeldLeft1"_intern;
+            static constexpr auto meldLeft2 = "MeldLeft2"_intern;
+            static constexpr auto meldLeft3 = "MeldLeft3"_intern;
+        };
+
+        /// The most states one tile can be in: one wind of the three
+        constexpr size_t kMaxStates = 7;
+
+        /// The name `ItemFaceComponent` makes the sprite `sprite` from, its prefix being `kSpritePrefix`
+        PoolString FaceName(StringView sprite) {
+            return PoolString::Intern(sprite.substr(StringView(kSpritePrefix).size()));
+        }
+
+        /// The face of a tile; interned once
+        PoolString FaceOf(Tile tile) {
+            static const Array<PoolString, kTileIdCount> faces = [] {
+                Array<PoolString, kTileIdCount> made;
+                for (uint8_t id = 0; id < kTileIdCount; ++id) {
+                    made[id] = FaceName(SpriteName(Tile(id)));
+                }
+                return made;
+            }();
+            return faces[tile.Id()];
+        }
+
+        /// The faces of the back and of the wall stack of a set
+        struct BackFaces {
+            PoolString back;
+            PoolString stack;
+        };
+
+        const BackFaces& BackFacesOf(const TileBackSet& backs) {
+            static const Array<BackFaces, kTileBackSetCount> faces = [] {
+                Array<BackFaces, kTileBackSetCount> made;
+                for (int i = 0; i < kTileBackSetCount; ++i) {
+                    made[i] = {FaceName(BackSpriteName(kTileBackSets[i])), FaceName(StackSpriteName(kTileBackSets[i]))};
+                }
+                return made;
+            }();
+            return faces[&backs - kTileBackSets];
+        }
+
+        /// The states of the marks, written into @p states; returns how many
+        size_t StatesOf(const HandTileMarks& marks, Array<PoolString, kMaxStates>& states) {
+            size_t count = 0;
+            const auto add = [&](bool on, PoolString name) {
+                if (on) {
+                    states[count++] = name;
+                }
+            };
+            add(marks.drawn, States::drawn);
+            add(marks.chow, States::chow);
+            add(marks.keepsWaiting, States::keeps);
+            add(marks.wind == WindMark::Seat, States::windSeat);
+            add(marks.wind == WindMark::Round, States::windRound);
+            add(marks.wind == WindMark::Both, States::windBoth);
+            add(marks.advised, States::advised);
+            add(marks.veiled, States::veil);
+            add(marks.raised, States::raised);
+            return count;
+        }
+
+        /// What one slot is to show, apart from its key
+        struct SlotShown {
+            PoolString zone;
+            int32_t index = 0;
+            PoolString face;
+            Tile tile;              ///< valid: face up
+            uint32_t placeKey = 0;  ///< the key of a face-down one
+            Array<PoolString, kMaxStates> states;
+            size_t stateCount = 0;
+
+            [[nodiscard]] Span<const PoolString> States() const {
+                return {states.data(), stateCount};
+            }
+        };
+
+        uint32_t PlaceKey(const TileSlot& slot) {
+            const uint32_t seat = slot.seat;
+            const auto index = static_cast<uint32_t>(slot.index);
+            switch (slot.role) {
+                case SlotRole::HandTile:
+                    return kHandBackKeys + seat * kMaxConcealedTiles + index;
+                case SlotRole::MeldTile:
+                    return kMeldBackKeys + (seat * kMaxMelds + index) * kTilesPerMeldPlace + static_cast<uint32_t>(slot.part);
+                default:
+                    return kWallKeys + index;
+            }
+        }
+
+        /// Calls @p visit with what each held slot of the layout is to show, in the order of the slots
+        void ForEachShown(const TableBoardInput& table, auto&& visit) {
+            const Seat viewer = table.layout.viewer;
+            Array<int32_t, kSeatCount> piles{};
+            for (const TileSlot& slot : table.layout.slots) {
+                // The index of a discard in its zone is its cell in the seat's own pile, counted whether or not it is held
+                const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
+                if (!table.holds(slot, viewer)) {
+                    continue;
+                }
+                const TableBoardSideZones& side = TableBoardZones::Side(SeatPosition(viewer, slot.seat));
+                SlotShown shown;
+                shown.index = slot.index;
+                switch (slot.role) {
+                    case SlotRole::HandTile:
+                        shown.zone = side.hand;
+                        break;
+                    case SlotRole::MeldTile:
+                        shown.zone = side.melds[static_cast<size_t>(slot.index)];
+                        shown.index = slot.part;
+                        break;
+                    case SlotRole::BonusTile:
+                        shown.zone = side.bonus;
+                        break;
+                    case SlotRole::DiscardTile:
+                        shown.zone = side.discards;
+                        shown.index = cell;
+                        break;
+                    case SlotRole::WallStack:
+                        shown.zone = TableBoardZones::wall;
+                        break;
+                }
+                const Optional<Tile> tile = TileOfSlot(table.hand, slot, table.faceUp[slot.seat]);
+                if (tile && tile->IsValid()) {
+                    shown.tile = *tile;
+                    shown.face = FaceOf(*tile);
+                } else {
+                    const BackFaces& backs = BackFacesOf(*table.backs);
+                    shown.face = slot.role == SlotRole::WallStack ? backs.stack : backs.back;
+                    shown.placeKey = PlaceKey(slot);
+                }
+                if (slot.role == SlotRole::HandTile && slot.seat == viewer && static_cast<size_t>(slot.index) < table.marks.size()) {
+                    shown.stateCount = StatesOf(table.marks[static_cast<size_t>(slot.index)], shown.states);
+                }
+                visit(shown);
+            }
+        }
+
+        /// The keys of the face-up tiles while a view is written over the former one
+        class FaceUpKeys {
+        public:
+            explicit FaceUpKeys(const BoardView& former) {
+                for (const BoardViewItem& item : former.items) {
+                    if (item.key >= 1 && item.key <= kFaceUpKeys) {
+                        _former[item.key - 1] = {item.zone, item.index, true, false};
+                    }
+                }
+            }
+
+            /// The key @p tile had in this slot, now taken; 0 when another face or none was there
+            uint32_t Stay(Tile tile, PoolString zone, int32_t index) {
+                for (uint32_t key = FirstOf(tile); key < FirstOf(tile) + kCopiesPerTile; ++key) {
+                    Copy& copy = _former[key - 1];
+                    if (copy.shown && copy.zone == zone && copy.index == index) {
+                        copy.taken = true;
+                        return key;
+                    }
+                }
+                return 0;
+            }
+
+            /// For a tile that came to its slot: the key of the same face that left its own, else a free one. 0, which the board refuses,
+            /// for more copies than a set holds
+            uint32_t Take(Tile tile) {
+                for (const bool shown : {true, false}) {
+                    for (uint32_t key = FirstOf(tile); key < FirstOf(tile) + kCopiesPerTile; ++key) {
+                        Copy& copy = _former[key - 1];
+                        if (copy.shown == shown && !copy.taken) {
+                            copy.taken = true;
+                            return key;
+                        }
+                    }
+                }
+                return 0;
+            }
+
+        private:
+            struct Copy {
+                PoolString zone;
+                int32_t index = 0;
+                bool shown = false;
+                bool taken = false;
+            };
+
+            [[nodiscard]] static uint32_t FirstOf(Tile tile) {
+                return 1 + static_cast<uint32_t>(tile.Id()) * kCopiesPerTile;
+            }
+
+            Array<Copy, kFaceUpKeys> _former{};
+        };
+
+        template <typename T>
+        bool Assign(T& target, const T& value) {
+            if (target == value) {
+                return false;
+            }
+            target = value;
+            return true;
+        }
+
+        [[nodiscard]] bool SameStates(const BoardViewItem& item, Span<const PoolString> states) {
+            return item.states.size() == states.size() && eastl::equal(item.states.begin(), item.states.end(), states.begin());
+        }
+
+    }  // namespace
+
+    const TableBoardSideZones& TableBoardZones::Side(int position) {
+        static const Array<TableBoardSideZones, kSeatCount> sides{{
+            {Zones::handBottom, Zones::discardsBottom, Zones::bonusBottom, {Zones::meldBottom0, Zones::meldBottom1, Zones::meldBottom2, Zones::meldBottom3}},
+            {Zones::handRight, Zones::discardsRight, Zones::bonusRight, {Zones::meldRight0, Zones::meldRight1, Zones::meldRight2, Zones::meldRight3}},
+            {Zones::handTop, Zones::discardsTop, Zones::bonusTop, {Zones::meldTop0, Zones::meldTop1, Zones::meldTop2, Zones::meldTop3}},
+            {Zones::handLeft, Zones::discardsLeft, Zones::bonusLeft, {Zones::meldLeft0, Zones::meldLeft1, Zones::meldLeft2, Zones::meldLeft3}},
+        }};
+        return sides[static_cast<size_t>(position)];
+    }
+
+    bool IsBoardSlot(const TileSlot& slot, Seat viewer) {
+        return slot.role == SlotRole::HandTile && slot.seat == viewer;
+    }
+
+    bool WriteTableBoardView(const TableBoardInput& table, BoardView& view) {
+        FaceUpKeys keys(view);
+        // The tiles that stay take their keys first, so that none goes to a tile that came
+        ForEachShown(table, [&](const SlotShown& shown) {
+            if (shown.tile.IsValid()) {
+                keys.Stay(shown.tile, shown.zone, shown.index);
+            }
+        });
+
+        bool changed = false;
+        size_t count = 0;
+        ForEachShown(table, [&](const SlotShown& shown) {
+            uint32_t key = shown.placeKey;
+            if (shown.tile.IsValid()) {
+                const uint32_t stayed = keys.Stay(shown.tile, shown.zone, shown.index);
+                key = stayed != 0 ? stayed : keys.Take(shown.tile);
+            }
+            if (count == view.items.size()) {
+                view.items.emplace_back();
+                changed = true;
+            }
+            BoardViewItem& item = view.items[count++];
+            changed |= Assign(item.key, key);
+            changed |= Assign(item.zone, shown.zone);
+            changed |= Assign(item.index, shown.index);
+            changed |= Assign(item.face, shown.face);
+            if (!SameStates(item, shown.States())) {
+                item.states.assign(shown.States().begin(), shown.States().end());
+                changed = true;
+            }
+        });
+        changed |= count != view.items.size();
+        view.items.resize(count);
+        return changed;
+    }
+
+    bool TableBoardViewShows(const TableBoardInput& table, const BoardView& view) {
+        bool shows = true;
+        size_t count = 0;
+        // The keys follow: a face-up tile in its slot keeps its own, a face-down one has that of its place
+        ForEachShown(table, [&](const SlotShown& shown) {
+            if (count >= view.items.size()) {
+                shows = false;
+                return;
+            }
+            const BoardViewItem& item = view.items[count++];
+            shows = shows && item.zone == shown.zone && item.index == shown.index && item.face == shown.face && SameStates(item, shown.States());
+        });
+        return shows && count == view.items.size();
+    }
+
+}  // namespace BECore::Mahjong

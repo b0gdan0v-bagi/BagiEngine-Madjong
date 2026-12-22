@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<!-- A tile of the viewer's hand on the item board (config/nodes/MahjongTable.xml), 48x64 as the desktop slot and scaled to the slot of the layout. The shadow and the marks
-     repeat the constants of src/Mahjong/Table/UiPalette.h (MahjongHandBoardTest compares them); a mark is shown by the state the view names. The root's transform is the
+<!-- A tile of the viewer's hand on the item board (TileBoard of config/nodes/MahjongTable.xml), 48x64 as the desktop slot and scaled to the slot of the layout. The shadow and the marks
+     repeat the constants of src/Mahjong/Table/UiPalette.h (MahjongTableBoardTest compares them); a mark is shown by the state the view names. The root's transform is the
      board's, so the state raised lifts Body, which holds the whole tile: its y is -kSelectedTileRise (Table/TapSelect.h) and the slot's scale makes the rise grow with the tile -->
 <node contentVersion="9" name="MahjongHandTile">
   <components>

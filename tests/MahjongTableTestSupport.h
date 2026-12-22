@@ -618,8 +618,8 @@ namespace BECore::Mahjong::Tests {
             _table->SetTileFlightSeconds(kTileFlightSeconds);
         }
 
-        /// The item board of the viewer's hand, below the node `Table`; null when the scene has none.
-        ItemBoardComponent* HandBoard() const {
+        /// The item board of the table's tiles, below the node `Table`; null when the scene has none.
+        ItemBoardComponent* TileBoard() const {
             Scene* scene = TableScene();
             if (scene == nullptr) {
                 return nullptr;
@@ -629,7 +629,7 @@ namespace BECore::Mahjong::Tests {
                     continue;
                 }
                 for (const auto& child : node->GetChildren()) {
-                    if (child->GetName() == "HandBoard"_intern) {
+                    if (child->GetName() == "TileBoard"_intern) {
                         return child->GetComponent<ItemBoardComponent>().Get();
                     }
                 }
@@ -640,7 +640,7 @@ namespace BECore::Mahjong::Tests {
         /// Puts the viewer's hand on the item board. The item prefab is read from the source tree; the faces are the sprites of the game's
         /// library with textures of their own, so that a draw of the board is no draw of the table's atlas. An update publishes the hand.
         void UseBoardHand() {
-            ItemBoardComponent* board = HandBoard();
+            ItemBoardComponent* board = TileBoard();
             if (board == nullptr) {
                 ADD_FAILURE() << "no item board below the node Table";
                 return;

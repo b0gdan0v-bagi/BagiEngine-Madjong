@@ -2,6 +2,7 @@
 
 #include <BECore/File/File.h>
 #include <BECore/File/Path.h>
+#include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TableLayoutSpecXml.h>
 #include <gtest/gtest.h>
@@ -39,6 +40,22 @@ namespace BECore::Mahjong::Tests {
     inline const TableLayoutSpec& ShippedTableLayoutSpec() {
         static const TableLayoutSpec spec = ReadShippedTableLayout().spec;
         return spec;
+    }
+
+    /// The counts of a hand's table as the table component fills them, for seat 0 as the viewer
+    [[nodiscard]] inline TableInput InputOfModel(const HandModel& hand) {
+        TableInput input;
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            const PlayerHand& held = hand.GetHand(seat);
+            input.concealedCount[seat] = static_cast<int>(held.concealed.size());
+            input.melds[seat] = held.melds;
+            input.bonusCount[seat] = static_cast<int>(held.bonus.size());
+        }
+        for (const DiscardEntry& entry : hand.Discards()) {
+            input.discardSeats.push_back(entry.seat);
+        }
+        input.wallRemaining = static_cast<int>(hand.GetWall().Remaining());
+        return input;
     }
 
     /// `MakeTableLayout` and `RebuildTableLayout` over the shipped spec, for the tests that do not choose the zones.

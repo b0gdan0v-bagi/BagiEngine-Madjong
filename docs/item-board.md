@@ -4,7 +4,7 @@ The table of `MahjongTableComponent`, drawn call by call, moves onto the engine'
 
 ## Switching the prototype on
 
-`BAGI_MAHJONG_BOARD_HAND=1 build/macos-debug/bin/BagiMahjong`: the variable is read when the table is attached; unset or `0` is the game as it was. The item prefab is `config/nodes/MahjongHandTile.xml`, the board and its zones are the node `HandBoard` of `config/nodes/MahjongTable.xml`.
+`BAGI_MAHJONG_BOARD_HAND=1 build/macos-debug/bin/BagiMahjong`: the variable is read when the table is attached; unset or `0` is the game as it was. The item prefab is `config/nodes/MahjongHandTile.xml`, the board and its zones are the node `TileBoard` of `config/nodes/MahjongTable.xml`.
 
 With it on, the board draws the viewer's concealed tiles with their marks, and flies a drawn tile from the wall and a winning discard from the pile. Everything else is the table's as before: the other seats, the rack, the input, the hints, the hover name, and the flight of a discard out of the hand.
 
@@ -62,7 +62,7 @@ BAGI_MAHJONG_SAVE_DIR= BAGI_MAHJONG_LOG_DIR= BAGI_MAHJONG_BOARD_HAND=<0|1> pytho
 
 ### What `board_state` answers
 
-The control API reads the hand off the board with no code of the game. From the running game on the position above (one of the 13 items, shortened: its fields `grabbed` and `marks` are left out; the zones `Hand` and `Source` hold 13 and 0):
+The control API reads the hand off the board with no code of the game. From the running game on the position above (one of the 13 items, shortened: its fields `grabbed` and `marks` are left out; the zones `HandBottom` and `Source` hold 13 and 0):
 
 ```json
 {"centre": {"x": 336.0, "y": 680.0}, "face": "2m", "index": 5, "key": 77, "moving": false,
@@ -77,12 +77,12 @@ The zones carry no `bounds` there, because the prototype gives them no width.
 |---|---|
 | Nodes per tile of the hand | 23 (two shadows, the face, the marks); about 300 for a hand |
 | Nodes for a full table on the board | **estimated**, not built: about 1100 at most (the hand as above; some 130 other tiles of 4 to 6 nodes each: two shadows, face, a mark or two) |
-| Added by the prototype (without tests and docs) | about 610 net lines of C++ (`Components/MahjongHandBoard`, `Table/HandBoardView`, the table component, `TileFlights`) and 275 of XML |
+| Added by the prototype (without tests and docs) | about 610 net lines of C++ (`Components/MahjongTableBoard`, `Table/TableBoardView`, the table component, `TileFlights`) and 275 of XML |
 | Table code a move of the hand would remove | about 50 lines: the viewer's marks in the draw, the wind bar, the raised tile. The other seats' hands stay until they move too, and the marks are still worked out in C++ for the view |
 
 ## The hand: what was tried
 
-Matched (`tests/MahjongHandBoardTest.cpp`): every hand slot of the layout in the four table shapes and the phone profile; the marks, the backs under the hot-seat cover and the selected tile; in the landscape table the draw flight from the wall and the winning flight from a turned pile, with the table's duration, ease and animation speed. A screenshot of the measured position (software renderer) looks the same with the switch off and on; the flights and the other shapes were not looked at on screen.
+Matched (`tests/MahjongTableBoardTest.cpp`): every hand slot of the layout in the four table shapes and the phone profile; the marks, the backs under the hot-seat cover and the selected tile; in the landscape table the draw flight from the wall and the winning flight from a turned pile, with the table's duration, ease and animation speed. A screenshot of the measured position (software renderer) looks the same with the switch off and on; the flights and the other shapes were not looked at on screen.
 
 Did not match, or needed a way round:
 

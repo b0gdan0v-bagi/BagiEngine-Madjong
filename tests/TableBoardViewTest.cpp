@@ -1,0 +1,259 @@
+#include <Mahjong/Table/TableBoardView.h>
+#include <gtest/gtest.h>
+#include <tests/HandTestSupport.h>
+#include <tests/ShippedTableLayout.h>
+
+/// The view the item board is given of the table: its keys, its zones, its faces and its states, with no scene.
+namespace BECore::Mahjong::Tests {
+
+    namespace {
+
+        bool Everything(const TileSlot& /*slot*/, Seat /*viewer*/) {
+            return true;
+        }
+
+        /// A table with every kind of slot: seat 1 has a concealed kong and a pung claimed from the viewer, seats 0 and 2 have discarded
+        HandState TableState() {
+            HandState state;
+            state.hands[kSeat0].concealed = {T("1p"), T("5p"), T("5p"), T("9s")};
+            state.hands[kSeat0].bonus = {T("F1")};
+            state.hands[kSeat1].concealed = {T("2m"), T("3m"), T("4m")};
+            state.hands[kSeat1].melds = {Meld{.kind = MeldKind::Kong, .concealed = true, .first = T("Rd"), .from = kSeat1},
+                                         Meld{.kind = MeldKind::Pung, .first = T("7p"), .from = kSeat0, .fromDiscard = true, .claimed = T("7p")}};
+            state.hands[kSeat2].concealed = {T("6s"), T("7s")};
+            state.discards = {{T("Ew"), kSeat0}, {T("9m"), kSeat2}, {T("Nw"), kSeat0}};
+            state.live = {T("1s"), T("2s"), T("3s"), T("4s")};
+            return state;
+        }
+
+        /// The view written over `view` for the viewer of seat 0, who alone sees its concealed tiles unless `allUp`
+        struct Writer {
+            BoardView view;
+            Vector<HandTileMarks> marks;
+            bool allUp = false;
+            const TileBackSet* backs = &kTileBackSets[0];
+            bool (*holds)(const TileSlot&, Seat) = &Everything;
+
+            bool Write(const HandState& state) {
+                const HandModel hand = HandModel::ForDisplay(state);
+                const TableLayout layout = MakeTableLayout(InputOfModel(hand));
+                return WriteTableBoardView(InputOf(layout, hand), view);
+            }
+
+            bool Shows(const HandState& state) const {
+                const HandModel hand = HandModel::ForDisplay(state);
+                const TableLayout layout = MakeTableLayout(InputOfModel(hand));
+                return TableBoardViewShows(InputOf(layout, hand), view);
+            }
+
+            TableBoardInput InputOf(const TableLayout& layout, const HandModel& hand) const {
+                return {.layout = layout, .hand = hand, .faceUp = {true, allUp, allUp, allUp}, .marks = {marks.data(), marks.size()}, .backs = backs, .holds = holds};
+            }
+
+            const BoardViewItem* At(PoolString zone, int index) const {
+                for (const BoardViewItem& item : view.items) {
+                    if (item.zone == zone && item.index == index) {
+                        return &item;
+                    }
+                }
+                ADD_FAILURE() << "no item at " << zone.CStr() << " " << index;
+                return nullptr;
+            }
+
+            uint32_t KeyAt(PoolString zone, int index) const {
+                const BoardViewItem* item = At(zone, index);
+                return item != nullptr ? item->key : 0;
+            }
+        };
+
+        PoolString Hand(int position) {
+            return TableBoardZones::Side(position).hand;
+        }
+
+        PoolString Discards(int position) {
+            return TableBoardZones::Side(position).discards;
+        }
+
+        PoolString MeldZone(int position, int meld) {
+            return TableBoardZones::Side(position).melds[static_cast<size_t>(meld)];
+        }
+
+        Set<uint32_t> KeysWithFace(const BoardView& view, PoolString face) {
+            Set<uint32_t> keys;
+            for (const BoardViewItem& item : view.items) {
+                if (item.face == face) {
+                    keys.insert(item.key);
+                }
+            }
+            return keys;
+        }
+
+        void ExpectNoKeyTwice(const BoardView& view) {
+            Set<uint32_t> keys;
+            for (const BoardViewItem& item : view.items) {
+                EXPECT_NE(item.key, 0u) << item.zone.CStr() << " " << item.index;
+                EXPECT_TRUE(keys.insert(item.key).second) << "a key twice, at " << item.zone.CStr() << " " << item.index;
+            }
+        }
+
+    }  // namespace
+
+    TEST(TableBoardViewTest, EverySlotIsAnItemOfTheZoneOfItsScreenPosition) {
+        Writer table{.allUp = true};
+        table.Write(TableState());
+
+        EXPECT_EQ(table.view.items.size(), 4u + 1u + 3u + 4u + 3u + 2u + 3u + 2u) << "the hand, the bonus tile, seat 1, seat 2, the pile and the wall";
+        ASSERT_NE(table.At(Hand(0), 3), nullptr);
+        EXPECT_EQ(table.At(Hand(1), 2)->face, "4m"_intern);
+        EXPECT_EQ(table.At(TableBoardZones::Side(0).bonus, 0)->face, "F1"_intern);
+        EXPECT_EQ(table.At(MeldZone(1, 0), 3)->face, "Rd"_intern);
+        EXPECT_EQ(table.At(MeldZone(1, 1), 2)->face, "7p"_intern);
+        EXPECT_EQ(table.At(Discards(0), 0)->face, "Ew"_intern);
+        EXPECT_EQ(table.At(Discards(0), 1)->face, "Nw"_intern) << "the cell is that of the seat's own pile";
+        EXPECT_EQ(table.At(Discards(2), 0)->face, "9m"_intern);
+        EXPECT_EQ(table.At(TableBoardZones::wall, 1)->face, "Stack"_intern);
+        ExpectNoKeyTwice(table.view);
+    }
+
+    TEST(TableBoardViewTest, ByDefaultTheViewHoldsTheViewersHandOnly) {
+        Writer table;
+        table.holds = &IsBoardSlot;
+        table.Write(TableState());
+
+        ASSERT_EQ(table.view.items.size(), 4u);
+        for (const BoardViewItem& item : table.view.items) {
+            EXPECT_EQ(item.zone, Hand(0));
+        }
+    }
+
+    TEST(TableBoardViewTest, AFaceUpTileKeepsItsKeyWhileItKeepsItsSlotAndFace) {
+        Writer table;
+        HandState state = TableState();
+        table.Write(state);
+        const BoardView was = table.view;
+
+        // A copy earlier in the order of the slots must not take the key of the one in the pile
+        state.discards.push_back({T("5p"), kSeat2});
+        table.Write(state);
+        const uint32_t pile = table.KeyAt(Discards(2), 1);
+        state.hands[kSeat0].concealed = {T("1p"), T("5p"), T("9s")};
+        state.discards.push_back({T("5p"), kSeat0});
+        table.Write(state);
+
+        EXPECT_EQ(table.KeyAt(Discards(2), 1), pile);
+        EXPECT_EQ(table.KeyAt(Hand(0), 0), was.items[0].key);
+        EXPECT_EQ(table.KeyAt(Hand(0), 1), was.items[1].key);
+        ExpectNoKeyTwice(table.view);
+    }
+
+    TEST(TableBoardViewTest, AFaceThatComesUpInAnotherSlotTakesTheKeyOfTheSameFaceThatLeft) {
+        Writer table;
+        HandState state = TableState();
+        table.Write(state);
+        const uint32_t nine = table.KeyAt(Hand(0), 3);
+
+        state.hands[kSeat0].concealed = {T("1p"), T("5p"), T("5p")};
+        state.discards.push_back({T("9s"), kSeat0});
+        table.Write(state);
+        EXPECT_EQ(table.KeyAt(Discards(0), 2), nine) << "from the hand to the pile";
+
+        state.discards.pop_back();
+        state.hands[kSeat3].melds = {Meld{.kind = MeldKind::Chow, .first = T("7s"), .from = kSeat2, .fromDiscard = true, .claimed = T("9s")}};
+        table.Write(state);
+        EXPECT_EQ(table.KeyAt(MeldZone(3, 0), 2), nine) << "from the pile to a set";
+    }
+
+    TEST(TableBoardViewTest, ATileThatShiftsInTheHandIsTheSameItem) {
+        Writer table;
+        HandState state = TableState();
+        table.Write(state);
+        const uint32_t nine = table.KeyAt(Hand(0), 3);
+        const Set<uint32_t> fives = KeysWithFace(table.view, "5p"_intern);
+
+        state.hands[kSeat0].concealed = {T("1p"), T("5p"), T("9s")};
+        table.Write(state);
+
+        EXPECT_EQ(table.KeyAt(Hand(0), 2), nine);
+        EXPECT_TRUE(fives.contains(table.KeyAt(Hand(0), 1)));
+    }
+
+    TEST(TableBoardViewTest, AHiddenTileIsNamedByItsPlaceSoSwappingHiddenTilesChangesNothing) {
+        Writer table;
+        HandState state = TableState();
+        table.Write(state);
+
+        HandState swapped = state;
+        swapped.hands[kSeat1].concealed = {T("Ew"), T("Gd"), T("Wd")};
+        swapped.hands[kSeat1].melds[0].first = T("Gd");
+        swapped.hands[kSeat2].concealed = {T("1m"), T("1m")};
+        swapped.live = {T("9p"), T("9p"), T("9p"), T("9p")};
+        EXPECT_TRUE(table.Shows(swapped));
+        EXPECT_FALSE(table.Write(swapped));
+
+        Set<uint32_t> faceUp;
+        Set<uint32_t> hidden;
+        for (const BoardViewItem& item : table.view.items) {
+            const bool back = item.face == "Back"_intern || item.face == "Stack"_intern;
+            (back ? hidden : faceUp).insert(item.key);
+        }
+        ASSERT_EQ(hidden.size(), 3u + 4u + 2u + 2u) << "the hands of seats 1 and 2, the kong and the wall: a key each";
+        EXPECT_GT(*hidden.begin(), static_cast<uint32_t>(kTileIdCount) * kCopiesPerTile) << "no hidden key is that of a face";
+        EXPECT_FALSE(faceUp.empty());
+        EXPECT_LE(*faceUp.rbegin(), static_cast<uint32_t>(kTileIdCount) * kCopiesPerTile);
+        ExpectNoKeyTwice(table.view);
+    }
+
+    TEST(TableBoardViewTest, FourCopiesOfAFaceHaveKeysOfTheirOwnInEveryPlace) {
+        Writer table{.allUp = true};
+        HandState state = TableState();
+        state.hands[kSeat0].concealed = {T("8m"), T("8m")};
+        state.hands[kSeat2].concealed = {T("8m")};
+        state.discards = {{T("8m"), kSeat3}};
+        table.Write(state);
+
+        EXPECT_EQ(KeysWithFace(table.view, "8m"_intern).size(), 4u);
+        ExpectNoKeyTwice(table.view);
+    }
+
+    TEST(TableBoardViewTest, TheFaceOfAHiddenTileIsThatOfTheBackSet) {
+        Writer table;
+        table.backs = &kTileBackSets[1];
+        table.Write(TableState());
+
+        EXPECT_EQ(table.At(Hand(1), 0)->face, "Back_navy"_intern);
+        EXPECT_EQ(table.At(TableBoardZones::wall, 0)->face, "Stack_navy"_intern);
+    }
+
+    TEST(TableBoardViewTest, TheMarksAndTheRaisedTileAreViewStatesOfATileInItsOwnSlot) {
+        Writer table;
+        table.marks.resize(3);
+        table.marks[0].drawn = true;
+        table.marks[0].wind = WindMark::Both;
+        table.marks[2].raised = true;
+        table.Write(TableState());
+
+        const BoardViewItem* first = table.At(Hand(0), 0);
+        ASSERT_NE(first, nullptr);
+        ASSERT_EQ(first->states.size(), 2u);
+        EXPECT_EQ(first->states[0], "drawn"_intern);
+        EXPECT_EQ(first->states[1], "windBoth"_intern);
+        EXPECT_TRUE(table.At(Hand(0), 1)->states.empty());
+        ASSERT_EQ(table.At(Hand(0), 2)->states.size(), 1u);
+        EXPECT_EQ(table.At(Hand(0), 2)->states[0], "raised"_intern);
+        EXPECT_TRUE(table.At(Hand(1), 0)->states.empty()) << "the marks are the viewer's";
+    }
+
+    TEST(TableBoardViewTest, AnUnchangedTableIsNotWrittenAgain) {
+        Writer table;
+        HandState state = TableState();
+        EXPECT_FALSE(table.Shows(state));
+        EXPECT_TRUE(table.Write(state));
+        EXPECT_TRUE(table.Shows(state));
+        EXPECT_FALSE(table.Write(state));
+
+        state.discards.pop_back();
+        EXPECT_FALSE(table.Shows(state));
+        EXPECT_TRUE(table.Write(state));
+    }
+
+}  // namespace BECore::Mahjong::Tests
