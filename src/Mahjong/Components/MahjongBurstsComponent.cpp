@@ -5,6 +5,7 @@
 #include <BECore/Scene/SceneNode.h>
 #include <Generated/MahjongBurstsComponent.gen.hpp>
 #include <Mahjong/Components/HomeStageState.h>
+#include <Mahjong/Components/MahjongPaceComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/MahjongGame.h>
@@ -90,7 +91,8 @@ namespace BECore::Mahjong {
             }
         }
         _waiting.resize(kept);
-        if (_salute && !table->HandOverHeld()) {
+        const MahjongPaceComponent* pace = MahjongPaceComponent::GetActive();
+        if (_salute && (pace == nullptr || !pace->HandOverHeld())) {
             for (const Vec2& point : SalutePoints(layout.viewWidth, layout.viewHeight)) {
                 FireEmitter(static_cast<size_t>(BurstKind::Salute), point, *_salute);
             }

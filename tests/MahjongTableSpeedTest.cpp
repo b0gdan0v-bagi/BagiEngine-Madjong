@@ -3,7 +3,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 
-/** The pace of the table on the table itself (`Components/MahjongTableComponent.h`, "Pace"; the factors are `Table/AnimationSpeed.h`): the control API does not wait at any speed. */
+/** The pace of the table on the table itself (`Components/MahjongPaceComponent.h`, "Pace"; the factors are `Table/AnimationSpeed.h`): the control API does not wait at any speed. */
 namespace BECore::Mahjong::Tests {
 
     namespace {

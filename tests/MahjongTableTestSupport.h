@@ -27,6 +27,7 @@
 #include <Events/InputEvents.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
+#include <Mahjong/Components/MahjongPaceComponent.h>
 #include <Mahjong/Components/MahjongPointerWatchComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/MahjongGame.h>
@@ -89,6 +90,19 @@ namespace BECore::Mahjong::Tests {
         HandModel model = MakeModel(spec);
         EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         EXPECT_EQ(model.GetPhase(), Phase::Claim);
+        return model;
+    }
+
+    /// A hand that wins on a 5p.
+    inline constexpr const char* kWaitsOn5p = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Rd Rd";
+
+    /// Seat 2 has discarded a 5p, and the claim window is open for seat 1 alone, which declared and wins on it.
+    inline HandModel ModelToWinOnADiscard() {
+        FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd 5p");
+        spec.hands[kSeat1] = kWaitsOn5p;
+        HandModel model = MakeModel(spec);
+        EXPECT_TRUE(Lap(model, "9p Gd", {kSeat1}));
+        EXPECT_TRUE(model.Discard(kSeat2, T("5p")).has_value());
         return model;
     }
 
@@ -599,6 +613,8 @@ namespace BECore::Mahjong::Tests {
             _table = MahjongTableComponent::GetActive();
             ASSERT_NE(_table, nullptr);
             _table->UseLayoutSpec(ShippedTableLayoutSpec());  // `config/` is not mounted, so the table gets no spec of its own
+            _pace = MahjongPaceComponent::GetActive();
+            ASSERT_NE(_pace, nullptr);
             // Nor are the scene's bindings, which are handed from the source tree: the close buttons, `MoveLine` and `MatchOver` work as in the game
             if (HandsBindings()) {
                 BindingsComponent* bindings = Bindings();
@@ -618,7 +634,7 @@ namespace BECore::Mahjong::Tests {
             // Tiles are at their slots in every test but those of the flights (`MahjongTableFlightTest`), which switch them on
             _table->SetTileFlightSeconds(0.0f);
             // The score table is up with the end of a hand but in `MahjongWinHoldTest`, which switches the hold of a won one on
-            _table->SetWinHoldSeconds(0.0f);
+            _pace->SetWinHoldSeconds(0.0f);
             ASSERT_NO_FATAL_FAILURE(BeforeFirstUpdate());
             UpdateScene();  // a machine of the bindings starts only at an update; a case then looks after a draw alone
         }
@@ -1309,6 +1325,7 @@ namespace BECore::Mahjong::Tests {
         IntrusivePtr<SceneManager> _manager;
         MahjongGame* _game = nullptr;
         MahjongTableComponent* _table = nullptr;
+        MahjongPaceComponent* _pace = nullptr;
         IntrusivePtr<ITexture> _standInAtlas;               // what `_atlasTexture` points at, held for the sprites of the board
         Vector<UniquePtr<EvictProbeSprite>> _boardSprites;  // `SetUpBoardTiles`
     };

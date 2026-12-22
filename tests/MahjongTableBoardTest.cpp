@@ -24,8 +24,6 @@ namespace BECore::Mahjong::Tests {
         /// Holds a pair of 4p, which no seat can claim
         constexpr const char* kPairHand = "4p 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd";
         constexpr const char* kSeat1HoldsRedPair = "3p 4p 6p 7p 3s 4s 6s 7s 1m 9m Nw Rd Rd";
-        /// Waits on the 5p between its 4p and 6p
-        constexpr const char* kWaitsOn5p = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Rd Rd";
 
         /// One tile the board is to fly: from a slot of the table it shows to a slot of the next one
         struct Flight {
@@ -580,16 +578,6 @@ namespace BECore::Mahjong::Tests {
                     Play(move);
                     Draw();
                 }
-            }
-
-            /// Seat 1, which waits on the 5p, is to claim the one seat 2 has just discarded
-            HandModel ModelToWinOnADiscard() const {
-                FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd 5p");
-                spec.hands[kSeat1] = kWaitsOn5p;
-                HandModel model = MakeModel(spec);
-                EXPECT_TRUE(Lap(model, "9p Gd", {kSeat1}));
-                EXPECT_TRUE(model.Discard(kSeat2, T("5p")).has_value());
-                return model;
             }
 
             static SceneNode* FindChild(const SceneNode* node, PoolString name) {
@@ -1385,11 +1373,11 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableBoardTest, AWinOnADiscardBurstsAndHoldsTheScoreTableFromTheLandingOfItsTile) {
         for (const bool drawFirst : {false, true}) {
             const char* const what = drawFirst ? "the draw first" : "the update first";
-            _table->SetWinHoldSeconds(kWinHoldSeconds);
+            _pace->SetWinHoldSeconds(kWinHoldSeconds);
             ASSERT_NO_FATAL_FAILURE(StartShown(ModelToWinOnADiscard()));
             Show([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat1, ClaimKind::Mahjong).has_value()); }, drawFirst);
             EXPECT_TRUE(_table->FliesTo(SlotRole::HandTile, kSeat1, WinningTileIndex(Hand()))) << what;
-            EXPECT_TRUE(_table->HandOverHeld()) << what;
+            EXPECT_TRUE(_pace->HandOverHeld()) << what;
             EXPECT_EQ(WinParticles(), 0u) << what << ": the tile is in the air";
 
             AdvanceTime(kHalfFlight);
@@ -1402,24 +1390,24 @@ namespace BECore::Mahjong::Tests {
 
             AdvanceTime(kWinHoldSeconds - kHalfFlight);
             Draw();
-            EXPECT_TRUE(_table->HandOverHeld()) << what << ": the time in the air is not the hold's";
+            EXPECT_TRUE(_pace->HandOverHeld()) << what << ": the time in the air is not the hold's";
             AdvanceTime(kTileFlightSeconds);
             Draw();
-            EXPECT_FALSE(_table->HandOverHeld()) << what;
+            EXPECT_FALSE(_pace->HandOverHeld()) << what;
             _game->Reset();
             Draw();
         }
     }
 
     TEST_F(MahjongTableBoardTest, APauseHoldsTheBlinkTheBurstAndTheHoldWithTheTilesInTheAir) {
-        _table->SetWinHoldSeconds(kWinHoldSeconds);
+        _pace->SetWinHoldSeconds(kWinHoldSeconds);
         ASSERT_NO_FATAL_FAILURE(StartShown(ModelToWinOnADiscard()));
         Show([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat1, ClaimKind::Mahjong).has_value()); }, false);
         _game->OpenOptions();
         AdvanceTime(kWinHoldSeconds + kTileFlightSeconds * 2.0f);
         Draw();
         EXPECT_TRUE(_table->FliesTo(SlotRole::HandTile, kSeat1, WinningTileIndex(Hand())));
-        EXPECT_TRUE(_table->HandOverHeld());
+        EXPECT_TRUE(_pace->HandOverHeld());
         EXPECT_EQ(WinParticles(), 0u);
 
         _game->CloseOptions();
@@ -1427,7 +1415,7 @@ namespace BECore::Mahjong::Tests {
         AdvanceTime(kTileFlightSeconds);
         Draw();
         EXPECT_GT(WinParticles(), 0u);
-        EXPECT_TRUE(_table->HandOverHeld());
+        EXPECT_TRUE(_pace->HandOverHeld());
 
         ASSERT_NO_FATAL_FAILURE(StartShown(ClaimWindowModel()));
         _game->OpenOptions();
@@ -1445,7 +1433,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableBoardTest, OnDemandTheLoopRunsUntilTheTileHasLandedAndTheHoldHasRun) {
         FrameDemand& demand = CoreManager::GetFrameDemand();
-        _table->SetWinHoldSeconds(kWinHoldSeconds);
+        _pace->SetWinHoldSeconds(kWinHoldSeconds);
         ASSERT_NO_FATAL_FAILURE(StartShown(ModelToWinOnADiscard()));
         demand.Reset();
         demand.Configure({.mode = FramePacingMode::OnDemand});
@@ -1453,7 +1441,7 @@ namespace BECore::Mahjong::Tests {
         Show([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat1, ClaimKind::Mahjong).has_value()); }, true);
         int frames = 0;
         size_t particles = 0;
-        while (_table->HandOverHeld()) {
+        while (_pace->HandOverHeld()) {
             ASSERT_LT(frames, 1000);
             ASSERT_EQ(demand.Plan(now, {}).kind, FramePlanKind::Frame) << "the loop sleeps on a held score table after " << frames << " frames";
             demand.BeginFrame(now);

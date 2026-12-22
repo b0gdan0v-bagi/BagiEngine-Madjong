@@ -1,7 +1,6 @@
 #include "MahjongTableComponent.h"
 
 #include <BECore/Config/ConfigManager.h>
-#include <BECore/Control/ControlService.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Input/PointerId.h>
 #include <BECore/Renderer/IRenderer.h>
@@ -25,6 +24,7 @@
 #include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
+#include <Mahjong/Components/MahjongPaceComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/MahjongGame.h>
@@ -70,17 +70,6 @@ namespace BECore::Mahjong {
         constexpr StringView kRevealAction = "MahjongReveal";
         /// The emblem cells hold their own colours, and white leaves them as they are
         constexpr Color kUntinted{255, 255, 255, 255};
-
-        /// Whose concealed tiles are drawn face up: all once the hand is over and while no seat is a person (a watched match), else the
-        /// viewer's. `seat` is the viewer alone, whom the marks that follow the viewer are for: a spectator and the cover have none.
-        struct Faces {
-            bool all = false;
-            Seat seat = kNoSeat;
-
-            [[nodiscard]] bool Shows(Seat other) const noexcept {
-                return all || other == seat;
-            }
-        };
 
         /// The two nodes of the action buttons (the names of the scene file).
         PoolString ActionsNode() {
@@ -149,66 +138,6 @@ namespace BECore::Mahjong {
             return event.touch || IsPenPointer(event.which);
         }
 
-        Faces FacesOf(const TableSession& session) {
-            BE_PROFILE_SCOPE("MahjongTable::FacesOf");
-            Faces faces;
-            faces.all = session.GetPhase() != SessionPhase::Playing || session.PersonCount() == 0;
-            faces.seat = session.HandoffPending() ? kNoSeat : session.Viewer();
-            return faces;
-        }
-
-        /// Whether the table is played now: not while a screen is open over it (`IsTablePaused()`).
-        bool TableIsLive(const MahjongGame& game) {
-            return !game.IsTablePaused();
-        }
-
-        /// In a room the person to act is the viewer, and only while the server lists an action for it (a frozen table in `Reconnecting` lists none).
-        bool ServerListsActions(const MahjongGame& game) {
-            const OnlineClient* client = game.FindOnline();
-            const TableSession& session = game.GetSession();
-            return client != nullptr && client->Stage() == OnlineStage::Game && !client->Table().actions.empty() && session.Actor() == session.Viewer();
-        }
-
-        /// Whether the tutorial's table is held: its player is reading, and nobody plays.
-        bool TutorialHolds(const MahjongGame& game) {
-            return game.IsTutorialOpen() && game.GetTutorialTable().Held();
-        }
-
-        /// Whether a person is to act and may; in a room, when the server lists an action for the viewer; in the practice, while the
-        /// position has no answer; in the tutorial, while its table is not held.
-        bool PersonActs(const MahjongGame& game) {
-            const TableSession& session = game.GetSession();
-            if (!TableIsLive(game) || session.GetPhase() != SessionPhase::Playing || session.HandoffPending()) {
-                return false;
-            }
-            if (game.IsOnlineTable()) {
-                return ServerListsActions(game);
-            }
-            return game.IsPracticeOpen() ? !game.GetPractice().Answered() : session.ActorIsPerson() && !TutorialHolds(game);
-        }
-
-        /// Whether a computer is to act and may. Never in a room: the server plays its computers.
-        bool ComputerActs(const MahjongGame& game) {
-            const TableSession& session = game.GetSession();
-            return !game.IsOnlineTable() && TableIsLive(game) && !TutorialHolds(game) && session.GetPhase() == SessionPhase::Playing && !session.ActorIsPerson();
-        }
-
-        /// A claim window: a discard or an upgraded kong waits for the other seats to decide.
-        bool IsClaimWindow(Phase phase) noexcept {
-            return phase == Phase::Claim || phase == Phase::RobKong;
-        }
-
-        /// The index, in the concealed tiles of `seat`, of the tile it has just drawn; -1 when it drew none.
-        int DrawnIndexOf(const HandModel& hand, Seat seat) {
-            const Tile drawn = hand.DrawnTile(seat);
-            if (!drawn.IsValid()) {
-                return -1;
-            }
-            const int index = LastCopyIndex(hand.GetHand(seat).concealed, drawn);
-            ASSERT(index >= 0, "DrawnIndexOf: the drawn tile of a hand is among its concealed tiles");
-            return index;
-        }
-
         /// The entry of the pile that is the last move (a discard nobody has claimed yet); -1 when the last move is something else.
         int LastDiscardEntry(const HandModel& hand) {
             if (hand.Moves().empty() || hand.Discards().empty()) {
@@ -229,16 +158,6 @@ namespace BECore::Mahjong {
         /// The blink of `kClaimHighlight`: on for the first half of each period `blinkSeconds` of the `elapsed` time of a mark.
         bool BlinkIsOn(float elapsed, float blinkSeconds) {
             return std::fmod(elapsed, blinkSeconds) < blinkSeconds * 0.5f;
-        }
-
-        /// The serial of the last claim window of the hand, 0 for none (`ClaimWindowResult::serial`).
-        int WindowSerial(const HandModel& hand) {
-            return hand.LastClaimWindow() ? hand.LastClaimWindow()->serial : 0;
-        }
-
-        /// Whether the hand ended with a mahjong on a discard, whose tile then lies among the winner's concealed ones
-        bool IsWonOnDiscard(const HandModel& hand) {
-            return hand.GetPhase() == Phase::Finished && hand.Result() && hand.Result()->source == WinSource::Discard && IsSeat(hand.Result()->winner);
         }
 
         /// Whether two layouts are of one view, between whose frames a tile can fly
@@ -879,54 +798,18 @@ namespace BECore::Mahjong {
             LOG_WARNING("MahjongTableComponent: the button '{}' was refused: {}", SpecOf(*kind).element, EnumUtils<HandError>::ToString(performed.error()));
             return;
         }
-        HoldScoreTableIfBeaten(*game, serialBefore);
-    }
-
-    bool MahjongTableComponent::HandOverHeld() const {
-        const MahjongGame* game = MahjongGame::GetActive();
-        return _handOverHoldLeft > 0.0f && game != nullptr && SeenHandOf(*game) == _handOverHoldOf;
-    }
-
-    MahjongTableComponent::SeenHand MahjongTableComponent::SeenHandOf(const MahjongGame& game) {
-        const Match& match = game.GetMatch();
-        const TableSession& session = game.GetSession();
-        return SeenHand{&game, &session, match.HandsPlayed(), match.History().size(), session.StartCount()};
-    }
-
-    void MahjongTableComponent::HoldScoreTableIfBeaten(const MahjongGame& game, int serialBefore) {
-        const HandModel& hand = game.GetMatch().Hand();
-        const Optional<ClaimWindowResult>& window = hand.LastClaimWindow();
-        if (!window || window->serial == serialBefore || hand.GetPhase() != Phase::Finished || !hand.Result()) {
-            return;
+        // Looked up after the action, a handler of which may switch the scene
+        if (MahjongPaceComponent* pace = MahjongPaceComponent::GetActive()) {
+            pace->HoldScoreTableIfBeaten(*game, serialBefore);
         }
-        // The window ended the hand: a mahjong on its discard won it, and a claim of a person lost to it
-        if (hand.Result()->source != WinSource::Discard || hand.Result()->winner != window->winner) {
-            return;
-        }
-        const bool personBeaten = eastl::any_of(window->beaten.begin(), window->beaten.end(), [&](const LostClaim& lost) { return game.GetSession().KindOf(lost.seat) == SeatKind::Person; });
-        if (personBeaten) {
-            HoldScoreTable(game, kClaimLostSeconds);
-        }
-    }
-
-    void MahjongTableComponent::HoldScoreTable(const MahjongGame& game, float baseSeconds) {
-        const SeenHand now = SeenHandOf(game);
-        const float left = now == _handOverHoldOf ? _handOverHoldLeft : 0.0f;
-        _handOverHoldLeft = eastl::max(left, ScaledSeconds(baseSeconds, game.GetAnimationSpeed()));
-        _handOverHoldOf = now;
-        // The hold counts from the landing of the winning tile
-        _handOverHoldWaits = true;
     }
 
     void MahjongTableComponent::FollowEvents(const MahjongGame& game) {
         BE_PROFILE_SCOPE("MahjongTable::FollowEvents");
         const TableEventBatch& batch = _eventWatch.Follow(game.GetMatch(), game.GetSession());
         const bool won = eastl::any_of(batch.events.begin(), batch.events.end(), [](const TableEvent& event) { return event.kind == TableEventKind::Win; });
-        // The tutorial keeps the pace of its script, whose step on the score table points at the plate
-        if (won && _winHoldSeconds > 0.0f && !game.IsTutorialOpen()) {
-            HoldScoreTable(game, _winHoldSeconds);
-            // This is a draw: the update that asks for the frames of a running clock is already past
-            CoreManager::GetFrameDemand().Request();
+        if (MahjongPaceComponent* pace = MahjongPaceComponent::GetActive(); won && pace != nullptr) {
+            pace->HoldWonHand(game);
         }
     }
 
@@ -957,7 +840,6 @@ namespace BECore::Mahjong {
             _highlightWaits = false;
             _lostLeft = 0.0f;
             _windowSeen = WindowSerial(match.Hand());
-            _handOverHoldLeft = 0.0f;
             return NewMoves{true, moves.size(), false};
         }
         const size_t first = _movesSeen;
@@ -1023,8 +905,11 @@ namespace BECore::Mahjong {
     void MahjongTableComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& event) {
         BE_PROFILE_SCOPE("MahjongTable::OnUpdate");
         MahjongGame* game = MahjongGame::GetActive();
+        MahjongPaceComponent* pace = MahjongPaceComponent::GetActive();
         if (game == nullptr) {
-            DropComputerStep();
+            if (pace != nullptr) {
+                pace->DropComputerStep();
+            }
             PublishTableBoard(nullptr);
             return;
         }
@@ -1036,10 +921,10 @@ namespace BECore::Mahjong {
         if (_lostLeft > 0.0f && TableIsLive(*game)) {
             _lostLeft = eastl::max(0.0f, _lostLeft - event.deltaTime);
         }
-        if (_handOverHoldLeft > 0.0f && !_handOverHoldWaits && TableIsLive(*game)) {
-            _handOverHoldLeft = eastl::max(0.0f, _handOverHoldLeft - event.deltaTime);
+        // Before the board is given the table: a computer's action is on it in this update
+        if (pace != nullptr) {
+            pace->PlayFrame(*game, event.deltaTime);
         }
-        PlayComputers(*game, event.deltaTime);
         PublishTableBoard(game);
         if (std::exchange(_unmarkBoard, false)) {
             _tableBoard.DropHover();
@@ -1049,8 +934,8 @@ namespace BECore::Mahjong {
         if (_highlightWaits && !FliesTo(SlotRole::MeldTile, _highlightSeat, _highlightMeld)) {
             _highlightWaits = false;
         }
-        if (_handOverHoldWaits && !WinningTileFlies(*game)) {
-            _handOverHoldWaits = false;
+        if (pace != nullptr) {
+            pace->FinishFrame(*game, WinningTileFlies(*game));
         }
         if (ClockRuns(*game)) {
             CoreManager::GetFrameDemand().Need(AnimationFrameClass::FiniteEffect);
@@ -1207,116 +1092,7 @@ namespace BECore::Mahjong {
         if (!TableIsLive(game)) {
             return false;
         }
-        if (_highlightLeft > 0.0f || _lostLeft > 0.0f || _handOverHoldLeft > 0.0f || !_ungivenFlights.empty()) {
-            return true;
-        }
-        return ComputerActs(game) && !IsRefused(game.GetSession());
-    }
-
-    bool MahjongTableComponent::IsRefused(const TableSession& session) const {
-        return _refused && _refused->version == session.Version() && _refused->starts == session.StartCount();
-    }
-
-    void MahjongTableComponent::DropComputerStep() {
-        _thinking.Drop();
-        _step.reset();
-        _burst = Burst::None;
-        _firstInWindow = false;
-    }
-
-    bool MahjongTableComponent::BeginComputerStep(TableSession& session, const HandModel& hand) {
-        BE_PROFILE_SCOPE("MahjongTable::BeginComputerStep");
-        Optional<ComputerStepJob> job = session.BeginComputerStep();
-        if (!job) {
-            return false;
-        }
-        if (_burst == Burst::None) {
-            _firstInWindow = IsClaimWindow(hand.GetPhase());
-            _burstSerial = WindowSerial(hand);
-        }
-        _step = StepInProgress{job->Version(), job->StartCount()};
-        if (CoreManager::GetControlService().IsManualClock()) {
-            job->Run();  // frames are `step`s of a script there: the answer is computed at once, whatever the clock of the machine says
-        }
-        _thinking.Start(std::move(*job));
-        return true;
-    }
-
-    void MahjongTableComponent::PlayComputers(MahjongGame& game, float deltaTime) {
-        BE_PROFILE_SCOPE("MahjongTable::PlayComputers");
-        TableSession& session = game.GetSession();
-        if (&session != _pacedSession) {
-            // Another table is shown. The counts of two sessions can agree, so nothing begun on the one before may reach this one
-            DropComputerStep();
-            _refused.reset();
-            _computerClock = 0.0f;
-            _pacedSession = &session;
-        }
-        if (!ComputerActs(game)) {
-            DropComputerStep();
-            _computerClock = 0.0f;
-            return;
-        }
-        if (IsRefused(session)) {
-            return;  // the same table would refuse again, once every frame
-        }
-        if (_step && (_step->version != session.Version() || _step->starts != session.StartCount())) {
-            // A control action, a new match or a person got in between: the answer is for a table that is gone. The pause already spent stays
-            _thinking.Drop();
-            _step.reset();
-            _burst = Burst::None;
-        }
-        const HandModel& hand = game.GetMatch().Hand();
-        const float pause = Seconds(kComputerStepSeconds);
-        if (_burst == Burst::None && _computerClock < pause) {
-            if (!_step && !BeginComputerStep(session, hand)) {
-                return;
-            }
-            _computerClock += deltaTime;
-        }
-        // Past the pause the answer is applied when it is there; a search that is still running is not waited for (no blocking)
-        while (_burst != Burst::None || _computerClock >= pause) {
-            if (!_step && !BeginComputerStep(session, hand)) {
-                return;
-            }
-            Optional<ComputerStepJob> job = _thinking.TakeFinished();
-            if (!job) {
-                return;
-            }
-            _step.reset();
-            const Optional<StepResult> stepped = session.FinishComputerStep(*job);
-            if (!stepped) {
-                _burst = Burst::None;
-                continue;
-            }
-            if (!stepped->has_value()) {
-                LOG_ERROR("MahjongTableComponent: a computer seat's action was refused");
-                _refused = StepInProgress{job->Version(), job->StartCount()};
-                DropComputerStep();
-                return;
-            }
-            if (_burst == Burst::None) {
-                _computerClock = 0.0f;  // one action a period, whatever the frame took
-                if (!_firstInWindow) {
-                    return;
-                }
-                _burst = Burst::Window;
-            } else if (_burst == Burst::Discard) {
-                _burst = Burst::None;
-                HoldScoreTableIfBeaten(game, _burstSerial);
-                return;
-            }
-            // The pause after a discard is one whether or not a window opened (a longer one would tell a person that a computer holds a
-            // claim): the computers settle a window within the pause, and a computer that is to discard after it does so in the same pause.
-            if (_burst == Burst::Window && !(ComputerActs(game) && IsClaimWindow(hand.GetPhase()))) {
-                _burst = Burst::Discard;
-            }
-            if (_burst == Burst::Discard && !ComputerActs(game)) {
-                _burst = Burst::None;
-                HoldScoreTableIfBeaten(game, _burstSerial);
-                return;
-            }
-        }
+        return _highlightLeft > 0.0f || _lostLeft > 0.0f || !_ungivenFlights.empty();
     }
 
     void MahjongTableComponent::PublishSelectedText(Tile tile) {

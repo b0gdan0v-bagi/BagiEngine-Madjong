@@ -467,7 +467,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableLostClaimTest, TheScoreTableWaitsForTheMarksWhenThePersonsPungLostToAMahjongAndComesAfterwards) {
         ASSERT_NO_FATAL_FAILURE(PersonPungsAndAComputerWins());
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
-        EXPECT_TRUE(_table->HandOverHeld());
+        EXPECT_TRUE(_pace->HandOverHeld());
         Draw();
         EXPECT_FALSE(CanvasShown("HandOver"));
         EXPECT_FALSE(CanvasShown("HandOverAction"));
@@ -480,13 +480,13 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(LandTheWinningTile());
         AdvanceTime(kClaimLostSeconds - kEndOfPeriod);
         Draw();
-        EXPECT_TRUE(_table->HandOverHeld()) << "the time of the hold counts from the landing";
+        EXPECT_TRUE(_pace->HandOverHeld()) << "the time of the hold counts from the landing";
         EXPECT_FALSE(CanvasShown("HandOver"));
         EXPECT_FALSE(CanvasShown("HandOverAction"));
 
         AdvanceTime(kEndOfPeriod);
         Draw();
-        EXPECT_FALSE(_table->HandOverHeld());
+        EXPECT_FALSE(_pace->HandOverHeld());
         EXPECT_TRUE(CanvasShown("HandOver"));
         EXPECT_TRUE(CanvasShown("HandOverAction"));
         EXPECT_FALSE(CanvasShown("HudMenu"));
@@ -506,7 +506,7 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(back ? "Back" : "Escape");
             ASSERT_NO_FATAL_FAILURE(PersonPungsAndAComputerWins());
             Draw();
-            ASSERT_TRUE(_table->HandOverHeld());
+            ASSERT_TRUE(_pace->HandOverHeld());
             const size_t settled = _game->GetMatch().History().size();
             const QuitCounter counter;
 
@@ -518,7 +518,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_NO_FATAL_FAILURE(LandTheWinningTile());
             AdvanceTime(kClaimLostSeconds);
             Draw();
-            ASSERT_FALSE(_table->HandOverHeld());
+            ASSERT_FALSE(_pace->HandOverHeld());
             if (back) {
                 EXPECT_TRUE(lifecycle.HandleBack());
             } else {
@@ -538,7 +538,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(Hand().Result().has_value());
         ASSERT_EQ(Hand().Result()->winner, kSeat2);
 
-        EXPECT_FALSE(_table->HandOverHeld());
+        EXPECT_FALSE(_pace->HandOverHeld());
         Draw();
         EXPECT_TRUE(CanvasShown("HandOver"));
         EXPECT_TRUE(CanvasShown("HandOverAction"));
@@ -556,7 +556,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(Hand().LastClaimWindow()->beaten.size(), 1u);
         ASSERT_EQ(Hand().LastClaimWindow()->beaten[0].seat, kSeat1);
 
-        EXPECT_FALSE(_table->HandOverHeld());
+        EXPECT_FALSE(_pace->HandOverHeld());
         Draw();
         EXPECT_TRUE(CanvasShown("HandOver"));
         EXPECT_TRUE(Framed(kSeat1)) << "the marks show, the score table does not wait";
@@ -564,7 +564,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableLostClaimTest, ThePersonsChowBeatenByAPungHoldsNothingAsTheHandGoesOn) {
         ASSERT_NO_FATAL_FAILURE(PersonChowsAndAComputerPungs());
-        EXPECT_FALSE(_table->HandOverHeld());
+        EXPECT_FALSE(_pace->HandOverHeld());
         Draw();
         EXPECT_FALSE(CanvasShown("HandOver"));
         EXPECT_NE(Session().GetPhase(), SessionPhase::HandOver);
@@ -572,22 +572,22 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableLostClaimTest, TheHoldEndsAtOnceWhenAControlClientLeavesTheHandOver) {
         ASSERT_NO_FATAL_FAILURE(PersonPungsAndAComputerWins());
-        ASSERT_TRUE(_table->HandOverHeld());
+        ASSERT_TRUE(_pace->HandOverHeld());
         ASSERT_TRUE(PerformActionText(*_game->AsControllable(), NextHandText()).has_value());
 
-        EXPECT_FALSE(_table->HandOverHeld()) << "no frame has passed";
+        EXPECT_FALSE(_pace->HandOverHeld()) << "no frame has passed";
         EXPECT_NE(Session().GetPhase(), SessionPhase::HandOver);
         Draw();
         EXPECT_FALSE(CanvasShown("HandOver"));
         // A later hand that ends by itself is not held by what is left
-        EXPECT_FALSE(_table->HandOverHeld());
+        EXPECT_FALSE(_pace->HandOverHeld());
     }
 
     TEST_F(MahjongTableLostClaimTest, TheHoldIsVoidInANewMatchAndAfterReset) {
         ASSERT_NO_FATAL_FAILURE(PersonPungsAndAComputerWins());
-        ASSERT_TRUE(_table->HandOverHeld());
+        ASSERT_TRUE(_pace->HandOverHeld());
         _game->Reset();
-        EXPECT_FALSE(_table->HandOverHeld());
+        EXPECT_FALSE(_pace->HandOverHeld());
         Draw();
         EXPECT_FALSE(CanvasShown("HandOver"));
     }
@@ -595,10 +595,10 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableLostClaimTest, TheHoldStandsStillWhileTheSeatChoiceOrTheRulesAreOpenAndGoesOnAfter) {
         for (const bool rules : {false, true}) {
             ASSERT_NO_FATAL_FAILURE(PersonPungsAndAComputerWins());
-            ASSERT_TRUE(_table->HandOverHeld());
+            ASSERT_TRUE(_pace->HandOverHeld());
             ASSERT_NO_FATAL_FAILURE(LandTheWinningTile());
             AdvanceTime(kClaimLostSeconds - kEndOfPeriod);
-            ASSERT_TRUE(_table->HandOverHeld());
+            ASSERT_TRUE(_pace->HandOverHeld());
 
             if (rules) {
                 _game->OpenRules();
@@ -606,7 +606,7 @@ namespace BECore::Mahjong::Tests {
                 _game->OpenSetup();
             }
             AdvanceTime(5.0f);
-            EXPECT_TRUE(_table->HandOverHeld()) << (rules ? "rules" : "setup") << ": the time did not run";
+            EXPECT_TRUE(_pace->HandOverHeld()) << (rules ? "rules" : "setup") << ": the time did not run";
 
             if (rules) {
                 _game->CloseRules();
@@ -614,7 +614,7 @@ namespace BECore::Mahjong::Tests {
                 _game->CloseSetup();
             }
             AdvanceTime(kEndOfPeriod);
-            EXPECT_FALSE(_table->HandOverHeld());
+            EXPECT_FALSE(_pace->HandOverHeld());
             Draw();
             EXPECT_TRUE(CanvasShown("HandOver"));
         }

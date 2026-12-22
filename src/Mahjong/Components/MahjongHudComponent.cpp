@@ -15,7 +15,7 @@
 #include <Mahjong/Components/CardPublish.h>
 #include <Mahjong/Components/ColorTokens.h>
 #include <Mahjong/Components/ComponentHelpers.h>
-#include <Mahjong/Components/MahjongTableComponent.h>
+#include <Mahjong/Components/MahjongPaceComponent.h>
 #include <Mahjong/Components/MahjongTutorialComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
 #include <Mahjong/MahjongGame.h>
@@ -854,10 +854,10 @@ namespace BECore::Mahjong {
         } else {
             _roomTallyPublished = false;
         }
-        // The score table waits while the table holds it back (a person's claim lost to a mahjong and the flight is on screen); the words
+        // The score table waits while the pace holds it back (a person's claim lost to a mahjong and the flight is on screen); the words
         // above are published at once
-        const MahjongTableComponent* table = MahjongTableComponent::GetActive();
-        const bool handOverShown = handOver && (table == nullptr || !table->HandOverHeld()) && !game->IsReviewOpen();
+        const MahjongPaceComponent* pace = MahjongPaceComponent::GetActive();
+        const bool handOverShown = handOver && (pace == nullptr || !pace->HandOverHeld()) && !game->IsReviewOpen();
         const bool buttonsShown = handOverShown && !game->IsTutorialOpen();  // the tutorial's score table is only read
         if (handOverShown != _handOverShown || buttonsShown != _handOverButtonsShown) {
             _handOverShown = handOverShown;
@@ -917,8 +917,8 @@ namespace BECore::Mahjong {
                 }
                 break;
             case BackScreen::HandOver: {
-                const MahjongTableComponent* table = MahjongTableComponent::GetActive();
-                if (!questionUp && (table == nullptr || !table->HandOverHeld())) {
+                const MahjongPaceComponent* pace = MahjongPaceComponent::GetActive();
+                if (!questionUp && (pace == nullptr || !pace->HandOverHeld())) {
                     PressNextHand(*game);
                 }
                 break;
@@ -1089,8 +1089,8 @@ namespace BECore::Mahjong {
         if (action == kReviewAction) {
             // Out of date in a room, with another screen up, in the practice (the local hand over is not on the table), while the plate
             // waits for the flying tile and when the hand has no decision
-            const MahjongTableComponent* table = MahjongTableComponent::GetActive();
-            if (game->IsTablePaused() || game->IsPracticeOpen() || !game->ReviewOffered() || (table != nullptr && table->HandOverHeld())) {
+            const MahjongPaceComponent* pace = MahjongPaceComponent::GetActive();
+            if (game->IsTablePaused() || game->IsPracticeOpen() || !game->ReviewOffered() || (pace != nullptr && pace->HandOverHeld())) {
                 return;
             }
             _reviewPage = 0;  // the screen opens on its first decision, whatever the order of the events

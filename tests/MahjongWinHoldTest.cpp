@@ -34,7 +34,7 @@ namespace BECore::Mahjong::Tests {
             if (HasFatalFailure()) {
                 return;
             }
-            _table->SetWinHoldSeconds(kWinHoldSeconds);
+            _pace->SetWinHoldSeconds(kWinHoldSeconds);
         }
 
         TableSession& Session() const {
@@ -58,14 +58,14 @@ namespace BECore::Mahjong::Tests {
 
         /// The score table is held back, the table and its menu are as they were.
         void ExpectHeld() const {
-            EXPECT_TRUE(_table->HandOverHeld());
+            EXPECT_TRUE(_pace->HandOverHeld());
             EXPECT_FALSE(CanvasShown("HandOver"));
             EXPECT_FALSE(CanvasShown("HandOverAction"));
             EXPECT_TRUE(CanvasShown("HudMenu"));
         }
 
         void ExpectScoreTable() const {
-            EXPECT_FALSE(_table->HandOverHeld());
+            EXPECT_FALSE(_pace->HandOverHeld());
             EXPECT_TRUE(CanvasShown("HandOver"));
             EXPECT_TRUE(CanvasShown("HandOverAction"));
             EXPECT_FALSE(CanvasShown("HudMenu"));
@@ -112,6 +112,24 @@ namespace BECore::Mahjong::Tests {
         // The steps take no table time here, so the whole flight of the winning tile is still ahead
         ASSERT_TRUE(StepUntil([&] { return Session().GetPhase() == SessionPhase::HandOver; }));
         ASSERT_EQ(Hand().Result()->source, WinSource::Discard);
+        SeeTheWin();
+        ASSERT_GT(_table->FlightCount(), 0u);
+        AdvanceTime(kHalfFlight);
+        Draw();
+        ExpectHeld();
+        AdvanceTime(kHalfFlight);
+        Draw();
+        ASSERT_EQ(_table->FlightCount(), 0u);
+        ExpectHoldOf(kWinHoldSeconds);
+    }
+
+    TEST_F(MahjongWinHoldTest, TheHoldOfAWinAPersonClaimedCountsFromTheLandingOfTheTile) {
+        // The claim is made between two updates, so the flight of the winning tile is planned by the one that follows it
+        UseFlights();
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, ModelToWinOnADiscard()));
+        EmitAction("MahjongClaimMahjong");
+        ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
+        ASSERT_EQ(Hand().Result()->winner, kSeat1);
         SeeTheWin();
         ASSERT_GT(_table->FlightCount(), 0u);
         AdvanceTime(kHalfFlight);
@@ -191,7 +209,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         ASSERT_EQ(Session().GetPhase(), SessionPhase::HandOver);
         ASSERT_EQ(Hand().Result()->kind, ResultKind::Win);
-        EXPECT_FALSE(_table->HandOverHeld());
+        EXPECT_FALSE(_pace->HandOverHeld());
         EXPECT_TRUE(CanvasShown("HandOver"));
     }
 
@@ -218,7 +236,7 @@ namespace BECore::Mahjong::Tests {
                 _game->OpenSetup();
             }
             AdvanceTime(5.0f);
-            EXPECT_TRUE(_table->HandOverHeld());
+            EXPECT_TRUE(_pace->HandOverHeld());
             if (rules) {
                 _game->CloseRules();
             } else {
@@ -248,11 +266,11 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongWinHoldTest, ANewMatchVoidsTheHold) {
         ASSERT_NO_FATAL_FAILURE(PersonWins());
-        ASSERT_TRUE(_table->HandOverHeld());
+        ASSERT_TRUE(_pace->HandOverHeld());
         _game->Reset();
-        EXPECT_FALSE(_table->HandOverHeld()) << "no frame has passed";
+        EXPECT_FALSE(_pace->HandOverHeld()) << "no frame has passed";
         Draw();
-        EXPECT_FALSE(_table->HandOverHeld());
+        EXPECT_FALSE(_pace->HandOverHeld());
         EXPECT_FALSE(CanvasShown("HandOver"));
     }
 
@@ -280,10 +298,10 @@ namespace BECore::Mahjong::Tests {
 
         EmitAction("MahjongWin");
         Draw();
-        ASSERT_TRUE(_table->HandOverHeld());
+        ASSERT_TRUE(_pace->HandOverHeld());
         // The loop runs exactly as long as it is asked: the hold has to end before it stops asking
         int frames = 0;
-        while (_table->HandOverHeld()) {
+        while (_pace->HandOverHeld()) {
             ASSERT_TRUE(frame()) << "the loop sleeps on a held score table after " << frames << " frames";
             ASSERT_LT(++frames, kRestFrames * 4);
         }

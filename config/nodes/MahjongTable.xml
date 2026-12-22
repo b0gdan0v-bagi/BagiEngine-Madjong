@@ -2,6 +2,8 @@
 <node name="Table" contentVersion="9">
   <components>
     <component type="MahjongTableComponent" />
+    <!-- The computers' steps and the score table's hold; the table calls it from its update -->
+    <component type="MahjongPaceComponent" />
   </components>
   <children>
     <!-- The table's tiles on the engine's item board (a row for the viewer's hand, a one-row grid for each other hand). The table writes the zones from its layout.

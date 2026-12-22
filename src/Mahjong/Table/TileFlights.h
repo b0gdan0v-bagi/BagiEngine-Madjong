@@ -15,7 +15,7 @@ namespace BECore::Mahjong {
      * not (no peeking).
      */
 
-    /// Well inside the pace of the computers (`kComputerStepSeconds` in the table component), so a flight never changes the pace.
+    /// Well inside the pace of the computers (`kComputerStepSeconds` of `MahjongPaceComponent`), so a flight never changes the pace.
     inline constexpr float kTileFlightSeconds = 0.3f;
     inline constexpr EaseType kTileFlightEase = EaseType::CubicOut;
 

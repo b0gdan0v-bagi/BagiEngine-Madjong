@@ -8,7 +8,7 @@
 #include <BECore/Utils/EnumUtils.h>
 #include <Mahjong/Components/CanvasTouchFloor.h>
 #include <Mahjong/Components/MahjongTableBoard.h>
-#include <Mahjong/ComputerThinking.h>
+#include <Mahjong/Components/MahjongTableState.h>
 #include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/AnimationSpeed.h>
@@ -51,20 +51,13 @@ namespace BECore::Mahjong {
     class MahjongGame;
     class TableSession;
 
-    /// What of a pause that began in a claim window is still to be played with no further pause.
-    CORE_ENUM(ComputerBurst, uint8_t, None, Window, Discard)
-
-    /// The pause before a computer seat plays at `Normal` speed; `MahjongGame::GetAnimationSpeed()` scales it, and the flights and the
-    /// claim marks with it (`Table/AnimationSpeed.h`).
-    inline constexpr float kComputerStepSeconds = 1.0f;
-
     /// The nodes whose `SceneView` canvas gets the regions of the table (`PublishRegions`), by the names of the scene file.
     inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Practice", "Actions", "HandOver"};
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
     /**
      * @brief The table of the active `MahjongGame` on screen: draws the felt, the rack, the panels and the marks under the tiles, shows the
-     *        tiles on the item board, plays the person seats by mouse and buttons and paces the computer seats. What it draws, marks and
+     *        tiles on the item board and plays the person seats by mouse and buttons. What it draws, marks and
      *        animates: `src/Mahjong/Components/CLAUDE.md`, "The table (`MahjongTableComponent`)".
      *
      * **Drawing** only reads the game; the game changes only through the session. Every frame builds a `TableInput` and lays it out
@@ -111,22 +104,12 @@ namespace BECore::Mahjong {
      * **Buttons.** The canvas `Actions` and `ActionsCompact` hold the same buttons by name and exactly one is shown (`NeedsCompactActions`);
      * the legal actions of the person to act decide which buttons show, asked again only when `ButtonsKey` moves, and the answers come as
      * `InputEvents::ActionEvent`s.
-     *
-     * **Pace.** While a computer has to act the component plays one step every `kComputerStepSeconds` of `SceneUpdateEvent` time, and
-     * nothing while a person acts, the cover is up, the table is paused, the tutorial's table is held or the hand is over. A claim window
-     * and the discard after it are one pause, so between computers the time from a discard to the next is the same whether or not a window
-     * opened; a person who acts next gets the turn at once when no window opened and after the pause when one did.
      */
     class MahjongTableComponent : public PointerTargetComponent {
         BE_CLASS(MahjongTableComponent)
     public:
         MahjongTableComponent() = default;
         ~MahjongTableComponent() override;
-
-        /// A computer seat's decision is being computed in the background (only a search seat; a decision with no search is never "thinking").
-        [[nodiscard]] bool ComputerThinks() const {
-            return _thinking.Running();
-        }
 
         /// The next discard declares the calling hand (the button `Declare`).
         [[nodiscard]] bool DeclareNext() const noexcept {
@@ -216,18 +199,6 @@ namespace BECore::Mahjong {
             return _eventWatch.Batch();
         }
 
-        /// Whether the score table is held back so that it does not cover what the end of the hand shows. Two reasons, one time of the
-        /// table, the longer of the two: a hand this table saw being won, whoever won it (not in the tutorial), for
-        /// `kWinHoldSeconds` after the winning tile landed;
-        /// and a mahjong on a discard that beat the claim of a person in a window this component settled itself (never one a control
-        /// client settled), for `kClaimLostSeconds`. The HUD shows `HandOver` only when this is false.
-        [[nodiscard]] bool HandOverHeld() const;
-
-        /// The hold behind a won hand at `Normal` speed (the game's speed scales it); 0 or less holds nothing.
-        void SetWinHoldSeconds(float seconds) noexcept {
-            _winHoldSeconds = seconds;
-        }
-
         /// How many motions of a pointer over the window reached the table instead of a canvas above it: the engine tells no taker of a motion,
         /// so a test that asks "did a canvas take it" compares this before and after.
         [[nodiscard]] uint64_t PointerMotions() const noexcept {
@@ -304,17 +275,6 @@ namespace BECore::Mahjong {
             bool operator==(const DeclareTurn&) const = default;
         };
         [[nodiscard]] static DeclareTurn TurnOf(const MahjongGame& game);
-        /// The hand whose `Moves()` the `_movesSeen` entries belong to; a new match is not the old one however many moves it has made.
-        struct SeenHand {
-            const MahjongGame* game = nullptr;
-            const TableSession* session = nullptr;  // the table shown: the local game, a room and the practice count apart
-            int handsPlayed = -1;
-            size_t settled = 0;
-            uint64_t starts = 0;  // `TableSession::StartCount()`
-
-            bool operator==(const SeenHand&) const = default;
-        };
-        [[nodiscard]] static SeenHand SeenHandOf(const MahjongGame& game);
         /// A left press the pointer watcher saw: its point in the view and the table it was made on
         struct BoardPress {
             float x = 0.0f;
@@ -338,28 +298,10 @@ namespace BECore::Mahjong {
         /// Gives the board its tiles, or takes them off: outside the draw, where a board may not be shown a view. The profile
         /// and the view size are those of the last draw, or of the window before any, so the two agree.
         void PublishTableBoard(const MahjongGame* game);
-        /// Starts the hold of the score table (`HandOverHeld`) when the claim window settled since `serialBefore` ended the hand with a
-        /// mahjong that beat the claim of a person; called only after an action the component carried out itself.
-        void HoldScoreTableIfBeaten(const MahjongGame& game, int serialBefore);
-        /// Holds the score table of the hand shown for `baseSeconds` at the game's speed, or for what is left of its hold if longer.
-        void HoldScoreTable(const MahjongGame& game, float baseSeconds);
-        /// Takes the events of the frame from `_eventWatch` and holds the score table of a hand seen won. After `FollowMoves`, which
-        /// ends the holds of another hand.
+        /// Takes the events of the frame from `_eventWatch` and tells the pace of a hand seen won.
         void FollowEvents(const MahjongGame& game);
-        /// The pace of the computers, once a frame: begins a step at the start of its pause and applies it at the pause end (when a running
-        /// search is slower, when it arrives, never earlier); the rest of a claim window and the discard after it follow with no pause.
-        /// Drops the step in progress when it can no longer be applied, and everything of the pace when another session is shown. After a
-        /// refused action nothing is begun until the table moves.
-        void PlayComputers(MahjongGame& game, float deltaTime);
-        /// Whether something of the table moves by frame time now: its clocks add up the time of the frames, so a loop on demand has to run them all
+        /// Whether something of the table's own moves by frame time now: its clocks add up the time of the frames, so a loop on demand has to run them all
         [[nodiscard]] bool ClockRuns(const MahjongGame& game) const;
-        /// Whether a computer's action was refused on the very table `session` shows
-        [[nodiscard]] bool IsRefused(const TableSession& session) const;
-        /// Forgets the step in progress: the task is cancelled and nothing is applied. The pause already spent stays when `Version()` or
-        /// `StartCount()` moved, so the next frame begins the step again without waiting twice.
-        void DropComputerStep();
-        /// Begins the next step of the actor and hands it to `_thinking`; false when there is none.
-        bool BeginComputerStep(TableSession& session, const HandModel& hand);
         /// Sets `selectedTileText` to the name of `tile` (empty for none), only when the tile or the language changed.
         void PublishSelectedText(Tile tile);
         /// The name on hover, from the layout just built: `tileHoverText` and the plate `TileHoverPlate`, shown exactly while the pointer is
@@ -485,24 +427,8 @@ namespace BECore::Mahjong {
         bool _hoverShown = false;  // the plate `TileHoverPlate` is shown
         Tile _hoverTile;           // the tile `tileHoverText` names now (invalid for none) and the string table version it was worded at
         uint64_t _hoverStringsVersion = 0;
-        DangerMark _hoverDanger = DangerMark::None;   // the danger mark `tileHoverDanger` words now
-        DeclareTurn _declareTurn;                     // the turn `_declareNext` was set on
-        float _computerClock = 0.0f;                  // seconds a computer has been waiting to play
-        const TableSession* _pacedSession = nullptr;  // the table the clock, the step, the burst and the refusal belong to
-        /// A step of a computer: the session `Version()` and `StartCount()` it was begun at.
-        struct StepInProgress {
-            uint64_t version = 0;
-            uint64_t starts = 0;
-        };
-        Optional<StepInProgress> _step;     // begun and not applied yet
-        Optional<StepInProgress> _refused;  // the last step the session refused: while the table is still at it, none is begun
-        ComputerThinking _thinking;         // runs the search of `_step`; ends with the component
-        /// After the first step of a pause that was in a claim window: the other computers of the window and the discard after it go
-        /// without another pause. `_burstSerial` is the window serial before the first step (for `HoldScoreTableIfBeaten`).
-        using Burst = ComputerBurst;
-        Burst _burst = Burst::None;
-        bool _firstInWindow = false;  // the step in progress is the first of its pause and began in a claim window
-        int _burstSerial = 0;
+        DangerMark _hoverDanger = DangerMark::None;  // the danger mark `tileHoverDanger` words now
+        DeclareTurn _declareTurn;                    // the turn `_declareNext` was set on
         SeenHand _seenHand;
         size_t _movesSeen = 0;
         Seat _highlightSeat = kNoSeat;  // the set that blinks: the meld `_highlightMeld` of this seat
@@ -513,10 +439,6 @@ namespace BECore::Mahjong {
         Seat _lostWinner = kNoSeat;            // the seat that won the window whose losers are marked
         Array<bool, kSeatCount> _lostSeats{};  // the seats whose claim lost in it
         float _lostLeft = 0.0f;                // seconds of the marks of that window left, 0 for none
-        float _handOverHoldLeft = 0.0f;        // seconds the score table is still held back, 0 for none
-        SeenHand _handOverHoldOf;              // the hand it is held for: a hold is void in any other
-        bool _handOverHoldWaits = false;       // the winning tile may still be in the air, and the hold does not count down
-        float _winHoldSeconds = kWinHoldSeconds;
         TableEventWatch _eventWatch;
 
         Vector<GeometryVertex> _panelVertices;  // the scratch of `DrawPanel`: cleared before each panel, never made again
