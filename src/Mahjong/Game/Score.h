@@ -146,6 +146,11 @@ namespace BECore::Mahjong {
         int score = 0;
     };
 
+    /// Whether the doubles of a line of this kind are dora: no yaku, so `TotalsOf` is told of them apart.
+    [[nodiscard]] constexpr bool IsDoraLine(ScoreKind kind) noexcept {
+        return kind == ScoreKind::Dora || kind == ScoreKind::UraDora;
+    }
+
     /// The totals of `rules`' score table for these points and doubles under the setting `limit`, clamped as `ScoreBreakdown` says;
     /// zeros for rules with no table, `cap` and `score` 0 under a rounding that is not positive. A limit hand is not scored this way.
     /// `dora` is how many of the `doubles` the dora lines gave.

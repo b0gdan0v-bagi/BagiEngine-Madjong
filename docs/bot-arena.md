@@ -134,11 +134,11 @@ A --compare-rules=no-calling --seeds=20000 --jobs=0
 A --rules=no-one-suit --compare-rules=no-east-factor --focus=easy --seeds=4000 --json
 ```
 
-**Paired or unpaired**, as the header says. When both rules take the same tiles (all shipped presets but `classic-flowers` and `hong-kong`, which have flowers) a
+**Paired or unpaired**, as the header says. When both rules take the same tiles and cut the wall the same way (all shipped presets but `classic-flowers` and `hong-kong`, which have flowers) a
 seed's two hands share a wall: `B - A` is the mean of the per-seed differences with the interval of those, as a paired row. The
 winning score and the losing seat score have no value in a drawn hand and are compared over the seeds with a value under both, so
 such a `B - A` need not be the `B` column minus the `A` column. Rules that take other tiles (those with flowers against those
-without) play other walls: `B - A` is the difference of the two means and its half-width `sqrt(hA^2 + hB^2)`.
+without) or cut the wall elsewhere (those with `doraWall`, the draft `riichi`, against those without) play other walls: `B - A` is the difference of the two means and its half-width `sqrt(hA^2 + hB^2)`.
 
 **The hands.** Compared: drawn %; discards per hand (how long a hand is); declared % (the seats that declared the calling hand); the
 winning score; points moved per hand (what the seats that gained points gained together, 0 in a drawn hand); the losing seat score

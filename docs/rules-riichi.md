@@ -1,6 +1,6 @@
 # The preset `riichi` (draft)
 
-Japanese riichi over the classic procedure: a hand scores **fu** and **han**, needs a **yaku** to win and is paid to the winner alone. The scoring is the file `tools/rules/MahjongRulesRiichi.xml` and no C++ holds a number of it. How a preset file reads and what a formula may ask: `src/Mahjong/Rules/CLAUDE.md`, `docs/rules-in-data.md`.
+Japanese riichi, built over the classic: a hand scores **fu** and **han**, needs a **yaku** to win and is paid to the winner alone. The scoring is the file `tools/rules/MahjongRulesRiichi.xml` and no C++ holds a number of it. How a preset file reads and what a formula may ask: `src/Mahjong/Rules/CLAUDE.md`, `docs/rules-in-data.md`.
 
 The preset is a draft. It stands outside `config/rules/`, so the game, the rooms and the statistics do not know it: a tool plays it with `--rules=tools/rules/MahjongRulesRiichi.xml` and the tests read the file. It moves to `config/rules/` when the game gets its screens and words.
 
@@ -133,16 +133,25 @@ So a mangan is 8000 by a discard and 2000 + 4000 by a self-draw, for East 12000 
 
 The limit of a match under this preset (`limit` of the file) is above any hand, so it cuts nothing.
 
+## The wall, dora, kongs and the last tile
+
+As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`, "The wall with dora" and the kong switches.
+
+- **Wall:** the classic ring and dice, cut into 4 replacement tiles, the live wall (70 tiles after the deal) and a dead part of 5 dora and 5 ura indicators `*`. A replacement is refilled from the live tail, so each kong makes the live wall one tile shorter.
+- **Dora:** one indicator is open at the deal and each kong adds one. A concealed kong opens its own at once; an added or a claimed one after the next discard, before anyone may claim it, or before the next replacement draw [T]. A robbed kong opens none. The ura indicators count only for a winner who declared.
+- **Kongs:** at most 4 a hand over all seats `*`, and none without a live tile. A concealed or an added kong is declared only on a turn with a drawn tile, not right after a chow or a pung, and any own fourth tile may be added `*`. Only kokushi robs a concealed kong `*`.
+- **Last tile** `*`: with the live wall empty a discard is claimed only for mahjong and no kong is declared.
+
+Not here yet: the screens show no indicator, and the kind of another seat's concealed kong stays hidden.
+
 ## What the preset does not have yet
 
-The procedure of a hand is still the classic's. The tables below are the approved rules that later work brings.
+The rest of the procedure of a hand is still the classic's. The list below is the approved rules that later work brings.
 
-- **Wall and dora** `*` unless marked: a dead wall of 14 tiles (4 replacements, 5 dora and 5 ura indicators), the live wall one tile shorter per kong, at most 4 kongs a hand. A concealed kong opens its indicator at once, an open or added one after the next discard or before the next replacement draw [T]. Until then a hand of a play has no dora.
-- **Kongs and the last tile** `*`: any own fourth tile may be added to a pung (now only the drawn one); only kokushi robs a concealed kong; no claim on the last discard and no kong on the last tile.
 - **Riichi** [T]: on a closed waiting hand with 1000 points and a tile left to draw; a bet of 1000 that goes to the winner and is not paid when the declaring discard is taken. The hand is locked: only the drawn tile is discarded, a concealed kong of it only if the wait stays. A hand in furiten may declare. Now the declaration is the classic's, and its yaku ask a closed hand.
 - **Furiten** [T]: no ron on a hand that waits on a tile it discarded, or after letting a winning tile pass until the next own draw (to the end of the hand after riichi). Kuikae: no discard of the claimed tile or of the other end of the claimed chow right after the claim.
 - **End of a hand:** two ron, tenpai payments of 3000 at a drawn wall [W], nagashi mangan, pao (a self-draw: the liable seat pays all; a discard: shared with the discarder; honba are the liable seat's). The abortive draws [T]: nine different 1, 9 and honours in a first draw with no claim (the player may call it), four first discards of one wind, four riichi, four kongs of more than one seat, three ron.
 - **Match** [T]: 25000 to start, 30000 to reach; the dealer repeats on a win or a tenpai draw and after an abortive one; honba add 300 to a ron and 100 to each payment of a self-draw [W], grow on a repeat and on every draw and reset when another seat than the dealer wins `*`; a riichi bet of 1000 `*` goes to the winner, on two ron bets and honba to the nearest after the discarder; choices 3 and 11-14 above; equal scores rank by the starting order; bets left over go to first place.
 - **Red fives** (choice 2).
-- **The computer** does not know the yaku: it claims hands into positions with none, declares nothing and so wins few hands.
+- **The computer** does not know the yaku or the dora: it claims hands into positions with none, declares nothing and so wins few hands.
 - **Screens and online:** words, pages of the rules, the riichi button, indicators, rooms and statistics.

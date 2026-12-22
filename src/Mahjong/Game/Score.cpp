@@ -97,7 +97,7 @@ namespace BECore::Mahjong {
             }
             int dora = 0;
             for (const ScoreLine& line : breakdown.lines) {
-                if (line.kind == ScoreKind::Dora || line.kind == ScoreKind::UraDora) {
+                if (IsDoraLine(line.kind)) {
                     dora = AddSaturating(dora, line.doubles);
                 }
             }

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <tests/ArenaTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 
 /// What a rule changes (`RunRuleEffects`): the rows, the counters of the score lines and the comparison of two rules.
 namespace BECore::Mahjong::Arena {
@@ -150,6 +151,18 @@ namespace BECore::Mahjong::Arena {
 
         const ScoreBreakdown deeper = BuiltBreakdown({{ScoreKind::Win, Tile{}, 20, 0}, {ScoreKind::OneSuitNoHonours, Tile{}, 0, 5}, {ScoreKind::OnlyPungs, Tile{}, 0, 1}}, kLimit);
         EXPECT_EQ(Held(HeldLines(deeper, kLimit, RuleSet{}), ScoreKind::OnlyPungs).addedScore, 0);
+    }
+
+    /// Dora is no yaku: without the only one the hand scores nothing, and a dora line adds only what its doubles are worth.
+    TEST(ArenaRuleEffectsTest, TheOnlyYakuBesideDoraAddsTheWholeScore) {
+        const RuleSet rules = Tests::RiichiPreset().rules;
+        const int limit = rules.limit;
+        const ScoreBreakdown breakdown = BuiltBreakdown(
+            {{ScoreKind::Win, Tile{}, 20, 0}, {ScoreKind::ClosedRon, Tile{}, 10, 0}, {ScoreKind::AllSimples, Tile{}, 0, 1}, {ScoreKind::Dora, Tile{}, 0, 2}}, TotalsOf(30, 3, limit, rules, 2).score);
+        ASSERT_GT(breakdown.score, 0);
+        const Vector<HeldLine> lines = HeldLines(breakdown, limit, rules);
+        EXPECT_EQ(Held(lines, ScoreKind::AllSimples).addedScore, breakdown.score);
+        EXPECT_EQ(Held(lines, ScoreKind::Dora).addedScore, breakdown.score - TotalsOf(30, 1, limit, rules).score);
     }
 
     TEST(ArenaRuleEffectsTest, ALimitHandKeepsItsScoreInsteadOfAnAddedOne) {
@@ -310,6 +323,13 @@ namespace BECore::Mahjong::Arena {
         const RuleEffectsResult single = Played(one);
         EXPECT_EQ(MetricOf(single, RuleMetric::Discards).difference.n, 1u);
         EXPECT_FALSE(MetricOf(single, RuleMetric::Discards).difference.hasInterval);
+    }
+
+    TEST(ArenaRuleEffectsTest, TheWallWithDoraIsCutElsewhereSoItIsComparedUnpaired) {
+        MahjongSettings dora;
+        dora.rules.doraWall = true;
+        EXPECT_FALSE(SameTileSet(MahjongSettings{}, dora));
+        EXPECT_TRUE(SameTileSet(dora, dora));
     }
 
     TEST(ArenaRuleEffectsTest, ThePresetWithFlowersIsComparedUnpairedAndItsBytesDoNotFollowTheThreads) {

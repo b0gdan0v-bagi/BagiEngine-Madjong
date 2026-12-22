@@ -6,17 +6,22 @@
 #include <tests/HandTestSupport.h>
 #include <tests/RiichiTestSupport.h>
 
-/// The hand under the draft preset `riichi`: the model lists and accepts a win exactly when it has a yaku or a yakuman.
+/// The hand under the draft preset `riichi`: the model lists and accepts a win exactly when it has a yaku or a yakuman, and its wall,
+/// kongs and indicators stay sound.
 namespace BECore::Mahjong::Tests {
 
     namespace {
 
         constexpr uint32_t kSeeds = 200;
+        /// The most kongs on the table, one per replacement tile.
+        constexpr int kMostKongs = 4;
 
         /// How often each answer came up, so that the check is not one of a single side.
         struct Seen {
             int withYaku = 0;
             int withoutYaku = 0;
+            /// Of those without a yaku, the hands that hold dora: dora alone is none.
+            int doraOnly = 0;
         };
 
         /// `listed` of a win of `seat` on `tile` is as its shape and its yaku say. `model` is the hand as it stood with the tile still
@@ -40,13 +45,25 @@ namespace BECore::Mahjong::Tests {
                                  .loose = loose,
                                  .lastLiveTile = source == WinSource::SelfDraw && !loose && model.GetWall().LiveCount() == 0};
             const ScoreBreakdown score = ScoreSeat(MakeWinInput(model, win));
-            const bool yaku = score.limitHand.has_value() || score.doubles > 0;
+            int dora = 0;
+            for (const ScoreLine& line : score.lines) {
+                dora += IsDoraLine(line.kind) ? line.doubles : 0;
+            }
+            const bool yaku = score.limitHand.has_value() || score.doubles > dora;
             EXPECT_EQ(listed, yaku) << "seat " << seat << " on " << ToStd(ToString(tile)) << " by " << Name(source);
             (yaku ? seen.withYaku : seen.withoutYaku) += 1;
+            seen.doraOnly += !yaku && dora > 0 ? 1 : 0;
         }
 
         bool ListsMahjong(const HandModel& model, Seat seat) {
             return Has(model.LegalActions(seat), HandAction::MakeClaim(ClaimKind::Mahjong));
+        }
+
+        /// Only thirteen orphans, a yakuman, rob a concealed kong.
+        void CheckRobbedConcealedKong(const HandModel& before, const HandModel& after, Seat seat, Tile tile) {
+            TileCounts counts = CountTiles(before.GetHand(seat).concealed);
+            ++counts[tile.Id()];
+            EXPECT_EQ(ListsMahjong(after, seat), IsThirteenOrphans(counts)) << "seat " << seat << " on the concealed kong of " << ToStd(ToString(tile));
         }
 
         /// The hand of `seed` played by four computers of Normal, every chance to win checked on the way.
@@ -70,11 +87,17 @@ namespace BECore::Mahjong::Tests {
                 const StepResult taken = table.Step(model);
                 ASSERT_TRUE(taken.has_value()) << "seed " << seed;
                 const bool robbable = taken->kind == ActionKind::UpgradeKong;
-                if (taken->kind != ActionKind::Discard && !robbable) {
+                const bool concealed = taken->kind == ActionKind::ConcealedKong;
+                if (taken->kind != ActionKind::Discard && !robbable && !concealed) {
                     continue;
                 }
                 for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                    if (seat != actor) {
+                    if (seat == actor) {
+                        continue;
+                    }
+                    if (concealed) {
+                        CheckRobbedConcealedKong(before, model, seat, taken->tile);
+                    } else {
                         CheckWin(before, seat, taken->tile, robbable ? WinSource::RobbedKong : WinSource::Discard, actor, ListsMahjong(model, seat), seen);
                     }
                 }
@@ -105,8 +128,38 @@ namespace BECore::Mahjong::Tests {
 
         HandModel Begin(const FixedWallSpec& spec, Seat east = kSeat0) {
             HandModel model;
-            EXPECT_TRUE(model.Begin(RiichiSettings(), MakeFixedWall(spec, false, east), MakeSeatWinds(east), Wind::East).has_value());
+            const MahjongSettings settings = RiichiSettings();
+            EXPECT_TRUE(model.Begin(settings, MakeFixedWall(spec, false, east, WallShapeOf(settings.rules)), MakeSeatWinds(east), Wind::East).has_value());
             return model;
+        }
+
+        /// The kongs on the table, the wall and the indicators are as the rules have them, and the restored hand is the same hand.
+        /// Returns the number of kongs.
+        int CheckSound(const HandModel& model, const String& where) {
+            int kongs = 0;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                const Vector<Meld>& melds = model.GetHand(seat).melds;
+                kongs += static_cast<int>(eastl::count_if(melds.begin(), melds.end(), [](const Meld& meld) { return meld.kind == MeldKind::Kong; }));
+            }
+            EXPECT_LE(kongs, kMostKongs) << where;
+            const HandState state = model.Capture();
+            EXPECT_EQ(state.openIndicators + state.pendingIndicators, 1 + kongs) << where;
+            EXPECT_EQ(model.OpenDoraIndicators().size(), static_cast<size_t>(state.openIndicators)) << where;
+            EXPECT_EQ(state.loose.size(), kDoraWallShape.reserve) << where;
+
+            const std::expected<HandModel, String> restored = HandModel::Restore(state);
+            EXPECT_TRUE(restored.has_value()) << where << ": " << restored.error().c_str();
+            if (!restored.has_value()) {
+                return kongs;
+            }
+            EXPECT_EQ(Snapshot(*restored), Snapshot(model)) << where;
+            EXPECT_EQ(restored->OpenDoraIndicators(), model.OpenDoraIndicators()) << where;
+            EXPECT_EQ(restored->Capture().pendingIndicators, state.pendingIndicators) << where;
+            EXPECT_EQ(WallTileIds(restored->GetWall()), WallTileIds(model.GetWall())) << where;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                EXPECT_EQ(restored->LegalActions(seat), model.LegalActions(seat)) << where;
+            }
+            return kongs;
         }
 
     }  // namespace
@@ -118,6 +171,32 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_GT(seen.withYaku, 0);
         EXPECT_GT(seen.withoutYaku, 0);
+        EXPECT_GT(seen.doraOnly, 0);
+    }
+
+    TEST(RiichiPlayTest, PlayoutsKeepTheStateRestorableAndTheIndicatorsOnePerKong) {
+        const MahjongSettings settings = RiichiSettings();
+        int mostKongs = 0;
+        for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
+            MahjongRng rng(seed);
+            const Seat east = static_cast<Seat>(seed % kSeatCount);
+            HandModel model;
+            ASSERT_TRUE(model.Begin(settings, MakeWall(rng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
+            for (int step = 0; model.GetPhase() != Phase::Finished; ++step) {
+                ASSERT_LT(step, kHandStepLimit) << "seed " << seed;
+                mostKongs = eastl::max(mostKongs, CheckSound(model, Format("seed {} step {}", seed, step)));
+                ASSERT_FALSE(HasFailure());
+                const Seat actor = NextActor(model, rng);
+                // Kongs and pungs first: random play almost never gets to a kong.
+                const Vector<HandAction> actions = model.LegalActions(actor);
+                const auto greedy = eastl::find_if(actions.begin(), actions.end(), [](const HandAction& action) {
+                    return action.kind == ActionKind::ConcealedKong || action.kind == ActionKind::UpgradeKong ||
+                           (action.kind == ActionKind::Claim && action.claim != ClaimKind::Mahjong && action.claim != ClaimKind::Chow);
+                });
+                ASSERT_TRUE(model.Apply(actor, greedy != actions.end() ? *greedy : Choose(actions, Mode::NeverWin, rng)).has_value()) << "seed " << seed;
+            }
+        }
+        EXPECT_GE(mostKongs, 2) << "the playouts reach more than one kong";
     }
 
     TEST(RiichiPlayTest, AnOpenHandWithNoYakuCannotWinEitherWay) {

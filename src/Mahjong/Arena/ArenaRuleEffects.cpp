@@ -178,7 +178,9 @@ namespace BECore::Mahjong::Arena {
 
     Vector<HeldLine> HeldLines(const ScoreBreakdown& breakdown, int limit, const RuleSet& rules) {
         Vector<HeldLine> held;
+        int dora = 0;
         for (const ScoreLine& line : breakdown.lines) {
+            dora += IsDoraLine(line.kind) ? line.doubles : 0;
             auto found = eastl::find_if(held.begin(), held.end(), [&line](const HeldLine& one) { return one.kind == line.kind; });
             if (found == held.end()) {
                 HeldLine one;
@@ -194,7 +196,9 @@ namespace BECore::Mahjong::Arena {
                 one.limitHand = true;
                 one.limitScore = breakdown.score;
             } else {
-                one.addedScore = breakdown.score - TotalsOf(breakdown.points - one.points, breakdown.doubles - one.doubles, limit, rules).score;
+                // The dora that stay are still no yaku: without the only one they score nothing.
+                const int doraLeft = dora - (IsDoraLine(one.kind) ? one.doubles : 0);
+                one.addedScore = breakdown.score - TotalsOf(breakdown.points - one.points, breakdown.doubles - one.doubles, limit, rules, doraLeft).score;
             }
         }
         return held;
@@ -211,7 +215,7 @@ namespace BECore::Mahjong::Arena {
     }
 
     bool SameTileSet(const MahjongSettings& a, const MahjongSettings& b) noexcept {
-        return a.flowers == b.flowers;
+        return a.flowers == b.flowers && a.rules.doraWall == b.rules.doraWall;
     }
 
     String ValidateRuleEffectsConfig(const RuleEffectsConfig& config) {
