@@ -25,7 +25,6 @@ namespace BECore::Mahjong {
     /// The zones of the node `HandBoard` (`config/nodes/MahjongTable.xml`)
     struct HandBoardZones {
         static constexpr auto hand = "Hand"_intern;
-        static constexpr auto raised = "Raised"_intern;  ///< one slot for the selected tile, whose rise grows with the tile as no view state can
         static constexpr auto source = "Source"_intern;  ///< where a tile that flies into the hand starts
     };
 

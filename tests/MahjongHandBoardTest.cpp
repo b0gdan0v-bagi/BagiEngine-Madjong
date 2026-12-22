@@ -104,9 +104,7 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_NEAR(centre.y, expected.y, kPixel);
             }
 
-            /// The child `name` of the item of `key`; null when there is none
-            SceneNode* ChildOf(uint32_t key, PoolString name) const {
-                const SceneNode* node = HandBoard()->FindItemNode(key);
+            static SceneNode* FindChild(const SceneNode* node, PoolString name) {
                 if (node != nullptr) {
                     for (const auto& child : node->GetChildren()) {
                         if (child->GetName() == name) {
@@ -117,13 +115,28 @@ namespace BECore::Mahjong::Tests {
                 return nullptr;
             }
 
+            /// The child `name` of the tile of the item of `key`, below the node the state `raised` lifts; null when there is none
+            SceneNode* ChildOf(uint32_t key, PoolString name) const {
+                return FindChild(FindChild(HandBoard()->FindItemNode(key), "Body"_intern), name);
+            }
+
+            /// Where the tile of the item of `key` is seen, a selected one above its slot; empty, and a failure, when there is none
+            Rect TileRect(uint32_t key) const {
+                const SceneNode* face = ChildOf(key, "Face"_intern);
+                if (face == nullptr) {
+                    ADD_FAILURE() << "no face of item " << key;
+                    return {};
+                }
+                return ReadNodeBox(*face->FindTransform(), face->FindRect()).rect;
+            }
+
             bool Shows(int index, const char* mark) const {
                 const SceneNode* node = ChildOf(KeyAt(index), PoolString::Intern(mark));
                 EXPECT_NE(node, nullptr) << mark;
                 return node != nullptr && node->IsVisible();
             }
 
-            /// Every hand slot of the viewer holds the item of its tile, where the layout has the slot (`raised`: of that index, above it)
+            /// Every hand slot of the viewer holds the item of its tile, and shows the tile there (`raised`: of that index, above it)
             void ExpectItemsOnTheSlots(const char* what, Optional<int> raised = std::nullopt) const {
                 const int count = static_cast<int>(Concealed().size());
                 EXPECT_EQ(HandBoard()->GetItemCount(), static_cast<size_t>(count)) << what;
@@ -131,7 +144,8 @@ namespace BECore::Mahjong::Tests {
                     const TileSlot* slot = HandSlot(i);
                     ASSERT_NE(slot, nullptr) << what << " " << i;
                     const Rect expected = raised == i ? RaisedRect(slot->rect) : slot->rect;
-                    EXPECT_TRUE(SameRect(ItemRect(KeyAt(i)), expected, kPixel)) << what << " tile " << i;
+                    EXPECT_TRUE(SameRect(ItemRect(KeyAt(i)), slot->rect, kPixel)) << what << " item " << i;
+                    EXPECT_TRUE(SameRect(TileRect(KeyAt(i)), expected, kPixel)) << what << " tile " << i;
                 }
             }
         };
@@ -176,7 +190,9 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongHandBoardTest, ASelectedTileRisesAsOnTheTable) {
-        for (const MatrixWindow& window : {DesignWindowOf(TableShape::Landscape), PhoneWindows().front()}) {
+        const Vector<MatrixWindow> windows{DesignWindowOf(TableShape::Landscape), DesignWindowOf(TableShape::Portrait), DesignWindowOf(TableShape::Wide), DesignWindowOf(TableShape::Narrow),
+                                           PhoneWindows().front()};
+        for (const MatrixWindow& window : windows) {
             ASSERT_NO_FATAL_FAILURE(StartIn(window));
             Frame();
             const Pair<float, float> point = HandTilePoint(window, 3);
@@ -286,14 +302,8 @@ namespace BECore::Mahjong::Tests {
 
         const auto colorOf = [&](const char* node, const char* part = nullptr) {
             const SceneNode* found = ChildOf(key, PoolString::Intern(node));
-            if (found != nullptr && part != nullptr) {
-                const SceneNode* below = nullptr;
-                for (const auto& child : found->GetChildren()) {
-                    if (child->GetName() == PoolString::Intern(part)) {
-                        below = child.Get();
-                    }
-                }
-                found = below;
+            if (part != nullptr) {
+                found = FindChild(found, PoolString::Intern(part));
             }
             if (found == nullptr) {
                 ADD_FAILURE() << "no node " << node << " " << (part != nullptr ? part : "");
@@ -400,19 +410,49 @@ namespace BECore::Mahjong::Tests {
         EXPECT_NEAR(node->FindTransform()->GetRotationDegrees(), 0.0f, kPixel);
     }
 
-    TEST_F(MahjongHandBoardTest, UnderAPauseTheBoardsMovesLandAtOnce) {
+    TEST_F(MahjongHandBoardTest, UnderAPauseTheBoardsMovesStandAndGoOnAfterIt) {
         ASSERT_NO_FATAL_FAILURE(StartBeforeTheDraw());
         DiscardOfSeat3MakesTheViewerDraw();
         const uint32_t key = KeyAt(IndexOf(kSeat0, T("8s")));
         ASSERT_TRUE(HandBoard()->IsMoving(key));
+        AdvanceTime(kTileFlightSeconds * 0.5f);
 
         _game->OpenOptions();
         ASSERT_TRUE(_game->IsTablePaused());
         UpdateScene();
+        const Rect held = ItemRect(key);
+        for (int frame = 0; frame < 4; ++frame) {
+            AdvanceTime(kTileFlightSeconds);
+            Draw();
+        }
+        EXPECT_TRUE(HandBoard()->IsMoving(key));
+        EXPECT_TRUE(SameRect(ItemRect(key), held, kPixel));
 
+        _game->CloseOptions();
+        UpdateScene();
+        AdvanceTime(kTileFlightSeconds * 0.4f);
+        EXPECT_TRUE(HandBoard()->IsMoving(key)) << "half of the way was left";
+        AdvanceTime(kTileFlightSeconds * 0.2f);
         EXPECT_FALSE(HandBoard()->IsMoving(key));
         Draw();
-        ExpectItemsOnTheSlots("paused");
+        ExpectItemsOnTheSlots("after the pause");
+    }
+
+    TEST_F(MahjongHandBoardTest, AMoveHeldByAPauseLandsWhenTheViewChanges) {
+        ASSERT_NO_FATAL_FAILURE(StartBeforeTheDraw());
+        DiscardOfSeat3MakesTheViewerDraw();
+        const uint32_t key = KeyAt(IndexOf(kSeat0, T("8s")));
+        _game->OpenOptions();
+        UpdateScene();
+        ASSERT_TRUE(HandBoard()->IsMoving(key));
+
+        SetWindow(*_renderer, DesignWindowOf(TableShape::Portrait));
+        Draw();
+        Frame();
+
+        ASSERT_EQ(_table->GetLayout().shape, TableShape::Portrait);
+        EXPECT_FALSE(HandBoard()->IsMoving(key));
+        ExpectItemsOnTheSlots("turned under the pause");
     }
 
     TEST_F(MahjongHandBoardTest, ADiscardedTileLeavesTheBoardAtOnceAndTheRowClosesUpByAMove) {

@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <!-- A tile of the viewer's hand on the item board (config/nodes/MahjongTable.xml), 48x64 as the desktop slot and scaled to the slot of the layout. The shadow and the marks
-     repeat the constants of src/Mahjong/Table/UiPalette.h (MahjongHandBoardTest compares them); a mark is shown by the state the view names -->
+     repeat the constants of src/Mahjong/Table/UiPalette.h (MahjongHandBoardTest compares them); a mark is shown by the state the view names. The root's transform is the
+     board's, so the state raised lifts Body, which holds the whole tile: its y is -kSelectedTileRise (Table/TapSelect.h) and the slot's scale makes the rise grow with the tile -->
 <node contentVersion="9" name="MahjongHandTile">
   <components>
     <component type="TransformComponent" x="0" y="0" />
@@ -9,230 +10,242 @@
       <states>
         <state name="drawn">
           <set>
-            <override node="Drawn" value="true" />
+            <override node="Body/Drawn" value="true" />
           </set>
         </state>
         <state name="chow">
           <set>
-            <override node="Chow" value="true" />
+            <override node="Body/Chow" value="true" />
           </set>
         </state>
         <state name="advised">
           <set>
-            <override node="Advised" value="true" />
+            <override node="Body/Advised" value="true" />
           </set>
         </state>
         <state name="keeps">
           <set>
-            <override node="Keeps" value="true" />
+            <override node="Body/Keeps" value="true" />
           </set>
         </state>
         <state name="windSeat">
           <set>
-            <override node="WindSeat" value="true" />
+            <override node="Body/WindSeat" value="true" />
           </set>
         </state>
         <state name="windRound">
           <set>
-            <override node="WindRound" value="true" />
+            <override node="Body/WindRound" value="true" />
           </set>
         </state>
         <state name="windBoth">
           <set>
-            <override node="WindBoth" value="true" />
+            <override node="Body/WindBoth" value="true" />
           </set>
         </state>
         <state name="veil">
           <set>
-            <override node="Veil" value="true" />
+            <override node="Body/Veil" value="true" />
+          </set>
+        </state>
+        <state name="raised">
+          <set>
+            <override node="Body" component="TransformComponent" property="y" value="-16" />
           </set>
         </state>
       </states>
       <hidden>
-        <node value="Drawn" />
-        <node value="Chow" />
-        <node value="Advised" />
-        <node value="Keeps" />
-        <node value="WindSeat" />
-        <node value="WindRound" />
-        <node value="WindBoth" />
-        <node value="Veil" />
+        <node value="Body/Drawn" />
+        <node value="Body/Chow" />
+        <node value="Body/Advised" />
+        <node value="Body/Keeps" />
+        <node value="Body/WindSeat" />
+        <node value="Body/WindRound" />
+        <node value="Body/WindBoth" />
+        <node value="Body/Veil" />
       </hidden>
     </component>
   </components>
   <children>
-    <node name="ShadowSoft" layer="-2">
+    <node name="Body">
       <components>
         <component type="TransformComponent" x="0" y="0" />
-        <component type="RectComponent" width="52" height="68" />
-        <component type="QuadRendererComponent">
-          <color r="0" g="0" b="0" a="34" />
-        </component>
       </components>
-    </node>
-    <node name="Shadow" layer="-1">
-      <components>
-        <component type="TransformComponent" x="2" y="2" />
-        <component type="RectComponent" width="48" height="64" />
-        <component type="QuadRendererComponent">
-          <color r="0" g="0" b="0" a="70" />
-        </component>
-      </components>
-    </node>
-    <node name="Face">
-      <components>
-        <component type="TransformComponent" x="0" y="0" />
-        <component type="RectComponent" width="48" height="64" />
-        <component type="ItemFaceComponent" spritePrefix="Tile_" />
-        <component type="SpriteRendererComponent" />
-      </components>
-    </node>
-    <node name="Drawn" layer="1">
-      <components>
-        <component type="TransformComponent" x="0" y="0" />
-        <component type="RectComponent" width="48" height="64" />
-        <component type="QuadRendererComponent">
-          <color r="255" g="214" b="80" a="130" />
-        </component>
-      </components>
-    </node>
-    <node name="Chow">
       <children>
-        <node name="Top" layer="1">
+        <node name="ShadowSoft" layer="-2">
           <components>
             <component type="TransformComponent" x="0" y="0" />
-            <component type="RectComponent" width="48" height="3" />
+            <component type="RectComponent" width="52" height="68" />
             <component type="QuadRendererComponent">
-              <color r="255" g="214" b="80" a="200" />
+              <color r="0" g="0" b="0" a="34" />
             </component>
           </components>
         </node>
-        <node name="Bottom" layer="1">
+        <node name="Shadow" layer="-1">
           <components>
-            <component type="TransformComponent" x="0" y="61" />
-            <component type="RectComponent" width="48" height="3" />
+            <component type="TransformComponent" x="2" y="2" />
+            <component type="RectComponent" width="48" height="64" />
             <component type="QuadRendererComponent">
-              <color r="255" g="214" b="80" a="200" />
+              <color r="0" g="0" b="0" a="70" />
             </component>
           </components>
         </node>
-        <node name="Left" layer="1">
-          <components>
-            <component type="TransformComponent" x="0" y="3" />
-            <component type="RectComponent" width="3" height="58" />
-            <component type="QuadRendererComponent">
-              <color r="255" g="214" b="80" a="200" />
-            </component>
-          </components>
-        </node>
-        <node name="Right" layer="1">
-          <components>
-            <component type="TransformComponent" x="45" y="3" />
-            <component type="RectComponent" width="3" height="58" />
-            <component type="QuadRendererComponent">
-              <color r="255" g="214" b="80" a="200" />
-            </component>
-          </components>
-        </node>
-      </children>
-    </node>
-    <node name="Keeps" layer="1">
-      <components>
-        <component type="TransformComponent" x="0" y="58" />
-        <component type="RectComponent" width="48" height="6" />
-        <component type="QuadRendererComponent">
-          <color r="255" g="214" b="80" a="220" />
-        </component>
-      </components>
-    </node>
-    <node name="WindSeat" layer="1">
-      <components>
-        <component type="TransformComponent" x="0" y="0" />
-        <component type="RectComponent" width="48" height="6" />
-        <component type="QuadRendererComponent">
-          <color r="90" g="180" b="255" a="255" />
-        </component>
-      </components>
-    </node>
-    <node name="WindRound" layer="1">
-      <components>
-        <component type="TransformComponent" x="0" y="0" />
-        <component type="RectComponent" width="48" height="6" />
-        <component type="QuadRendererComponent">
-          <color r="200" g="140" b="255" a="255" />
-        </component>
-      </components>
-    </node>
-    <node name="WindBoth">
-      <children>
-        <node name="SeatHalf" layer="1">
+        <node name="Face">
           <components>
             <component type="TransformComponent" x="0" y="0" />
-            <component type="RectComponent" width="24" height="6" />
+            <component type="RectComponent" width="48" height="64" />
+            <component type="ItemFaceComponent" spritePrefix="Tile_" />
+            <component type="SpriteRendererComponent" />
+          </components>
+        </node>
+        <node name="Drawn" layer="1">
+          <components>
+            <component type="TransformComponent" x="0" y="0" />
+            <component type="RectComponent" width="48" height="64" />
+            <component type="QuadRendererComponent">
+              <color r="255" g="214" b="80" a="130" />
+            </component>
+          </components>
+        </node>
+        <node name="Chow">
+          <children>
+            <node name="Top" layer="1">
+              <components>
+                <component type="TransformComponent" x="0" y="0" />
+                <component type="RectComponent" width="48" height="3" />
+                <component type="QuadRendererComponent">
+                  <color r="255" g="214" b="80" a="200" />
+                </component>
+              </components>
+            </node>
+            <node name="Bottom" layer="1">
+              <components>
+                <component type="TransformComponent" x="0" y="61" />
+                <component type="RectComponent" width="48" height="3" />
+                <component type="QuadRendererComponent">
+                  <color r="255" g="214" b="80" a="200" />
+                </component>
+              </components>
+            </node>
+            <node name="Left" layer="1">
+              <components>
+                <component type="TransformComponent" x="0" y="3" />
+                <component type="RectComponent" width="3" height="58" />
+                <component type="QuadRendererComponent">
+                  <color r="255" g="214" b="80" a="200" />
+                </component>
+              </components>
+            </node>
+            <node name="Right" layer="1">
+              <components>
+                <component type="TransformComponent" x="45" y="3" />
+                <component type="RectComponent" width="3" height="58" />
+                <component type="QuadRendererComponent">
+                  <color r="255" g="214" b="80" a="200" />
+                </component>
+              </components>
+            </node>
+          </children>
+        </node>
+        <node name="Keeps" layer="1">
+          <components>
+            <component type="TransformComponent" x="0" y="58" />
+            <component type="RectComponent" width="48" height="6" />
+            <component type="QuadRendererComponent">
+              <color r="255" g="214" b="80" a="220" />
+            </component>
+          </components>
+        </node>
+        <node name="WindSeat" layer="1">
+          <components>
+            <component type="TransformComponent" x="0" y="0" />
+            <component type="RectComponent" width="48" height="6" />
             <component type="QuadRendererComponent">
               <color r="90" g="180" b="255" a="255" />
             </component>
           </components>
         </node>
-        <node name="RoundHalf" layer="1">
+        <node name="WindRound" layer="1">
           <components>
-            <component type="TransformComponent" x="24" y="0" />
-            <component type="RectComponent" width="24" height="6" />
+            <component type="TransformComponent" x="0" y="0" />
+            <component type="RectComponent" width="48" height="6" />
             <component type="QuadRendererComponent">
               <color r="200" g="140" b="255" a="255" />
             </component>
           </components>
         </node>
-      </children>
-    </node>
-    <node name="Advised">
-      <children>
-        <node name="Top" layer="1">
+        <node name="WindBoth">
+          <children>
+            <node name="SeatHalf" layer="1">
+              <components>
+                <component type="TransformComponent" x="0" y="0" />
+                <component type="RectComponent" width="24" height="6" />
+                <component type="QuadRendererComponent">
+                  <color r="90" g="180" b="255" a="255" />
+                </component>
+              </components>
+            </node>
+            <node name="RoundHalf" layer="1">
+              <components>
+                <component type="TransformComponent" x="24" y="0" />
+                <component type="RectComponent" width="24" height="6" />
+                <component type="QuadRendererComponent">
+                  <color r="200" g="140" b="255" a="255" />
+                </component>
+              </components>
+            </node>
+          </children>
+        </node>
+        <node name="Advised">
+          <children>
+            <node name="Top" layer="1">
+              <components>
+                <component type="TransformComponent" x="0" y="0" />
+                <component type="RectComponent" width="48" height="3" />
+                <component type="QuadRendererComponent">
+                  <color r="255" g="214" b="80" a="230" />
+                </component>
+              </components>
+            </node>
+            <node name="Bottom" layer="1">
+              <components>
+                <component type="TransformComponent" x="0" y="61" />
+                <component type="RectComponent" width="48" height="3" />
+                <component type="QuadRendererComponent">
+                  <color r="255" g="214" b="80" a="230" />
+                </component>
+              </components>
+            </node>
+            <node name="Left" layer="1">
+              <components>
+                <component type="TransformComponent" x="0" y="3" />
+                <component type="RectComponent" width="3" height="58" />
+                <component type="QuadRendererComponent">
+                  <color r="255" g="214" b="80" a="230" />
+                </component>
+              </components>
+            </node>
+            <node name="Right" layer="1">
+              <components>
+                <component type="TransformComponent" x="45" y="3" />
+                <component type="RectComponent" width="3" height="58" />
+                <component type="QuadRendererComponent">
+                  <color r="255" g="214" b="80" a="230" />
+                </component>
+              </components>
+            </node>
+          </children>
+        </node>
+        <node name="Veil" layer="1">
           <components>
             <component type="TransformComponent" x="0" y="0" />
-            <component type="RectComponent" width="48" height="3" />
+            <component type="RectComponent" width="48" height="64" />
             <component type="QuadRendererComponent">
-              <color r="255" g="214" b="80" a="230" />
-            </component>
-          </components>
-        </node>
-        <node name="Bottom" layer="1">
-          <components>
-            <component type="TransformComponent" x="0" y="61" />
-            <component type="RectComponent" width="48" height="3" />
-            <component type="QuadRendererComponent">
-              <color r="255" g="214" b="80" a="230" />
-            </component>
-          </components>
-        </node>
-        <node name="Left" layer="1">
-          <components>
-            <component type="TransformComponent" x="0" y="3" />
-            <component type="RectComponent" width="3" height="58" />
-            <component type="QuadRendererComponent">
-              <color r="255" g="214" b="80" a="230" />
-            </component>
-          </components>
-        </node>
-        <node name="Right" layer="1">
-          <components>
-            <component type="TransformComponent" x="45" y="3" />
-            <component type="RectComponent" width="3" height="58" />
-            <component type="QuadRendererComponent">
-              <color r="255" g="214" b="80" a="230" />
+              <color r="0" g="0" b="0" a="140" />
             </component>
           </components>
         </node>
       </children>
-    </node>
-    <node name="Veil" layer="1">
-      <components>
-        <component type="TransformComponent" x="0" y="0" />
-        <component type="RectComponent" width="48" height="64" />
-        <component type="QuadRendererComponent">
-          <color r="0" g="0" b="0" a="140" />
-        </component>
-      </components>
     </node>
   </children>
 </node>

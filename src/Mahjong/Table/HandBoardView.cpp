@@ -20,10 +20,11 @@ namespace BECore::Mahjong {
             static constexpr auto windRound = "windRound"_intern;
             static constexpr auto windBoth = "windBoth"_intern;
             static constexpr auto veil = "veil"_intern;
+            static constexpr auto raised = "raised"_intern;
         };
 
         /// The most states one tile can be in: one wind of the three
-        constexpr size_t kMaxStates = 6;
+        constexpr size_t kMaxStates = 7;
 
         /// The face of a tile for `ItemFaceComponent`, whose prefix is `kSpritePrefix`; interned once
         PoolString FaceOf(Tile tile) {
@@ -65,6 +66,7 @@ namespace BECore::Mahjong {
             add(marks.wind == WindMark::Both, States::windBoth);
             add(marks.advised, States::advised);
             add(marks.veiled, States::veil);
+            add(marks.raised, States::raised);
             return count;
         }
 
@@ -95,8 +97,8 @@ namespace BECore::Mahjong {
             BoardViewItem& item = view.items[i];
             const HandTileMarks marks = i < hand.marks.size() ? hand.marks[i] : HandTileMarks{};
             changed |= Assign(item.key, HandTileKey(hand.concealed, static_cast<int>(i), hand.faceUp));
-            changed |= Assign(item.zone, marks.raised ? PoolString(HandBoardZones::raised) : PoolString(HandBoardZones::hand));
-            changed |= Assign(item.index, marks.raised ? 0 : static_cast<int32_t>(i));
+            changed |= Assign(item.zone, PoolString(HandBoardZones::hand));
+            changed |= Assign(item.index, static_cast<int32_t>(i));
             changed |= Assign(item.face, hand.faceUp ? FaceOf(hand.concealed[i]) : BackFaceOf(*hand.backs));
             Array<PoolString, kMaxStates> states;
             const size_t count = StatesOf(marks, states);

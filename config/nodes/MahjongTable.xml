@@ -23,13 +23,6 @@
             <component type="RowZoneComponent" />
           </components>
         </node>
-        <node name="Raised">
-          <components>
-            <component type="TransformComponent" />
-            <component type="RectComponent" width="0" height="64" />
-            <component type="RowZoneComponent" />
-          </components>
-        </node>
         <node name="Source">
           <components>
             <component type="TransformComponent" />

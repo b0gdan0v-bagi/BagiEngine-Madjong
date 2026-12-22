@@ -12,11 +12,15 @@
 
 namespace BECore::Mahjong {
 
+    /// The duration scale that holds the board's moves where they are: a move then takes this many times its duration, so no frame
+    /// advances it until a publication gives the board a normal scale. The board still asks for frames while a move is held
+    inline constexpr float kHeldDurationScale = 1.0e30f;
+
     /// How the next publication of the hand moves
     struct HandBoardMotion {
         const TileSlot* from = nullptr;  ///< the slot of the last drawn layout a new tile flies from; null: it appears on its slot
         float durationScale = 0.0f;      ///< of the durations of the board's move rules; 0: every item is on its slot at once
-        bool settle = false;             ///< another hand, or the table stands: the running moves land and nothing flies
+        bool settle = false;             ///< another hand: the running moves land and nothing flies
     };
 
     /**
@@ -54,11 +58,10 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool Shows(const TableLayout& layout, const HandBoardInput& hand) const;
 
     private:
-        /// Where the zones lie for a layout: the first slot of the hand, the step to the next and the slot of the raised tile
+        /// Where the zones lie for a layout: the first slot of the hand and the step to the next
         struct Geometry {
             Rect first;
             float pitch = 0.0f;
-            Rect raised;
 
             [[nodiscard]] bool operator==(const Geometry&) const = default;
         };
@@ -104,7 +107,6 @@ namespace BECore::Mahjong {
 
         IntrusivePtr<ItemBoardComponent> _board;
         Zone _hand;
-        Zone _raised;
         Zone _source;
         BoardView _view;
         Optional<Published> _published;

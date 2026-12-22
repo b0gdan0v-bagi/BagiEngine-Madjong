@@ -62,7 +62,7 @@ BAGI_MAHJONG_SAVE_DIR= BAGI_MAHJONG_LOG_DIR= BAGI_MAHJONG_BOARD_HAND=<0|1> pytho
 
 ### What `board_state` answers
 
-The control API reads the hand off the board with no code of the game. From the running game on the position above (one of the 13 items, shortened: its fields `grabbed` and `marks` are left out; the zones `Hand`, `Raised` and `Source` hold 13, 0 and 0):
+The control API reads the hand off the board with no code of the game. From the running game on the position above (one of the 13 items, shortened: its fields `grabbed` and `marks` are left out; the zones `Hand` and `Source` hold 13 and 0):
 
 ```json
 {"centre": {"x": 336.0, "y": 680.0}, "face": "2m", "index": 5, "key": 77, "moving": false,
@@ -75,7 +75,7 @@ The zones carry no `bounds` there, because the prototype gives them no width.
 
 | | |
 |---|---|
-| Nodes per tile of the hand | 22 (two shadows, the face, the marks); about 300 for a hand |
+| Nodes per tile of the hand | 23 (two shadows, the face, the marks); about 300 for a hand |
 | Nodes for a full table on the board | **estimated**, not built: about 1100 at most (the hand as above; some 130 other tiles of 4 to 6 nodes each: two shadows, face, a mark or two) |
 | Added by the prototype (without tests and docs) | about 610 net lines of C++ (`Components/MahjongHandBoard`, `Table/HandBoardView`, the table component, `TileFlights`) and 275 of XML |
 | Table code a move of the hand would remove | about 50 lines: the viewer's marks in the draw, the wind bar, the raised tile. The other seats' hands stay until they move too, and the marks are still worked out in C++ for the view |
@@ -86,8 +86,8 @@ Matched (`tests/MahjongHandBoardTest.cpp`): every hand slot of the layout in the
 
 Did not match, or needed a way round:
 
-- **The raised tile** is a third zone with one slot. A view state can move an item, but by board units that do not scale with the slot, and on a phone the rise scales with the tile.
-- **A discard** takes two publications: one without the tile, then the moves of the rest. A key that leaves a view whose items move stays until the moves land, so the tile would lie in the hand while the table flies it to the pile.
+- **The raised tile** is the view state `raised`, which writes the `y` of `Body`, the child of the prefab that holds the whole tile. A state's own offset is in board units, which do not scale with the slot; a child's place is in the prefab's units, so the rise grows with the tile.
+- **A discard** takes two publications: one without the tile, then the moves of the rest. A key that leaves a view whose items move stays until the moves land, so with one publication the tile would lie in the hand while the table flies it to the pile.
 - **The row re-centred** by a change of the layout does not slide: a zone that moves places its resting items at once.
 - **Draw order:** the board is one block after the table. A tile in the table's flight passes under the board's hand tiles, and nothing of the table can lie between two layers of the hand.
 - **Marks and shadows scale with the tile**; the table's scale with the view. On a phone, where the tile is larger, the board's frames and shadows are thicker.
@@ -119,7 +119,7 @@ The layout's solver finds the tile sizes, so it stays; game code would write eac
 | claimed tile, pile to meld; the other tiles, hand to meld; kongs | moves between zones; the same choice of backs |
 | turn and size on the way | the board does both |
 | a second batch while one flies | the board sends each item on from where it is; the table ends the first flights. Not compared by eye |
-| pause of the table | **differs:** the table freezes its flights, the board has no hold, so the prototype lands them |
+| pause of the table | held: the board is given a very large duration scale (`kHeldDurationScale`), so its moves stand where they are and go on at the next normal one; it keeps asking for frames meanwhile |
 | landing | `IsMoving()` and `itemArrived`; the bursts, the score table's hold and the blink of a new set would ask the board |
 
 ## What it gives, what it costs
@@ -134,12 +134,15 @@ Gives:
 
 Costs: more code than it removes; some 20 nodes a tile against a few draw calls; a second source of truth for marks and colours; the publication outside the draw and its frame of delay; a zero-allocation comparison of views kept by the game.
 
-Possible engine entries, whatever is decided here:
+No engine change is needed for what looked like gaps:
 
-- view state offsets that scale with the slot;
-- dropping one key at once in a view that moves others;
-- a hold for a board's moves (a pause that does not land them);
-- a zone layout for a rectangle's ring of slots.
+| Gap | What does it |
+|---|---|
+| a view state offset that scales with the slot | a state that writes the place of a child node of the prefab |
+| dropping one key at once in a view that moves others | two publications: a view that moves nothing releases a gone key at once |
+| a hold for a board's moves (a pause that does not land them) | `SetDurationScale()` with a very large finite scale; an engine call would only save the frames a held move asks for |
+
+The wall needs no ring zone either: it is rows and grids (above).
 
 ## The decision
 

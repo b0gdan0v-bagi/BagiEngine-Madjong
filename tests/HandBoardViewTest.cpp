@@ -62,7 +62,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(ViewOf({T("1p")}, false, {}, kTileBackSets[1]).items.front().face, "Back_navy"_intern);
     }
 
-    TEST(HandBoardViewTest, TheMarksAreViewStatesAndTheRaisedTileStandsInAZoneOfItsOwn) {
+    TEST(HandBoardViewTest, TheMarksAndTheRaisedTileAreViewStatesOfATileInItsOwnSlot) {
         Vector<HandTileMarks> marks(3);
         marks[0].drawn = true;
         marks[0].wind = WindMark::Both;
@@ -76,8 +76,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(first.states[0], "drawn"_intern);
         EXPECT_EQ(first.states[1], "windBoth"_intern);
         EXPECT_TRUE(view.items[1].states.empty());
-        EXPECT_EQ(view.items[2].zone, HandBoardZones::raised);
-        EXPECT_EQ(view.items[2].index, 0);
+        EXPECT_EQ(view.items[2].zone, HandBoardZones::hand);
+        EXPECT_EQ(view.items[2].index, 2);
+        ASSERT_EQ(view.items[2].states.size(), 1u);
+        EXPECT_EQ(view.items[2].states[0], "raised"_intern);
     }
 
     TEST(HandBoardViewTest, AnUnchangedHandIsNotWrittenAgain) {

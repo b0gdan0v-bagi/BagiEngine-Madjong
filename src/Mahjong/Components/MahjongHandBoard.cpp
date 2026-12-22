@@ -1,7 +1,6 @@
 #include "MahjongHandBoard.h"
 
 #include <EASTL/algorithm.h>
-#include <Mahjong/Table/TapSelect.h>
 
 namespace BECore::Mahjong {
 
@@ -36,7 +35,7 @@ namespace BECore::Mahjong {
         _view.items.clear();
         _published.reset();
         const SceneNode* const node = FindChild(table, kBoardNode);
-        if (node == nullptr || !FindZone(*node, HandBoardZones::hand, _hand) || !FindZone(*node, HandBoardZones::raised, _raised) || !FindZone(*node, HandBoardZones::source, _source)) {
+        if (node == nullptr || !FindZone(*node, HandBoardZones::hand, _hand) || !FindZone(*node, HandBoardZones::source, _source)) {
             return false;
         }
         _board = node->GetComponent<ItemBoardComponent>();
@@ -66,9 +65,6 @@ namespace BECore::Mahjong {
             if (slot.index >= lastIndex) {
                 last = slot.rect;
                 lastIndex = slot.index;
-            }
-            if (static_cast<size_t>(slot.index) < published.count && published.marks[static_cast<size_t>(slot.index)].raised) {
-                geometry.raised = RaisedRect(slot.rect);
             }
         }
         geometry.pitch = lastIndex > 0 ? (last.x - geometry.first.x) / static_cast<float>(lastIndex) : 0.0f;
@@ -127,9 +123,6 @@ namespace BECore::Mahjong {
         }
         if (moved) {
             WriteZone(_hand, now.geometry.first, now.geometry.pitch);
-            if (!now.geometry.raised.IsEmpty()) {
-                WriteZone(_raised, now.geometry.raised, 0.0f);
-            }
         }
         const TileSlot* const from = settle ? nullptr : motion.from;
         if (from != nullptr) {

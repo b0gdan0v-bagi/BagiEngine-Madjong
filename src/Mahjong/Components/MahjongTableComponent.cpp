@@ -1138,9 +1138,12 @@ namespace BECore::Mahjong {
         const HandModel& hand = game.GetMatch().Hand();
         const Seat viewer = BottomSeat(game.GetSession());
         HandBoardMotion motion;
-        motion.durationScale = _flightSeconds > 0.0f ? Seconds(_flightSeconds) / kTileFlightSeconds : 0.0f;
+        // A table that stands holds the board's moves, as it holds its own flights
+        if (_flightSeconds > 0.0f) {
+            motion.durationScale = TableIsLive(game) ? Seconds(_flightSeconds) / kTileFlightSeconds : kHeldDurationScale;
+        }
         // `_seenHand` is that of the last draw
-        motion.settle = !TableIsLive(game) || SeenHandOf(game) != _seenHand;
+        motion.settle = SeenHandOf(game) != _seenHand;
         // Nothing flies into an empty board: it was just switched on, or the table was away
         if (motion.settle || !_handBoard.HasHand()) {
             return motion;
