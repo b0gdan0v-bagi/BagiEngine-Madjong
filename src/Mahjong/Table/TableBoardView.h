@@ -34,7 +34,6 @@ namespace BECore::Mahjong {
 
     /// The zones of the node `TileBoard` (`config/nodes/MahjongTable.xml`)
     struct TableBoardZones {
-        static constexpr auto source = "Source"_intern;  ///< where a tile that flies into the hand starts
         /// The sides of the wall ring, a row at the top and at the bottom and a column at each side. A stack's index in its side is its
         /// cell counted left to right or top to bottom; a corner belongs to the side that leads to it clockwise
         static constexpr auto wallTop = "WallTop"_intern;
@@ -64,7 +63,7 @@ namespace BECore::Mahjong {
         Span<const HandTileMarks> marks;               ///< of the viewer's hand, by index; a tile past the end has none
         const TileBackSet* backs = &kTileBackSets[0];  ///< an element of `kTileBackSets`
         Span<const TileFlight> flights;                ///< the tiles in the air: the slots they are bound for and leave
-        const TableLayout* sources = nullptr;          ///< the layout the flights start from; null: a slot one of them is bound for has no item
+        const TableLayout* sources = nullptr;          ///< the layout the flights start from; null: they are not looked at
         int pendingDiscard = -1;                       ///< the entry of the pile the viewer may claim; -1: none
         int lastDiscard = -1;                          ///< the entry of the pile that was the last move; -1: none
     };

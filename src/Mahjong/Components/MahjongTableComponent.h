@@ -62,7 +62,7 @@ namespace BECore::Mahjong {
     inline constexpr const char* kRegionNodes[] = {"Hud", "SeatPlates", "CenterPanel", "Hints", "HintsButton", "HintsWhy", "Practice", "Actions", "HandOver"};
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
-    /// The environment variable that puts the table's resting tiles on the item board (`TileBoard`): set and not `0`, read when the table is
+    /// The environment variable that puts the table's tiles on the item board (`TileBoard`): set and not `0`, read when the table is
     /// attached.
     inline constexpr const char* kBoardHandVariable = "BAGI_MAHJONG_BOARD_HAND";
 
@@ -148,7 +148,7 @@ namespace BECore::Mahjong {
             return _chowTakes;
         }
 
-        /// Puts the table's resting tiles on the item board, or takes them back, whatever `kBoardHandVariable` says; seen from the next update on.
+        /// Puts the table's tiles on the item board, or takes them back, whatever `kBoardHandVariable` says; seen from the next update on.
         void UseBoardHand(bool use) noexcept {
             _useBoardHand = use;
         }
@@ -323,17 +323,12 @@ namespace BECore::Mahjong {
         };
         /// Reads the buttons of the last draw for the chow; `_keeps` and `_windDoubles` are made again only when their keys moved.
         [[nodiscard]] ViewerHandLook LookAtViewerHand(const MahjongGame& game);
-        /// The table of `layout` as the board takes it, without the slots `flights` are bound for; refers to what it is given
-        [[nodiscard]] TableBoardInput BoardInputOf(const MahjongGame& game, const TableLayout& layout, const ViewerHandLook& look, Span<const TileFlight> flights) const;
-        /// Whether the board stands in for the draw of the resting tiles
+        /// The table of `layout` as the board takes it, with no tile in the air; refers to what it is given
+        [[nodiscard]] TableBoardInput BoardInputOf(const MahjongGame& game, const TableLayout& layout, const ViewerHandLook& look) const;
+        /// Whether the board stands in for the draw of the tiles
         [[nodiscard]] bool BoardDraws() const noexcept {
             return _useBoardHand && _tableBoard.Found() && _layoutSpec.has_value();
         }
-        /// How the board takes the table of this update: a tile flies into the hand where `PlanFlights` would fly it from the last drawn table.
-        [[nodiscard]] TableBoardMotion BoardMotionOf(const MahjongGame& game) const;
-        /// The flights `_flights` will hold after the next draw, worked out before it as `PlanBatch` will: a tile about to fly is not the
-        /// board's for one frame either. `layout` is the one that draw will build. Valid until the next call or draw
-        [[nodiscard]] Span<const TileFlight> FlightsOfNextDraw(const MahjongGame& game, const TableLayout& layout);
         /// Gives the board its tiles, or takes them off: outside the draw, where a board may not be shown a view. The profile
         /// and the view size are those of the last draw, or of the window before any, so the two agree.
         void PublishTableBoard(const MahjongGame* game);
@@ -385,8 +380,6 @@ namespace BECore::Mahjong {
         /// Whether a frame of `hand` can have a tile to fly against `before`: a move past the first `movesSeen`, a tile drawn from the wall
         /// or a win on a discard, which is no move
         [[nodiscard]] static bool MayFly(const TableSnapshot& before, const HandModel& hand, size_t movesSeen);
-        /// The batch `after` starts against `before`; none when it starts none and the running flights go on
-        [[nodiscard]] Optional<Vector<TileFlight>> NextBatch(const TableSnapshot& before, const TableSnapshot& after, Span<const HandMove> fresh) const;
         /// Plans the flights of `_shown` against `before`, the frame drawn last: a new batch ends the running flights at their targets; a
         /// restart, another viewer, view size, shape or layout profile starts with none.
         void PlanBatch(const TableSnapshot& before, const NewMoves& news, const HandModel& hand);
@@ -419,9 +412,10 @@ namespace BECore::Mahjong {
         TableSnapshot _previous;                         // `OnDraw` swaps the two and refills one, so their lists keep their capacity
         TableInput _input;                               // kept for the capacity of its lists
         MahjongTableBoard _tableBoard;                   // the tiles on the item board
-        TableLayout _boardLayout;                        // the layout `PublishTableBoard` builds, kept for the capacity of its slots
-        TableSnapshot _upcoming;                         // `FlightsOfNextDraw`: the frame the next draw will show,
-        Vector<TileFlight> _upcomingFlights;             // and the batch it will start
+        TableSnapshot _given;                            // the table the board was given last, what its next batch is planned against,
+        TableSnapshot _giving;                           // and the one being given: the two trade places, as `_shown` and `_previous` do
+        SeenHand _givenHand;                             // the hand of `_given`
+        size_t _givenMoves = 0;                          // and how many `Moves()` it had made
         bool _useBoardHand = false;                      // `UseBoardHand()`
         Vector<TileFlight> _flights;                     // the tiles in the air, flying to slots of `_shown.layout`
         float _flightElapsed = 0.0f;                     // seconds since the batch of `_flights` was planned

@@ -97,10 +97,7 @@ A hidden tile is named by its place, so neither its key nor its face says what i
 
 | Flight of the table | On the board |
 |---|---|
-| draw, wall to the viewer's hand | done, from the zone `Source`; `from` / `fromIndex` can now name the stack |
-| win on a discard, pile to the viewer's hand | done, the same way |
-| an opponent's draw, every discard | not yet: a move between two zones; for a hand of backs the game must give the key of the slot it leaves from (the table takes the middle one) |
-| claimed tile, pile to meld; the other tiles, hand to meld; kongs | not yet: moves between zones; the same choice of backs |
+| draws, discards, claims, kongs, a win on a discard | done: an item new to the board starts at the zone and index of the slot the flight leaves (`from` / `fromIndex`); a hand of backs is left from its middle slot |
 | turn and size on the way | the board does both |
 | a second batch while one flies | the board sends each item on from where it is; the table ends the first flights. Not compared by eye |
 | pause of the table | held: the board is given a very large duration scale (`kHeldDurationScale`), so its moves stand where they are and go on at the next normal one; it keeps asking for frames meanwhile |

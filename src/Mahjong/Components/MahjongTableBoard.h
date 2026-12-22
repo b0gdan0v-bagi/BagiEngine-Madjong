@@ -19,9 +19,8 @@ namespace BECore::Mahjong {
 
     /// How the next publication of the table moves
     struct TableBoardMotion {
-        const TileSlot* from = nullptr;  ///< the slot of the last drawn layout a new tile of the viewer's hand flies from; null: it appears on its slot
-        float durationScale = 0.0f;      ///< of the durations of the board's move rules; 0: every item is on its slot at once
-        bool settle = false;             ///< another hand: the running moves land and nothing flies
+        float durationScale = 0.0f;  ///< of the durations of the board's move rules; 0: every item is on its slot at once
+        bool settle = false;         ///< another hand: the running moves land and nothing flies
     };
 
     /**
@@ -44,9 +43,8 @@ namespace BECore::Mahjong {
             return !_view.items.empty();
         }
 
-        /// Shows @p table on the slots of its layout. A change of the viewer, the shape or the view size settles too, whatever @p motion
-        /// says. What left its zone goes first, in a view of its own: else the board would keep a tile until the row had closed up,
-        /// while the table flies it to the pile already
+        /// Shows @p table on the slots of its layout, its flights as moves from the slots of `TableBoardInput::sources`, which has to be
+        /// the layout of the publication before. A change of the viewer, the shape or the view size settles too, whatever @p motion says
         void Publish(const TableBoardInput& table, const TableBoardMotion& motion);
 
         /// Whether the tile of the viewer's hand slot @p index is on its way there
@@ -126,14 +124,13 @@ namespace BECore::Mahjong {
         static void WriteBlock(const Zone<GridZoneComponent>& zone, const Block& block);
         /// Puts the four sides of the ring on @p ring
         void WriteWall(const Rect& ring);
-        /// Puts the slot of `Source` where @p from is, turned as it is
-        void WriteSource(const TileSlot& from);
+        /// Puts every zone on the slots of @p geometry
+        void WriteZones(const Geometry& geometry);
 
         IntrusivePtr<ItemBoardComponent> _board;
         Zone<RowZoneComponent> _hand;
         Array<Zone<GridZoneComponent>, kSeatCount - 1> _otherHands;  // as `Geometry::others`
-        Zone<RowZoneComponent> _source;
-        Array<Zone<GridZoneComponent>, kSeatCount> _piles;  // by screen position, as the melds and bonus rows
+        Array<Zone<GridZoneComponent>, kSeatCount> _piles;           // by screen position, as the melds and bonus rows
         Array<Array<Zone<GridZoneComponent>, kMaxMelds>, kSeatCount> _melds;
         Array<Zone<GridZoneComponent>, kSeatCount> _bonus;
         Zone<RowZoneComponent> _wallTop;

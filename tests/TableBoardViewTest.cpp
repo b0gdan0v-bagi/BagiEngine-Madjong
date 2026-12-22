@@ -161,23 +161,6 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(TableBoardViewTest, ASlotATileFliesToHasNoItemAndTheOthersKeepTheirCells) {
-        Writer table;
-        const HandState state = TableState();
-        const Vector<TileFlight> flights{{.key = {SlotRole::DiscardTile, kSeat0, 0, 0}}};
-        table.flights = {flights.data(), flights.size()};
-        table.Write(state);
-
-        EXPECT_EQ(table.view.items.size(), 4u + 1u + 3u + 4u + 3u + 2u + 2u + 2u) << "one pile tile less";
-        EXPECT_EQ(table.At(Discards(0), 1)->face, "Nw"_intern);
-        EXPECT_EQ(table.At(Discards(2), 0)->face, "9m"_intern);
-
-        table.flights = {};
-        EXPECT_FALSE(table.Shows(state));
-        EXPECT_TRUE(table.Write(state));
-        EXPECT_EQ(table.At(Discards(0), 0)->face, "Ew"_intern);
-    }
-
     TEST(TableBoardViewTest, ATileInTheAirComesFromTheZoneAndIndexOfItsSourceAndNoOtherItemDoes) {
         const HandState state = TableState();
         const TableLayout before = MakeTableLayout(InputOfModel(HandModel::ForDisplay(state)));

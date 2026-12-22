@@ -42,7 +42,7 @@ namespace BECore::Mahjong {
         _view.items.clear();
         _published.reset();
         const SceneNode* const node = FindChild(table, kBoardNode);
-        if (node == nullptr || !FindZone(*node, TableBoardZones::Side(0).hand, _hand) || !FindZone(*node, TableBoardZones::source, _source)) {
+        if (node == nullptr || !FindZone(*node, TableBoardZones::Side(0).hand, _hand)) {
             return false;
         }
         if (!FindZone(*node, TableBoardZones::wallTop, _wallTop) || !FindZone(*node, TableBoardZones::wallBottom, _wallBottom) || !FindZone(*node, TableBoardZones::wallRight, _wallRight) ||
@@ -174,13 +174,19 @@ namespace BECore::Mahjong {
         _wallLeft.layout->SetSlotSize({stack, stack});
     }
 
-    void MahjongTableBoard::WriteSource(const TileSlot& from) {
-        const Rect upright = UprightRect(from.rect, from.rotation);
-        _source.transform->SetPosition({upright.x, upright.y, 0.0f});
-        // The box is the slot's, so that the turn is about its centre
-        _source.rect->SetSize({upright.w, upright.h});
-        _source.layout->SetSlotSize({upright.w, upright.h});
-        _source.transform->SetRotationDegrees(from.rotation);
+    void MahjongTableBoard::WriteZones(const Geometry& geometry) {
+        WriteRow(_hand, geometry.first, geometry.pitch);
+        for (int position = 0; position < kSeatCount; ++position) {
+            if (position > 0) {
+                WriteBlock(_otherHands[position - 1], geometry.others[position - 1]);
+            }
+            WriteBlock(_piles[position], geometry.piles[position]);
+            WriteBlock(_bonus[position], geometry.bonus[position]);
+            for (int meld = 0; meld < kMaxMelds; ++meld) {
+                WriteBlock(_melds[position][meld], geometry.melds[position][meld]);
+            }
+        }
+        WriteWall(geometry.wall);
     }
 
     void MahjongTableBoard::Publish(const TableBoardInput& table, const TableBoardMotion& motion) {
@@ -193,57 +199,43 @@ namespace BECore::Mahjong {
         if (settle) {
             _board->FinishMoves();
         }
-        if (_published == now && TableBoardViewShows(table, _view)) {
+        // A batch of flights is given once, so it is not left out for a table that looks as before
+        if (table.flights.empty() && _published == now && TableBoardViewShows(table, _view)) {
             return;
         }
-        const bool moved = !_published || _published->geometry != now.geometry;
+        const Optional<Published> former = _published;
         _published = now;
         _former = _view;
         WriteTableBoardView(table, _view);
         const size_t shown = _former.items.size();
-        // A key that changes zone is let go too: the board has no move between two zones, and a new tile of the hand flies from `Source`
+        // What is let go here is new to the board in the view below: what is gone (the row would else keep it until it had closed up), what
+        // changes zone (only a tile with a source moves across) and what comes from a source, under a key the board may show already
         eastl::erase_if(_former.items, [&](const BoardViewItem& item) {
-            const BoardViewItem* now = FindItem(_view, item.key);
-            return now == nullptr || now->zone != item.zone;
+            const BoardViewItem* next = FindItem(_view, item.key);
+            return next == nullptr || next->zone != item.zone || !next->from.Empty();
         });
         if (_former.items.size() != shown) {
             _board->Show(_former);
         }
-        if (moved) {
-            WriteRow(_hand, now.geometry.first, now.geometry.pitch);
-            for (int position = 0; position < kSeatCount; ++position) {
-                if (position > 0) {
-                    WriteBlock(_otherHands[position - 1], now.geometry.others[position - 1]);
+        if (!former || former->geometry != now.geometry) {
+            if (!settle) {
+                // A grid squeezes the rows past those it declares, which would move the resting tiles of a pile that takes another row
+                for (int position = 0; position < kSeatCount; ++position) {
+                    Block grown = former->geometry.piles[position];
+                    if (grown.rows > 0 && now.geometry.piles[position].rows > grown.rows) {
+                        grown.rows = now.geometry.piles[position].rows;
+                        WriteBlock(_piles[position], grown);
+                    }
                 }
-                WriteBlock(_piles[position], now.geometry.piles[position]);
-                WriteBlock(_bonus[position], now.geometry.bonus[position]);
-                for (int meld = 0; meld < kMaxMelds; ++meld) {
-                    WriteBlock(_melds[position][meld], now.geometry.melds[position][meld]);
-                }
+                // Before the zones are written, so that each move starts where its tile stands, also in a zone or from one that changes here
+                _board->Show(_view);
             }
-            WriteWall(now.geometry.wall);
+            WriteZones(now.geometry);
         }
-        const TileSlot* const from = settle ? nullptr : motion.from;
-        if (from != nullptr) {
-            WriteSource(*from);
-        }
-
-        // One tile flies into the hand. More new keys at once are a hand turned over or dealt, which comes from nowhere
-        BoardViewItem* arriving = nullptr;
-        size_t added = 0;
-        for (BoardViewItem& item : _view.items) {
-            if (item.zone == TableBoardZones::Side(0).hand && FindItem(_former, item.key) == nullptr) {
-                arriving = &item;
-                ++added;
-            }
-        }
-        if (from != nullptr && added == 1) {
-            arriving->from = TableBoardZones::source;
-        }
-        // A zone that moved is caught up with by Show(), whatever the order of the updates of this component and the board
+        // Bound for the zones as written
         _board->Show(_view);
-        if (added == 1) {
-            arriving->from = {};  // a later key at this index comes from nowhere
+        for (BoardViewItem& item : _view.items) {
+            item.from = {};  // an item made again later, on a woken board, comes from nowhere
         }
     }
 

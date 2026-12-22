@@ -637,8 +637,9 @@ namespace BECore::Mahjong::Tests {
             return nullptr;
         }
 
-        /// Puts the viewer's hand on the item board. The item prefab is read from the source tree; the faces are the sprites of the game's
-        /// library with textures of their own, so that a draw of the board is no draw of the table's atlas. An update publishes the hand.
+        /// Puts every resting and flying tile of the table on the item board. The item prefab is read from the source tree; the faces are the
+        /// sprites of the game's library with textures of their own, so that a draw of the board is no draw of the table's atlas. An update
+        /// publishes the tiles.
         void UseBoardHand() {
             ItemBoardComponent* board = TileBoard();
             if (board == nullptr) {

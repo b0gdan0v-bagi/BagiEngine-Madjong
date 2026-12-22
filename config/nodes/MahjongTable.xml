@@ -4,14 +4,14 @@
     <component type="MahjongTableComponent" />
   </components>
   <children>
-    <!-- The table's tiles on the engine's item board (a row for the viewer's hand, a one-row grid for each other hand), behind BAGI_MAHJONG_BOARD_HAND; off, the board is never shown a view. The table writes the zones from its layout -->
+    <!-- The table's tiles on the engine's item board (a row for the viewer's hand, a one-row grid for each other hand), behind BAGI_MAHJONG_BOARD_HAND; off, the board is never shown a view. The table writes the zones from its layout.
+         Every flight is one move, whatever the two zones, and a tile in the air lies over the marks of the resting ones, its shadow too -->
     <node name="TileBoard">
       <components>
-        <component type="ItemBoardComponent" prefab="nodes/MahjongHandTile">
+        <component type="ItemBoardComponent" prefab="nodes/MahjongHandTile" flightLayer="4">
           <moves>
             <!-- kTileFlightSeconds and kTileFlightEase of Table/TileFlights.h; the component scales them by the speed -->
-            <move from="Source" to="HandBottom" duration="0.3" ease="CubicOut" />
-            <move from="HandBottom" to="HandBottom" duration="0.3" ease="CubicOut" />
+            <move duration="0.3" ease="CubicOut" />
           </moves>
         </component>
       </components>
@@ -55,7 +55,7 @@
           <components>
             <component type="TransformComponent" />
             <component type="RectComponent" width="0" height="0" />
-            <component type="GridZoneComponent" />
+            <component type="GridZoneComponent" columns="1" />
           </components>
         </node>
         <node name="WallBottom">
@@ -69,7 +69,7 @@
           <components>
             <component type="TransformComponent" />
             <component type="RectComponent" width="0" height="0" />
-            <component type="GridZoneComponent" />
+            <component type="GridZoneComponent" columns="1" />
           </components>
         </node>
         <!-- The melds and bonus rows come before the hand: the board draws zone by zone, and a raised tile rises over the bonus row -->
@@ -235,13 +235,6 @@
           </components>
         </node>
         <node name="HandBottom">
-          <components>
-            <component type="TransformComponent" />
-            <component type="RectComponent" width="0" height="64" />
-            <component type="RowZoneComponent" />
-          </components>
-        </node>
-        <node name="Source">
           <components>
             <component type="TransformComponent" />
             <component type="RectComponent" width="0" height="64" />

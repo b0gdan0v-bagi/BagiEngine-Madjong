@@ -218,13 +218,10 @@ namespace BECore::Mahjong {
             const Seat viewer = table.layout.viewer;
             Array<int32_t, kSeatCount> piles{};
             for (const TileSlot& slot : table.layout.slots) {
-                // The index of a discard in its zone is its cell in the seat's own pile, counted whether or not a flight leaves it out
+                // The index of a discard in its zone is its cell in the seat's own pile
                 const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
                 const auto flight = eastl::find_if(table.flights.begin(), table.flights.end(), [&](const TileFlight& candidate) { return candidate.key.Matches(slot); });
-                const bool flown = flight != table.flights.end();
-                if (flown && table.sources == nullptr) {
-                    continue;
-                }
+                const bool flown = table.sources != nullptr && flight != table.flights.end();
                 SlotShown shown;
                 const TableBoardSlot at = BoardSlotAt(viewer, slot, cell);
                 shown.zone = at.zone;
