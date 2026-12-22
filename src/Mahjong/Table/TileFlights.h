@@ -67,6 +67,13 @@ namespace BECore::Mahjong {
         float fromRotation = 0.0f;
     };
 
+    /// The slot of `before` a drawn tile flies from: the last wall stack; null when the wall of the new table, `wallRemaining`, gave nothing.
+    [[nodiscard]] const TileSlot* DrawSourceSlot(const TableSnapshot& before, int wallRemaining);
+
+    /// The slot of `before` a winning discard flies from: the last one of the pile; null when the entry is still in the new pile of
+    /// `pileSize` tiles, or `before` had won already.
+    [[nodiscard]] const TileSlot* WinSourceSlot(const TableSnapshot& before, size_t pileSize);
+
     /**
      * @brief The slots of `after` that are new since `before` and where each comes from.
      *

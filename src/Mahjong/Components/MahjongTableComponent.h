@@ -325,6 +325,12 @@ namespace BECore::Mahjong {
         [[nodiscard]] ViewerHandLook LookAtViewerHand(const MahjongGame& game);
         /// The hand of `look` as the board takes it
         [[nodiscard]] HandBoardInput BoardInputOf(const MahjongGame& game, const ViewerHandLook& look) const;
+        /// Whether the board stands in for the draw of the viewer's hand
+        [[nodiscard]] bool BoardHoldsHand() const noexcept {
+            return _useBoardHand && _handBoard.Found() && _layoutSpec.has_value();
+        }
+        /// How the board takes the hand of this update: a tile flies in where `PlanFlights` would fly it from the last drawn table.
+        [[nodiscard]] HandBoardMotion BoardMotionOf(const MahjongGame& game) const;
         /// Gives the board the viewer's hand, or takes it off: outside the draw, where a board may not be shown a view. The profile
         /// and the view size are those of the last draw, or of the window before any, so the two agree.
         void PublishHandBoard(const MahjongGame* game);

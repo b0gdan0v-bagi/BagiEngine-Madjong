@@ -170,24 +170,20 @@ namespace BECore::Mahjong {
 
             /// The drawn tile: the hand slot of the drawn index flies from the last stack of the wall.
             void PlanDraw(const TileSlot& slot) {
-                if (!IsSeat(_after.drawSeat) || slot.seat != _after.drawSeat || slot.index != _after.drawIndex || _after.wallRemaining >= _before.wallRemaining) {
+                if (!IsSeat(_after.drawSeat) || slot.seat != _after.drawSeat || slot.index != _after.drawIndex) {
                     return;
                 }
-                if (const TileSlot* stack = LastWallStack(_before.layout)) {
+                if (const TileSlot* stack = DrawSourceSlot(_before, _after.wallRemaining)) {
                     Add(slot, *stack);
                 }
             }
 
             /// The winning tile of a mahjong on a discard: the hand slot of the winner flies from the pile slot the discard left.
             void PlanWin(const TileSlot& slot) {
-                if (!IsSeat(_after.winSeat) || IsSeat(_before.winSeat) || slot.seat != _after.winSeat || slot.index != _after.winIndex) {
+                if (!IsSeat(_after.winSeat) || slot.seat != _after.winSeat || slot.index != _after.winIndex) {
                     return;
                 }
-                const size_t last = _beforePile.size();
-                if (last == 0 || _after.pile.size() >= last) {
-                    return;
-                }
-                if (const TileSlot* pileSlot = FindSlot(_before.layout, SlotKey{SlotRole::DiscardTile, _beforePile[last - 1].seat, static_cast<int>(last) - 1, 0})) {
+                if (const TileSlot* pileSlot = WinSourceSlot(_before, _after.pile.size())) {
                     Add(slot, *pileSlot);
                 }
             }
@@ -202,6 +198,23 @@ namespace BECore::Mahjong {
         };
 
     }  // namespace
+
+    const TileSlot* DrawSourceSlot(const TableSnapshot& before, int wallRemaining) {
+        return wallRemaining < before.wallRemaining ? LastWallStack(before.layout) : nullptr;
+    }
+
+    const TileSlot* WinSourceSlot(const TableSnapshot& before, size_t pileSize) {
+        const size_t last = before.pile.size();
+        if (IsSeat(before.winSeat) || last == 0 || pileSize >= last) {
+            return nullptr;
+        }
+        for (const TileSlot& slot : before.layout.slots) {
+            if (slot.role == SlotRole::DiscardTile && slot.index == static_cast<int>(last) - 1) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
 
     Vector<TileFlight> PlanFlights(const TableSnapshot& before, const TableSnapshot& after, Span<const HandMove> newMoves) {
         if (before.layout.slots.empty() || before.layout.viewer != after.layout.viewer || before.layout.viewWidth != after.layout.viewWidth || before.layout.viewHeight != after.layout.viewHeight) {

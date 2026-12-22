@@ -903,6 +903,9 @@ namespace BECore::Mahjong {
     }
 
     bool MahjongTableComponent::FliesTo(SlotRole role, Seat seat, int index) const noexcept {
+        if (role == SlotRole::HandTile && seat == _shown.layout.viewer && BoardHoldsHand() && _handBoard.IsMoving(index)) {
+            return true;
+        }
         return eastl::any_of(_flights.begin(), _flights.end(), [&](const TileFlight& flight) { return flight.key.role == role && flight.key.seat == seat && flight.key.index == index; });
     }
 
@@ -971,6 +974,10 @@ namespace BECore::Mahjong {
         if (!planned.empty()) {
             EndFlights();  // the running flights end at their targets: their slots are drawn in place from now on
             _flights = eastl::move(planned);
+            // The board flies what comes into the viewer's hand (`PublishHandBoard`)
+            if (BoardHoldsHand()) {
+                eastl::erase_if(_flights, [&](const TileFlight& flight) { return flight.key.role == SlotRole::HandTile && flight.key.seat == now.viewer; });
+            }
         }
         if (news.setLaid) {
             _highlightWaits = eastl::any_of(_flights.begin(), _flights.end(),
@@ -1124,7 +1131,26 @@ namespace BECore::Mahjong {
         _input.profile = profile;
         RebuildTableLayout(_boardLayout, _input, *_layoutSpec, view.width, view.height);
         const ViewerHandLook look = LookAtViewerHand(*game);
-        _handBoard.Publish(_boardLayout, BoardInputOf(*game, look));
+        _handBoard.Publish(_boardLayout, BoardInputOf(*game, look), BoardMotionOf(*game));
+    }
+
+    HandBoardMotion MahjongTableComponent::BoardMotionOf(const MahjongGame& game) const {
+        const HandModel& hand = game.GetMatch().Hand();
+        const Seat viewer = BottomSeat(game.GetSession());
+        HandBoardMotion motion;
+        motion.durationScale = _flightSeconds > 0.0f ? Seconds(_flightSeconds) / kTileFlightSeconds : 0.0f;
+        // `_seenHand` is that of the last draw
+        motion.settle = !TableIsLive(game) || SeenHandOf(game) != _seenHand;
+        // Nothing flies into an empty board: it was just switched on, or the table was away
+        if (motion.settle || !_handBoard.HasHand()) {
+            return motion;
+        }
+        if (hand.DrawnTile(viewer).IsValid()) {
+            motion.from = DrawSourceSlot(_shown, static_cast<int>(hand.GetWall().Remaining()));
+        } else if (hand.GetPhase() == Phase::Finished && hand.Result() && hand.Result()->source == WinSource::Discard && hand.Result()->winner == viewer) {
+            motion.from = WinSourceSlot(_shown, hand.Discards().size());
+        }
+        return motion;
     }
 
     bool MahjongTableComponent::ClockRuns(const MahjongGame& game) const {
@@ -1276,7 +1302,8 @@ namespace BECore::Mahjong {
         if (_pointerSeen) {
             slot = SlotAt(_shown.layout, scene.ScreenToSceneX(_pointerX), scene.ScreenToSceneY(_pointerY));
             // A tile in the air is not where its slot is
-            if (slot != nullptr && eastl::any_of(_flights.begin(), _flights.end(), [&](const TileFlight& flight) { return flight.key.Matches(*slot); })) {
+            const auto flying = [&](const TileFlight& flight) { return flight.key.Matches(*slot); };
+            if (slot != nullptr && (eastl::any_of(_flights.begin(), _flights.end(), flying) || (slot->role == SlotRole::HandTile && FliesTo(slot->role, slot->seat, slot->index)))) {
                 slot = nullptr;
             }
             if (slot != nullptr) {
@@ -1529,7 +1556,7 @@ namespace BECore::Mahjong {
         _drawnSelected = look.selected;
         PublishSelectedText(_drawnSelected ? _selectedTile : Tile{});
         // The board shows the viewer's hand of the last update; a change the draw is the first to see needs one more frame
-        const bool boardHand = _useBoardHand && _handBoard.Found() && _layoutSpec;
+        const bool boardHand = BoardHoldsHand();
         if (boardHand && !_handBoard.Shows(layout, BoardInputOf(*game, look))) {
             CoreManager::GetFrameDemand().Request();
         }

@@ -2,6 +2,8 @@
 #include <BECore/Scene/Components/SpriteRendererComponent.h>
 #include <BECore/Scene/NodeBox.h>
 #include <Mahjong/Table/HandBoardView.h>
+#include <Mahjong/Table/TileFlights.h>
+#include <cmath>
 #include <tests/TableShapeTestSupport.h>
 
 /// The viewer's hand on the item board, behind the switch, on the shipped scene.
@@ -15,6 +17,21 @@ namespace BECore::Mahjong::Tests {
             PoolString face;
             Vector<PoolString> states;
         };
+
+        /// The stack of the wall a tile is drawn from
+        const TileSlot* LastWallStack(const TableLayout& layout) {
+            const TileSlot* last = nullptr;
+            for (const TileSlot& slot : layout.slots) {
+                if (slot.role == SlotRole::WallStack && (last == nullptr || slot.index > last->index)) {
+                    last = &slot;
+                }
+            }
+            return last;
+        }
+
+        Vec2 CentreOf(const Rect& rect) {
+            return {rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f};
+        }
 
         class MahjongHandBoardTest : public MahjongTableShapeTestBase {
         protected:
@@ -58,6 +75,33 @@ namespace BECore::Mahjong::Tests {
                     }
                 });
                 return found;
+            }
+
+            /// Flights on and the viewer about to draw the 8s: seat 3 holds its drawn Wd; the board shows the hand already
+            void StartBeforeTheDraw() {
+                UseFlights();
+                HandModel model = MakeModel(SpecOf(kPlainHand, "9p Gd Rd Wd 8s"));
+                ASSERT_TRUE(Lap(model, "9p Gd Rd"));
+                ASSERT_NO_FATAL_FAILURE(StartWith(DesignWindowOf(TableShape::Landscape), kDefaultSeatSetup, model));
+                Frame();
+                Frame();
+            }
+
+            /// Changes the hand as a move of the game does and lets the table publish it, before any draw sees it
+            void Play(FunctionRef<void(HandModel&)> move) {
+                move(_game->GetMatch().Hand());
+                _game->GetSession().MarkChanged();
+                UpdateScene();
+            }
+
+            void DiscardOfSeat3MakesTheViewerDraw() {
+                Play([](HandModel& hand) { ASSERT_TRUE(hand.Discard(kSeat3, T("Wd")).has_value()); });
+            }
+
+            void ExpectCentre(uint32_t key, const Vec2& expected) const {
+                const Vec2 centre = CentreOf(ItemRect(key));
+                EXPECT_NEAR(centre.x, expected.x, kPixel);
+                EXPECT_NEAR(centre.y, expected.y, kPixel);
             }
 
             /// The child `name` of the item of `key`; null when there is none
@@ -270,6 +314,127 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(same(colorOf("WindBoth", "RoundHalf"), kRoundWindMark));
         EXPECT_TRUE(same(colorOf("Advised", "Left"), kAdvisedFrame));
         EXPECT_TRUE(same(colorOf("Veil"), kVeil));
+    }
+
+    TEST_F(MahjongHandBoardTest, ADrawnTileFliesByTheBoardFromTheLastStackOfTheWallAndTheTableFliesNone) {
+        ASSERT_NO_FATAL_FAILURE(StartBeforeTheDraw());
+        const Rect stack = Require(LastWallStack(_table->GetLayout())).rect;
+
+        DiscardOfSeat3MakesTheViewerDraw();
+
+        const int index = IndexOf(kSeat0, T("8s"));
+        const uint32_t key = KeyAt(index);
+        ASSERT_TRUE(HandBoard()->IsMoving(key));
+        const Rect start = ItemRect(key);
+        EXPECT_TRUE(SameRect(start, stack, kPixel)) << start.x << "," << start.y << " " << start.w << "x" << start.h;
+
+        Draw();
+        EXPECT_EQ(_table->FlightCount(), 1u) << "the discard of seat 3 alone";
+        EXPECT_TRUE(_table->FliesTo(SlotRole::HandTile, kSeat0, index));
+        const Rect slot = Require(HandSlot(index)).rect;
+
+        AdvanceTime(kTileFlightSeconds * 0.5f);
+        const float eased = Ease(kTileFlightEase, 0.5f);
+        const Vec2 from = CentreOf(stack);
+        const Vec2 to = CentreOf(slot);
+        ExpectCentre(key, {from.x + (to.x - from.x) * eased, from.y + (to.y - from.y) * eased});
+        EXPECT_TRUE(HandBoard()->IsMoving(key));
+
+        AdvanceTime(kTileFlightSeconds * 0.5f);
+        Draw();
+        EXPECT_FALSE(HandBoard()->IsMoving(key));
+        EXPECT_FALSE(_table->FliesTo(SlotRole::HandTile, kSeat0, index));
+        ExpectItemsOnTheSlots("landed");
+    }
+
+    TEST_F(MahjongHandBoardTest, AWinningDiscardFliesByTheBoardFromThePile) {
+        UseFlights();
+        FixedWallSpec spec = QuietSpec();
+        spec.hands[kSeat0] = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Rd Rd";
+        spec.live = "Gd 5p";
+        HandModel model = MakeModel(spec);
+        ASSERT_TRUE(Lap(model, "Gd", {kSeat0}));
+        ASSERT_TRUE(model.Discard(kSeat1, T("5p")).has_value());
+        ASSERT_EQ(model.GetPhase(), Phase::Claim);
+        ASSERT_NO_FATAL_FAILURE(StartWith(DesignWindowOf(TableShape::Landscape), kDefaultSeatSetup, model));
+        Frame();
+        Frame();
+        const TileSlot* pile = nullptr;
+        for (const TileSlot& slot : _table->GetLayout().slots) {
+            if (slot.role == SlotRole::DiscardTile && slot.seat == kSeat1) {
+                pile = &slot;
+            }
+        }
+        ASSERT_NE(pile, nullptr);
+        const TileSlot left = *pile;
+        ASSERT_NE(left.rotation, 0.0f) << "the pile of a side seat is turned";
+
+        Play([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat0, ClaimKind::Mahjong).has_value()); });
+
+        ASSERT_EQ(Hand().GetPhase(), Phase::Finished);
+        const uint32_t key = KeyAt(IndexOf(kSeat0, T("5p")));
+        ASSERT_TRUE(HandBoard()->IsMoving(key));
+        ExpectCentre(key, CentreOf(left.rect));
+        const SceneNode* node = HandBoard()->FindItemNode(key);
+        ASSERT_NE(node, nullptr);
+        EXPECT_NEAR(std::remainder(node->FindTransform()->GetRotationDegrees() - left.rotation, 360.0f), 0.0f, kPixel);
+        Draw();
+        EXPECT_EQ(_table->FlightCount(), 0u);
+
+        AdvanceTime(kTileFlightSeconds);
+        EXPECT_FALSE(HandBoard()->IsMoving(key));
+        EXPECT_NEAR(node->FindTransform()->GetRotationDegrees(), 0.0f, kPixel);
+    }
+
+    TEST_F(MahjongHandBoardTest, UnderAPauseTheBoardsMovesLandAtOnce) {
+        ASSERT_NO_FATAL_FAILURE(StartBeforeTheDraw());
+        DiscardOfSeat3MakesTheViewerDraw();
+        const uint32_t key = KeyAt(IndexOf(kSeat0, T("8s")));
+        ASSERT_TRUE(HandBoard()->IsMoving(key));
+
+        _game->OpenOptions();
+        ASSERT_TRUE(_game->IsTablePaused());
+        UpdateScene();
+
+        EXPECT_FALSE(HandBoard()->IsMoving(key));
+        Draw();
+        ExpectItemsOnTheSlots("paused");
+    }
+
+    TEST_F(MahjongHandBoardTest, ADiscardedTileLeavesTheBoardAtOnceAndTheRowClosesUpByAMove) {
+        UseFlights();
+        ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
+        Frame();
+        Frame();
+        const int index = IndexOf(kSeat0, T("4s"));
+        const uint32_t gone = KeyAt(index);
+        const uint32_t next = KeyAt(index + 1);
+        const Rect was = ItemRect(next);
+
+        ClickHandTile(index);
+        ASSERT_EQ(Concealed().size(), 13u);
+        UpdateScene();
+
+        EXPECT_EQ(HandBoard()->FindItemNode(gone), nullptr) << "the table flies this tile to the pile: the board shows none";
+        ASSERT_TRUE(HandBoard()->IsMoving(next));
+        EXPECT_TRUE(SameRect(ItemRect(next), was, kPixel));
+        Draw();
+        EXPECT_EQ(_table->FlightCount(), 2u) << "the discard to the pile and the draw of seat 1";
+
+        AdvanceTime(kTileFlightSeconds);
+        Draw();
+        ExpectItemsOnTheSlots("closed up");
+    }
+
+    TEST_F(MahjongHandBoardTest, WithTheFlightsOffADrawnTileIsOnItsSlotAtOnce) {
+        ASSERT_NO_FATAL_FAILURE(StartBeforeTheDraw());
+        _table->SetTileFlightSeconds(0.0f);
+
+        DiscardOfSeat3MakesTheViewerDraw();
+
+        EXPECT_FALSE(HandBoard()->IsMoving(KeyAt(IndexOf(kSeat0, T("8s")))));
+        Draw();
+        ExpectItemsOnTheSlots("no flights");
     }
 
 }  // namespace BECore::Mahjong::Tests
