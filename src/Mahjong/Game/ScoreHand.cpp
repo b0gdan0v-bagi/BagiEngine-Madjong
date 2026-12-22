@@ -84,6 +84,10 @@ namespace BECore::Mahjong {
         input.won = true;
         input.result = win;
         input.visibleWinningTileCopies = CountVisibleCopies(model, win.winningTile);
+        input.doraIndicators = model.OpenDoraIndicators();
+        if (input.hand.callingDeclared) {
+            input.uraIndicators = model.UraIndicators();
+        }
         SetTimingFacts(model, win, input);
         // With the tiles of a waiting hand only, the winner has not taken the tile: a claim that is asked about, whose discard is
         // still in the pile.

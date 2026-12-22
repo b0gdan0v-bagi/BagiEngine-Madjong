@@ -38,8 +38,8 @@ namespace BECore::Mahjong {
      * nor any other concealed hand; two models that differ only there give equal views.
      *
      * `visible` counts, per kind, the copies the seat can see: its own concealed tiles and melds (the four of a concealed kong
-     * too), the open melds of the others, the pile (`Discards()`, the pending discard included) and, in `Phase::RobKong`, the tile of
-     * the kong that is being robbed (the owner holds it in hand, everybody else sees it). Bonus tiles are not counted. What is not
+     * too), the open melds of the others, the pile (`Discards()`, the pending discard included), the open dora indicators and, in
+     * `Phase::RobKong`, the tile of the kong that is being robbed (the owner holds it in hand, everybody else sees it). Bonus tiles are not counted. What is not
      * visible is unseen: `UnseenCopies` (`ComputerTurn.h`).
      *
      * `PublicSeat::discardedKinds` and `passedKinds` come from `HandModel::Moves()` (public data); a view of a sampled world
@@ -63,6 +63,8 @@ namespace BECore::Mahjong {
         TileCounts visible{};
         /// The tiles a regular draw can still take (`Wall::LiveCount`).
         int liveCount = 0;
+        /// The open dora indicators (`HandModel::OpenDoraIndicators`), in the order opened.
+        DoraIndicators doraIndicators;
         /// `HandModel::LegalActions(seat)`: the list the player chooses from.
         Vector<HandAction> legal;
         /// The rules the hand is played under (public: one set for the table).

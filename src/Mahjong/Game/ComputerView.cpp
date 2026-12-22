@@ -44,6 +44,11 @@ namespace BECore::Mahjong {
                     ++visible[entry.tile.Id()];
                 }
             }
+            for (const Tile indicator : model.OpenDoraIndicators()) {
+                if (indicator.IsPlayable()) {
+                    ++visible[indicator.Id()];
+                }
+            }
             const Tile pending = model.PendingTile();
             if (model.GetPhase() == Phase::RobKong && model.CurrentSeat() != seat && pending.IsPlayable()) {
                 ++visible[pending.Id()];
@@ -92,6 +97,7 @@ namespace BECore::Mahjong {
         FillDiscardHistory(model, view.seats);
         view.visible = CountVisible(model, seat, view.seats);
         view.liveCount = static_cast<int>(model.GetWall().LiveCount());
+        view.doraIndicators = model.OpenDoraIndicators();
         view.legal = model.LegalActions(seat);
         view.rules = model.GetSettings().rules;
         return view;

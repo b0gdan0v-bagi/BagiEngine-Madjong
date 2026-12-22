@@ -113,6 +113,26 @@ namespace BECore::Mahjong {
             return starts;
         }
 
+        /// The wall with dora has a replacement and an indicator for this many kongs.
+        constexpr int kMostKongsOnTable = static_cast<int>(kMostDoraIndicators) - 1;
+
+        int KongsOf(const PlayerHand& hand) noexcept {
+            return static_cast<int>(eastl::count_if(hand.melds.begin(), hand.melds.end(), [](const Meld& meld) { return meld.kind == MeldKind::Kong; }));
+        }
+
+        int KongsOnTable(const HandModel& model) noexcept {
+            int kongs = 0;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                kongs += KongsOf(model.GetHand(seat));
+            }
+            return kongs;
+        }
+
+        /// Whether the wall has what another kong takes. Without dora a kong is always possible.
+        bool HasKongLeft(const HandModel& model) noexcept {
+            return !model.GetSettings().rules.doraWall || (KongsOnTable(model) < kMostKongsOnTable && model.GetWall().LiveCount() > 0);
+        }
+
         /// Every claim `seat` could make on `tile` in a window of the phase `window`: a discard of `from`, or the tile `from` adds to a
         /// kong (it can be robbed only to win).
         ClaimOptionList ClaimOptionsFor(const HandModel& model, Seat seat, Seat from, Tile tile, Phase window) {
@@ -136,7 +156,7 @@ namespace BECore::Mahjong {
             if (copies >= kPungTilesFromHand) {
                 options.push_back({ClaimKind::Pung, Tile{}});
             }
-            if (copies >= kKongTilesFromHand) {
+            if (copies >= kKongTilesFromHand && HasKongLeft(model)) {
                 options.push_back({ClaimKind::Kong, Tile{}});
             }
             if (MayChow(rules, fromPrevious)) {
@@ -198,6 +218,7 @@ namespace BECore::Mahjong {
         _roundWind = roundWind;
         _east = east;
         _wall = eastl::move(wall);
+        _openIndicators = _settings.rules.doraWall ? 1 : 0;
         _hands = DealHands(_wall, _east, _settings.flowers);
         StartTurn(_east);
         return {};
@@ -225,6 +246,8 @@ namespace BECore::Mahjong {
         state.result = _result;
         state.lastWindow = _lastWindow;
         state.windowSerial = _windowSerial;
+        state.openIndicators = _openIndicators;
+        state.pendingIndicators = _pendingIndicators;
         return state;
     }
 
@@ -308,11 +331,29 @@ namespace BECore::Mahjong {
                 return std::unexpected(Format("{} is missing: there are {} of {} copies", ToString(tile), counts[id], expected));
             }
         }
-        if (state.loose.size() > kLooseTiles) {
-            return std::unexpected(Format("the loose reserve holds {} tiles, at most {}", state.loose.size(), kLooseTiles));
+        const WallShape shape = WallShapeOf(state.settings.rules);
+        if (state.loose.size() > shape.reserve) {
+            return std::unexpected(Format("the loose reserve holds {} tiles, at most {}", state.loose.size(), shape.reserve));
         }
-        if (state.dead.size() != kDeadWallTiles) {
-            return std::unexpected(Format("the dead wall holds {} tiles, not {}", state.dead.size(), kDeadWallTiles));
+        if (state.dead.size() != shape.dead) {
+            return std::unexpected(Format("the dead wall holds {} tiles, not {}", state.dead.size(), shape.dead));
+        }
+        if (state.settings.rules.doraWall) {
+            int kongs = 0;
+            for (const PlayerHand& hand : state.hands) {
+                kongs += KongsOf(hand);
+            }
+            if (kongs > kMostKongsOnTable) {
+                return std::unexpected(Format("{} kongs are on the table, at most {}", kongs, kMostKongsOnTable));
+            }
+            if (state.openIndicators < 1 || state.pendingIndicators < 0 || state.openIndicators + state.pendingIndicators != 1 + kongs) {
+                return std::unexpected(Format("{} indicators are open and {} wait, {} kongs make one open at least and {} in all", state.openIndicators, state.pendingIndicators, kongs, 1 + kongs));
+            }
+            if (state.pendingIndicators != 0 && state.phase == Phase::Claim) {
+                return std::unexpected(Format("an indicator waits in a claim window, a discard turns it up"));
+            }
+        } else if (state.openIndicators != 0 || state.pendingIndicators != 0) {
+            return std::unexpected(Format("the rules have no indicators, but {} are open and {} wait", state.openIndicators, state.pendingIndicators));
         }
 
         if (state.result.has_value() != (state.phase == Phase::Finished)) {
@@ -390,6 +431,8 @@ namespace BECore::Mahjong {
         model._result = state.result;
         model._lastWindow = eastl::move(state.lastWindow);
         model._windowSerial = state.windowSerial;
+        model._openIndicators = state.openIndicators;
+        model._pendingIndicators = state.pendingIndicators;
 
         if (window) {
             bool someoneToDecide = false;
@@ -444,6 +487,8 @@ namespace BECore::Mahjong {
         model._result = state.result;
         model._lastWindow = eastl::move(state.lastWindow);
         model._windowSerial = state.windowSerial;
+        model._openIndicators = state.openIndicators;
+        model._pendingIndicators = state.pendingIndicators;
         model._displayOnly = true;
         return model;
     }
@@ -486,6 +531,8 @@ namespace BECore::Mahjong {
         _moves.push_back({.kind = MoveKind::Discard, .seat = seat, .tile = tile, .declaredCalling = declareCalling});
         _drawnTile = Tile{};
         _drawnLoose = false;
+        // Before the window, so that a win on this discard counts them.
+        OpenPendingIndicators();
         AfterDiscard(seat, tile);
         return {};
     }
@@ -510,7 +557,7 @@ namespace BECore::Mahjong {
             return turn;
         }
         PlayerHand& hand = _hands[seat];
-        if (hand.CountConcealed(tile) < kCopiesPerTile) {
+        if (hand.CountConcealed(tile) < kCopiesPerTile || !HasKongLeft(*this)) {
             return std::unexpected(HandError::IllegalKong);
         }
         for (int copy = 0; copy < kCopiesPerTile; ++copy) {
@@ -522,6 +569,7 @@ namespace BECore::Mahjong {
         meld.first = tile;
         hand.melds.push_back(meld);
         _moves.push_back({.kind = MoveKind::ConcealedKong, .seat = seat, .meld = static_cast<int>(hand.melds.size()) - 1});
+        OpenKongIndicator(true);
         Receive(seat, _wall.DrawLoose(), true);
         return {};
     }
@@ -533,7 +581,7 @@ namespace BECore::Mahjong {
         PlayerHand& hand = _hands[seat];
         // Only the tile drawn from the wall this turn upgrades a pung: not a copy kept from earlier turns, not right after a claim.
         const Meld* pung = FindPung(hand, tile);
-        if (pung == nullptr || _drawnTile != tile) {
+        if (pung == nullptr || _drawnTile != tile || !HasKongLeft(*this)) {
             return std::unexpected(HandError::IllegalKong);
         }
         _moves.push_back({.kind = MoveKind::UpgradeKong, .seat = seat, .tile = tile, .meld = static_cast<int>(pung - hand.melds.data())});
@@ -626,6 +674,7 @@ namespace BECore::Mahjong {
             TileCounts counts = CountTiles(hand.concealed);
             const TileCounts meldTiles = CountMeldTiles(hand.melds);
             const int meldCount = static_cast<int>(hand.melds.size());
+            const bool kongLeft = HasKongLeft(*this);
             for (size_t i = 0; i < hand.concealed.size(); ++i) {
                 const Tile tile = hand.concealed[i];
                 if (i > 0 && hand.concealed[i - 1] == tile) {
@@ -644,10 +693,10 @@ namespace BECore::Mahjong {
                 if (i > 0 && hand.concealed[i - 1] == tile) {
                     continue;
                 }
-                if (hand.CountConcealed(tile) == kCopiesPerTile) {
+                if (kongLeft && hand.CountConcealed(tile) == kCopiesPerTile) {
                     actions.push_back(HandAction::MakeConcealedKong(tile));
                 }
-                if (FindPung(hand, tile) != nullptr && _drawnTile == tile) {
+                if (kongLeft && FindPung(hand, tile) != nullptr && _drawnTile == tile) {
                     actions.push_back(HandAction::MakeUpgradeKong(tile));
                 }
             }
@@ -806,6 +855,7 @@ namespace BECore::Mahjong {
         ExposeClaim(winner, claim, from, tile);
         _moves.push_back({.kind = MoveKindOf(claim.kind), .seat = winner, .tile = tile, .from = from, .meld = static_cast<int>(_hands[winner].melds.size()) - 1});
         if (claim.kind == ClaimKind::Kong) {
+            OpenKongIndicator(false);
             Receive(winner, _wall.DrawLoose(), true);
             return;
         }
@@ -838,6 +888,7 @@ namespace BECore::Mahjong {
         }
         [[maybe_unused]] const bool removed = hand.RemoveConcealed(tile);
         ASSERT(removed, "CompleteKong: the fourth tile is not in the hand");
+        OpenKongIndicator(false);
         Receive(seat, _wall.DrawLoose(), true);
     }
 
@@ -867,6 +918,28 @@ namespace BECore::Mahjong {
             }
         }
         hand.melds.push_back(meld);
+    }
+
+    DoraIndicators HandModel::IndicatorsFrom(size_t first) const noexcept {
+        DoraIndicators indicators;
+        const Vector<Tile>& dead = _wall.DeadWall();
+        for (size_t i = 0; i < static_cast<size_t>(_openIndicators) && i < kMostDoraIndicators && first + i < dead.size(); ++i) {
+            indicators.push_back(dead[first + i]);
+        }
+        return indicators;
+    }
+
+    void HandModel::OpenPendingIndicators() noexcept {
+        _openIndicators += _pendingIndicators;
+        _pendingIndicators = 0;
+    }
+
+    void HandModel::OpenKongIndicator(bool concealed) noexcept {
+        if (!_settings.rules.doraWall) {
+            return;
+        }
+        OpenPendingIndicators();
+        ++(concealed ? _openIndicators : _pendingIndicators);
     }
 
     void HandModel::FinishDrawn() {

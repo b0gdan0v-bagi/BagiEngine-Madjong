@@ -196,6 +196,10 @@ namespace BECore::Mahjong {
         Optional<HandResult> result;
         Optional<ClaimWindowResult> lastWindow;
         int windowSerial = 0;
+        /// The dora indicators that lie open, and those of an added or a claimed kong that still wait; both 0 without
+        /// `RuleSet::doraWall`.
+        int openIndicators = 0;
+        int pendingIndicators = 0;
     };
 
     /// What an action returns: nothing, or why it was refused.
@@ -247,6 +251,14 @@ namespace BECore::Mahjong {
         }
         [[nodiscard]] const Wall& GetWall() const noexcept {
             return _wall;
+        }
+        /// The dora indicators that lie open, in the order opened: public. Empty without `RuleSet::doraWall`.
+        [[nodiscard]] DoraIndicators OpenDoraIndicators() const noexcept {
+            return IndicatorsFrom(0);
+        }
+        /// The indicators under the open ones, the same number of them. Hidden until a seat that declared its calling hand wins.
+        [[nodiscard]] DoraIndicators UraIndicators() const noexcept {
+            return IndicatorsFrom(kMostDoraIndicators);
         }
         /// The tile `seat` has just drawn (a bonus tile already replaced): invalid unless the phase is `Discard`, `seat` is
         /// `CurrentSeat()` and it really drew (not after the claim of a pung or a chow; after a kong it is the loose tile). A front end
@@ -329,7 +341,8 @@ namespace BECore::Mahjong {
          * @brief The current seat declares a concealed kong: four equal tiles of its hand become a concealed `Meld`.
          *
          * The seat then draws a loose tile and discards. Errors: `WrongPhase`, `NotYourTurn`, `IllegalKong` (the hand does not hold
-         * four of `tile`).
+         * four of `tile`, or the wall has no replacement for another kong: four lie on the table or the live wall is empty, both only
+         * under `RuleSet::doraWall`).
          */
         HandStatus DeclareConcealedKong(Seat seat, Tile tile);
 
@@ -337,8 +350,8 @@ namespace BECore::Mahjong {
          * @brief The current seat adds the fourth tile of an open pung of `tile` to it, making an upgraded kong.
          *
          * Opens `Phase::RobKong` when another seat can rob it, otherwise (also when the rules let no seat rob) the kong is completed
-         * at once. Errors: `WrongPhase`, `NotYourTurn`, `IllegalKong` (no open pung of `tile`, or `tile` is not the tile drawn from the
-         * wall this turn).
+         * at once. Errors: `WrongPhase`, `NotYourTurn`, `IllegalKong` (no open pung of `tile`, `tile` is not the tile drawn from the wall
+         * this turn, or no kong is left, as for `DeclareConcealedKong`).
          */
         HandStatus UpgradeKong(Seat seat, Tile tile);
 
@@ -406,6 +419,13 @@ namespace BECore::Mahjong {
         /// draw. The seat holds both: `UpgradeKong` checked it, and no hand changes while the robbing window is open.
         void CompleteKong(Seat seat, Tile tile);
         void ExposeClaim(Seat claimer, const ClaimOption& claim, Seat from, Tile tile);
+        /// The open indicators of the dead wall from place `first`.
+        [[nodiscard]] DoraIndicators IndicatorsFrom(size_t first) const noexcept;
+        /// Every indicator that waits is turned up.
+        void OpenPendingIndicators() noexcept;
+        /// A kong is made and its replacement not yet drawn: the waiting indicators open, then a concealed kong turns its own up and
+        /// an added or claimed one leaves it waiting.
+        void OpenKongIndicator(bool concealed) noexcept;
 
         void FinishDrawn();
         void FinishWin(Seat winner, Tile tile, WinSource source, Seat from, bool loose);
@@ -428,6 +448,8 @@ namespace BECore::Mahjong {
         Tile _pendingTile;
         Optional<ClaimWindowResult> _lastWindow;
         int _windowSerial = 0;
+        int _openIndicators = 0;
+        int _pendingIndicators = 0;
         /// Starts as a drawn hand: a model that was never begun is finished, and a finished hand has a result.
         Optional<HandResult> _result = HandResult{};
         bool _displayOnly = false;

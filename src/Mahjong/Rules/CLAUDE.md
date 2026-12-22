@@ -58,6 +58,13 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 
 `doraWall` plays riichi's wall (`WallShapeOf`, `../Game/Wall.h`): a reserve of four replacement tiles, refilled from the live tail, so each kong makes the live wall one shorter, and a dead wall of the five dora indicators in the order they open, then the five ura ones. The shuffle and the dice are the classic wall's, so a seed gives the same ring. A fixed deal names them `dora` and `ura`. It never plays with flowers, whose replacements the reserve could not hold: the rules and the settings refuse the pair and `ApplyPreset` drops flowers turned on apart.
 
+The hand under this wall (`../Game/HandModel.h`):
+
+- One indicator is open at the deal. A completed kong first turns up every waiting indicator, then a concealed kong turns its own up at once, while an added or claimed one leaves it waiting; all before the replacement draw. So a win on a concealed kong's replacement counts the new dora and one on an open kong's does not.
+- A discard turns up every waiting indicator before its claim window, so a win on it counts them. A robbed kong turns up nothing.
+- A kong of any sort is offered only while fewer than four lie on the table and the live wall has a tile: there is a replacement and an indicator for no more.
+- The open indicators are public (`TableView`); the ura indicators under them count only for a winner who declared the calling hand.
+
 ## The wait of a reading
 
 `waitShapes` has a winner read once per place of the winning tile, a self-draw too, so that `reading.wait` can say what it waited on. It is off where no row asks: more readings are more to score at every win and every computer's question.
