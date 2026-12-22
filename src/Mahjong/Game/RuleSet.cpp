@@ -36,6 +36,9 @@ namespace BECore::Mahjong {
         constexpr StringView kSevenPairsAnySuitsField = "sevenPairsAnySuits";
         constexpr StringView kWaitShapesField = "waitShapes";
         constexpr StringView kDoraWallField = "doraWall";
+        constexpr StringView kHeldTileKongsField = "heldTileKongs";
+        constexpr StringView kOrphansRobConcealedKongField = "orphansRobConcealedKong";
+        constexpr StringView kQuietLastTileField = "quietLastTile";
         /// Room for any `int` in decimal
         constexpr size_t kDecimalBytes = 12;
 
@@ -50,7 +53,8 @@ namespace BECore::Mahjong {
         /// Whether field `name` holds the value that keeps the play the rules had before it, so it stays out of the hash.
         [[nodiscard]] bool KeepsOldPlay(const RuleSet& rules, StringView name) noexcept {
             return (name == kFlowersField && !rules.flowers) || (name == kLimitField && rules.limit == 0) || (name == kSevenPairsAnySuitsField && !rules.sevenPairsAnySuits) ||
-                   (name == kWaitShapesField && !rules.waitShapes) || (name == kDoraWallField && !rules.doraWall);
+                   (name == kWaitShapesField && !rules.waitShapes) || (name == kDoraWallField && !rules.doraWall) || (name == kHeldTileKongsField && !rules.heldTileKongs) ||
+                   (name == kOrphansRobConcealedKongField && !rules.orphansRobConcealedKong) || (name == kQuietLastTileField && !rules.quietLastTile);
         }
 
         /// A number or a switch as `name=value;`, a nested struct as `name{...}`: no two rule sets give one text.

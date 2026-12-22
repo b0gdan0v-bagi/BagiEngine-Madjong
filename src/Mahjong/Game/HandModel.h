@@ -217,7 +217,8 @@ namespace BECore::Mahjong {
      * The turn after a claim goes to the seat after the claimer (also after a kong, which draws a loose tile first).
      *
      * An upgraded kong can be robbed, only to win: `Phase::RobKong` opens when another seat can win on the tile; the robber takes the
-     * tile and the pung stays a pung in the owner's hand.
+     * tile and the pung stays a pung in the owner's hand. Under `RuleSet::orphansRobConcealedKong` thirteen orphans rob a concealed
+     * kong the same way: the owner holds the four tiles until the window closes, and a robbed one is never made.
      *
      * What the rules of `settings` allow is asked of them (`RuleQuestions.h`): whether a seat may win this way (the classic asks for
      * the calling hand declared; the declaration itself is always open), who may chow and who may rob a kong, and whether a win has to
@@ -340,9 +341,10 @@ namespace BECore::Mahjong {
         /**
          * @brief The current seat declares a concealed kong: four equal tiles of its hand become a concealed `Meld`.
          *
-         * The seat then draws a loose tile and discards. Errors: `WrongPhase`, `NotYourTurn`, `IllegalKong` (the hand does not hold
-         * four of `tile`, or the wall has no replacement for another kong: four lie on the table or the live wall is empty, both only
-         * under `RuleSet::doraWall`).
+         * The seat then draws a loose tile and discards, or `Phase::RobKong` opens first (`orphansRobConcealedKong`). Errors:
+         * `WrongPhase`, `NotYourTurn`, `IllegalKong` (the hand does not hold four of `tile`, or the rules allow no kong now: four lie on
+         * the table or the live wall is empty under `doraWall`, the live wall is empty under `quietLastTile`, no tile was drawn this
+         * turn under `heldTileKongs`).
          */
         HandStatus DeclareConcealedKong(Seat seat, Tile tile);
 
@@ -350,8 +352,9 @@ namespace BECore::Mahjong {
          * @brief The current seat adds the fourth tile of an open pung of `tile` to it, making an upgraded kong.
          *
          * Opens `Phase::RobKong` when another seat can rob it, otherwise (also when the rules let no seat rob) the kong is completed
-         * at once. Errors: `WrongPhase`, `NotYourTurn`, `IllegalKong` (no open pung of `tile`, `tile` is not the tile drawn from the wall
-         * this turn, or no kong is left, as for `DeclareConcealedKong`).
+         * at once. Errors: `WrongPhase`, `NotYourTurn`, `IllegalKong` (no open pung of `tile`; `tile` is not the tile drawn from the
+         * wall this turn, so neither a kept copy nor right after a claim, or under `heldTileKongs` is not held or nothing was drawn;
+         * or the rules allow no kong now, as for `DeclareConcealedKong`).
          */
         HandStatus UpgradeKong(Seat seat, Tile tile);
 
@@ -415,8 +418,9 @@ namespace BECore::Mahjong {
         [[nodiscard]] Seat BestClaimant() const;
         /// Ends the robbing window: `robber` takes `tile` from the kong of `owner` and wins, or (`kNoSeat`) the kong is completed.
         void ResolveRobbery(Seat owner, Seat robber, Tile tile);
-        /// Turns the open pung of `tile` of `seat` into a kong with the fourth tile of its hand (the drawn one), then the loose-tile
-        /// draw. The seat holds both: `UpgradeKong` checked it, and no hand changes while the robbing window is open.
+        /// Makes the declared kong of `tile`: the open pung of `seat` grows by the fourth tile of its hand, or without a pung its four
+        /// tiles become a concealed kong; then the indicator and the loose-tile draw. The seat holds the tiles: the declaration checked
+        /// it, and no hand changes while the robbing window is open.
         void CompleteKong(Seat seat, Tile tile);
         void ExposeClaim(Seat claimer, const ClaimOption& claim, Seat from, Tile tile);
         /// The open indicators of the dead wall from place `first`.

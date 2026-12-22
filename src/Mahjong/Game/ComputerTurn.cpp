@@ -16,7 +16,8 @@ namespace BECore::Mahjong {
         constexpr int kNoAcceptance = -1;
         /// Above every shanten a hand can have (the worst is `2 * kSetsInHand`, with no melds and no two tiles that belong together).
         constexpr int kAboveWorstShanten = 2 * kSetsInHand + 1;
-        /// The tiles a concealed kong takes out of the hand: all four copies (an upgraded kong takes the one drawn tile).
+        /// The tiles a concealed kong takes out of the hand: all four copies (an upgraded kong takes the one fourth tile: the drawn one,
+        /// or under `heldTileKongs` any held one).
         constexpr int kConcealedKongTiles = kCopiesPerTile;
 
         /// The unseen copies of `winning`; nullopt when it is empty.

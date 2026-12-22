@@ -49,9 +49,13 @@ namespace BECore::Mahjong {
             }
             input.doubleCalling = input.hand.callingAtDiscardCount == 0 && eastl::none_of(moves.begin(), declaring, isCall);
             auto last = moves.end();
-            // The kong this win robs is never made, so it ends nothing.
-            if (win.source == WinSource::RobbedKong && moves.back().kind == MoveKind::UpgradeKong) {
-                --last;
+            // The added kong this win robs is never made, so it ends nothing. A robbed concealed kong has no move, and an added kong
+            // before it was completed: its meld is a pung no more.
+            if (const HandMove& newest = moves.back(); win.source == WinSource::RobbedKong && newest.kind == MoveKind::UpgradeKong) {
+                const Vector<Meld>& melds = model.GetHand(newest.seat).melds;
+                if (static_cast<size_t>(newest.meld) < melds.size() && melds[newest.meld].kind == MeldKind::Pung) {
+                    --last;
+                }
             }
             input.ippatsu = eastl::none_of(declaring + 1, last, [winner, &isCall](const HandMove& move) { return isCall(move) || move.seat == winner; });
         }

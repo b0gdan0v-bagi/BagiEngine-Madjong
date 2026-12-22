@@ -152,6 +152,13 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD bool waitShapes = false;
         /// The wall with dora indicators (`WallShapeOf`). It never plays with `flowers`.
         BE_REFLECT_FIELD bool doraWall = false;
+        /// A concealed or an added kong is declared only on a turn with a drawn tile, and an added kong takes any held fourth tile,
+        /// not only the drawn one.
+        BE_REFLECT_FIELD bool heldTileKongs = false;
+        /// Thirteen orphans may rob a concealed kong.
+        BE_REFLECT_FIELD bool orphansRobConcealedKong = false;
+        /// Once the live wall is empty a discard is claimed only for mahjong and no kong is declared.
+        BE_REFLECT_FIELD bool quietLastTile = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

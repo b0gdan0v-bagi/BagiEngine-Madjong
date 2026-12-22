@@ -65,6 +65,14 @@ The hand under this wall (`../Game/HandModel.h`):
 - A kong of any sort is offered only while fewer than four lie on the table and the live wall has a tile: there is a replacement and an indicator for no more.
 - The open indicators are public (`TableView`); the ura indicators under them count only for a winner who declared the calling hand.
 
+## Kongs and the last tile
+
+Three switches of their own, each with or without the wall above:
+
+- `heldTileKongs`: a concealed or an added kong is declared only on a turn with a drawn tile, so never right after a chow or a pung, and an added kong takes any held fourth tile, not only the drawn one.
+- `orphansRobConcealedKong`: thirteen orphans may rob a concealed kong, under the conditions of any claim (the calling hand, `claim robKong`, the minimum). The kong is made only when the window closes unclaimed: until then its owner holds the four tiles and no indicator opens. A robbed one never was.
+- `quietLastTile`: with the live wall empty a discard is claimed only for mahjong, and no kong is declared.
+
 ## The wait of a reading
 
 `waitShapes` has a winner read once per place of the winning tile, a self-draw too, so that `reading.wait` can say what it waited on. It is off where no row asks: more readings are more to score at every win and every computer's question.

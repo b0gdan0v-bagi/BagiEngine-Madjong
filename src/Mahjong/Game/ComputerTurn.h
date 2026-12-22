@@ -113,7 +113,7 @@ namespace BECore::Mahjong {
     [[nodiscard]] Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger = false);
 
     /// What `KongIsNoWorse` compares for a listed kong `action` (`ConcealedKong` or `UpgradeKong`) of the hand `counts`: the shanten and the
-    /// acceptance of the hand without the kong (the four tiles, or the one drawn, out, a meld more); `tile` invalid.
+    /// acceptance of the hand without the kong (the four tiles, or the fourth one, out, a meld more); `tile` invalid.
     [[nodiscard]] DiscardRating RateKong(const TableView& view, const TileCounts& counts, const HandAction& action);
 
     /// Step 3's test: whether the hand without the kong of `action` is no worse than `current`, the hand as it is: a lower shanten, or

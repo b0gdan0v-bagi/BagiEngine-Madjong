@@ -128,9 +128,33 @@ namespace BECore::Mahjong {
             return kongs;
         }
 
-        /// Whether the wall has what another kong takes. Without dora a kong is always possible.
+        /// Whether the rules let nothing but a win follow: the switch `quietLastTile` with the live wall empty.
+        bool IsQuiet(const HandModel& model) noexcept {
+            return model.GetSettings().rules.quietLastTile && model.GetWall().LiveCount() == 0;
+        }
+
+        /// Whether another kong may still be made, a declared or a claimed one: the wall with dora has to have what it takes.
         bool HasKongLeft(const HandModel& model) noexcept {
-            return !model.GetSettings().rules.doraWall || (KongsOnTable(model) < kMostKongsOnTable && model.GetWall().LiveCount() > 0);
+            return !IsQuiet(model) && (!model.GetSettings().rules.doraWall || (KongsOnTable(model) < kMostKongsOnTable && model.GetWall().LiveCount() > 0));
+        }
+
+        /// Whether the current seat may declare a kong of its own on this turn, whatever the tile.
+        bool MayDeclareKong(const HandModel& model) noexcept {
+            return HasKongLeft(model) && (!model.GetSettings().rules.heldTileKongs || model.DrawnTile(model.CurrentSeat()).IsValid());
+        }
+
+        /// Whether the current seat may add its `tile` to an open pung of it (`MayDeclareKong` and the pung apart): a held one, and
+        /// without `heldTileKongs` only the tile drawn this turn.
+        bool UpgradesWith(const HandModel& model, Tile tile) noexcept {
+            const Seat seat = model.CurrentSeat();
+            return model.GetSettings().rules.heldTileKongs ? model.GetHand(seat).CountConcealed(tile) > 0 : model.DrawnTile(seat) == tile;
+        }
+
+        /// Whether `tile` completes thirteen orphans with the concealed tiles of `hand`.
+        bool CompletesOrphans(const PlayerHand& hand, Tile tile) {
+            TileCounts counts = CountTiles(hand.concealed);
+            ++counts[tile.Id()];
+            return IsThirteenOrphans(counts);
         }
 
         /// Every claim `seat` could make on `tile` in a window of the phase `window`: a discard of `from`, or the tile `from` adds to a
@@ -145,11 +169,13 @@ namespace BECore::Mahjong {
             }
             const bool fromPrevious = seat == NextSeat(from);
             const WinSource source = robbing ? WinSource::RobbedKong : WinSource::Discard;
-            if (MaySeatWin(rules, hand.callingDeclared, source) && (!robbing || MayRobKong(rules, fromPrevious)) && WinsWith(hand, tile, rules.sevenPairsAnySuits) &&
-                MeetsMinimum(model, MakeWin(model, seat, tile, source, from, false))) {
+            // A robbing window with no pung of the tile is about a concealed kong, which only thirteen orphans rob.
+            const bool concealedKong = robbing && FindPung(model.GetHand(from), tile) == nullptr;
+            if (MaySeatWin(rules, hand.callingDeclared, source) && (!robbing || MayRobKong(rules, fromPrevious)) &&
+                (concealedKong ? CompletesOrphans(hand, tile) : WinsWith(hand, tile, rules.sevenPairsAnySuits)) && MeetsMinimum(model, MakeWin(model, seat, tile, source, from, false))) {
                 options.push_back({ClaimKind::Mahjong, Tile{}});
             }
-            if (robbing) {
+            if (robbing || IsQuiet(model)) {
                 return options;
             }
             const int copies = hand.CountConcealed(tile);
@@ -407,8 +433,14 @@ namespace BECore::Mahjong {
                 if (state.discards.empty() || state.discards.back().tile != state.pendingTile || state.discards.back().seat != state.current) {
                     return std::unexpected(Format("the pending tile is not the last discard of seat {}", state.current));
                 }
-            } else if (FindPung(state.hands[state.current], state.pendingTile) == nullptr || state.hands[state.current].CountConcealed(state.pendingTile) == 0) {
-                return std::unexpected(Format("seat {} is adding a tile to a kong but has no open pung of it and the fourth tile", state.current));
+            } else {
+                const PlayerHand& owner = state.hands[state.current];
+                const int held = owner.CountConcealed(state.pendingTile);
+                const bool added = held > 0 && FindPung(owner, state.pendingTile) != nullptr;
+                const bool concealed = state.settings.rules.orphansRobConcealedKong && held == kCopiesPerTile;
+                if (!added && !concealed) {
+                    return std::unexpected(Format("seat {} is adding a tile to a kong but has no open pung of it and the fourth tile", state.current));
+                }
             }
         }
 
@@ -556,21 +588,12 @@ namespace BECore::Mahjong {
         if (const HandStatus turn = CheckOwnTurn(seat); !turn) {
             return turn;
         }
-        PlayerHand& hand = _hands[seat];
-        if (hand.CountConcealed(tile) < kCopiesPerTile || !HasKongLeft(*this)) {
+        if (_hands[seat].CountConcealed(tile) < kCopiesPerTile || !MayDeclareKong(*this)) {
             return std::unexpected(HandError::IllegalKong);
         }
-        for (int copy = 0; copy < kCopiesPerTile; ++copy) {
-            hand.RemoveConcealed(tile);
+        if (!_settings.rules.orphansRobConcealedKong || !OpenWindow(Phase::RobKong, seat, tile)) {
+            CompleteKong(seat, tile);
         }
-        Meld meld;
-        meld.kind = MeldKind::Kong;
-        meld.concealed = true;
-        meld.first = tile;
-        hand.melds.push_back(meld);
-        _moves.push_back({.kind = MoveKind::ConcealedKong, .seat = seat, .meld = static_cast<int>(hand.melds.size()) - 1});
-        OpenKongIndicator(true);
-        Receive(seat, _wall.DrawLoose(), true);
         return {};
     }
 
@@ -579,9 +602,8 @@ namespace BECore::Mahjong {
             return turn;
         }
         PlayerHand& hand = _hands[seat];
-        // Only the tile drawn from the wall this turn upgrades a pung: not a copy kept from earlier turns, not right after a claim.
         const Meld* pung = FindPung(hand, tile);
-        if (pung == nullptr || _drawnTile != tile || !HasKongLeft(*this)) {
+        if (pung == nullptr || !MayDeclareKong(*this) || !UpgradesWith(*this, tile)) {
             return std::unexpected(HandError::IllegalKong);
         }
         _moves.push_back({.kind = MoveKind::UpgradeKong, .seat = seat, .tile = tile, .meld = static_cast<int>(pung - hand.melds.data())});
@@ -674,7 +696,7 @@ namespace BECore::Mahjong {
             TileCounts counts = CountTiles(hand.concealed);
             const TileCounts meldTiles = CountMeldTiles(hand.melds);
             const int meldCount = static_cast<int>(hand.melds.size());
-            const bool kongLeft = HasKongLeft(*this);
+            const bool mayKong = MayDeclareKong(*this);
             for (size_t i = 0; i < hand.concealed.size(); ++i) {
                 const Tile tile = hand.concealed[i];
                 if (i > 0 && hand.concealed[i - 1] == tile) {
@@ -693,10 +715,10 @@ namespace BECore::Mahjong {
                 if (i > 0 && hand.concealed[i - 1] == tile) {
                     continue;
                 }
-                if (kongLeft && hand.CountConcealed(tile) == kCopiesPerTile) {
+                if (mayKong && hand.CountConcealed(tile) == kCopiesPerTile) {
                     actions.push_back(HandAction::MakeConcealedKong(tile));
                 }
-                if (kongLeft && FindPung(hand, tile) != nullptr && _drawnTile == tile) {
+                if (mayKong && FindPung(hand, tile) != nullptr && UpgradesWith(*this, tile)) {
                     actions.push_back(HandAction::MakeUpgradeKong(tile));
                 }
             }
@@ -879,16 +901,24 @@ namespace BECore::Mahjong {
 
     void HandModel::CompleteKong(Seat seat, Tile tile) {
         PlayerHand& hand = _hands[seat];
-        // The caller guarantees an open pung of `tile` and the fourth tile in the hand: `UpgradeKong` takes only the drawn tile of a
-        // pung, and `Restore` refuses a robbed window without both.
+        // The callers guarantee the tiles: an open pung and the fourth tile, or all four (`Restore` refuses a window with neither).
         Meld* pung = FindPung(hand, tile);
-        ASSERT(pung != nullptr, "CompleteKong: the seat has no open pung of the tile");
-        if (pung != nullptr) {
+        const bool concealed = pung == nullptr;
+        for (int copy = 0; copy < (concealed ? kCopiesPerTile : 1); ++copy) {
+            [[maybe_unused]] const bool removed = hand.RemoveConcealed(tile);
+            ASSERT(removed, "CompleteKong: a tile of the kong is not in the hand");
+        }
+        if (concealed) {
+            Meld meld;
+            meld.kind = MeldKind::Kong;
+            meld.concealed = true;
+            meld.first = tile;
+            hand.melds.push_back(meld);
+            _moves.push_back({.kind = MoveKind::ConcealedKong, .seat = seat, .meld = static_cast<int>(hand.melds.size()) - 1});
+        } else {
             pung->kind = MeldKind::Kong;
         }
-        [[maybe_unused]] const bool removed = hand.RemoveConcealed(tile);
-        ASSERT(removed, "CompleteKong: the fourth tile is not in the hand");
-        OpenKongIndicator(false);
+        OpenKongIndicator(concealed);
         Receive(seat, _wall.DrawLoose(), true);
     }
 
