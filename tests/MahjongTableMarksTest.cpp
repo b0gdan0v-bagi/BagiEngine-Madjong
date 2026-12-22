@@ -32,10 +32,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableMarksTest : public MahjongTableTestBase {
     protected:
-        bool OnBoard() const override {
-            return false;
-        }
-
         /// The slots of the hand of `seat` in the order of the concealed tiles.
         Vector<const TileSlot*> HandSlots(Seat seat) const {
             Vector<const TileSlot*> found;
@@ -74,13 +70,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(tint.rect.y, rect.y);
             EXPECT_EQ(tint.rect.w, rect.w);
             EXPECT_EQ(tint.rect.h, rect.h);
-            size_t tileCall = _renderer->calls.size();
-            for (size_t i = 0; i < _renderer->calls.size(); ++i) {
-                const DrawCall& call = _renderer->calls[i];
-                if (IsTileDraw(call) && call.rect.x == rect.x && call.rect.y == rect.y) {
-                    tileCall = i;
-                }
-            }
+            const size_t tileCall = TileCallAt(rect);
             ASSERT_LT(tileCall, _renderer->calls.size());
             EXPECT_LT(tileCall, tints[0]) << "the tint lies over the face";
         }
@@ -132,7 +122,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The bars of `kKeepsWaitingMark` are exactly one inside the bottom edge of each slot of the viewer's hand whose tile is in `ids`:
-        /// `kKeepsWaitingBarHeight` high, as wide as the tile, drawn after the face of the tile and inside the view.
+        /// `kKeepsWaitingBarHeight` of the item's units high, as wide as the tile, drawn after the face of the tile and inside the view.
         void ExpectKeepWaitingBarsOn(const Set<int>& ids) const {
             const Seat viewer = _table->GetLayout().viewer;
             const Vector<Rect> bars = RectsOf(kKeepsWaitingMark);
@@ -144,19 +134,13 @@ namespace BECore::Mahjong::Tests {
                     continue;
                 }
                 ++expected;
-                const Rect want(slot->rect.x, slot->rect.y + slot->rect.h - kKeepsWaitingBarHeight, slot->rect.w, kKeepsWaitingBarHeight);
+                const float height = kKeepsWaitingBarHeight * ItemScaleOf(*slot).y;
+                const Rect want(slot->rect.x, slot->rect.y + slot->rect.h - height, slot->rect.w, height);
                 int found = 0;
                 for (size_t i = 0; i < bars.size(); ++i) {
                     if (SameRect(bars[i], want)) {
                         ++found;
-                        size_t tileCall = _renderer->calls.size();
-                        for (size_t k = 0; k < _renderer->calls.size(); ++k) {
-                            const DrawCall& call = _renderer->calls[k];
-                            if (IsTileDraw(call) && call.rect.x == slot->rect.x && call.rect.y == slot->rect.y) {
-                                tileCall = k;
-                            }
-                        }
-                        EXPECT_LT(tileCall, calls[i]) << "the bar lies over the face";
+                        EXPECT_LT(TileCallAt(slot->rect), calls[i]) << "the bar lies over the face";
                     }
                 }
                 EXPECT_EQ(found, 1) << "tile " << ToStd(ToString(tile)) << " at " << slot->index;
@@ -346,13 +330,7 @@ namespace BECore::Mahjong::Tests {
         void ExpectBasePlatesInOrder() const {
             const Vector<size_t> lip = CallsOf(Palette().feltLip);
             ASSERT_EQ(lip.size(), 4u);
-            size_t firstTile = _renderer->calls.size();
-            for (size_t i = 0; i < _renderer->calls.size(); ++i) {
-                if (_renderer->calls[i].kind == DrawKind::Texture && _renderer->calls[i].texture == _atlasTexture) {
-                    firstTile = i;
-                    break;
-                }
-            }
+            const size_t firstTile = FirstTileCall();
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 // The HUD draws its panels in the same colour, so a plate is found by its place
                 ASSERT_EQ(PanelCountAt(_renderer->calls, PlateOf(seat), Palette()), 1) << "seat " << seat;
@@ -405,13 +383,7 @@ namespace BECore::Mahjong::Tests {
             }
             ASSERT_EQ(PanelCountAt(_renderer->calls, panel, Palette()), 1) << "one ground";
             const Vector<size_t> grounds{static_cast<size_t>(PanelCallAt(_renderer->calls, panel, Palette()))};
-            size_t firstTile = _renderer->calls.size();
-            for (size_t i = 0; i < _renderer->calls.size(); ++i) {
-                const DrawCall& call = _renderer->calls[i];
-                if (call.kind == DrawKind::Texture && call.texture == _atlasTexture) {
-                    firstTile = eastl::min(firstTile, i);
-                }
-            }
+            const size_t firstTile = FirstTileCall();
             const size_t firstSeatPlate = static_cast<size_t>(PanelCallAt(_renderer->calls, PlateOf(kSeat0), Palette()));
             EXPECT_LT(grounds[0], firstTile) << "before the tiles";
             EXPECT_LT(grounds[0], firstSeatPlate) << "before the seat plates";
@@ -478,12 +450,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(tints[0].y, first->rect.y);
         EXPECT_EQ(tints[0].w, first->rect.w);
         EXPECT_EQ(tints[0].h, first->rect.h);
-        const Vector<size_t> shadows = CallsOf(kTileShadow);
-        const auto shadowOfFirst = std::find_if(shadows.begin(), shadows.end(), [&](size_t i) {
-            return _renderer->calls[i].rect.x == first->rect.x + kTileShadowOffset && _renderer->calls[i].rect.y == first->rect.y + kTileShadowOffset;
-        });
-        ASSERT_NE(shadowOfFirst, shadows.end());
-        EXPECT_LT(*shadowOfFirst, At(CallsOf(kLastDiscardMark), 0)) << "shadow, face, then the tint";
+        const size_t shadow = MarkCallAt(kTileShadow, ItemShadowOf(*first));
+        const size_t face = TileCallAt(first->rect);
+        ASSERT_LT(shadow, _renderer->calls.size());
+        ASSERT_LT(face, _renderer->calls.size());
+        EXPECT_LT(shadow, face) << "shadow, face, then the tint";
+        EXPECT_LT(face, At(CallsOf(kLastDiscardMark), 0)) << "shadow, face, then the tint";
 
         ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
         ASSERT_EQ(Hand().Moves().back().kind, MoveKind::Discard);
@@ -564,6 +536,11 @@ namespace BECore::Mahjong::Tests {
         const Rect& tint = _renderer->calls[tints[0]].rect;
         EXPECT_LT(frame.x, tint.x);
         EXPECT_GT(frame.x + frame.w, tint.x + tint.w);
+        const TileSlot* pending = SlotOf(SlotRole::DiscardTile, kSeat0, 0);
+        ASSERT_NE(pending, nullptr);
+        EXPECT_TRUE(SameRect(frame, ItemPendingFrameOf(*pending), kSlotTolerance));
+        EXPECT_LT(frames[0], TileCallAt(pending->rect)) << "the frame lies under the face, so only its margin shows";
+        EXPECT_LT(TileCallAt(pending->rect), tints[0]);
     }
 
     // ----- the tile just drawn -----
@@ -709,18 +686,13 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(claimed->claimEdge, Edge::Bottom) << "a seat on the right faces the bottom, where seat 0 sits";
         const Vector<Rect> bars = RectsOf(kClaimedEdge);
         ASSERT_EQ(bars.size(), 1u);
-        const Rect expected = BarOf(claimed->rect, Edge::Bottom);
-        EXPECT_EQ(bars[0].x, expected.x);
-        EXPECT_EQ(bars[0].y, expected.y);
-        EXPECT_EQ(bars[0].w, expected.w);
-        EXPECT_EQ(bars[0].h, expected.h);
-        const Vector<size_t> calls = CallsOf(kClaimedEdge);
-        const Vector<size_t> shadows = CallsOf(kTileShadow);
-        const auto shadow = std::find_if(shadows.begin(), shadows.end(), [&](size_t i) {
-            return _renderer->calls[i].rect.x == claimed->rect.x + kTileShadowOffset && _renderer->calls[i].rect.y == claimed->rect.y + kTileShadowOffset;
-        });
-        ASSERT_NE(shadow, shadows.end());
-        EXPECT_LT(*shadow, At(calls, 0));
+        EXPECT_TRUE(SameRect(bars[0], ItemClaimBarOf(*claimed), kSlotTolerance)) << bars[0].x << "," << bars[0].y << " " << bars[0].w << "x" << bars[0].h;
+        const size_t shadow = MarkCallAt(kTileShadow, ItemShadowOf(*claimed));
+        const size_t face = TileCallAt(claimed->rect);
+        ASSERT_LT(shadow, _renderer->calls.size());
+        ASSERT_LT(face, _renderer->calls.size());
+        EXPECT_LT(shadow, face);
+        EXPECT_LT(face, At(CallsOf(kClaimedEdge), 0)) << "the bar lies over the face";
         EXPECT_GE(bars[0].x, claimed->rect.x);
         EXPECT_LE(bars[0].x + bars[0].w, claimed->rect.x + claimed->rect.w + kEpsilon);
     }
@@ -739,10 +711,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(claimed->claimEdge, Edge::Left);
         const Vector<Rect> bars = RectsOf(kClaimedEdge);
         ASSERT_EQ(bars.size(), 1u);
-        const Rect expected = BarOf(claimed->rect, Edge::Left);
-        EXPECT_EQ(bars[0].x, expected.x);
-        EXPECT_EQ(bars[0].w, expected.w);
-        EXPECT_EQ(bars[0].h, expected.h);
+        EXPECT_TRUE(SameRect(bars[0], ItemClaimBarOf(*claimed), kSlotTolerance)) << bars[0].x << "," << bars[0].y << " " << bars[0].w << "x" << bars[0].h;
     }
 
     TEST_F(MahjongTableMarksTest, TheClaimedTileOfAChowIsTheMiddleOneAndOfAKongTheFirst) {
@@ -868,13 +837,7 @@ namespace BECore::Mahjong::Tests {
         const size_t lastFrame = frames.back();
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             for (const TileSlot* slot : HandSlots(seat)) {
-                size_t call = _renderer->calls.size();
-                for (size_t i = 0; i < _renderer->calls.size(); ++i) {
-                    const DrawCall& drawn = _renderer->calls[i];
-                    if (IsTileDraw(drawn) && drawn.rect.x == slot->rect.x && drawn.rect.y == slot->rect.y) {
-                        call = i;
-                    }
-                }
+                const size_t call = TileCallAt(slot->rect);
                 ASSERT_LT(call, _renderer->calls.size()) << "seat " << seat;
                 EXPECT_LT(lastFrame, call) << "the frame of every seat is drawn before every tile of the hands";
             }
@@ -1071,11 +1034,9 @@ namespace BECore::Mahjong::Tests {
         // Behind the tiles of the set: before the shadow of its first tile
         const TileSlot* first = SlotOf(SlotRole::MeldTile, kSeat1, 0, 0);
         ASSERT_NE(first, nullptr);
-        const Vector<size_t> shadows = CallsOf(kTileShadow);
-        const auto shadow = std::find_if(shadows.begin(), shadows.end(),
-                                         [&](size_t i) { return _renderer->calls[i].rect.x == first->rect.x + kTileShadowOffset && _renderer->calls[i].rect.y == first->rect.y + kTileShadowOffset; });
-        ASSERT_NE(shadow, shadows.end());
-        EXPECT_LT(At(CallsOf(kClaimHighlight), 0), *shadow);
+        const size_t shadow = MarkCallAt(kTileShadow, ItemShadowOf(*first));
+        ASSERT_LT(shadow, _renderer->calls.size());
+        EXPECT_LT(At(CallsOf(kClaimHighlight), 0), shadow);
     }
 
     TEST_F(MahjongTableMarksTest, TheHighlightBlinksAndIsGoneAfterItsTimeAndNotBackByRedrawing) {
@@ -1465,14 +1426,7 @@ namespace BECore::Mahjong::Tests {
             return _renderer->calls.size();
         }();
         ASSERT_LT(firstEmblem, _renderer->calls.size());
-        size_t firstTile = _renderer->calls.size();
-        for (size_t i = 0; i < _renderer->calls.size(); ++i) {
-            if (_renderer->calls[i].kind == DrawKind::Texture && _renderer->calls[i].texture == _atlasTexture) {
-                firstTile = i;
-                break;
-            }
-        }
-        EXPECT_LT(firstEmblem, firstTile);
+        EXPECT_LT(firstEmblem, FirstTileCall());
         EXPECT_GT(firstEmblem, At(CallsOf(Palette().seatPlate), 0)) << "after a plate base";
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             ASSERT_GE(PanelCallAt(_renderer->calls, PlateOf(seat), Palette()), 0) << "seat " << seat;

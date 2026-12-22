@@ -310,6 +310,11 @@ namespace BECore::Mahjong::Tests {
         return slot.rotation != 0.0f ? Vec2{own.y, own.x} : own;
     }
 
+    /// The bar of a claimed tile and the margin of a pending discard in the units of the item prefab (`MahjongTableBoardTest` holds the
+    /// prefabs to them).
+    inline constexpr float kItemClaimedEdgeWidth = 2.0f * kClaimedEdgeWidth;
+    inline constexpr float kItemPendingMargin = 2.0f * kPendingMargin;
+
     /// The bar along `edge` of `rect` that marks a claimed tile, `width` across, worked out here and not taken from the component; empty for
     /// `Edge::None`.
     inline Rect BarOf(const Rect& rect, Edge edge, float width = kClaimedEdgeWidth) {
@@ -326,6 +331,26 @@ namespace BECore::Mahjong::Tests {
                 break;
         }
         return Rect();
+    }
+
+    /// The bar of the claimed tile on `slot` as its item draws it.
+    inline Rect ItemClaimBarOf(const TileSlot& slot) {
+        const Vec2 scale = ItemScaleOf(slot);
+        const bool sideways = slot.claimEdge == Edge::Left || slot.claimEdge == Edge::Right;
+        return BarOf(slot.rect, slot.claimEdge, kItemClaimedEdgeWidth * (sideways ? scale.x : scale.y));
+    }
+
+    /// The fill behind the pending discard on `slot` as its item draws it.
+    inline Rect ItemPendingFrameOf(const TileSlot& slot) {
+        const Vec2 scale = ItemScaleOf(slot);
+        const Vec2 margin{kItemPendingMargin * scale.x, kItemPendingMargin * scale.y};
+        return Rect(slot.rect.x - margin.x, slot.rect.y - margin.y, slot.rect.w + 2.0f * margin.x, slot.rect.h + 2.0f * margin.y);
+    }
+
+    /// The hard shadow of the item on `slot`: it falls down and to the right on screen however the tile is turned.
+    inline Rect ItemShadowOf(const TileSlot& slot) {
+        const Vec2 scale = ItemScaleOf(slot);
+        return Rect(slot.rect.x + kTileShadowOffset * scale.x, slot.rect.y + kTileShadowOffset * scale.y, slot.rect.w, slot.rect.h);
     }
 
     /// Whether the draw takes its pixels from `source` of its texture.
@@ -854,6 +879,40 @@ namespace BECore::Mahjong::Tests {
                 found.push_back(draw.rect);
             }
             return found;
+        }
+
+        /// The index in the recorded calls of the tile drawn on `rect` (the design window: a view point is a pixel), within
+        /// `kSlotTolerance`; the number of calls when none was.
+        size_t TileCallAt(const Rect& rect) const {
+            for (size_t i = 0; i < _renderer->calls.size(); ++i) {
+                if (IsTileDraw(_renderer->calls[i]) && SameRect(_renderer->calls[i].rect, rect, kSlotTolerance)) {
+                    return i;
+                }
+            }
+            return _renderer->calls.size();
+        }
+
+        /// The index of the draw of `color` on `rect`, within `kSlotTolerance`; the number of calls when there is none.
+        size_t MarkCallAt(const Color& color, const Rect& rect) const {
+            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
+                if (SameRect(draw.rect, rect, kSlotTolerance)) {
+                    return draw.call;
+                }
+            }
+            return _renderer->calls.size();
+        }
+
+        /// The index of the first draw of a tile or of its shadow, which the item board draws as a flat quad; the number of calls when no
+        /// tile was drawn.
+        size_t FirstTileCall() const {
+            for (size_t i = 0; i < _renderer->calls.size(); ++i) {
+                const DrawCall& call = _renderer->calls[i];
+                const bool shadow = call.kind == DrawKind::Rect && (SameColor(call.color, kTileShadow) || SameColor(call.color, kTileShadowSoft));
+                if (shadow || (call.kind == DrawKind::Texture && call.texture == _atlasTexture)) {
+                    return i;
+                }
+            }
+            return _renderer->calls.size();
         }
 
         const HandModel& Hand() const {

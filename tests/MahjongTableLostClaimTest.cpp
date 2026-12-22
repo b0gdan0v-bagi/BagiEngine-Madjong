@@ -54,10 +54,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongTableLostClaimTest : public MahjongTableTestBase {
     protected:
-        bool OnBoard() const override {
-            return false;
-        }
-
         void SetUp() override {
             MahjongTableTestBase::SetUp();
             if (HasFatalFailure()) {
@@ -103,6 +99,14 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(Hand().GetPhase(), Phase::Claim) << "seat 1 has yet to decide";
             AdvanceTime(kComputerStepSeconds);
             ASSERT_FALSE(Hand().GetHand(kSeat1).melds.empty()) << "the computer at seat 1 claimed the pung";
+        }
+
+        /// The winning tile that `PersonPungsAndAComputerWins` left in the air lands; the hold of the score table counts from the frames
+        /// after the one it lands in.
+        void LandTheWinningTile() {
+            AdvanceTime(kHalfFlight);
+            AdvanceTime(kHalfFlight);
+            ASSERT_EQ(_table->FlightCount(), 0u);
         }
 
         Rect PlateOf(Seat seat) const {
@@ -214,13 +218,10 @@ namespace BECore::Mahjong::Tests {
         const int baseOf2 = PanelCallAt(_renderer->calls, PlateOf(kSeat2), Palette());
         int frameAt = -1;
         int blinkAt = -1;
-        int firstTile = -1;
         for (size_t i = 0; i < _renderer->calls.size(); ++i) {
             const DrawCall& call = _renderer->calls[i];
             const int at = static_cast<int>(i);
-            if (call.kind == DrawKind::Texture && call.texture == _atlasTexture) {
-                firstTile = firstTile < 0 ? at : firstTile;
-            } else if (BoxOfColor(call, kClaimLostFrame)) {
+            if (BoxOfColor(call, kClaimLostFrame)) {
                 frameAt = frameAt < 0 ? at : frameAt;
             } else if (const Optional<Rect> box = BoxOfColor(call, kClaimHighlight); box && SameBox(*box, PlateOf(kSeat2))) {
                 blinkAt = at;
@@ -230,7 +231,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_GE(baseOf2, 0);
         ASSERT_GE(frameAt, 0);
         ASSERT_GE(blinkAt, 0);
-        ASSERT_GE(firstTile, 0);
+        const int firstTile = static_cast<int>(FirstTileCall());
+        ASSERT_LT(firstTile, static_cast<int>(_renderer->calls.size()));
         EXPECT_GT(frameAt, baseOf0);
         EXPECT_GT(blinkAt, baseOf2);
         EXPECT_LT(frameAt, firstTile);
@@ -475,12 +477,12 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Framed(kSeat0));
         EXPECT_TRUE(Blinking(kSeat2));
 
+        ASSERT_NO_FATAL_FAILURE(LandTheWinningTile());
         AdvanceTime(kClaimLostSeconds - kEndOfPeriod);
         Draw();
-        EXPECT_TRUE(_table->HandOverHeld());
+        EXPECT_TRUE(_table->HandOverHeld()) << "the time of the hold counts from the landing";
         EXPECT_FALSE(CanvasShown("HandOver"));
         EXPECT_FALSE(CanvasShown("HandOverAction"));
-        EXPECT_EQ(_table->FlightCount(), 0u) << "the tile has landed long ago";
 
         AdvanceTime(kEndOfPeriod);
         Draw();
@@ -513,6 +515,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(_game->GetMatch().History().size(), settled);
             EXPECT_EQ(Session().GetPhase(), SessionPhase::HandOver);
 
+            ASSERT_NO_FATAL_FAILURE(LandTheWinningTile());
             AdvanceTime(kClaimLostSeconds);
             Draw();
             ASSERT_FALSE(_table->HandOverHeld());
@@ -593,6 +596,7 @@ namespace BECore::Mahjong::Tests {
         for (const bool rules : {false, true}) {
             ASSERT_NO_FATAL_FAILURE(PersonPungsAndAComputerWins());
             ASSERT_TRUE(_table->HandOverHeld());
+            ASSERT_NO_FATAL_FAILURE(LandTheWinningTile());
             AdvanceTime(kClaimLostSeconds - kEndOfPeriod);
             ASSERT_TRUE(_table->HandOverHeld());
 
