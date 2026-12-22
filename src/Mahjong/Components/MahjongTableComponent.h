@@ -53,9 +53,9 @@ namespace BECore::Mahjong {
     inline constexpr size_t kRegionNodeCount = std::size(kRegionNodes);
 
     /**
-     * @brief The table of the active `MahjongGame` on screen: draws the felt, the rack, the panels and the marks under the tiles, shows the
-     *        tiles on the item board and plays the person seats by mouse and buttons. What it draws, marks and
-     *        animates: `src/Mahjong/Components/CLAUDE.md`, "The table (`MahjongTableComponent`)".
+     * @brief The table of the active `MahjongGame` on screen: draws the felt and the panels, shows the tiles on the item board and plays
+     *        the person seats by mouse and buttons. What it draws, marks and animates: `src/Mahjong/Components/CLAUDE.md`, "The table
+     *        (`MahjongTableComponent`)".
      *
      * **Drawing** only reads the game; the game changes only through the session. Every frame the table is laid out for the active view
      * of the scene (`MahjongTableModel`). The tiles are not in its draw: they are items of the board `TileBoard` below the node, which
@@ -76,8 +76,6 @@ namespace BECore::Mahjong {
      * **No peeking.** While the hand is played only the viewer's concealed tiles (`TableSession::Viewer()`) are face up, none under the
      * hot-seat cover. When the hand is over, and all the time while no seat is a person (a watched match), all four hands are face up: a
      * choice of the screen only, the computers still decide from `MakeTableView`. The marks follow the viewer, so a spectator has none.
-     * The highlight behind a hand is the seat whose turn it is; in a claim window that is the discarder, never the seat asked to claim
-     * first, which would tell a person that this computer holds a claim.
      *
      * **Marks.** The marks that blink run on `SceneUpdateEvent` time, which stops with the table pause, and change no game state. The
      * frame of a declared calling hand and the keeps-waiting bars read public data (`PlayerHand::callingDeclared`), never a tile; the
@@ -299,10 +297,8 @@ namespace BECore::Mahjong {
         /// cover to the canvases, only what changed. `window` and `minTouchSize` are the ones the draw read.
         void PublishScreen(const MahjongGame* game, const UILayoutContext& window, float minTouchSize);
 
-        /// Starts the highlight of the set that the new moves laid (the last one that made a set, so a claim and the discard after it
-        /// in one step still show the set) and the marks of the claims that lost in the window settled since the last frame (by its
-        /// serial); true when a set was laid.
-        bool FollowMarks(const MahjongGame& game, const MahjongTableModel::NewMoves& news);
+        /// Starts the marks of the claims that lost in the window settled since the last frame (by its serial).
+        void FollowLostClaims(const MahjongGame& game, const MahjongTableModel::NewMoves& news);
 
         /// A panel (a seat plate, the centre panel) is one `DrawGeometry` into the member scratch lists: `DrawPanel` meshes shadow, fill, border
         /// and highlight of `rect` (with `turn`, also the turn tint and frame); `DrawPanelTint` and `DrawPanelFrame` add one more layer over a
@@ -372,14 +368,10 @@ namespace BECore::Mahjong {
         uint64_t _hoverStringsVersion = 0;
         DangerMark _hoverDanger = DangerMark::None;  // the danger mark `tileHoverDanger` words now
         DeclareTurn _declareTurn;                    // the turn `_declareNext` was set on
-        Seat _highlightSeat = kNoSeat;               // the set that blinks: the meld `_highlightMeld` of this seat
-        int _highlightMeld = -1;
-        float _highlightLeft = 0.0f;           // seconds of the highlight left, 0 for none
-        bool _highlightWaits = false;          // the tiles of the set are still in the air: the highlight does not run and is not drawn until they land
-        int _windowSeen = 0;                   // the serial of the last claim window looked at (`ClaimWindowResult::serial`), 0 for none
-        Seat _lostWinner = kNoSeat;            // the seat that won the window whose losers are marked
-        Array<bool, kSeatCount> _lostSeats{};  // the seats whose claim lost in it
-        float _lostLeft = 0.0f;                // seconds of the marks of that window left, 0 for none
+        int _windowSeen = 0;                         // the serial of the last claim window looked at (`ClaimWindowResult::serial`), 0 for none
+        Seat _lostWinner = kNoSeat;                  // the seat that won the window whose losers are marked
+        Array<bool, kSeatCount> _lostSeats{};        // the seats whose claim lost in it
+        float _lostLeft = 0.0f;                      // seconds of the marks of that window left, 0 for none
         TableEventWatch _eventWatch;
 
         Vector<GeometryVertex> _panelVertices;  // the scratch of `DrawPanel`: cleared before each panel, never made again

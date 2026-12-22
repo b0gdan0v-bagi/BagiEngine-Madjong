@@ -162,10 +162,6 @@ namespace BECore::Mahjong {
             return UsesTapToSelect(false, context.outputWidth, context.outputHeight, context.pixelDensity, window.minTouchSize, profile.handTileW, view.width, view.height);
         }
 
-        Rect Padded(const Rect& rect, float margin) {
-            return Rect(rect.x - margin, rect.y - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin);
-        }
-
         /// Four bars of `width` on the border of `rect`, inside it; the two side bars lie between the top and the bottom one, so no
         /// corner is drawn twice (the colour is translucent).
         void DrawFrame(IRenderer& renderer, const Rect& rect, float width, const Color& color) {
@@ -714,28 +710,14 @@ namespace BECore::Mahjong {
         return hand.Result() && hand.Result()->winner != kNoSeat && FliesTo(SlotRole::HandTile, hand.Result()->winner, WinningTileIndex(hand));
     }
 
-    bool MahjongTableComponent::FollowMarks(const MahjongGame& game, const MahjongTableModel::NewMoves& news) {
-        BE_PROFILE_SCOPE("MahjongTable::FollowMarks");
+    void MahjongTableComponent::FollowLostClaims(const MahjongGame& game, const MahjongTableModel::NewMoves& news) {
+        BE_PROFILE_SCOPE("MahjongTable::FollowLostClaims");
         const HandModel& hand = game.GetMatch().Hand();
         if (news.restarted) {
             // Another hand, match or game: what is on the table now is not news
-            _highlightLeft = 0.0f;
-            _highlightWaits = false;
             _lostLeft = 0.0f;
             _windowSeen = WindowSerial(hand);
-            return false;
-        }
-        const Vector<HandMove>& moves = hand.Moves();
-        bool setLaid = false;
-        for (size_t i = moves.size(); i > news.first; --i) {
-            if (moves[i - 1].meld >= 0) {
-                _highlightSeat = moves[i - 1].seat;
-                _highlightMeld = moves[i - 1].meld;
-                _highlightLeft = Seconds(kClaimHighlightSeconds);
-                _highlightWaits = false;  // the draw makes it wait when the tiles of the set fly
-                setLaid = true;
-                break;
-            }
+            return;
         }
         // A pass is no claim: a window that nobody claimed in marks nothing
         if (const Optional<ClaimWindowResult>& window = hand.LastClaimWindow(); window && window->serial != _windowSeen) {
@@ -750,7 +732,6 @@ namespace BECore::Mahjong {
                 _lostLeft = Seconds(kClaimLostSeconds);
             }
         }
-        return setLaid;
     }
 
     void MahjongTableComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& event) {
@@ -766,9 +747,6 @@ namespace BECore::Mahjong {
         }
         _speed = game->GetAnimationSpeed();
         RefreshSelection(game);
-        if (_highlightLeft > 0.0f && !_highlightWaits && TableIsLive(*game)) {
-            _highlightLeft = eastl::max(0.0f, _highlightLeft - event.deltaTime);
-        }
         if (_lostLeft > 0.0f && TableIsLive(*game)) {
             _lostLeft = eastl::max(0.0f, _lostLeft - event.deltaTime);
         }
@@ -780,11 +758,7 @@ namespace BECore::Mahjong {
         if (std::exchange(_unmarkBoard, false)) {
             _model.DropHover();
         }
-        // What waits for a landing on the board is let go once the board has this update's table, and after the clocks above: the frame
-        // in which the tiles land takes none of their time
-        if (_highlightWaits && !FliesTo(SlotRole::MeldTile, _highlightSeat, _highlightMeld)) {
-            _highlightWaits = false;
-        }
+        // What waits for a landing on the board is let go once the board has this update's table
         if (pace != nullptr) {
             pace->FinishFrame(*game, WinningTileFlies(*game));
         }
@@ -823,7 +797,7 @@ namespace BECore::Mahjong {
         if (!TableIsLive(game)) {
             return false;
         }
-        return _highlightLeft > 0.0f || _lostLeft > 0.0f || _model.HasUngivenFlights();
+        return _lostLeft > 0.0f || _model.HasUngivenFlights();
     }
 
     void MahjongTableComponent::PublishSelectedText(Tile tile) {
@@ -1067,16 +1041,14 @@ namespace BECore::Mahjong {
             PublishSelectedText(Tile{});
             PublishHover(nullptr, viewWidth, viewHeight);
             _model.DropUngivenFlights();
-            _highlightWaits = false;
             _eventWatch.Forget();
             return;
         }
         const TableSession& session = game->GetSession();
         const HandModel& hand = game->GetMatch().Hand();
         const MahjongTableModel::NewMoves news = _model.FollowMoves(*game);
-        const bool setLaid = FollowMarks(*game, news);
+        FollowLostClaims(*game, news);
         FollowEvents(*game);
-        const Seat bottom = BottomSeat(session);
         if (!_layoutSpec && !_noLayoutSpecLogged) {
             // A wiring mistake the player would otherwise see only as an empty table
             _noLayoutSpecLogged = true;
@@ -1086,11 +1058,7 @@ namespace BECore::Mahjong {
         _model.Lay(*game, _layoutSpec ? *_layoutSpec : kNoLayoutSpec, profile, viewWidth, viewHeight);
         const TableLayout& layout = _model.GetLayout();
         PublishRegions(layout);
-        if (!_model.PlanBatch(*game, news)) {
-            _highlightWaits = false;
-        } else if (setLaid) {
-            _highlightWaits = FliesTo(SlotRole::MeldTile, _highlightSeat, _highlightMeld);
-        }
+        _model.PlanBatch(*game, news);
         const ViewerHandLook& look = _model.LookAtDrawnHand(*game, Choices());
         PublishSelectedText(look.selected ? _selectedTile : Tile{});
         // The board shows the table of the last update; a change the draw is the first to see needs one more frame
@@ -1100,10 +1068,10 @@ namespace BECore::Mahjong {
 
         // The centre panel and the seat plates show public facts only, so they show under the cover and for a spectator
         const Array<SeatPlateFacts, kSeatCount> facts = MakeSeatPlateFacts(session, hand);
-        const Seat turnSeat = TurnSeat(session, hand);
         const Rect& panel = layout.zones.centerPanel;
         DrawPanel(renderer, panel, unit, false);
         const float corner = kSeatPlateCorner * unit;
+        const Seat bottom = BottomSeat(session);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             if (facts[seat].turn) {
                 const Rect light = InsetAlong(PanelTurnLight(panel, SeatPosition(bottom, seat), kPanelTurnLightWidth * unit), corner);
@@ -1136,43 +1104,6 @@ namespace BECore::Mahjong {
             }
         }
 
-        // The rack under the bottom seat's hand is public, face up or not; it ends at the rim, which the hand's own padding would reach
-        if (IsSeat(bottom)) {
-            const Rect bounds = BoundsOf(layout, SlotRole::HandTile, bottom);
-            if (bounds.w > 0.0f) {
-                Rect plate = Padded(bounds, kRackPadding * unit);
-                plate.h = eastl::min(plate.h, viewHeight - rim - plate.y);
-                const float edge = kHandRackLipWidth * unit;
-                renderer.DrawFilledRect(plate.x, plate.y, plate.w, plate.h, _palette.handRackLip);
-                renderer.DrawFilledRect(plate.x + edge, plate.y, plate.w - 2.0f * edge, plate.h - edge, _palette.handRack);
-            }
-        }
-
-        if (IsSeat(turnSeat)) {
-            const Rect bounds = BoundsOf(layout, SlotRole::HandTile, turnSeat);
-            if (bounds.w > 0.0f) {
-                const Rect marked = Padded(bounds, kActingMargin * unit);
-                renderer.DrawFilledRect(marked.x, marked.y, marked.w, marked.h, kTurnMark);
-            }
-        }
-        // Nothing while a tile of the set is in the air
-        if (_highlightLeft > 0.0f && !_highlightWaits) {
-            const Rect bounds = BoundsOfMeld(layout, _highlightSeat, _highlightMeld);
-            if (bounds.w > 0.0f && BlinkIsOn(Seconds(kClaimHighlightSeconds) - _highlightLeft, Seconds(kClaimBlinkSeconds))) {
-                const Rect marked = Padded(bounds, kActingMargin * unit);
-                renderer.DrawFilledRect(marked.x, marked.y, marked.w, marked.h, kClaimHighlight);
-            }
-        }
-        // Public: reads the flag only, so it shows under the cover and at the end of the hand too
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            if (!hand.GetHand(seat).callingDeclared) {
-                continue;
-            }
-            const Rect bounds = BoundsOf(layout, SlotRole::HandTile, seat);
-            if (bounds.w > 0.0f) {
-                DrawFrame(renderer, Padded(bounds, kActingMargin * unit), kCallingFrameWidth * unit, kCallingFrame);
-            }
-        }
         PublishHover(game, viewWidth, viewHeight);
     }
 

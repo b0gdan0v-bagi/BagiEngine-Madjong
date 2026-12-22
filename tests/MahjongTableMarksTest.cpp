@@ -8,7 +8,7 @@
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
-/** The marks of the last move, of the seats and of the centre panel on the table (`Components/MahjongTableComponent.h`). */
+/** The marks of the last move, of the seats and of the centre panel on the table (`Components/MahjongTableComponent.h`, `MahjongTableGroundComponent.h`). */
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -90,28 +90,18 @@ namespace BECore::Mahjong::Tests {
             return model;
         }
 
-        /// The four bars of `kCallingFrame` that should lie round the hand of `seat` in the last layout, worked out here.
-        Vector<Rect> FrameOf(Seat seat) const {
+        /// Where the frame of `kCallingFrame` round the hand of `seat` should lie in the last layout, worked out here.
+        Rect FrameOf(Seat seat) const {
             const Rect bounds = BoundsOf(_table->GetLayout(), SlotRole::HandTile, seat);
-            const Rect padded(bounds.x - kActingMargin, bounds.y - kActingMargin, bounds.w + 2.0f * kActingMargin, bounds.h + 2.0f * kActingMargin);
-            const float width = kCallingFrameWidth;
-            return {Rect(padded.x, padded.y, padded.w, width), Rect(padded.x, padded.y + padded.h - width, padded.w, width), Rect(padded.x, padded.y + width, width, padded.h - 2.0f * width),
-                    Rect(padded.x + padded.w - width, padded.y + width, width, padded.h - 2.0f * width)};
+            return Rect(bounds.x - kActingMargin, bounds.y - kActingMargin, bounds.w + 2.0f * kActingMargin, bounds.h + 2.0f * kActingMargin);
         }
 
-        /// The frame of `seat` is in the draw calls (all four bars, once each).
+        /// The frame of `seat` is in the draw calls, once: one bordered box.
         void ExpectFramed(Seat seat) const {
-            const Vector<Rect> drawn = RectsOf(kCallingFrame);
-            for (const Rect& bar : FrameOf(seat)) {
-                int found = 0;
-                for (const Rect& rect : drawn) {
-                    found += SameRect(rect, bar) ? 1 : 0;
-                }
-                EXPECT_EQ(found, 1) << "seat " << seat << " bar " << bar.x << "," << bar.y << " " << bar.w << "x" << bar.h;
-            }
+            EXPECT_EQ(CountOf(kCallingFrame, FrameOf(seat)), 1) << "seat " << seat;
         }
 
-        /// Every bar of the frames lies inside the view.
+        /// Every frame lies inside the view.
         void ExpectFramesInsideTheView() const {
             for (const Rect& rect : RectsOf(kCallingFrame)) {
                 EXPECT_GE(rect.x, 0.0f);
@@ -273,7 +263,7 @@ namespace BECore::Mahjong::Tests {
             return _table->GetLayout().zones.seatPlates[static_cast<size_t>(seat)];
         }
 
-        /// The four bars `DrawFrame` should lay on the border of `rect`, worked out here (the frame of the calling hand and of the emblem box are still bars).
+        /// The four bars `DrawFrame` should lay on the border of `rect`, worked out here (the frame of the emblem box is still bars).
         static Vector<Rect> BarsOf(const Rect& rect, float width) {
             return {Rect(rect.x, rect.y, rect.w, width), Rect(rect.x, rect.y + rect.h - width, rect.w, width), Rect(rect.x, rect.y + width, width, rect.h - 2.0f * width),
                     Rect(rect.x + rect.w - width, rect.y + width, width, rect.h - 2.0f * width)};
@@ -792,21 +782,19 @@ namespace BECore::Mahjong::Tests {
         Lay(model);
         Draw();
 
-        const Vector<Rect> bars = RectsOf(kCallingFrame);
-        ASSERT_EQ(bars.size(), 4u);
+        const Vector<Rect> frames = RectsOf(kCallingFrame);
+        ASSERT_EQ(frames.size(), 1u);
         ASSERT_NO_FATAL_FAILURE(ExpectFramed(kSeat2));
         ASSERT_NO_FATAL_FAILURE(ExpectFramesInsideTheView());
         const Rect hand = BoundsOf(_table->GetLayout(), SlotRole::HandTile, kSeat2);
-        for (const Rect& bar : bars) {
-            const bool inside = bar.x >= hand.x && bar.y >= hand.y && bar.x + bar.w <= hand.x + hand.w && bar.y + bar.h <= hand.y + hand.h;
-            EXPECT_FALSE(inside);
-        }
+        EXPECT_LT(frames[0].x, hand.x) << "round the hand, not on it";
+        EXPECT_GT(frames[0].x + frames[0].w, hand.x + hand.w);
 
         ASSERT_TRUE(model.Discard(kSeat1, T("8p")).has_value());
         ASSERT_EQ(model.GetPhase(), Phase::Discard);
         Lay(model);
         Draw();
-        EXPECT_EQ(RectsOf(kCallingFrame).size(), 4u);
+        EXPECT_EQ(RectsOf(kCallingFrame).size(), 1u);
         ASSERT_NO_FATAL_FAILURE(ExpectFramed(kSeat2));
     }
 
@@ -817,7 +805,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         // The viewer is seat 0 at the bottom, then seats 1, 2 and 3 at the right, the top and the left
-        EXPECT_EQ(RectsOf(kCallingFrame).size(), 16u);
+        EXPECT_EQ(RectsOf(kCallingFrame).size(), 4u);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             ASSERT_NO_FATAL_FAILURE(ExpectFramed(seat));
         }
@@ -825,7 +813,7 @@ namespace BECore::Mahjong::Tests {
 
         Lay(UpgradeModel({kSeat2, kSeat3}));
         Draw();
-        EXPECT_EQ(RectsOf(kCallingFrame).size(), 8u);
+        EXPECT_EQ(RectsOf(kCallingFrame).size(), 2u);
         ASSERT_NO_FATAL_FAILURE(ExpectFramed(kSeat2));
         ASSERT_NO_FATAL_FAILURE(ExpectFramed(kSeat3));
     }
@@ -833,7 +821,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongTableMarksTest, TheFrameLiesBehindTheTilesOfItsHand) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, AllDeclaredModel()));
         const Vector<size_t> frames = CallsOf(kCallingFrame);
-        ASSERT_EQ(frames.size(), 16u);
+        ASSERT_EQ(frames.size(), 4u);
         const size_t lastFrame = frames.back();
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             for (const TileSlot* slot : HandSlots(seat)) {
@@ -848,20 +836,20 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartWith(kTwoPeople, AllDeclaredModel()));
         TableSession& session = _game->GetSession();
         ASSERT_TRUE(session.HandoffPending());
-        EXPECT_EQ(RectsOf(kCallingFrame).size(), 16u);
+        EXPECT_EQ(RectsOf(kCallingFrame).size(), 4u);
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             ASSERT_NO_FATAL_FAILURE(ExpectFramed(seat));
         }
         session.Reveal();
         Draw();
-        EXPECT_EQ(RectsOf(kCallingFrame).size(), 16u);
+        EXPECT_EQ(RectsOf(kCallingFrame).size(), 4u);
 
         HandModel won = AllDeclaredModel("5p");
         ASSERT_TRUE(won.DeclareWin(kSeat0).has_value());
         ASSERT_EQ(won.GetPhase(), Phase::Finished);
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, won));
         ASSERT_EQ(_game->GetSession().GetPhase(), SessionPhase::HandOver);
-        EXPECT_EQ(RectsOf(kCallingFrame).size(), 16u);
+        EXPECT_EQ(RectsOf(kCallingFrame).size(), 4u);
 
         ASSERT_TRUE(_game->GetSession().NextHand().has_value());
         Draw();
@@ -1457,7 +1445,7 @@ namespace BECore::Mahjong::Tests {
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             EXPECT_EQ(PanelCountAt(_renderer->calls, PlateOf(seat), Palette()), 1) << "the base of the plate of seat " << seat;
         }
-        EXPECT_EQ(RectsOf(kCallingFrame).size(), 8u);
+        EXPECT_EQ(RectsOf(kCallingFrame).size(), 5u) << "the frame of the hand and the bars round the box";
         const Rect box = EmblemBox(PlateOf(kSeat2), 1.0f);
         EXPECT_EQ(CountOf(kCallingFrame, Rect(box.x, box.y, box.w, kCallingFrameWidth)), 1);
     }

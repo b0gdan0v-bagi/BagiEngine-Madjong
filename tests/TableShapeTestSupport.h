@@ -161,8 +161,9 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(CountDrawn(window, kClaimedEdge, {bar}), 1) << window.label.c_str();
 
                 const Rect hand = BoundsOf(layout, SlotRole::HandTile, kSeat2);
-                EXPECT_EQ(CountDrawn(window, kCallingFrame, BarsOf(Grown(hand, kActingMargin), kCallingFrameWidth)), 4) << window.label.c_str() << ": the frame of the hand at the top";
-                EXPECT_EQ(RectsOf(kCallingFrame).size(), 4u) << window.label.c_str() << ": only that hand is framed";
+                const Vector<Rect> frames = RectsOf(kCallingFrame);
+                ASSERT_EQ(frames.size(), 1u) << window.label.c_str() << ": only that hand is framed";
+                EXPECT_TRUE(SameBox(frames[0], Out(window, Grown(hand, kActingMargin)))) << window.label.c_str() << ": the frame of the hand at the top";
             }
         }
 

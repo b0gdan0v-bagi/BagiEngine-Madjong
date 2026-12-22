@@ -730,8 +730,8 @@ namespace BECore::Mahjong::Tests {
             _table->SetTileFlightSeconds(kTileFlightSeconds);
         }
 
-        /// The item board of the table's tiles, below the node `Table`; null when the scene has none.
-        ItemBoardComponent* TileBoard() const {
+        /// The node `name` below the node `Table`; null when the scene has none.
+        SceneNode* TableChild(const char* name) const {
             Scene* scene = TableScene();
             if (scene == nullptr) {
                 return nullptr;
@@ -741,12 +741,24 @@ namespace BECore::Mahjong::Tests {
                     continue;
                 }
                 for (const auto& child : node->GetChildren()) {
-                    if (child->GetName() == "TileBoard"_intern) {
-                        return child->GetComponent<ItemBoardComponent>().Get();
+                    if (child->GetName() == PoolString::Intern(name)) {
+                        return child.Get();
                     }
                 }
             }
             return nullptr;
+        }
+
+        /// The item board of the table's tiles; null when the scene has none.
+        ItemBoardComponent* TileBoard() const {
+            SceneNode* node = TableChild("TileBoard");
+            return node != nullptr ? node->GetComponent<ItemBoardComponent>().Get() : nullptr;
+        }
+
+        /// The canvas of what lies under the tiles (node `TableGround`); null when the scene has none.
+        IntrusivePtr<UICanvasComponent> GroundCanvas() const {
+            SceneNode* node = TableChild("TableGround");
+            return node != nullptr ? node->GetComponent<UICanvasComponent>() : IntrusivePtr<UICanvasComponent>{};
         }
 
         /// Gives the table's item board its item prefabs from the source tree, and the tile sprites of the game's library textures of their own
