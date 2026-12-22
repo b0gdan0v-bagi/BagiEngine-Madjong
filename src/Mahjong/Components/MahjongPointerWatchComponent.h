@@ -5,8 +5,8 @@
 namespace BECore::Mahjong {
 
     /**
-     * @brief Sees a press on the window before the board's gestures do and hands it to the table (`MahjongTableComponent::NoteBoardPress`):
-     * a gesture carries neither its point nor the kind of its pointer
+     * @brief Sees a press and a motion on the window before the board's gestures do and hands them to the table
+     * (`MahjongTableComponent::NoteBoardPress`, `NoteBoardMotion`): a gesture carries neither its point nor the kind of its pointer
      *
      * It takes nothing, no motion either. Its node is a child of the board's node `TileBoard`, so it is asked before the gestures.
      */

@@ -50,6 +50,9 @@ namespace BECore::Mahjong {
     /// The action of the board's tap rule (`config/nodes/MahjongTable.xml`): a tap in `TableBoardZones::handStrip`
     inline constexpr StringView kTapHandAction = "MahjongTapHand";
 
+    /// The mark the board's hover rule puts on the item under the pointer: a state of every item prefab, with no look of its own
+    inline constexpr auto kHoverState = "hover"_intern;
+
     /// Where the item of a slot lies on the board
     struct TableBoardSlot {
         PoolString zone;
@@ -59,6 +62,9 @@ namespace BECore::Mahjong {
     /// The zone and index of the item of the slot @p key of @p layout (a discard is counted by its cell in the seat's own pile); none when the
     /// layout has no such slot
     [[nodiscard]] Optional<TableBoardSlot> TableBoardSlotOf(const TableLayout& layout, const SlotKey& key);
+
+    /// The other way round: the slot of @p layout whose item lies at @p index of @p zone; null when no slot does
+    [[nodiscard]] const TileSlot* TableSlotAt(const TableLayout& layout, PoolString zone, int32_t index);
 
     /// The table as the board is to show it. It refers to what its caller holds
     struct TableBoardInput {

@@ -40,11 +40,11 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 
 **Marks** are public data, gold unless said otherwise. Not gold: the wind bars (`WindMarkOf` of the viewer's `WindDoubles`), the dealer mark (red), `kClaimLostFrame` on a beaten claimer's plate. The keeps-waiting bars of the viewer's declared hand are **not tied to the Hints switch**. The chow frame shows the tiles of the hovered chow button, else of the only chow.
 
-**Flights:** each draw keeps a `TableSnapshot`; all moves since the previous draw are one batch (`PlanFlights`). A flight carries no face: without the board the same `drawSlot` draws it at `FlightRect`, so a back flies as a back and the marks travel with it. A win is no move, so the snapshot carries it: a mahjong on a discard flies into the winner's hand. A new batch lands the running flights; a new hand, match, viewer, shape or view size starts with none.
+**Flights:** each draw keeps a `TableSnapshot`; all moves since the previous draw are one batch (`PlanFlights`). A flight carries no face: without the board the same `drawSlot` draws it at `FlightRect`. A win is no move, so the snapshot carries it: a mahjong on a discard flies into the winner's hand. A new batch lands the running flights; a new hand, match, viewer, shape or view size starts with none.
 
 **Playing:** a person acts when `Playing`, the actor is a person, no cover, not paused.
 - *Pointer:* **one** `PointerTargetComponent` for all tiles (slots, not nodes), shaped as the whole output window, so a press in the bar beside the view clears a selection. It is at the draw order of node `Table`, the first: a canvas above takes a press and a motion first. A touch or a pen turns the tap regime on.
-- *Hover name:* only on a **face-up** tile (`TileOfSlot`, the draw's own rule: never a back, a wall stack or a tile in flight). The table **forgets** the pointer when paused, under the cover and on a touch or a pen; a canvas that takes the motion ends it (`OnPointerExit`).
+- *Hover name:* only on a **face-up** tile (`TileOfSlot`, the draw's own rule: never a back, a wall stack or a tile in flight). The table **forgets** the pointer when paused, under the cover and on a touch or a pen; a canvas that takes the motion ends it (`OnPointerExit`). With the board the name is of the item a hover rule marked (`kHoverState`, not one that moves), so a row closing up takes it along until the pointer moves; the mark is dropped in the update.
 - *Tap regime* (`Table/TapSelect.h`): once a touch or pen click was seen (sticky), or while a hand tile is under `minTouchSize`, the first click selects and the same tile again discards. The selection is dropped when its index, tile, turn, session version or hand differs, in a claim window, under the cover, paused or with the regime off.
 - *In a room* (`IsOnlineTable()`): every action goes through `Perform(game, action)`: online the server's listed action that equals it, sent by `OnlineClient::Act`; none listed (the view moved on) ignores the click. No computer is stepped; the buttons, the declare veil and the chow frame read the server's list (the viewer must be the actor).
 - *In the practice:* a person acts until the position is answered. The local, room, practice and tutorial sessions count apart, so **whatever is kept by `Version()` / `StartCount()` also keys the session** (and a click on a layout of another table is dropped).
@@ -93,9 +93,9 @@ The node carries it **before** the engine's `TutorialOverlayComponent` (which dr
 
 ## The sound (`MahjongSoundComponent`)
 
-It never acts: each update plays `CuesOf` what changed in the hand on screen (`../Table/SoundCue.h`), whoever moved. **Another hand, match, table or game is taken silently** (a deal, `Continue`, a room joined mid-hand); several moves in one frame are one cue. Every `ActionEvent` clicks, a claim's button too; the click waits for the next update, so a button of the `Sound` row is heard at the level it chose.
+It never acts: each update plays `CuesOf` what changed in the hand on screen (`../Table/SoundCue.h`), whoever moved. **Another hand, match, table or game is taken silently** (a deal, `Continue`, a room joined mid-hand); several moves in one frame are one cue. Every `ActionEvent` but the board's tap clicks, a claim's button too; the click waits for the next update, so a button of the `Sound` row is heard at the level it chose.
 
-- **The level** (`MahjongGame::GetSoundLevel()`) is written to the **master** of the audio manager only when the choice moved, so `audio_set` of a tool holds until then.
+- **The level** (`MahjongGame::GetSoundLevel()`) goes to the **master** of the audio manager only when the choice moved.
 - **The clips** are `assets/sounds/<cue>.wav` (the table in `SoundCue.cpp`); how they were made: `artgen/CLAUDE.md`.
 
 ## The hints (`MahjongHintsComponent`)

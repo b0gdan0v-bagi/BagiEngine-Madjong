@@ -48,6 +48,7 @@
             <override node="Body/Veil" value="true" />
           </set>
         </state>
+        <state name="hover" />
         <state name="raised">
           <set>
             <override node="Body" component="TransformComponent" property="y" value="-16" />

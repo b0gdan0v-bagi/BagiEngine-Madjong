@@ -352,6 +352,18 @@ namespace BECore::Mahjong {
         return std::nullopt;
     }
 
+    const TileSlot* TableSlotAt(const TableLayout& layout, PoolString zone, int32_t index) {
+        Array<int32_t, kSeatCount> piles{};
+        for (const TileSlot& slot : layout.slots) {
+            const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
+            const TableBoardSlot at = BoardSlotAt(layout.viewer, slot, cell);
+            if (at.zone == zone && at.index == index) {
+                return &slot;
+            }
+        }
+        return nullptr;
+    }
+
     bool WriteTableBoardView(const TableBoardInput& table, BoardView& view) {
         FaceUpKeys keys(view);
         // The tiles that stay take their keys first, so that none goes to a tile that came

@@ -20,7 +20,10 @@ namespace BECore::Mahjong {
         return false;
     }
 
-    bool MahjongPointerWatchComponent::OnPointerMove(const PointerEvent& /*event*/) {
+    bool MahjongPointerWatchComponent::OnPointerMove(const PointerEvent& event) {
+        if (MahjongTableComponent* table = MahjongTableComponent::GetActive()) {
+            table->NoteBoardMotion(event);
+        }
         return false;
     }
 

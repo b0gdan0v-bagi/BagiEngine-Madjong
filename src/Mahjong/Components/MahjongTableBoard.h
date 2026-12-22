@@ -53,6 +53,11 @@ namespace BECore::Mahjong {
         /// The items that left the source of a flight and have not landed
         [[nodiscard]] size_t FlyingCount() const;
 
+        /// The zone and index of the resting item the board's hover has marked; none without one
+        [[nodiscard]] Optional<TableBoardSlot> HoveredSlot() const;
+        /// Takes the hover's mark off its item
+        void DropHover();
+
         /// Whether the board's gestures hold a press of the pointer @p which
         [[nodiscard]] bool HoldsPress(uint32_t which) const;
 

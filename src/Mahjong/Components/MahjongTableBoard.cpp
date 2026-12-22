@@ -262,6 +262,33 @@ namespace BECore::Mahjong {
         return Found() ? static_cast<size_t>(eastl::count_if(_flying.begin(), _flying.end(), [&](uint32_t key) { return _board->IsMoving(key); })) : 0;
     }
 
+    Optional<TableBoardSlot> MahjongTableBoard::HoveredSlot() const {
+        Optional<TableBoardSlot> hovered;
+        if (Found()) {
+            _board->VisitShownItems([&](const BoardItemShown& item) {
+                if (!item.moving && eastl::find(item.marks.begin(), item.marks.end(), kHoverState) != item.marks.end()) {
+                    hovered = TableBoardSlot{item.zone, item.index};
+                }
+            });
+        }
+        return hovered;
+    }
+
+    void MahjongTableBoard::DropHover() {
+        if (!Found()) {
+            return;
+        }
+        uint32_t marked = 0;
+        _board->VisitShownItems([&](const BoardItemShown& item) {
+            if (eastl::find(item.marks.begin(), item.marks.end(), kHoverState) != item.marks.end()) {
+                marked = item.key;
+            }
+        });
+        if (marked != 0) {
+            _board->SetItemState(marked, kHoverState, false);
+        }
+    }
+
     bool MahjongTableBoard::HoldsPress(uint32_t which) const {
         return Found() && CoreManager::GetUIInput().HoldsPress(*_gestures, which);
     }

@@ -10,6 +10,7 @@
     <component type="RectComponent" width="48" height="64" />
     <component type="ItemStatesComponent">
       <states>
+        <state name="hover" />
         <state name="pending">
           <set>
             <override node="Pending" value="true" />

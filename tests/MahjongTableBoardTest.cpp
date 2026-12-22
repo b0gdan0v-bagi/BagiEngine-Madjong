@@ -1397,6 +1397,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Var("tileHoverText"), "");
 
         AdvanceTime(kTileFlightSeconds);
+        HoverAt(discard.rect.x + discard.rect.w * 0.5f, discard.rect.y + discard.rect.h * 0.5f);  // the board marks a tile at a motion
         Draw();
         EXPECT_EQ(Var("tileHoverText"), TileName(CoreManager::GetUIStrings(), T("Wd")));
     }

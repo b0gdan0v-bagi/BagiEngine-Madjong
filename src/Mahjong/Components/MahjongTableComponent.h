@@ -176,6 +176,9 @@ namespace BECore::Mahjong {
         /// With the board: a press the pointer watcher saw before anything took it. A touch or a pen turns the tap regime on, and the board's
         /// tap on the hand (`kTapHandAction`) is answered with the point of a left one
         void NoteBoardPress(const PointerEvent& event);
+        /// With the board: a motion the pointer watcher saw. The board's hover names a tile only while the pointer that moved last is one
+        /// that rests on it: neither a touch nor a pen
+        void NoteBoardMotion(const PointerEvent& event);
 
         /// The index (in the viewer's concealed tiles) of the tile drawn raised by the last `OnDraw`; the hints draw their marks on its `RaisedRect`.
         [[nodiscard]] Optional<int> SelectedHandIndex() const noexcept {
@@ -377,7 +380,7 @@ namespace BECore::Mahjong {
         /// Sets `selectedTileText` to the name of `tile` (empty for none), only when the tile or the language changed.
         void PublishSelectedText(Tile tile);
         /// The name on hover, from the layout just built: `tileHoverText` and the plate `TileHoverPlate`, shown exactly while the pointer is
-        /// over a face-up tile (`Table/TileHover.h`). `game` null: nothing is hovered.
+        /// over a face-up tile (`Table/TileHover.h`), with the board the tile its hover has marked. `game` null: nothing is hovered.
         void PublishHover(const MahjongGame* game, float viewWidth, float viewHeight);
         /// Publishes the regions of `layout` to the canvases of `kRegionNodes`, only when a rectangle or a name moved; a withdrawn name is removed.
         void PublishRegions(const TableLayout& layout);
@@ -417,6 +420,9 @@ namespace BECore::Mahjong {
             return ScaledSeconds(baseSeconds, _speed);
         }
 
+        /// No name from the board's hover until the next motion; its mark goes at the next update
+        void DropBoardHover() noexcept;
+
         /// Ends the running flights where they are; a highlight that waited for them starts.
         void EndFlights();
         /// Whether the tile that won the hand on the table is still in the air
@@ -440,6 +446,8 @@ namespace BECore::Mahjong {
         size_t _givenMoves = 0;                          // and how many `Moves()` it had made
         bool _useBoardHand = false;                      // `UseBoardHand()`
         Optional<BoardPress> _boardPress;                // noted for the board's tap, which takes it
+        bool _boardPointerHovers = false;                // the pointer the watcher saw move last rests on what it is over
+        bool _unmarkBoard = false;                       // the board's hover mark is to go: the update takes it off, a draw cannot
         Vector<TileFlight> _flights;                     // the tiles in the air, flying to slots of `_shown.layout`; with the board only the batch it has not been given
         float _flightElapsed = 0.0f;                     // seconds since the batch of `_flights` was planned
         float _flightSeconds = kTileFlightSeconds;       // at Normal speed: `Seconds(_flightSeconds)` is the length of a flight

@@ -1,8 +1,11 @@
 #include <BECore/Audio/AudioManager.h>
 #include <BECore/Input/PointerId.h>
+#include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SoundCue.h>
 #include <Mahjong/Table/TableBoardView.h>
 #include <Mahjong/Table/TapSelect.h>
+#include <Mahjong/Table/TileHover.h>
+#include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTutorialSceneSupport.h>
 
@@ -70,6 +73,39 @@ namespace BECore::Mahjong::Tests {
             void ExpectDiscarded(const char* tile) const {
                 ASSERT_EQ(Hand().Discards().size(), 1u);
                 EXPECT_EQ(Hand().Discards().front().tile, T(tile));
+            }
+
+            /// The mouse (or `which`) moves to the middle of `rect`, and the frame is drawn
+            void PointAt(const Rect& rect, SDL_MouseID which = 0) {
+                HoverAt(rect.x + rect.w * 0.5f, rect.y + rect.h * 0.5f, which);
+                Draw();
+            }
+
+            Rect RectOf(SlotRole role, Seat seat, int index, int part = 0) const {
+                const TileSlot* slot = SlotOf(role, seat, index, part);
+                if (slot == nullptr) {
+                    ADD_FAILURE() << "no slot of role " << static_cast<int>(role) << " seat " << seat << " index " << index;
+                    return {};
+                }
+                return slot->rect;
+            }
+
+            /// The name as the player sees it: the variable, which the plate is shown for and only for
+            String PlateText() const {
+                const String name = Var("tileHoverText");
+                EXPECT_EQ(OnScreen("TileHover", "TileHoverPlate"), !name.empty());
+                return name;
+            }
+
+            static String NameOf(Tile tile) {
+                return TileName(CoreManager::GetUIStrings(), tile);
+            }
+
+            /// Items that carry the mark of the hover
+            size_t MarkedItems() const {
+                size_t marked = 0;
+                TileBoard()->VisitShownItems([&](const BoardItemShown& item) { marked += eastl::count(item.marks.begin(), item.marks.end(), kHoverState); });
+                return marked;
             }
 
             /// Cues of `cue` asked for since `since` requests
@@ -309,6 +345,146 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(CoreManager::GetUIInput().LastPressTaker(), static_cast<const IUIInputHandler*>(_table));
             ExpectDiscarded("9p");
             Up(at);
+        }
+
+        // ----- the name on hover -----
+
+        TEST_F(MahjongTableGestureTest, ATileOfTheViewersHandIsMarkedAndNamedInEitherLanguage) {
+            ASSERT_NO_FATAL_FAILURE(StartDrawn());
+            const Rect tile = RectOf(SlotRole::HandTile, kSeat0, IndexOf(kSeat0, T("9p")));
+
+            PointAt(tile);
+            EXPECT_EQ(PlateText(), "9 Dots");
+            EXPECT_EQ(MarkedItems(), 1u);
+
+            ASSERT_TRUE(CoreManager::GetUIStrings().SetLanguage("ru"_intern));
+            Draw();
+            EXPECT_EQ(PlateText(), NameOf(T("9p")));
+            EXPECT_NE(PlateText(), "9 Dots");
+        }
+
+        TEST_F(MahjongTableGestureTest, ADiscardAnOpenSetAndABonusTileAreNamed) {
+            ASSERT_NO_FATAL_FAILURE(StartDrawn());
+            ASSERT_TRUE(_game->GetSession().PerformPerson(HandAction::MakeDiscard(T("9p"), false)).has_value());
+            Draw();
+            Frame();
+            PointAt(RectOf(SlotRole::DiscardTile, kSeat0, 0));
+            EXPECT_EQ(PlateText(), "9 Dots");
+
+            Lay(UpgradeModel());
+            Draw();
+            Frame();
+            for (int part = 0; part < 3; ++part) {
+                PointAt(RectOf(SlotRole::MeldTile, kSeat1, 0, part));
+                EXPECT_EQ(PlateText(), "5 Dots") << "part " << part;
+            }
+
+            Lay(MakeModel(SpecOf("F1 4p 7p 1s 4s 7s 1m 4m 7m Sw Ew Gd Rd", "9p"), kSeat0, Wind::East, true));
+            Draw();
+            Frame();
+            ASSERT_FALSE(Hand().GetHand(kSeat0).bonus.empty());
+            PointAt(RectOf(SlotRole::BonusTile, kSeat0, 0));
+            EXPECT_EQ(PlateText(), NameOf(Hand().GetHand(kSeat0).bonus[0]));
+        }
+
+        TEST_F(MahjongTableGestureTest, ABackAWallStackAndTheFeltHaveNoName) {
+            ASSERT_NO_FATAL_FAILURE(StartDrawn());
+            const Rect own = RectOf(SlotRole::HandTile, kSeat0, 0);
+            const Rect stack = RectOf(SlotRole::WallStack, 0, 0);
+            for (const Rect& nameless : {RectOf(SlotRole::HandTile, kSeat1, 0), stack, Rect(5.0f, 5.0f, 2.0f, 2.0f), _table->GetLayout().zones.centerPanel}) {
+                PointAt(own);
+                ASSERT_NE(PlateText(), "");
+                PointAt(nameless);
+                EXPECT_EQ(PlateText(), "") << "at " << nameless.x << "," << nameless.y;
+            }
+        }
+
+        TEST_F(MahjongTableGestureTest, ASpectatorReadsTheOpenHands) {
+            ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+            Draw();
+            Frame();
+            for (Seat seat = kSeat0; seat < kSeatCount; ++seat) {
+                PointAt(RectOf(SlotRole::HandTile, seat, 0));
+                EXPECT_EQ(PlateText(), NameOf(Hand().GetHand(seat).concealed[0])) << "seat " << seat;
+            }
+        }
+
+        TEST_F(MahjongTableGestureTest, TheCoverTakesTheNameAndTheMarkAway) {
+            ASSERT_NO_FATAL_FAILURE(StartShown(kTwoPeople, MakeModel(SpecOf(kPlainHand, "9p"))));
+            _game->GetSession().Reveal();
+            Frame();
+            const int index = IndexOf(kSeat0, T("9p"));
+            PointAt(RectOf(SlotRole::HandTile, kSeat0, index));
+            ASSERT_EQ(PlateText(), "9 Dots");
+
+            ClickHandTile(index);
+            Draw();
+            ASSERT_TRUE(_game->GetSession().HandoffPending());
+            EXPECT_EQ(PlateText(), "");
+            Frame();
+            EXPECT_EQ(MarkedItems(), 0u);
+        }
+
+        TEST_F(MahjongTableGestureTest, APauseForgetsThePointerUntilItMovesAgain) {
+            ASSERT_NO_FATAL_FAILURE(StartDrawn());
+            const Rect tile = RectOf(SlotRole::HandTile, kSeat0, 0);
+            PointAt(tile);
+            ASSERT_NE(PlateText(), "");
+
+            _game->OpenSetup();
+            Draw();
+            EXPECT_EQ(PlateText(), "");
+            UpdateScene();
+            EXPECT_EQ(MarkedItems(), 0u);
+
+            _game->CloseSetup();
+            Frame();
+            SettleTransitions();
+            EXPECT_EQ(PlateText(), "");
+
+            PointAt(tile);
+            EXPECT_NE(PlateText(), "");
+        }
+
+        TEST_F(MahjongTableGestureTest, AMotionOverAButtonTakesTheNameAway) {
+            ASSERT_NO_FATAL_FAILURE(StartShown(kPersonAtSeat1, ClaimWindowModel()));
+            PointAt(RectOf(SlotRole::HandTile, kSeat1, 0));
+            ASSERT_NE(PlateText(), "");
+
+            const UIElement* pass = Element("Actions", "Pass");
+            ASSERT_NE(pass, nullptr);
+            PointAt(pass->rect);
+
+            EXPECT_EQ(PlateText(), "");
+            EXPECT_EQ(MarkedItems(), 0u);
+        }
+
+        TEST_F(MahjongTableGestureTest, ATouchOrAPenIsNoHover) {
+            ASSERT_NO_FATAL_FAILURE(StartDrawn());
+            const Rect tile = RectOf(SlotRole::HandTile, kSeat0, 0);
+            PointAt(tile, SDL_TOUCH_MOUSEID);
+            EXPECT_EQ(PlateText(), "");
+
+            for (const SDL_MouseID other : {SDL_TOUCH_MOUSEID, SDL_PEN_MOUSEID}) {
+                PointAt(tile);
+                ASSERT_NE(PlateText(), "");
+                PointAt(tile, other);
+                EXPECT_EQ(PlateText(), "") << other;
+                UpdateScene();
+                EXPECT_EQ(MarkedItems(), 0u) << other;
+            }
+        }
+
+        TEST_F(MahjongTableGestureTest, APointerAtRestPublishesNothingNew) {
+            ASSERT_NO_FATAL_FAILURE(StartDrawn());
+            PointAt(RectOf(SlotRole::HandTile, kSeat0, 0));
+            ASSERT_NE(PlateText(), "");
+            const uint64_t version = CoreManager::GetUIVars().GetVersion();
+
+            Frame();
+            Frame();
+
+            EXPECT_EQ(CoreManager::GetUIVars().GetVersion(), version);
         }
 
         /// The guided hand of the tutorial played with the board: its scripted tile is tapped through the gestures

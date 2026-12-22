@@ -15,10 +15,11 @@
           </moves>
         </component>
         <!-- A tap on the hand strip; the table picks the tile by the point of the press. The threshold is past any window, so the release alone says
-             whether it was a tap -->
+             whether it was a tap. A hover marks the tile under the pointer, and the table names it -->
         <component type="ItemGesturesComponent" dragThreshold="100000">
           <rules>
             <rule gesture="Tap" from="HandStrip" action="MahjongTapHand" />
+            <rule gesture="Hover" state="hover" />
           </rules>
         </component>
       </components>

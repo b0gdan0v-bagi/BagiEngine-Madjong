@@ -848,6 +848,19 @@ namespace BECore::Mahjong {
         }
     }
 
+    void MahjongTableComponent::NoteBoardMotion(const PointerEvent& event) {
+        _boardPointerHovers = !IsTouchOrPen(event);
+        // The gestures mark for a pen too, after this: the update takes that mark off again
+        _unmarkBoard = !_boardPointerHovers;
+    }
+
+    void MahjongTableComponent::DropBoardHover() noexcept {
+        if (_boardPointerHovers) {
+            _boardPointerHovers = false;
+            _unmarkBoard = true;
+        }
+    }
+
     void MahjongTableComponent::TapFromBoard() {
         const Optional<BoardPress> press = _boardPress;
         _boardPress.reset();
@@ -1099,6 +1112,9 @@ namespace BECore::Mahjong {
         }
         PlayComputers(*game, event.deltaTime);
         PublishTableBoard(game);
+        if (std::exchange(_unmarkBoard, false)) {
+            _tableBoard.DropHover();
+        }
         // What waits for a landing on the board is let go once the board has this update's table, and after the clocks above: the frame
         // in which the tiles land takes none of their time
         if (_highlightWaits && BoardDraws() && !FliesTo(SlotRole::MeldTile, _highlightSeat, _highlightMeld)) {
@@ -1396,20 +1412,24 @@ namespace BECore::Mahjong {
         Scene& scene = GetScene();
         const bool live = game != nullptr && game->GetMatch().GetPhase() != MatchPhase::NotStarted;
         // A pointer that the table cannot follow any more is forgotten, not kept: the pause and the cover take it without a motion to say so
-        // (a canvas that takes the motion ends it through `OnPointerExit`)
-        if (_pointerSeen && (!live || game->IsTablePaused() || game->GetSession().HandoffPending())) {
+        // (a canvas that takes the motion ends it through `OnPointerExit`, the board's gestures by taking their mark off)
+        if (!live || game->IsTablePaused() || game->GetSession().HandoffPending()) {
             _pointerSeen = false;
+            DropBoardHover();
         }
         const TileSlot* slot = nullptr;
         Tile tile;
-        if (_pointerSeen) {
-            slot = SlotAt(_shown.layout, scene.ScreenToSceneX(_pointerX), scene.ScreenToSceneY(_pointerY));
-            // A tile in the air is not where its slot is
-            const auto flying = [&](const TileFlight& flight) { return flight.key.Matches(*slot); };
-            if (slot != nullptr && (eastl::any_of(_flights.begin(), _flights.end(), flying) || (BoardDraws() && _tableBoard.IsMoving(_given.layout, SlotKey::Of(*slot))))) {
-                slot = nullptr;
+        if (BoardDraws()) {
+            if (const Optional<TableBoardSlot> marked = _boardPointerHovers ? _tableBoard.HoveredSlot() : std::nullopt) {
+                slot = TableSlotAt(_shown.layout, marked->zone, marked->index);
             }
-            if (slot != nullptr) {
+        } else if (_pointerSeen) {
+            slot = SlotAt(_shown.layout, scene.ScreenToSceneX(_pointerX), scene.ScreenToSceneY(_pointerY));
+        }
+        if (slot != nullptr) {
+            // A tile in the air is not where its slot is; with the board this is a batch it has not been given yet
+            const auto flying = [&](const TileFlight& flight) { return flight.key.Matches(*slot); };
+            if (eastl::none_of(_flights.begin(), _flights.end(), flying)) {
                 const Optional<Tile> shown = TileOfSlot(game->GetMatch().Hand(), *slot, FacesOf(game->GetSession()).Shows(slot->seat));
                 tile = shown.value_or(Tile{});
             }
