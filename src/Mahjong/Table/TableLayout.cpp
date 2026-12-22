@@ -227,24 +227,10 @@ namespace BECore::Mahjong {
             }
         }
 
-        /// The cell `n` along the ring, clockwise from the top left corner, its cells squares of side `stack`.
+        /// The rectangle of the stack `n`, the cells of the ring squares of side `stack`.
         Rect WallCellIn(const Rect& ring, float stack, int n) {
-            constexpr int kRight = kWallRingColumns - 1;
-            constexpr int kBottom = kWallRingRows - 1;
-            int column = 0;
-            int row = 0;
-            if (n < kRight) {
-                column = n;
-            } else if (n < kRight + kBottom) {
-                column = kRight;
-                row = n - kRight;
-            } else if (n < 2 * kRight + kBottom) {
-                column = kRight - (n - kRight - kBottom);
-                row = kBottom;
-            } else {
-                row = kBottom - (n - 2 * kRight - kBottom);
-            }
-            return Rect(ring.x + static_cast<float>(column) * stack, ring.y + static_cast<float>(row) * stack, stack, stack);
+            const WallCell cell = WallCellOf(n);
+            return Rect(ring.x + static_cast<float>(cell.column) * stack, ring.y + static_cast<float>(cell.row) * stack, stack, stack);
         }
 
     }  // namespace
@@ -264,6 +250,21 @@ namespace BECore::Mahjong {
         const float centreX = RectCentreX(screenRect);
         const float centreY = RectCentreY(screenRect);
         return Rect(centreX - screenRect.h / 2.0f, centreY - screenRect.w / 2.0f, screenRect.h, screenRect.w);
+    }
+
+    WallCell WallCellOf(int stack) noexcept {
+        constexpr int kRight = kWallRingColumns - 1;
+        constexpr int kBottom = kWallRingRows - 1;
+        if (stack < kRight) {
+            return {stack, 0};
+        }
+        if (stack < kRight + kBottom) {
+            return {kRight, stack - kRight};
+        }
+        if (stack < 2 * kRight + kBottom) {
+            return {kRight - (stack - kRight - kBottom), kBottom};
+        }
+        return {0, kBottom - (stack - 2 * kRight - kBottom)};
     }
 
     int WallStackCount(int wallRemaining) noexcept {

@@ -28,7 +28,7 @@ namespace BECore::Mahjong::Tests {
         };
 
         /// The node files of `config/nodes/` that are no node of the scene: the prefabs of the item board's items
-        constexpr const char* kItemPrefabs[] = {"MahjongHandTile", "MahjongTile"};
+        constexpr const char* kItemPrefabs[] = {"MahjongHandTile", "MahjongTile", "MahjongStack"};
 
         String NodeFileStem(const char* name) {
             return Format("Mahjong{}", name);

@@ -4,7 +4,7 @@
     <component type="MahjongTableComponent" />
   </components>
   <children>
-    <!-- The table's tiles on the engine's item board (the viewer's hand and the discards so far), behind BAGI_MAHJONG_BOARD_HAND; off, the board is never shown a view. The table writes the zones from its layout -->
+    <!-- The table's tiles on the engine's item board (the viewer's hand, the discards and the wall so far), behind BAGI_MAHJONG_BOARD_HAND; off, the board is never shown a view. The table writes the zones from its layout -->
     <node name="TileBoard">
       <components>
         <component type="ItemBoardComponent" prefab="nodes/MahjongHandTile">
@@ -16,13 +16,6 @@
         </component>
       </components>
       <children>
-        <node name="HandBottom">
-          <components>
-            <component type="TransformComponent" />
-            <component type="RectComponent" width="0" height="64" />
-            <component type="RowZoneComponent" />
-          </components>
-        </node>
         <node name="DiscardsBottom">
           <components>
             <component type="TransformComponent" />
@@ -49,6 +42,41 @@
             <component type="TransformComponent" />
             <component type="RectComponent" width="0" height="0" />
             <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="WallTop">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="RowZoneComponent" />
+          </components>
+        </node>
+        <node name="WallRight">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="WallBottom">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="RowZoneComponent" />
+          </components>
+        </node>
+        <node name="WallLeft">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="HandBottom">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="64" />
+            <component type="RowZoneComponent" />
           </components>
         </node>
         <node name="Source">

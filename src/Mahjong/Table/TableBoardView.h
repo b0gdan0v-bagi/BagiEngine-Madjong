@@ -35,7 +35,12 @@ namespace BECore::Mahjong {
     /// The zones of the node `TileBoard` (`config/nodes/MahjongTable.xml`)
     struct TableBoardZones {
         static constexpr auto source = "Source"_intern;  ///< where a tile that flies into the hand starts
-        static constexpr auto wall = "Wall"_intern;
+        /// The sides of the wall ring, a row at the top and at the bottom and a column at each side. A stack's index in its side is its
+        /// cell counted left to right or top to bottom; a corner belongs to the side that leads to it clockwise
+        static constexpr auto wallTop = "WallTop"_intern;
+        static constexpr auto wallRight = "WallRight"_intern;
+        static constexpr auto wallBottom = "WallBottom"_intern;
+        static constexpr auto wallLeft = "WallLeft"_intern;
 
         /// The zones at a screen position (`SeatPosition`)
         [[nodiscard]] static const TableBoardSideZones& Side(int position);
@@ -61,8 +66,8 @@ namespace BECore::Mahjong {
      * @brief Makes @p view the items of the slots of @p table that it holds; true when it changed. Written in place: an unchanged table
      * allocates nothing
      *
-     * A slot shows what the table's own draw shows there (`TileOfSlot`), as an item of `nodes/MahjongTile`; the viewer's hand has the
-     * board's own prefab. A face-up tile is named by its tile and which copy of it this is:
+     * A slot shows what the table's own draw shows there (`TileOfSlot`), as an item of `nodes/MahjongTile`; a wall stack is one of
+     * `nodes/MahjongStack` and the viewer's hand has the board's own prefab. A face-up tile is named by its tile and which copy of it this is:
      * it keeps the key while it keeps its slot and face, and a face that comes up in another slot takes the key of the same face that
      * left, which the board moves. So @p view has to be the one written last. A face-down tile and a wall stack are named by their place,
      * in ranges of their own, so hidden tiles are named by nothing.

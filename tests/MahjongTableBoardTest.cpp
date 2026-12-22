@@ -134,6 +134,46 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(PileItems(), slots.size() - flying) << what;
             }
 
+            /// The items of the four sides of the wall ring
+            size_t WallItems() const {
+                return ItemsIn(TableBoardZones::wallTop) + ItemsIn(TableBoardZones::wallRight) + ItemsIn(TableBoardZones::wallBottom) + ItemsIn(TableBoardZones::wallLeft);
+            }
+
+            /// Each stack of the layout has one item of the wall on its cell, with the face `face`, and there is no other
+            void ExpectStacksOnTheSlots(const char* what, PoolString face) const {
+                Vector<Pair<PoolString, uint32_t>> items;
+                TileBoard()->VisitShownItems([&](const BoardItemShown& item) {
+                    if (item.zone == TableBoardZones::wallTop || item.zone == TableBoardZones::wallRight || item.zone == TableBoardZones::wallBottom || item.zone == TableBoardZones::wallLeft) {
+                        items.emplace_back(item.face, item.key);
+                    }
+                });
+                size_t stacks = 0;
+                for (const TileSlot& slot : _table->GetLayout().slots) {
+                    if (slot.role != SlotRole::WallStack) {
+                        continue;
+                    }
+                    ++stacks;
+                    size_t on = 0;
+                    for (const auto& [shown, key] : items) {
+                        on += SameRect(ItemRect(key), slot.rect, kPixel) ? 1 : 0;
+                    }
+                    EXPECT_EQ(on, 1u) << what << ": stack " << slot.index;
+                }
+                EXPECT_EQ(items.size(), stacks) << what;
+                for (const auto& [shown, key] : items) {
+                    EXPECT_EQ(shown, face) << what;
+                }
+            }
+
+            /// A hand whose wall has `tiles` tiles left
+            HandModel ModelWithWall(int tiles) const {
+                HandState state = MakeModel(SpecOf(kPlainHand, "5p")).Capture();
+                state.live.assign(static_cast<size_t>(tiles), T("1s"));
+                state.loose.clear();
+                state.dead.clear();
+                return HandModel::ForDisplay(state);
+            }
+
             /// Each pile tile of the layout has an item turned as its slot and as large, on it
             void ExpectPilesOnTheSlots(const char* what) const {
                 const Vector<PileSlot> slots = PileSlots();
@@ -264,12 +304,12 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(Require(face->GetComponent<SpriteRendererComponent>())._spriteId, PoolString::Intern(SpriteName(Concealed()[static_cast<size_t>(i)])));
         }
         const Seat viewer = _table->GetLayout().viewer;
-        size_t ofTheHand = 0;
+        size_t ofTheBoard = 0;
         for (const TileSlot& slot : _table->GetLayout().slots) {
-            ofTheHand += slot.role == SlotRole::HandTile && slot.seat == viewer ? 1 : 0;
+            ofTheBoard += IsBoardSlot(slot, viewer) ? 1 : 0;
         }
         const Vector<DrawCall> calls = TileCalls();
-        EXPECT_EQ(calls.size(), _table->GetLayout().slots.size() - ofTheHand);
+        EXPECT_EQ(calls.size(), _table->GetLayout().slots.size() - ofTheBoard);
         for (const DrawCall& call : calls) {
             for (int i = 0; i < count; ++i) {
                 EXPECT_FALSE(SameRect(call.rect, HandSlot(i)->rect)) << "the table drew hand tile " << i;
@@ -361,7 +401,7 @@ namespace BECore::Mahjong::Tests {
 
         const int count = static_cast<int>(Concealed().size());
         ASSERT_GT(count, 0);
-        EXPECT_EQ(TileBoard()->GetItemCount(), static_cast<size_t>(count));
+        EXPECT_EQ(TileBoard()->GetItemCount(), static_cast<size_t>(count) + WallItems());
         for (int i = 0; i < count; ++i) {
             const Optional<ShownItem> item = ItemOf(KeyAt(i));
             ASSERT_TRUE(item.has_value()) << i;
@@ -473,6 +513,39 @@ namespace BECore::Mahjong::Tests {
             turned = turned || pile.slot.rotation != 0.0f;
         }
         EXPECT_TRUE(turned) << "no pile of a side seat on the table";
+    }
+
+    TEST_F(MahjongTableBoardTest, TheStacksStandOnTheCellsOfTheRingInEveryShapeAndTheTableDrawsNone) {
+        const Vector<MatrixWindow> windows{DesignWindowOf(TableShape::Landscape), DesignWindowOf(TableShape::Portrait), DesignWindowOf(TableShape::Wide), DesignWindowOf(TableShape::Narrow),
+                                           PhoneWindows().front()};
+        // A full ring, one that ends on the bottom side, one that ends on the left side and none
+        for (const int tiles : {2 * kWallRingCells, 91, 130, 0}) {
+            for (const MatrixWindow& window : windows) {
+                ASSERT_NO_FATAL_FAILURE(StartIn(window));
+                Lay(ModelWithWall(tiles));
+                Draw();
+                Frame();
+
+                const String what = Format("{}, {} tiles", window.label, tiles);
+                ASSERT_EQ(WallItems(), static_cast<size_t>(WallStackCount(tiles))) << what.c_str();
+                ExpectStacksOnTheSlots(what.c_str(), "Stack"_intern);
+                for (const DrawCall& call : TileCalls()) {
+                    EXPECT_FALSE(call.source.has_value() && SameRect(*call.source, StackRect())) << what.c_str() << ": the table draws a stack";
+                }
+            }
+        }
+    }
+
+    TEST_F(MahjongTableBoardTest, TheStacksFollowTheThemeOfTheBacks) {
+        ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
+        Frame();
+        ASSERT_NO_FATAL_FAILURE(ExpectStacksOnTheSlots("classic", "Stack"_intern));
+
+        ASSERT_TRUE(_game->SetTheme("navy"_intern));
+        Draw();
+        Frame();
+        ExpectStacksOnTheSlots("navy", "Stack_navy"_intern);
+        EXPECT_TRUE(_game->SetTheme("classic"_intern));
     }
 
     TEST_F(MahjongTableBoardTest, AFlyingDiscardIsOnTheBoardOnlyOnceItHasLanded) {

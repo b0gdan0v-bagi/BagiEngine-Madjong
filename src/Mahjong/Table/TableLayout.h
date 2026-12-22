@@ -253,6 +253,15 @@ namespace BECore::Mahjong {
         return (viewer + position) % kSeatCount;
     }
 
+    /// A cell of the wall ring, counted from its top left corner
+    struct WallCell {
+        int column = 0;
+        int row = 0;
+    };
+
+    /// The cell of the stack `stack`: the ring is filled clockwise from the top left corner
+    [[nodiscard]] WallCell WallCellOf(int stack) noexcept;
+
     /// The number of wall stacks drawn for `wallRemaining` tiles: two tiles a stack, at most `kWallRingCells`.
     [[nodiscard]] int WallStackCount(int wallRemaining) noexcept;
 

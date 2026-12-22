@@ -122,21 +122,48 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(table.At(Discards(0), 0)->face, "Ew"_intern);
         EXPECT_EQ(table.At(Discards(0), 1)->face, "Nw"_intern) << "the cell is that of the seat's own pile";
         EXPECT_EQ(table.At(Discards(2), 0)->face, "9m"_intern);
-        EXPECT_EQ(table.At(TableBoardZones::wall, 1)->face, "Stack"_intern);
+        EXPECT_EQ(table.At(TableBoardZones::wallTop, 1)->face, "Stack"_intern);
         ExpectNoKeyTwice(table.view);
     }
 
-    TEST(TableBoardViewTest, ByDefaultTheViewHoldsTheViewersHandAndThePiles) {
+    TEST(TableBoardViewTest, ByDefaultTheViewHoldsTheViewersHandThePilesAndTheWall) {
         Writer table;
         table.holds = &IsBoardSlot;
         table.Write(TableState());
 
-        ASSERT_EQ(table.view.items.size(), 4u + 3u);
+        ASSERT_EQ(table.view.items.size(), 4u + 3u + 2u);
         for (const BoardViewItem& item : table.view.items) {
-            EXPECT_TRUE(item.zone == Hand(0) || item.zone == Discards(0) || item.zone == Discards(2)) << item.zone.CStr();
+            EXPECT_TRUE(item.zone == Hand(0) || item.zone == Discards(0) || item.zone == Discards(2) || item.zone == TableBoardZones::wallTop) << item.zone.CStr();
         }
         EXPECT_TRUE(table.At(Hand(0), 0)->prefab.Empty()) << "the board's own";
         EXPECT_EQ(table.At(Discards(0), 0)->prefab, "nodes/MahjongTile"_intern);
+        EXPECT_EQ(table.At(TableBoardZones::wallTop, 0)->prefab, "nodes/MahjongStack"_intern);
+    }
+
+    TEST(TableBoardViewTest, AStackIsOnTheSideOfTheRingItsCellLiesOnCountedLeftToRightOrTopToBottom) {
+        Writer table;
+        HandState state = TableState();
+        state.live.assign(2 * kWallRingCells, T("1s"));
+        table.Write(state);
+
+        // A side: its zone, its stacks, and the ring stack of its first and of its last index
+        struct Side {
+            PoolString zone;
+            int count;
+            int first;
+            int last;
+        };
+        const Side sides[] = {{TableBoardZones::wallTop, kWallRingColumns - 1, 0, 24},
+                              {TableBoardZones::wallRight, kWallRingRows - 1, 25, 35},
+                              {TableBoardZones::wallBottom, kWallRingColumns - 1, 60, 36},
+                              {TableBoardZones::wallLeft, kWallRingRows - 1, 71, 61}};
+        // A face-down tile's key is that of its place, so the key of a side's end says which stack of the ring stands there
+        const uint32_t firstKey = table.KeyAt(TableBoardZones::wallTop, 0);
+        for (const Side& side : sides) {
+            EXPECT_EQ(eastl::count_if(table.view.items.begin(), table.view.items.end(), [&](const BoardViewItem& item) { return item.zone == side.zone; }), side.count) << side.zone.CStr();
+            EXPECT_EQ(table.KeyAt(side.zone, 0), firstKey + static_cast<uint32_t>(side.first)) << side.zone.CStr();
+            EXPECT_EQ(table.KeyAt(side.zone, side.count - 1), firstKey + static_cast<uint32_t>(side.last)) << side.zone.CStr();
+        }
     }
 
     TEST(TableBoardViewTest, ASlotATileFliesToHasNoItemAndTheOthersKeepTheirCells) {
@@ -263,7 +290,7 @@ namespace BECore::Mahjong::Tests {
         table.Write(TableState());
 
         EXPECT_EQ(table.At(Hand(1), 0)->face, "Back_navy"_intern);
-        EXPECT_EQ(table.At(TableBoardZones::wall, 0)->face, "Stack_navy"_intern);
+        EXPECT_EQ(table.At(TableBoardZones::wallTop, 0)->face, "Stack_navy"_intern);
     }
 
     TEST(TableBoardViewTest, TheMarksAndTheRaisedTileAreViewStatesOfATileInItsOwnSlot) {

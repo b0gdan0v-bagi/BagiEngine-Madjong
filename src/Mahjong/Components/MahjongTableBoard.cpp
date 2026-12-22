@@ -45,6 +45,10 @@ namespace BECore::Mahjong {
         if (node == nullptr || !FindZone(*node, TableBoardZones::Side(0).hand, _hand) || !FindZone(*node, TableBoardZones::source, _source)) {
             return false;
         }
+        if (!FindZone(*node, TableBoardZones::wallTop, _wallTop) || !FindZone(*node, TableBoardZones::wallBottom, _wallBottom) || !FindZone(*node, TableBoardZones::wallRight, _wallRight) ||
+            !FindZone(*node, TableBoardZones::wallLeft, _wallLeft)) {
+            return false;
+        }
         for (int position = 0; position < kSeatCount; ++position) {
             if (!FindZone(*node, TableBoardZones::Side(position).discards, _piles[position])) {
                 return false;
@@ -58,6 +62,7 @@ namespace BECore::Mahjong {
         Published published;
         published.view = {layout.viewer, layout.shape, layout.profile, layout.viewWidth, layout.viewHeight};
         Geometry& geometry = published.geometry;
+        geometry.wall = layout.zones.wall;
         Rect last;
         int lastIndex = 0;
         Array<int, kSeatCount> discards{};
@@ -127,6 +132,19 @@ namespace BECore::Mahjong {
         zone.layout->SetFlip(false, turned);
     }
 
+    void MahjongTableBoard::WriteWall(const Rect& ring) {
+        const float stack = ring.w / static_cast<float>(kWallRingColumns);
+        const float right = ring.x + static_cast<float>(kWallRingColumns - 1) * stack;
+        const float bottom = ring.y + static_cast<float>(kWallRingRows - 1) * stack;
+        WriteRow(_wallTop, {ring.x, ring.y, stack, stack}, stack);
+        WriteRow(_wallBottom, {ring.x + stack, bottom, stack, stack}, stack);
+        // One column each, which the node file says
+        _wallRight.transform->SetPosition({right, ring.y, 0.0f});
+        _wallRight.layout->SetSlotSize({stack, stack});
+        _wallLeft.transform->SetPosition({ring.x, ring.y + stack, 0.0f});
+        _wallLeft.layout->SetSlotSize({stack, stack});
+    }
+
     void MahjongTableBoard::WriteSource(const TileSlot& from) {
         const Rect upright = UprightRect(from.rect, from.rotation);
         _source.transform->SetPosition({upright.x, upright.y, 0.0f});
@@ -167,6 +185,7 @@ namespace BECore::Mahjong {
             for (int position = 0; position < kSeatCount; ++position) {
                 WritePile(_piles[position], now.geometry.piles[position]);
             }
+            WriteWall(now.geometry.wall);
         }
         const TileSlot* const from = settle ? nullptr : motion.from;
         if (from != nullptr) {

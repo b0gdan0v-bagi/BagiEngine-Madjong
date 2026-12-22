@@ -69,11 +69,13 @@ namespace BECore::Mahjong {
             [[nodiscard]] bool operator==(const Pile&) const = default;
         };
 
-        /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, and the piles by screen position
+        /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, the piles by screen position and the
+        /// wall ring
         struct Geometry {
             Rect first;
             float pitch = 0.0f;
             Array<Pile, kSeatCount> piles{};
+            Rect wall;
 
             [[nodiscard]] bool operator==(const Geometry&) const = default;
         };
@@ -111,6 +113,8 @@ namespace BECore::Mahjong {
         static void WriteRow(const Zone<RowZoneComponent>& zone, const Rect& slot, float pitch);
         /// Puts the cells of @p zone on those of @p pile
         static void WritePile(const Zone<GridZoneComponent>& zone, const Pile& pile);
+        /// Puts the four sides of the ring on @p ring
+        void WriteWall(const Rect& ring);
         /// Puts the slot of `Source` where @p from is, turned as it is
         void WriteSource(const TileSlot& from);
 
@@ -118,6 +122,10 @@ namespace BECore::Mahjong {
         Zone<RowZoneComponent> _hand;
         Zone<RowZoneComponent> _source;
         Array<Zone<GridZoneComponent>, kSeatCount> _piles;  // by screen position
+        Zone<RowZoneComponent> _wallTop;
+        Zone<RowZoneComponent> _wallBottom;
+        Zone<GridZoneComponent> _wallRight;
+        Zone<GridZoneComponent> _wallLeft;
         BoardView _view;
         BoardView _former;  // what the board showed before the publication under way, kept for its capacity
         Optional<Published> _published;

@@ -16,6 +16,10 @@ namespace BECore::Mahjong {
         constexpr uint32_t kMeldBackKeys = kHandBackKeys + kSeatCount * kMaxConcealedTiles;
         constexpr uint32_t kWallKeys = kMeldBackKeys + kSeatCount * kMaxMelds * kTilesPerMeldPlace;
 
+        /// The last column and the last row of the wall ring
+        constexpr int kWallRight = kWallRingColumns - 1;
+        constexpr int kWallBottom = kWallRingRows - 1;
+
         /// The names of the view states of the item prefabs (`config/nodes/MahjongHandTile.xml`, `config/nodes/MahjongTile.xml`)
         struct States {
             static constexpr auto drawn = "drawn"_intern;
@@ -35,6 +39,7 @@ namespace BECore::Mahjong {
 
         struct Prefabs {
             static constexpr auto tile = "nodes/MahjongTile"_intern;
+            static constexpr auto stack = "nodes/MahjongStack"_intern;
         };
 
         /// The names of the zones of the node `TileBoard`, by screen position
@@ -154,6 +159,24 @@ namespace BECore::Mahjong {
             }
         }
 
+        /// Puts a wall stack on the zone of its side of the ring
+        void PlaceStack(int stack, SlotShown& shown) {
+            const WallCell cell = WallCellOf(stack);
+            if (cell.row == 0 && cell.column < kWallRight) {
+                shown.zone = TableBoardZones::wallTop;
+                shown.index = cell.column;
+            } else if (cell.column == kWallRight && cell.row < kWallBottom) {
+                shown.zone = TableBoardZones::wallRight;
+                shown.index = cell.row;
+            } else if (cell.row == kWallBottom && cell.column > 0) {
+                shown.zone = TableBoardZones::wallBottom;
+                shown.index = cell.column - 1;
+            } else {
+                shown.zone = TableBoardZones::wallLeft;
+                shown.index = cell.row - 1;
+            }
+        }
+
         /// Calls @p visit with what each held slot of the layout is to show, in the order of the slots
         void ForEachShown(const TableBoardInput& table, auto&& visit) {
             const Seat viewer = table.layout.viewer;
@@ -183,7 +206,7 @@ namespace BECore::Mahjong {
                         shown.index = cell;
                         break;
                     case SlotRole::WallStack:
-                        shown.zone = TableBoardZones::wall;
+                        PlaceStack(slot.index, shown);
                         break;
                 }
                 const Optional<Tile> tile = TileOfSlot(table.hand, slot, table.faceUp[slot.seat]);
@@ -203,7 +226,7 @@ namespace BECore::Mahjong {
                         AddMarks(table.marks[static_cast<size_t>(slot.index)], shown);
                     }
                 } else {
-                    shown.prefab = Prefabs::tile;
+                    shown.prefab = slot.role == SlotRole::WallStack ? PoolString(Prefabs::stack) : PoolString(Prefabs::tile);
                 }
                 if (slot.role == SlotRole::DiscardTile) {
                     shown.Add(slot.index == table.pendingDiscard, States::pending);
@@ -292,7 +315,7 @@ namespace BECore::Mahjong {
     }
 
     bool IsBoardSlot(const TileSlot& slot, Seat viewer) {
-        return (slot.role == SlotRole::HandTile && slot.seat == viewer) || slot.role == SlotRole::DiscardTile;
+        return (slot.role == SlotRole::HandTile && slot.seat == viewer) || slot.role == SlotRole::DiscardTile || slot.role == SlotRole::WallStack;
     }
 
     bool WriteTableBoardView(const TableBoardInput& table, BoardView& view) {
