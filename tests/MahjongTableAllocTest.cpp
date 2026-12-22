@@ -800,7 +800,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(TileBoard()->GetItemCount(), _table->GetLayout().slots.size());
     }
 
-    /// A drawn tile on its way by the board's moves; the pass before the draw moves no tile, so the table flies none
+    /// A drawn tile on its way by the board's moves
     TEST_F(MahjongTableAllocTest, TableBoardTheFramesOfARunningMoveAllocateNothing) {
         UseBoardHand();
         UseFlights();
@@ -826,6 +826,57 @@ namespace BECore::Mahjong::Tests {
         ExpectNoAllocationsInFrames(kFramesOfTheMove, "a running move");
 
         EXPECT_TRUE(TileBoard()->IsMoving(drawn));
+    }
+
+    /// A claimed set on its way: the blink of the set and its burst ask the board every frame whether it has landed
+    TEST_F(MahjongTableAllocTest, TableBoardTheFramesOfAClaimedSetInFlightAllocateNothing) {
+        UseBoardHand();
+        UseFlights();
+        ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
+        Lay(ClaimWindowModel());
+        Draw();
+        AdvanceTime(kTileFlightSeconds);
+        SettleTransitions();
+        ASSERT_TRUE(_game->GetSession().PerformPerson(HandAction::MakeClaim(ClaimKind::Pung)).has_value());
+        for (int frame = 0; frame < kWarmUpFrames; ++frame) {
+            SteadyFrame();
+        }
+        ASSERT_TRUE(_table->FliesTo(SlotRole::MeldTile, kSeat1, 0));
+
+        constexpr int kFramesOfTheMove = static_cast<int>(kTileFlightSeconds / kStepSeconds) - kWarmUpFrames - 1;
+        ExpectNoAllocationsInFrames(kFramesOfTheMove, "a set in flight");
+
+        EXPECT_TRUE(_table->FliesTo(SlotRole::MeldTile, kSeat1, 0));
+    }
+
+    TEST_F(MahjongTableAllocTest, TableBoardATileSelectedByATapAllocatesNothingInTheWholeFrame) {
+        UseBoardHand();
+        ASSERT_NO_FATAL_FAILURE(StartDeclaringTurn());
+        UpdateScene();  // the board takes the hand strip
+        TapHandTile(0);
+        Draw();
+        ASSERT_TRUE(_table->SelectedHandIndex().has_value());
+
+        ExpectSteadyFrameInBothLanguages();
+
+        EXPECT_TRUE(_table->SelectedHandIndex().has_value());
+        EXPECT_TRUE(OnScreen("Hud", "SelectedTile"));
+    }
+
+    TEST_F(MahjongTableAllocTest, TableBoardThePointerAtRestOnATileAllocatesNothing) {
+        UseBoardHand();
+        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
+        StepIntoTheHand();
+
+        InBothLanguages([&](const String& language) {
+            ASSERT_NO_FATAL_FAILURE(BeginComputerPause());
+            const auto discard = std::find_if(_table->GetLayout().slots.begin(), _table->GetLayout().slots.end(), [](const TileSlot& slot) { return slot.role == SlotRole::DiscardTile; });
+            ASSERT_NE(discard, _table->GetLayout().slots.end());
+            SteadyFrame();  // the board has the piles of the last action
+            HoverAt(discard->rect.x + discard->rect.w * 0.5f, discard->rect.y + discard->rect.h * 0.5f);
+            ExpectSteadyPause(language);
+            EXPECT_TRUE(OnScreen("TileHover", "TileHoverPlate")) << language.c_str();
+        });
     }
 
     /// The table of a room: the display pair is made again only when the client's version moved (`SyncOnlineTable`), the buttons and the
