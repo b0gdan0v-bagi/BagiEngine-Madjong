@@ -1,6 +1,6 @@
 # The table on the engine's item board
 
-The question: should the table of `MahjongTableComponent`, drawn call by call, move onto the engine's item board (`ItemBoardComponent`, `engine/src/Modules/BECore/Board/CLAUDE.md`)? A prototype moved **the viewer's hand only**; this page records what it measured, how far the board's zones and moves reach for the rest, and a recommendation. **The decision is the owner's.**
+The table of `MahjongTableComponent`, drawn call by call, moves onto the engine's item board (`ItemBoardComponent`, `engine/src/Modules/BECore/Board/CLAUDE.md`): the owner's decision, below. A prototype moved **the viewer's hand only**; this page records what it measured and how far the board's zones and moves reach for the rest.
 
 ## Switching the prototype on
 
@@ -41,7 +41,18 @@ build/macos-profile/bin/MahjongTests --gtest_filter='*Alloc*'
 
 (`export PATH="$PWD/engine/.venv/bin:$PATH"` first if the generator misses `jinja2`.)
 
-**CPU time of a frame: not measured.** The counts above say nothing about what the pooled items cost: 22 nodes a tile are walked and updated, and the hand is published every update. The measuring command on a Release build, off and on, answers it (`cpuMs` of its result):
+### CPU time of a frame
+
+The same position in `macos-release`, the hand prototype as merged (Apple M4 Pro, macOS 26.2). 21 runs of 600 frames for each row, the switch off and on in turn, while other builds loaded the machine (load average 49 to 89 on 14 cores): one run says nothing, and the spread is wide. `cpuMs` is the whole CPU time of a frame, `workMs` the same without the present, both in milliseconds.
+
+| Backend | Hand | `cpuMs` median (min .. max) | `workMs` median (min .. max) |
+|---|---|---|---|
+| `sdl-gpu` | table | 1.20 (0.68 .. 1.63) | 0.64 (0.43 .. 0.86) |
+| `sdl-gpu` | board | 1.26 (0.67 .. 1.59) | 0.68 (0.43 .. 0.87) |
+| `vulkan` | table | 0.58 (0.31 .. 0.98) | 0.50 (0.28 .. 0.80) |
+| `vulkan` | board | 0.65 (0.32 .. 1.04) | 0.54 (0.29 .. 0.80) |
+
+Run by run (board less table), `sdl-gpu` shows no difference (median -0.02 ms of `cpuMs`, the board slower in 8 of 21) and `vulkan` a small one (median +0.04 ms, slower in 15 of 21). The scene's update takes about 0.005 ms more with the board. This is one hand of 13 items at rest: it says little about a full table, some 1100 nodes.
 
 ```bash
 cmake --preset macos-release && python3 engine/tools/runlog/runlog.py build --preset macos-release --target BagiMahjong
@@ -130,8 +141,15 @@ Possible engine entries, whatever is decided here:
 - a hold for a board's moves (a pause that does not land them);
 - a zone layout for a rectangle's ring of slots.
 
-## Recommendation
+## The decision
 
-**Close the question for now: keep the table's own draw and do not merge the hand onto the board.** The board's zones hold most of the table (the wall and melds need zones or arithmetic of the game), but for Mahjong the gain is small: the table is computed by its solver and drawn on demand, the draw counts are nearly equal (the CPU time of a frame is not measured), and the move costs more code than it removes. It becomes worth another look when the game wants what only the board gives: dragging tiles, or a client that reads the table from `board_state`. Then move all at once, not the hand alone, in this order: discards and wall, melds and bonus tiles, the other hands, and last the flights and the removal of the table's draw, since flights need both ends on one board.
+The owner's, 2026-12-22: **move the whole table onto the engine's bricks**, so that the table is assembled from the engine's components and data, not kept as big components of its own beside them. The order, each slice with its tests:
 
-The prototype stays on its branch behind the switch so it can be tried. To keep only this page, take the file `docs/item-board.md` alone from the branch, not the commit that added it (that commit also changes the prototype's doc and test); its section "Switching the prototype on" and its links to the prototype's files then need to be changed.
+1. what the board seemed to lack (an offset that scales, dropping a key at once, a hold for moves);
+2. the CPU time of a frame, then the discards and the wall;
+3. melds and bonus tiles;
+4. the other hands;
+5. flights and input;
+6. felt and panels, the computers' steps and the score table's hold, and last the removal of the table's draw and of the switch.
+
+Flights come late because a move needs both ends on one board. Allocations (`macos-profile`) are measured on the owner's word only.
