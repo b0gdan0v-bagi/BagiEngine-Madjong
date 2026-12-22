@@ -18,6 +18,15 @@ namespace BECore::Mahjong {
             return score >= -kMaxScore && score <= kMaxScore;
         }
 
+        /// Who has fewer points than the stake of a declaration (`HandModel::Begin` drops the answer under rules with no stake).
+        [[nodiscard]] Array<bool, kSeatCount> ShortOfStake(const SeatScores& scores, int stake) noexcept {
+            Array<bool, kSeatCount> shortOfStake{};
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                shortOfStake[seat] = scores[seat] < stake;
+            }
+            return shortOfStake;
+        }
+
     }  // namespace
 
     MatchProgress NextProgress(MatchProgress progress, ResultKind kind, Seat winner, const MahjongSettings& settings) noexcept {
@@ -52,10 +61,11 @@ namespace BECore::Mahjong {
                (settings.flowers || !settings.rules.flowers) && !(settings.flowers && settings.rules.doraWall);
     }
 
-    MatchStatus Match::DealHand(const MatchProgress& progress, HandModel& hand) {
+    MatchStatus Match::DealHand(const MatchProgress& progress, const SeatScores& scores, HandModel& hand) {
         BE_PROFILE_SCOPE("Match::DealHand");
         Wall wall = MakeWall(_rng, _settings, progress.east);
-        const HandStatus begun = hand.Begin(_settings, eastl::move(wall), MakeSeatWinds(progress.east), RoundWindOf(progress.handsPlayed, _settings));
+        const HandStatus begun =
+            hand.Begin(_settings, eastl::move(wall), MakeSeatWinds(progress.east), RoundWindOf(progress.handsPlayed, _settings), ShortOfStake(scores, _settings.rules.callingStake));
         if (!begun.has_value()) {
             return std::unexpected(MatchError::HandRefused);
         }
@@ -72,7 +82,7 @@ namespace BECore::Mahjong {
         next._progress = MatchProgress{0, EastOf(RollSeatWinds(next._rng))};
         ASSERT(IsSeat(next._progress.east));
         next._scores.fill(settings.startingScore);
-        if (const MatchStatus dealt = next.DealHand(next._progress, next._hand); !dealt.has_value()) {
+        if (const MatchStatus dealt = next.DealHand(next._progress, next._scores, next._hand); !dealt.has_value()) {
             return dealt;
         }
         next._phase = MatchPhase::InHand;
@@ -96,7 +106,8 @@ namespace BECore::Mahjong {
         next._rng.Seed(seed);
         next._progress = MatchProgress{state.handsPlayed, state.deal.east};
         next._scores = state.scores;
-        const HandStatus begun = next._hand.Begin(settings, eastl::move(*wall), MakeSeatWinds(state.deal.east), RoundWindOf(state.handsPlayed, settings));
+        const HandStatus begun =
+            next._hand.Begin(settings, eastl::move(*wall), MakeSeatWinds(state.deal.east), RoundWindOf(state.handsPlayed, settings), ShortOfStake(state.scores, settings.rules.callingStake));
         if (!begun.has_value()) {
             return std::unexpected(MatchError::BadDeal);
         }
@@ -126,16 +137,18 @@ namespace BECore::Mahjong {
         }
         const MatchProgress next = NextProgress(_progress, settlement.kind, settlement.winner, _settings);
         const bool over = IsMatchOver(next.handsPlayed, _settings);
+        SeatScores scores = _scores;
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            scores[seat] += settlement.deltas[seat];
+        }
         HandModel nextHand;
         if (!over) {
             // Before anything changes, so a refusal leaves the scores, the history and the hand as they were.
-            if (const MatchStatus dealt = DealHand(next, nextHand); !dealt.has_value()) {
+            if (const MatchStatus dealt = DealHand(next, scores, nextHand); !dealt.has_value()) {
                 return dealt;
             }
         }
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            _scores[seat] += settlement.deltas[seat];
-        }
+        _scores = scores;
         _history.push_back(settlement);
         _progress = next;
         if (over) {

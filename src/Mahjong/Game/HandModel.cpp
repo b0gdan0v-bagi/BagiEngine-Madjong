@@ -157,6 +157,17 @@ namespace BECore::Mahjong {
             return IsThirteenOrphans(counts);
         }
 
+        bool HasOpenMeld(const PlayerHand& hand) noexcept {
+            return eastl::any_of(hand.melds.begin(), hand.melds.end(), [](const Meld& meld) { return !meld.concealed; });
+        }
+
+        /// Whether the rules let `seat` declare its calling hand on this turn, whatever the discard: the wait and an earlier
+        /// declaration are asked apart.
+        bool MayDeclareCalling(const HandModel& model, Seat seat) noexcept {
+            const RuleSet& rules = model.GetSettings().rules;
+            return !model.ShortOfStake()[seat] && (!rules.closedCalling || (model.GetWall().LiveCount() > 0 && !HasOpenMeld(model.GetHand(seat))));
+        }
+
         /// Every claim `seat` could make on `tile` in a window of the phase `window`: a discard of `from`, or the tile `from` adds to a
         /// kong (it can be robbed only to win).
         ClaimOptionList ClaimOptionsFor(const HandModel& model, Seat seat, Seat from, Tile tile, Phase window) {
@@ -228,7 +239,7 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    HandStatus HandModel::Begin(const MahjongSettings& settings, Wall wall, const SeatWinds& seatWinds, Wind roundWind) {
+    HandStatus HandModel::Begin(const MahjongSettings& settings, Wall wall, const SeatWinds& seatWinds, Wind roundWind, const Array<bool, kSeatCount>& shortOfStake) {
         if (_displayOnly) {
             return std::unexpected(HandError::WrongPhase);
         }
@@ -245,6 +256,9 @@ namespace BECore::Mahjong {
         _east = east;
         _wall = eastl::move(wall);
         _openIndicators = _settings.rules.doraWall ? 1 : 0;
+        if (_settings.rules.callingStake > 0) {
+            _shortOfStake = shortOfStake;
+        }
         _hands = DealHands(_wall, _east, _settings.flowers);
         StartTurn(_east);
         return {};
@@ -274,6 +288,7 @@ namespace BECore::Mahjong {
         state.windowSerial = _windowSerial;
         state.openIndicators = _openIndicators;
         state.pendingIndicators = _pendingIndicators;
+        state.shortOfStake = _shortOfStake;
         return state;
     }
 
@@ -399,6 +414,14 @@ namespace BECore::Mahjong {
                 return std::unexpected(Format("seat {} holds {} tiles, a hand in this phase holds {}", seat, held, expected));
             }
         }
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            if (state.shortOfStake[seat] && state.settings.rules.callingStake <= 0) {
+                return std::unexpected(Format("seat {} is short of a stake the rules do not ask", seat));
+            }
+            if (state.shortOfStake[seat] && state.hands[seat].callingDeclared) {
+                return std::unexpected(Format("seat {} declared its calling hand but is short of the stake", seat));
+            }
+        }
         for (const HandMove& move : state.moves) {
             if (!IsSeat(move.seat)) {
                 return std::unexpected(Format("a move of the log has a seat that is no seat ({})", move.seat));
@@ -465,6 +488,7 @@ namespace BECore::Mahjong {
         model._windowSerial = state.windowSerial;
         model._openIndicators = state.openIndicators;
         model._pendingIndicators = state.pendingIndicators;
+        model._shortOfStake = state.shortOfStake;
 
         if (window) {
             bool someoneToDecide = false;
@@ -521,6 +545,7 @@ namespace BECore::Mahjong {
         model._windowSerial = state.windowSerial;
         model._openIndicators = state.openIndicators;
         model._pendingIndicators = state.pendingIndicators;
+        model._shortOfStake = state.shortOfStake;
         model._displayOnly = true;
         return model;
     }
@@ -546,6 +571,9 @@ namespace BECore::Mahjong {
         if (declareCalling) {
             if (hand.callingDeclared) {
                 return std::unexpected(HandError::AlreadyCalling);
+            }
+            if (!MayDeclareCalling(*this, seat)) {
+                return std::unexpected(HandError::CannotDeclare);
             }
             TileCounts counts = CountTiles(hand.concealed);
             if (!IsWaitingWithout(counts, tile, static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), _settings.rules.sevenPairsAnySuits)) {
@@ -697,13 +725,14 @@ namespace BECore::Mahjong {
             const TileCounts meldTiles = CountMeldTiles(hand.melds);
             const int meldCount = static_cast<int>(hand.melds.size());
             const bool mayKong = MayDeclareKong(*this);
+            const bool mayDeclare = !hand.callingDeclared && MayDeclareCalling(*this, seat);
             for (size_t i = 0; i < hand.concealed.size(); ++i) {
                 const Tile tile = hand.concealed[i];
                 if (i > 0 && hand.concealed[i - 1] == tile) {
                     continue;
                 }
                 actions.push_back(HandAction::MakeDiscard(tile));
-                if (!hand.callingDeclared && IsWaitingWithout(counts, tile, meldCount, meldTiles, _settings.rules.sevenPairsAnySuits)) {
+                if (mayDeclare && IsWaitingWithout(counts, tile, meldCount, meldTiles, _settings.rules.sevenPairsAnySuits)) {
                     actions.push_back(HandAction::MakeDiscard(tile, true));
                 }
             }

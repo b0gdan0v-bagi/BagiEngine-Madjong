@@ -75,6 +75,10 @@ namespace BECore::Mahjong::Tests {
                 text += " open";
             }
             AppendFormat(text, " | indicators {}/{}", state.openIndicators, state.pendingIndicators);
+            text += " | short";
+            for (const bool isShort : state.shortOfStake) {
+                AppendFormat(text, " {}", isShort);
+            }
             AppendFormat(text, " | windows {}", state.windowSerial);
             if (state.lastWindow.has_value()) {
                 const ClaimWindowResult& window = *state.lastWindow;

@@ -339,6 +339,7 @@ namespace BECore::Mahjong {
         state.seatWinds = MakeSeatWinds(east);
         state.roundWind = view.roundWind;
         state.east = east;
+        state.shortOfStake = view.shortOfStake;
         const size_t liveCount = static_cast<size_t>(view.liveCount);
         state.loose.assign(wall.begin(), wall.begin() + looseCount);
         state.live.assign(wall.begin() + looseCount, wall.begin() + looseCount + liveCount);

@@ -156,7 +156,8 @@ namespace BECore::Mahjong {
         }
 
     private:
-        MatchStatus DealHand(const MatchProgress& progress, HandModel& hand);
+        /// Deals the hand of `progress` into `hand`; `scores` say who cannot pay the stake of a declaration in it.
+        MatchStatus DealHand(const MatchProgress& progress, const SeatScores& scores, HandModel& hand);
 
         MahjongSettings _settings;
         MahjongRng _rng;

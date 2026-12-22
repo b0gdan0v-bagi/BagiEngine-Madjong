@@ -100,6 +100,7 @@ namespace BECore::Mahjong {
         view.doraIndicators = model.OpenDoraIndicators();
         view.legal = model.LegalActions(seat);
         view.rules = model.GetSettings().rules;
+        view.shortOfStake = model.ShortOfStake();
         return view;
     }
 

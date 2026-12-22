@@ -73,6 +73,13 @@ Three switches of their own, each with or without the wall above:
 - `orphansRobConcealedKong`: thirteen orphans may rob a concealed kong, under the conditions of any claim (the calling hand, `claim robKong`, the minimum). The kong is made only when the window closes unclaimed: until then its owner holds the four tiles and no indicator opens. A robbed one never was.
 - `quietLastTile`: with the live wall empty a discard is claimed only for mahjong, and no kong is declared.
 
+## The declaration
+
+Two switches narrow when the calling hand may be declared; a waiting hand is asked besides (`../Game/HandModel.h`, `Discard`):
+
+- `closedCalling`: only with no open meld (concealed kongs are fine) and while the live wall has a tile.
+- `callingStake`: a seat with fewer points cannot declare; declaring moves no points. A hand keeps no scores, so its `Begin` is told who is short: the match does, from the scores after the last settlement. A hand begun without a match lets every seat declare.
+
 ## The wait of a reading
 
 `waitShapes` has a winner read once per place of the winning tile, a self-draw too, so that `reading.wait` can say what it waited on. It is off where no row asks: more readings are more to score at every win and every computer's question.

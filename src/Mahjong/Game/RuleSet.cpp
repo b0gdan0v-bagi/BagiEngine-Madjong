@@ -39,6 +39,8 @@ namespace BECore::Mahjong {
         constexpr StringView kHeldTileKongsField = "heldTileKongs";
         constexpr StringView kOrphansRobConcealedKongField = "orphansRobConcealedKong";
         constexpr StringView kQuietLastTileField = "quietLastTile";
+        constexpr StringView kClosedCallingField = "closedCalling";
+        constexpr StringView kCallingStakeField = "callingStake";
         /// Room for any `int` in decimal
         constexpr size_t kDecimalBytes = 12;
 
@@ -54,7 +56,8 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool KeepsOldPlay(const RuleSet& rules, StringView name) noexcept {
             return (name == kFlowersField && !rules.flowers) || (name == kLimitField && rules.limit == 0) || (name == kSevenPairsAnySuitsField && !rules.sevenPairsAnySuits) ||
                    (name == kWaitShapesField && !rules.waitShapes) || (name == kDoraWallField && !rules.doraWall) || (name == kHeldTileKongsField && !rules.heldTileKongs) ||
-                   (name == kOrphansRobConcealedKongField && !rules.orphansRobConcealedKong) || (name == kQuietLastTileField && !rules.quietLastTile);
+                   (name == kOrphansRobConcealedKongField && !rules.orphansRobConcealedKong) || (name == kQuietLastTileField && !rules.quietLastTile) ||
+                   (name == kClosedCallingField && !rules.closedCalling) || (name == kCallingStakeField && rules.callingStake == 0);
         }
 
         /// A number or a switch as `name=value;`, a nested struct as `name{...}`: no two rule sets give one text.
@@ -88,7 +91,7 @@ namespace BECore::Mahjong {
     bool IsPlayable(const RuleSet& rules) noexcept {
         return ScoreTableOf(rules) != nullptr && !(rules.flowers && rules.doraWall) && ArePlayable(rules.points) && ArePlayable(rules.doubles) && IsWithin(rules.play.minimumScore, 0, kMaxLimit) &&
                IsWithin(rules.rounding, 1, kMaxScoreRounding) && IsWithin(rules.severalKongsCount, 1, kMaxSeveralKongsCount) && IsWithin(rules.obviousCopies, 1, kCopiesPerTile) &&
-               IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor) && IsWithin(rules.limit, 0, kMaxLimit);
+               IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor) && IsWithin(rules.limit, 0, kMaxLimit) && IsWithin(rules.callingStake, 0, kMaxRulePoints);
     }
 
     uint64_t RulesHash(const RuleSet& rules) noexcept {
