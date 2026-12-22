@@ -41,7 +41,8 @@ namespace BECore::Mahjong {
      * @brief Reads the `params` of a `set_state` (`src/Mahjong/CLAUDE.md`, "Control API"), one of two forms. A pure function of the
      *        document and the defaults; it touches no game.
      *
-     * - `{"deal": {...}, "seed"?, "seats"?, "level"? | "levels"?, "settings"?, "scores"?, "handsPlayed"?}`: a match from a fixed deal.
+     * - `{"deal": {...}, "seed"?, "seats"?, "level"? | "levels"?, "settings"?, "scores"?, "handsPlayed"?, "honba"?, "tableStakes"?}`: a match from a fixed deal (the
+     *   last two are refused above 0 by rules that do not pay them).
      *   `deal` is the object `FixedDealFromJson` reads, so a `state` copied out of a match log is a valid `set_state`.
      * - `{"log": "<text of a .jsonl>", "until"?, "seats"?, "level"? | "levels"?}`: the first `until` events of a match log (all when
      *   absent; 0 or more than there are is refused), parsed by `ParseMatchLog`.

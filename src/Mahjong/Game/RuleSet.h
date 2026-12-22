@@ -197,6 +197,10 @@ namespace BECore::Mahjong {
         /// East keeping the deal on the last scheduled hand ends the match when it leads and holds `targetScore`. Needs
         /// `dealerRepeats`.
         BE_REFLECT_FIELD bool dealerFirstEnds = false;
+        /// The `MahjongSettings::startingScore` the preset brings; 0: it brings none.
+        BE_REFLECT_FIELD int startingScore = 0;
+        /// The `MahjongSettings::handsPerMatch` the preset brings, a multiple of `kRoundsPerMatch`; 0: it brings none.
+        BE_REFLECT_FIELD int handsPerMatch = 0;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

@@ -101,6 +101,14 @@ namespace BECore::Mahjong {
         return settings.handsPerMatch + (settings.rules.targetScore > 0 ? kSeatCount : 0);
     }
 
+    int MaxStartHonba(const RuleSet& rules) noexcept {
+        return rules.honbaPayment > 0 ? kMaxHonba : 0;
+    }
+
+    int MaxStartTableStakes(const RuleSet& rules) noexcept {
+        return rules.callingStake > 0 ? kMaxTableStakes : 0;
+    }
+
     bool IsMatchOver(int handsPlayed, const MahjongSettings& settings) noexcept {
         return handsPlayed >= MaxHandsPlayed(settings);
     }
@@ -147,6 +155,9 @@ namespace BECore::Mahjong {
         if (state.handsPlayed < 0 || IsMatchOver(state.handsPlayed, settings) || !eastl::all_of(state.scores.begin(), state.scores.end(), IsScoreInBounds)) {
             return std::unexpected(MatchError::BadDeal);
         }
+        if (state.honba < 0 || state.honba > MaxStartHonba(settings.rules) || state.tableStakes < 0 || state.tableStakes > MaxStartTableStakes(settings.rules)) {
+            return std::unexpected(MatchError::BadDeal);
+        }
         std::expected<Wall, String> wall = TryBuildFixedWall(state.deal, settings.flowers, WallShapeOf(settings.rules));
         if (!wall.has_value()) {
             return std::unexpected(MatchError::BadDeal);
@@ -156,8 +167,10 @@ namespace BECore::Mahjong {
         next._rng.Seed(seed);
         next._progress = MatchProgress{state.handsPlayed, state.deal.east};
         next._scores = state.scores;
-        const HandStatus begun =
-            next._hand.Begin(settings, eastl::move(*wall), MakeSeatWinds(state.deal.east), RoundWindOf(state.handsPlayed, settings), ShortOfStake(state.scores, settings.rules.callingStake));
+        next._honba = state.honba;
+        next._tableStakes = state.tableStakes;
+        const HandStatus begun = next._hand.Begin(settings, eastl::move(*wall), MakeSeatWinds(state.deal.east), RoundWindOf(state.handsPlayed, settings),
+                                                  ShortOfStake(state.scores, settings.rules.callingStake), state.honba, state.tableStakes);
         if (!begun.has_value()) {
             return std::unexpected(MatchError::BadDeal);
         }

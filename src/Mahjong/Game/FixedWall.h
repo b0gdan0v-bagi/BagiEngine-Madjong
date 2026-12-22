@@ -42,11 +42,14 @@ namespace BECore::Mahjong {
         bool operator==(const FixedDeal&) const = default;
     };
 
-    /// A match position to start from: the first hand's deal, the hands already counted (the round wind follows) and the scores.
+    /// A match position to start from: the first hand's deal, the hands already counted (the round wind follows), the scores and what
+    /// lies on the table (`Match::Honba`, `Match::TableStakes`).
     struct FixedStart {
         FixedDeal deal;
         int handsPlayed = 0;
         SeatScores scores{};
+        int honba = 0;
+        int tableStakes = 0;
 
         bool operator==(const FixedStart&) const = default;
     };

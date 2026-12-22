@@ -159,6 +159,12 @@ namespace BECore::Mahjong {
             if (!playableAlone(&RuleSet::limit)) {
                 return "limit";
             }
+            if (!playableAlone(&RuleSet::startingScore)) {
+                return "startingScore";
+            }
+            if (!playableAlone(&RuleSet::handsPerMatch)) {
+                return "handsPerMatch";
+            }
             return "play.minimumScore";
         }
 
@@ -368,12 +374,24 @@ namespace BECore::Mahjong {
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept {
         const bool turnedOnApart = settings.flowers && !settings.rules.flowers;
         const bool limitOfTheRules = settings.rules.limit > 0 && settings.limit == settings.rules.limit;
+        const bool scoreOfTheRules = settings.rules.startingScore > 0 && settings.startingScore == settings.rules.startingScore;
+        const bool lengthOfTheRules = settings.rules.handsPerMatch > 0;
         settings.rules = preset.rules;
         settings.flowers = preset.rules.flowers || (turnedOnApart && !preset.rules.doraWall);
         if (preset.rules.limit > 0) {
             settings.limit = preset.rules.limit;
         } else if (limitOfTheRules) {
             settings.limit = kDefaultLimit;
+        }
+        if (preset.rules.startingScore > 0) {
+            settings.startingScore = preset.rules.startingScore;
+        } else if (scoreOfTheRules) {
+            settings.startingScore = kStartingScore;
+        }
+        if (preset.rules.handsPerMatch > 0) {
+            settings.handsPerMatch = preset.rules.handsPerMatch;
+        } else if (lengthOfTheRules) {
+            settings.handsPerMatch = kFullMatchHands;
         }
         settings.rulesName = preset.name.ToStringView() == kClassicRulesName ? PoolString() : preset.name;
     }

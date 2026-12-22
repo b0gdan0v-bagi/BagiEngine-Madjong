@@ -1,11 +1,22 @@
+#include <Common/JsonEdit.h>
+#include <Common/Require.h>
 #include <Mahjong/Game/Match.h>
+#include <Mahjong/Game/MatchLog.h>
+#include <Mahjong/Game/TableSession.h>
+#include <Mahjong/MahjongSetState.h>
+#include <Mahjong/MatchLogJson.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
+#include <tests/MahjongJsonTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 
-/// The rules of a match of the riichi kind: who deals next, the round wind, honba and when the match ends. Made-up settlements over
-/// the classic's settings with the switches set one by one.
+/// The rules of a match of the riichi kind: who deals next, the round wind, honba, when the match ends, and what a preset and a
+/// position say of it. Made-up settlements over the classic's settings with the switches set one by one.
 namespace BECore::Mahjong::Tests {
+
+    using namespace BECore::Tests;
 
     namespace {
 
@@ -69,6 +80,32 @@ namespace BECore::Mahjong::Tests {
             Match match;
             EXPECT_TRUE(match.Start(settings, kSeed, start).has_value());
             return match;
+        }
+
+        /// Rules that bring a length and a starting score of their own.
+        RulePreset Bringing() {
+            RulePreset preset{.name = "bringing"_intern};
+            preset.rules.startingScore = kStart;
+            preset.rules.handsPerMatch = kShortMatchHands;
+            return preset;
+        }
+
+        /// The sample position with `honba` and `tableStakes` on the table.
+        FixedStart PositionWith(int honba, int tableStakes) {
+            FixedStart start = MakeSamplePosition(0, 0);
+            start.honba = honba;
+            start.tableStakes = tableStakes;
+            return start;
+        }
+
+        /// The first event of the log of a classic match begun from the sample position.
+        MatchLogEvent ClassicStartFromAPosition() {
+            Match match;
+            TableSession session(match);
+            MatchLog log;
+            session.SetLogSink(&log);
+            EXPECT_TRUE(session.StartMatch(MahjongSettings{}, kSeed, kDefaultSeatSetup, UniformLevels(kDefaultLevel), PositionWith(0, 0)).has_value());
+            return At(log.Events(), 0);
         }
 
         /// `EndsMatch` answers `over` and applying the settlement does as it said.
@@ -219,6 +256,119 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(starts(WithEnds(), kShortMatchHands + kSeatCount - 1));
         EXPECT_FALSE(starts(WithEnds(), kShortMatchHands + kSeatCount));
         EXPECT_FALSE(starts(Settings(), kShortMatchHands));
+    }
+
+    TEST(RiichiMatchRulesTest, APresetBringsTheStartAndTheLengthAndTakesThemBack) {
+        const RulePreset& classic = Require(FindRulePreset(kClassicRulesName));
+        MahjongSettings settings;
+        ApplyPreset(settings, Bringing());
+        EXPECT_EQ(settings.startingScore, kStart);
+        EXPECT_EQ(settings.handsPerMatch, kShortMatchHands);
+
+        ApplyPreset(settings, classic);
+        EXPECT_EQ(settings.startingScore, kStartingScore);
+        EXPECT_EQ(settings.handsPerMatch, kFullMatchHands);
+
+        ApplyPreset(settings, Bringing());
+        settings.startingScore = kTarget;
+        settings.handsPerMatch = kRoundsPerMatch;
+        ApplyPreset(settings, classic);
+        EXPECT_EQ(settings.startingScore, kTarget) << "no longer the earlier preset's own";
+        EXPECT_EQ(settings.handsPerMatch, kFullMatchHands) << "a length of the earlier rules does not stay";
+
+        settings.handsPerMatch = kShortMatchHands;
+        ApplyPreset(settings, classic);
+        EXPECT_EQ(settings.handsPerMatch, kShortMatchHands) << "rules that brought no length leave the choice";
+    }
+
+    TEST(RiichiMatchRulesTest, TheStartAndTheLengthOfRulesAreBounded) {
+        RuleSet rules = Bringing().rules;
+        EXPECT_TRUE(IsPlayable(rules));
+        for (const int hands : {-kRoundsPerMatch, kRoundsPerMatch + 2, kMaxHandsPerMatch + kRoundsPerMatch}) {
+            rules.handsPerMatch = hands;
+            EXPECT_FALSE(IsPlayable(rules)) << hands;
+        }
+        rules.handsPerMatch = kRoundsPerMatch;
+        EXPECT_TRUE(IsPlayable(rules));
+        for (const int score : {-1, kMaxScore + 1}) {
+            rules.startingScore = score;
+            EXPECT_FALSE(IsPlayable(rules)) << score;
+        }
+    }
+
+    TEST(RiichiMatchRulesTest, APositionStartsWithWhatLiesOnTheTable) {
+        Match match;
+        ASSERT_TRUE(match.Start(WithEnds(), kSeed, PositionWith(2, 3)).has_value());
+        EXPECT_EQ(match.Honba(), 2);
+        EXPECT_EQ(match.Hand().Honba(), 2);
+        EXPECT_EQ(match.TableStakes(), 3);
+        EXPECT_EQ(match.Hand().TableStakes(), 3);
+
+        for (const FixedStart& bad : {PositionWith(-1, 0), PositionWith(kMaxHonba + 1, 0), PositionWith(0, -1), PositionWith(0, kMaxTableStakes + 1)}) {
+            const MatchStatus refused = match.Start(WithEnds(), kSeed, bad);
+            ASSERT_FALSE(refused.has_value()) << bad.honba << ", " << bad.tableStakes;
+            EXPECT_EQ(refused.error(), MatchError::BadDeal);
+        }
+        EXPECT_FALSE(match.Start(MahjongSettings{}, kSeed, PositionWith(1, 0)).has_value());
+        EXPECT_FALSE(match.Start(MahjongSettings{}, kSeed, PositionWith(0, 1)).has_value());
+        EXPECT_EQ(match.Honba(), 2) << "a refusal changes nothing";
+    }
+
+    TEST(RiichiMatchRulesTest, ALogKeepsWhatLiesOnTheTableAndAClassicLineKeepsItsBytes) {
+        MatchLogEvent start = ClassicStartFromAPosition();
+        ASSERT_TRUE(start.state.has_value());
+        const String classic = EventText(start);
+        EXPECT_EQ(classic.find("honba"), String::npos);
+        EXPECT_EQ(classic.find("tableStakes"), String::npos);
+
+        start.state->honba = 2;
+        start.state->tableStakes = 3;
+        const String line = EventText(start);
+        ExpectCanonical(line);
+        const ParsedDoc json(StringView(line.c_str(), line.size()));
+        const auto back = EventFromJson(json);
+        ASSERT_TRUE(back.has_value()) << back.error().c_str();
+        EXPECT_EQ(*back, start);
+    }
+
+    TEST(RiichiMatchRulesTest, SetStateReadsWhatLiesOnTheTableUnderRulesThatPayIt) {
+        const String state = JsonWith("{}", "/deal", FixedDealText(MakeSamplePosition().deal));
+        const auto with = [&state](StringView pointer, const char* raw) { return JsonWith(StringView(state.c_str(), state.size()), pointer, raw); };
+        const auto parse = [](const String& text, const MahjongSettings& game) {
+            SetStateDefaults defaults;
+            defaults.settings = game;
+            return ParseSetState(ParsedDoc(StringView(text.c_str(), text.size())), defaults);
+        };
+
+        for (const char* key : {"/honba", "/tableStakes"}) {
+            const auto read = parse(with(key, "2"), RiichiSettings());
+            ASSERT_TRUE(read.has_value()) << key << ": " << read.error().message.c_str();
+            const FixedStart& start = std::get<SetStateDeal>(*read).start;
+            EXPECT_EQ(start.honba + start.tableStakes, 2) << key;
+            EXPECT_FALSE(parse(with(key, "-1"), RiichiSettings()).has_value()) << key;
+            EXPECT_FALSE(parse(with(key, "2"), MahjongSettings{}).has_value()) << key;
+            EXPECT_TRUE(parse(with(key, "0"), MahjongSettings{}).has_value()) << key;
+            const String log = JsonWith(R"({"log": ""})", key, "0");
+            const auto refused = parse(log, RiichiSettings());
+            ASSERT_FALSE(refused.has_value()) << key;
+            EXPECT_NE(refused.error().message.find("is a key of 'deal'"), decltype(refused.error().message)::npos) << refused.error().message.c_str();
+        }
+    }
+
+    TEST(RiichiMatchRulesTest, ACallOfSetStateWinsOverTheRulesItNames) {
+        MahjongSettings game;
+        ApplyPreset(game, Bringing());
+        SetStateDefaults defaults;
+        defaults.settings = game;
+        const String deal = JsonWith("{}", "/deal", FixedDealText(MakeSamplePosition().deal));
+        const String text = JsonWith(StringView(deal.c_str(), deal.size()), "/settings", R"({"rules": "classic", "handsPerMatch": 8})");
+
+        const auto read = ParseSetState(ParsedDoc(StringView(text.c_str(), text.size())), defaults);
+
+        ASSERT_TRUE(read.has_value()) << read.error().message.c_str();
+        const SetStateDeal& request = std::get<SetStateDeal>(*read);
+        EXPECT_EQ(request.settings.handsPerMatch, kShortMatchHands);
+        EXPECT_EQ(request.settings.startingScore, kStartingScore);
     }
 
     TEST(RiichiMatchRulesTest, TheDealStaysOrPassesByTheOutcome) {

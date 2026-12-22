@@ -15,7 +15,7 @@ namespace BECore::Mahjong {
      * ```
      * {"event":"start","version":8,"seed":N,"settings":{"handsPerMatch","flowers","replayDrawnHand","limit","startingScore","rules":{"name":"classic","hash":"<16 hex
      * digits>"}},"seats":"PCCC","levels":[5,5,2,10],"platform":"desktop"|"web"|"unknown","build":"a1b2c3d","gameVersion":"0.1.0","nickname":"Anna","state":{"deal":{"hands":[[13 tiles]
-     * x4],"live":[...],"loose":[...],"east":s,"liveAfterDeal":n},"handsPlayed":n,"scores":[4]}}
+     * x4],"live":[...],"loose":[...],"east":s,"liveAfterDeal":n},"handsPlayed":n,"honba":n,"scores":[4],"tableStakes":n}}
      * {"event":"hand","number":handsPlayed,"east":s,"roundWind":"East","winds":["East",...],"deal":[{"concealed":["1p",...],"bonus":[...]} x4]}
      * {"event":"action","seat":s,"by":"person"|"computer","action":{...}}
      * {"event":"settlement","kind":"win"|"drawn","winner":s|null,"east":s,"roundWind":"..","scores":[4],"deltas":[4],"seats":[{"breakdown":{...}} x4],"alsoWon":[seats],
@@ -27,7 +27,7 @@ namespace BECore::Mahjong {
      * name and a hash that is not the preset's, so rules that are no shipped preset cannot be read back. A `start` without it, or of an
      * older version, is the classic.
      * `nickname` and `state` are written only when there is one: `state` is the position a match began from (`Start`'s `FixedStart`;
-     * `liveAfterDeal` only when set). Of a settlement `alsoWon` (the further winners), `draw` (an abortive draw) and `stakesLeft` are
+     * `liveAfterDeal` only when set, `honba` and `tableStakes` only when above 0). Of a settlement `alsoWon` (the further winners), `draw` (an abortive draw) and `stakesLeft` are
      * written only when a hand has them, which takes rules no shipped preset has, so they bring no new version.
      * Tiles are the notation of `Tile.h` (`5p`, `Ew`, `Rd`, `F1`), winds the names of `Wind` (`East` ...), seats the numbers 0..3 and
      * the `seats` letters of `start` those of the control `reset` (P a person, C a computer).

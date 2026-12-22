@@ -11,9 +11,6 @@
 
 namespace BECore::Mahjong {
 
-    /// The rounds of a match, one per wind: the round wind of the hand number `n` is `Wind(n / HandsPerRound(settings))`.
-    inline constexpr int kRoundsPerMatch = 4;
-
     /// Whether a hand that East wins (and so deals again) counts towards `handsPerMatch`. The one place of this rule: with `true` a match
     /// is always exactly `handsPerMatch` hands long; with `false` the number of hands depends on the play (unbounded in theory).
     inline constexpr bool kEastRepeatCountsAsHand = true;
@@ -50,6 +47,10 @@ namespace BECore::Mahjong {
     /// How high `handsPlayed` gets: `handsPerMatch`, and one wind more under a `RuleSet::targetScore`.
     [[nodiscard]] int MaxHandsPlayed(const MahjongSettings& settings) noexcept;
 
+    /// The most honba, and stakes on the table, a position may start with: 0 under rules that do not pay them.
+    [[nodiscard]] int MaxStartHonba(const RuleSet& rules) noexcept;
+    [[nodiscard]] int MaxStartTableStakes(const RuleSet& rules) noexcept;
+
     /// Whether `handsPlayed` counted hands leave no hand to play, whatever the scores are; `Match::EndsMatch` knows the earlier ends.
     [[nodiscard]] bool IsMatchOver(int handsPlayed, const MahjongSettings& settings) noexcept;
 
@@ -67,7 +68,7 @@ namespace BECore::Mahjong {
               NotInHand,        // the match is not started or is over: there is no hand to end
               HandNotFinished,  // `EndHand` while the hand in progress has no result yet
               HandRefused,      // the next hand could not begin (cannot happen with winds made by `MakeSeatWinds`)
-              BadDeal           // `Start` from a `FixedStart`: the deal, `handsPlayed`, a seat's score (beyond `+-kMaxScore`) or the first hand is refused
+              BadDeal           // `Start` from a `FixedStart`: the deal, `handsPlayed`, a seat's score (beyond `+-kMaxScore`), honba, stakes or the first hand is refused
     )
 
     using MatchStatus = std::expected<void, MatchError>;
@@ -89,11 +90,13 @@ namespace BECore::Mahjong {
 
         /**
          * @brief Starts a match from a position: the first hand is the fixed wall of `state.deal` (East `state.deal.east`, no draw for
-         *        East), `state.handsPlayed` hands already counted (the round wind follows) and `state.scores` as the scores.
+         *        East), `state.handsPlayed` hands already counted (the round wind follows), `state.scores` as the scores and
+         *        `state.honba` and `state.tableStakes` on the table.
          *
          * `seed` seeds the match's own rng, which the **next** hands use (`MakeWall`), so one position and one seed are one match.
          * `BadSettings` unless `IsPlayable(settings)`; `BadDeal` for a deal `TryBuildFixedWall` refuses, `handsPlayed` outside
-         * `0..MaxHandsPlayed(settings) - 1`, a score outside `+-kMaxScore` or a hand `Begin` refuses. A refusal changes nothing.
+         * `0..MaxHandsPlayed(settings) - 1`, a score outside `+-kMaxScore`, honba or stakes outside `0..MaxStartHonba` and
+         * `0..MaxStartTableStakes`, or a hand `Begin` refuses. A refusal changes nothing.
          */
         MatchStatus Start(const MahjongSettings& settings, uint32_t seed, const FixedStart& state);
 

@@ -84,8 +84,14 @@ namespace BECore::Mahjong {
             writer.Key("deal");
             WriteFixedDeal(writer, state.deal);
             writer.Member("handsPlayed", state.handsPlayed);
+            if (state.honba > 0) {
+                writer.Member("honba", state.honba);
+            }
             writer.Key("scores");
             WriteSeatScores(writer, state.scores);
+            if (state.tableStakes > 0) {
+                writer.Member("tableStakes", state.tableStakes);
+            }
             writer.EndObject();
         }
 
@@ -123,6 +129,14 @@ namespace BECore::Mahjong {
                 return std::unexpected(value.error());
             }
             return static_cast<int>(*value);
+        }
+
+        /// An `int` member that may be left out (then 0).
+        std::expected<int, String> ReadOptionalIntMember(JsonView object, StringView key) {
+            if (!FindParam(object, key)) {
+                return 0;
+            }
+            return ReadIntMember(object, key);
         }
 
         std::expected<bool, String> ReadBool(JsonView object, StringView key) {
@@ -331,6 +345,16 @@ namespace BECore::Mahjong {
                 return std::unexpected(Under(kStateKey, scores.error()));
             }
             state.scores = *scores;
+            const auto honba = ReadOptionalIntMember(json, "honba");
+            if (!honba) {
+                return std::unexpected(Under(kStateKey, honba.error()));
+            }
+            state.honba = *honba;
+            const auto tableStakes = ReadOptionalIntMember(json, "tableStakes");
+            if (!tableStakes) {
+                return std::unexpected(Under(kStateKey, tableStakes.error()));
+            }
+            state.tableStakes = *tableStakes;
             return state;
         }
 
@@ -432,9 +456,7 @@ namespace BECore::Mahjong {
             if (!starting) {
                 return Fail("settings", starting.error());
             }
-            settings.handsPerMatch = *hands;
             settings.replayDrawnHand = *replay;
-            settings.startingScore = *starting;
             if (version >= kMatchLogRulesVersion) {
                 if (const Optional<JsonView> rules = FindParam(*member, kRulesKey)) {
                     if (const std::expected<void, String> read = ReadRules(*rules, settings); !read) {
@@ -442,7 +464,9 @@ namespace BECore::Mahjong {
                     }
                 }
             }
-            // After the rules, which bring their own tile set and limit: the log's values are what its match was played with
+            // After the rules, which bring values of their own: the log's are what its match was played with
+            settings.handsPerMatch = *hands;
+            settings.startingScore = *starting;
             settings.limit = *limit;
             if (settings.rules.flowers && !*flowers) {
                 const StringView name = RulesNameOf(settings);

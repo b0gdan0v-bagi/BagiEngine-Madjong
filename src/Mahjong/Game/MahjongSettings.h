@@ -7,6 +7,8 @@ namespace BECore::Mahjong {
     /// Hands in a full match and in a short one (a match is played over `handsPerMatch` hands).
     inline constexpr int kFullMatchHands = 16;
     inline constexpr int kShortMatchHands = 8;
+    /// The rounds of a match, one per wind: the round wind of the hand number `n` is `Wind(n / HandsPerRound(settings))` (`Match.h`).
+    inline constexpr int kRoundsPerMatch = 4;
     /// The default limit of a hand in points.
     inline constexpr int kDefaultLimit = 500;
     /// The points each seat starts a match with.

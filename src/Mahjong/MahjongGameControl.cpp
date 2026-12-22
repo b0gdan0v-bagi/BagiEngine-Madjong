@@ -177,10 +177,11 @@ namespace BECore::Mahjong {
         }
 
         MahjongSettings settings = _game.GetSettings();
-        if (const std::expected<void, ControlError> read = ReadHandsOption(options, kKeyHands, kKeyHands, settings.handsPerMatch); !read) {
+        // The rules before what they bring a value of: what the call says wins over them.
+        if (const std::expected<void, ControlError> read = ReadRulesOption(options, kKeyRules, kKeyRules, settings); !read) {
             return read;
         }
-        if (const std::expected<void, ControlError> read = ReadRulesOption(options, kKeyRules, kKeyRules, settings); !read) {
+        if (const std::expected<void, ControlError> read = ReadHandsOption(options, kKeyHands, kKeyHands, settings.handsPerMatch); !read) {
             return read;
         }
         if (const std::expected<void, ControlError> read = ReadFlowersOption(options, kKeyFlowers, kKeyFlowers, settings); !read) {

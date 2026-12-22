@@ -48,7 +48,7 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 
 ## The limit of a hand
 
-`limit` of a preset is the `MahjongSettings::limit` it brings, for rules whose numbers make no sense under the default one; 0 brings none. `ApplyPreset` sets it, and rules without one give the default back only while the setting still is the earlier preset's own. Whoever reads a limit beside the rules (a log, `set_state`) reads it after them, so it wins. A reader of a view, which holds no limit, takes the preset's (`AssumedLimit`, `../Game/ComputerView.h`).
+`limit` of a preset is the `MahjongSettings::limit` it brings, for rules whose numbers make no sense under the default one; 0 brings none. `ApplyPreset` sets it, and rules without one give the default back only while the setting still is the earlier preset's own; `startingScore` and `handsPerMatch` go the same way, but a length the earlier preset brought never stays. Whoever reads one beside the rules (a log, `set_state`, `reset`) reads it after them, so it wins. A reader of a view, which holds no limit, takes the preset's (`AssumedLimit`, `../Game/ComputerView.h`).
 
 ## Seven pairs
 
@@ -98,7 +98,7 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 ## The match
 
 - `dealerRepeats`: East deals again after its win, its wait at a drawn wall or an abortive draw, else the deal passes. Only passes count as hands and a round wind is a deal per seat; the drawn hand's replay setting is not read.
-- Honba are counted wherever `honbaPayment` pays them, repeats or not: one more after a drawn hand or East's win, none after another seat's.
+- Honba (`Match::Honba`) are counted wherever `honbaPayment` pays them, repeats or not.
 - The ends (`targetScore`, `bankruptEnds`, `dealerFirstEnds`, the bound of the deals, stakes left over): `Match::EndsMatch`, `../Game/Match.h`. A target and the dealer's end need `dealerRepeats`.
 
 ## Furiten
