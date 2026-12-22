@@ -417,7 +417,6 @@ namespace BECore::Mahjong {
             }
             settings.handsPerMatch = *hands;
             settings.replayDrawnHand = *replay;
-            settings.limit = *limit;
             settings.startingScore = *starting;
             if (version >= kMatchLogRulesVersion) {
                 if (const Optional<JsonView> rules = FindParam(*member, kRulesKey)) {
@@ -426,7 +425,8 @@ namespace BECore::Mahjong {
                     }
                 }
             }
-            // After the rules, which set the switch to their own tile set: the log's value is what its match was played with
+            // After the rules, which bring their own tile set and limit: the log's values are what its match was played with
+            settings.limit = *limit;
             if (settings.rules.flowers && !*flowers) {
                 const StringView name = RulesNameOf(settings);
                 return Fail("settings", Format("flowers: has to be true under the rules preset \"{}\"", name));

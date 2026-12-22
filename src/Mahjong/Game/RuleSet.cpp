@@ -30,8 +30,9 @@ namespace BECore::Mahjong {
             return playable;
         }
 
-        /// `RuleSet::flowers`, younger than the hashes that logs carry
+        // The fields of `RuleSet` younger than the hashes that logs carry
         constexpr StringView kFlowersField = "flowers";
+        constexpr StringView kLimitField = "limit";
         /// Room for any `int` in decimal
         constexpr size_t kDecimalBytes = 12;
 
@@ -48,7 +49,7 @@ namespace BECore::Mahjong {
         void HashFields(uint64_t& hash, const T& value) noexcept {
             T::ForEachFieldStatic(value, [&hash, &value](StringView name, const auto& field) {
                 if constexpr (std::is_same_v<T, RuleSet>) {
-                    if (name == kFlowersField && !value.flowers) {
+                    if ((name == kFlowersField && !value.flowers) || (name == kLimitField && value.limit == 0)) {
                         return;
                     }
                 }
@@ -74,7 +75,7 @@ namespace BECore::Mahjong {
     bool IsPlayable(const RuleSet& rules) noexcept {
         return ScoreTableOf(rules) != nullptr && ArePlayable(rules.points) && ArePlayable(rules.doubles) && IsWithin(rules.play.minimumScore, 0, kMaxLimit) &&
                IsWithin(rules.rounding, 1, kMaxScoreRounding) && IsWithin(rules.severalKongsCount, 1, kMaxSeveralKongsCount) && IsWithin(rules.obviousCopies, 1, kCopiesPerTile) &&
-               IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor);
+               IsWithin(rules.eastPaymentFactor, 1, kMaxEastPaymentFactor) && IsWithin(rules.limit, 0, kMaxLimit);
     }
 
     uint64_t RulesHash(const RuleSet& rules) noexcept {

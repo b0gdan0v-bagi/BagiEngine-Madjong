@@ -144,6 +144,8 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int eastPaymentFactor = 0;
         /// The preset plays with the flower and season tiles. A hand reads `MahjongSettings::flowers`, which has to be on with this one.
         BE_REFLECT_FIELD bool flowers = false;
+        /// The `MahjongSettings::limit` the preset brings; 0: it brings none.
+        BE_REFLECT_FIELD int limit = 0;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

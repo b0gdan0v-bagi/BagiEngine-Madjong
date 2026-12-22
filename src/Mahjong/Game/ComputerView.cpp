@@ -98,6 +98,9 @@ namespace BECore::Mahjong {
     }
 
     int AssumedLimit(const RuleSet& rules) noexcept {
+        if (rules.limit > 0) {
+            return rules.limit;
+        }
         const int minimum = rules.play.minimumScore;
         // A match takes a minimum of at most the `LimitCap` of its limit: this is the least limit whose cap is not below it.
         return minimum <= LimitCap(kDefaultLimit, rules.rounding) ? kDefaultLimit : minimum + rules.rounding - 1;

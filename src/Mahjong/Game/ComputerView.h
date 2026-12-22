@@ -75,8 +75,8 @@ namespace BECore::Mahjong {
     /// The view of `seat` on `model`; empty (`TableView{}`) for a number that is no seat.
     [[nodiscard]] TableView MakeTableView(const HandModel& model, Seat seat);
 
-    /// The limit a reader of a view scores with, since the view holds none: the default one, or, for a minimum score the default does
-    /// not allow, the least limit a match of `rules` can have.
+    /// The limit a reader of a view scores with, since the view holds none: the one `rules` bring; else the default one, or, for a
+    /// minimum score the default does not allow, the least limit a match of `rules` can have.
     [[nodiscard]] int AssumedLimit(const RuleSet& rules) noexcept;
 
 }  // namespace BECore::Mahjong

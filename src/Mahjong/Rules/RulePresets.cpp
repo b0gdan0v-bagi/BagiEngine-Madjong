@@ -153,6 +153,9 @@ namespace BECore::Mahjong {
             if (!playableAlone(&RuleSet::eastPaymentFactor)) {
                 return "eastPaymentFactor";
             }
+            if (!playableAlone(&RuleSet::limit)) {
+                return "limit";
+            }
             return "play.minimumScore";
         }
 
@@ -254,12 +257,15 @@ namespace BECore::Mahjong {
             rules.table = *table == ClassicScoreTable() ? nullptr : *table;
         }
 
-        if (rules.rounding > kDefaultLimit) {
-            return std::unexpected(Format("rules preset '{}': rounding: {} is above the default limit {}, so every score would be 0", head->name, rules.rounding, kDefaultLimit));
+        const int limit = rules.limit > 0 ? rules.limit : kDefaultLimit;
+        if (rules.rounding > limit) {
+            const StringView whose = rules.limit > 0 ? "preset's" : "default";
+            return std::unexpected(Format("rules preset '{}': rounding: {} is above the {} limit {}, so every score would be 0", head->name, rules.rounding, whose, limit));
         }
         MahjongSettings settings;
         settings.rules = rules;
         settings.flowers = rules.flowers;
+        settings.limit = limit;
         if (!IsPlayable(settings)) {
             return std::unexpected(Format("rules preset '{}': {}: outside the bounds of a playable match", head->name, UnplayableKey(rules)));
         }
@@ -358,8 +364,14 @@ namespace BECore::Mahjong {
 
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept {
         const bool turnedOnApart = settings.flowers && !settings.rules.flowers;
+        const bool limitOfTheRules = settings.rules.limit > 0 && settings.limit == settings.rules.limit;
         settings.rules = preset.rules;
         settings.flowers = preset.rules.flowers || turnedOnApart;
+        if (preset.rules.limit > 0) {
+            settings.limit = preset.rules.limit;
+        } else if (limitOfTheRules) {
+            settings.limit = kDefaultLimit;
+        }
         settings.rulesName = preset.name.ToStringView() == kClassicRulesName ? PoolString() : preset.name;
     }
 
