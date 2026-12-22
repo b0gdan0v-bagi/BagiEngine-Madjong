@@ -1,14 +1,18 @@
 <?xml version="1.0"?>
 <!--
-    The game's phone overlay: it replaces the engine's file of the same name as a whole, and that one replaces ../../config/ApplicationConfig.xml,
-    so the clear colour and the frame pacing of the game are repeated here (MahjongConfigFilesTest holds the three files together).
+    The game's phone overlay: it replaces the engine's file of the same name as a whole, and that one replaces ../../config/ApplicationConfig.xml.
+    So it repeats both what a phone build needs from the engine's (type, renderers, window file, mode, fileWatch, asset budget) and the game's
+    clear colour and frame pacing (MahjongConfigFilesTest holds the files together).
+    The GLES 3.0 renderer draws Home's 3D table; the fallback is for a phone without ES 3.0, where Home keeps the still motif.
 -->
 <root
   type="SDL3ApplicationFabric"
-  renderer="SDLRendererBackend"
+  renderer="WebGlRendererBackend"
+  fallbackRenderer="SDLRendererBackend"
   path="config/SDLWindowConfig.xml"
   mode="Play"
   fileWatch="Off">
   <clearColor r="10" g="46" b="32" a="255" />
-  <framePacing mode="OnDemand" />
+  <framePacing mode="OnDemand" decorativeFps="24" />
+  <assets budgetMB="256" />
 </root>
