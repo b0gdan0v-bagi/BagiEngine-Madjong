@@ -20,6 +20,7 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 - `classic` lists every value, as the template of a new preset; a new field of `RuleSet` goes there, or it is 0 in every preset.
 - **Strict:** an unknown key, a bad value, a name used twice in one element (the XML reader would drop the second without a word), rules no match starts with at the default settings (under the preset's limit) and a rounding above that limit are errors.
 - A file of one's own, outside the build, is given to a tool as `--rules=<file>` (`ToolsCommon/RulesOption`); the game and the server know the shipped names only.
+- **The draft `riichi`** is such a file, `tools/rules/MahjongRulesRiichi.xml` (fu and han, a win needs a yaku, stacked yakuman): `docs/rules-riichi.md`.
 
 ## The score table
 
