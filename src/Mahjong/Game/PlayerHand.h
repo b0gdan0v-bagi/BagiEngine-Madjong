@@ -46,6 +46,11 @@ namespace BECore::Mahjong {
         bool callingDeclared = false;
         int callingAtDiscardCount = 0;
         int discardCount = 0;
+        /// Per kind, the copies the seat has discarded in this hand, the claimed ones too. With `passedWin` the record of furiten
+        /// (`IsFuriten`): both are kept under `RuleSet::furiten` alone and stay empty without it.
+        TileCounts discardedKinds{};
+        /// A tile that completes the hand has gone by without the seat winning it.
+        bool passedWin = false;
 
         bool operator==(const PlayerHand&) const = default;
 

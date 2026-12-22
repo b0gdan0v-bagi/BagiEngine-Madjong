@@ -203,7 +203,8 @@ namespace BECore::Mahjong {
             // A robbing window with no pung of the tile is about a concealed kong, which only thirteen orphans rob.
             const bool concealedKong = robbing && FindPung(model.GetHand(from), tile) == nullptr;
             if (MaySeatWin(rules, hand.callingDeclared, source) && (!robbing || MayRobKong(rules, fromPrevious)) &&
-                (concealedKong ? CompletesOrphans(hand, tile) : WinsWith(hand, tile, rules.sevenPairsAnySuits)) && MeetsMinimum(model, MakeWin(model, seat, tile, source, from, false))) {
+                (concealedKong ? CompletesOrphans(hand, tile) : WinsWith(hand, tile, rules.sevenPairsAnySuits)) && !(rules.furiten && IsFuriten(hand, rules.sevenPairsAnySuits)) &&
+                MeetsMinimum(model, MakeWin(model, seat, tile, source, from, false))) {
                 options.push_back({ClaimKind::Mahjong, Tile{}});
             }
             if (robbing || IsQuiet(model) || IsLocked(model, seat)) {
@@ -435,6 +436,13 @@ namespace BECore::Mahjong {
             }
         }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            const PlayerHand& hand = state.hands[seat];
+            if (!state.settings.rules.furiten && (hand.passedWin || hand.discardedKinds != TileCounts{})) {
+                return std::unexpected(Format("seat {} has a record of furiten, which the rules do not keep", seat));
+            }
+            if (eastl::any_of(hand.discardedKinds.begin(), hand.discardedKinds.end(), [](uint8_t copies) { return copies > kCopiesPerTile; })) {
+                return std::unexpected(Format("seat {} has discarded more copies of a kind than exist", seat));
+            }
             if (state.shortOfStake[seat] && state.settings.rules.callingStake <= 0) {
                 return std::unexpected(Format("seat {} is short of a stake the rules do not ask", seat));
             }
@@ -617,6 +625,13 @@ namespace BECore::Mahjong {
             hand.callingDeclared = true;
             hand.callingAtDiscardCount = hand.discardCount;
         }
+        if (_settings.rules.furiten) {
+            ++hand.discardedKinds[tile.Id()];
+            // A declared seat keeps a missed win to the end of the hand; the declaring discard itself still forgets it.
+            if (declareCalling || !hand.callingDeclared) {
+                hand.passedWin = false;
+            }
+        }
         ++hand.discardCount;
         _discards.push_back({tile, seat});
         _moves.push_back({.kind = MoveKind::Discard, .seat = seat, .tile = tile, .declaredCalling = declareCalling});
@@ -650,7 +665,10 @@ namespace BECore::Mahjong {
         if (_hands[seat].CountConcealed(tile) < kCopiesPerTile || !MayDeclareKong(*this) || !LockAllowsKong(*this, tile)) {
             return std::unexpected(HandError::IllegalKong);
         }
-        if (!_settings.rules.orphansRobConcealedKong || !OpenWindow(Phase::RobKong, seat, tile)) {
+        if (!_settings.rules.orphansRobConcealedKong) {
+            CompleteKong(seat, tile);
+        } else if (!OpenWindow(Phase::RobKong, seat, tile)) {
+            MarkPassedWins(seat, tile, true);
             CompleteKong(seat, tile);
         }
         return {};
@@ -667,6 +685,7 @@ namespace BECore::Mahjong {
         }
         _moves.push_back({.kind = MoveKind::UpgradeKong, .seat = seat, .tile = tile, .meld = static_cast<int>(pung - hand.melds.data())});
         if (!OpenWindow(Phase::RobKong, seat, tile)) {
+            MarkPassedWins(seat, tile, false);
             CompleteKong(seat, tile);
         }
         return {};
@@ -693,7 +712,13 @@ namespace BECore::Mahjong {
                 return std::unexpected(HandError::IllegalClaim);
             }
             const WinSource source = _phase == Phase::RobKong ? WinSource::RobbedKong : WinSource::Discard;
-            return std::unexpected(MaySeatWin(_settings.rules, _hands[seat].callingDeclared, source) ? HandError::CannotWin : HandError::NotCalling);
+            const PlayerHand& hand = _hands[seat];
+            if (!MaySeatWin(_settings.rules, hand.callingDeclared, source)) {
+                return std::unexpected(HandError::NotCalling);
+            }
+            const bool anySuits = _settings.rules.sevenPairsAnySuits;
+            const bool furiten = _settings.rules.furiten && WinsWith(hand, _pendingTile, anySuits) && IsFuriten(hand, anySuits);
+            return std::unexpected(furiten ? HandError::Furiten : HandError::CannotWin);
         }
         _claims[seat] = claim;
         _claimStatus[seat] = ClaimStatus::Claimed;
@@ -841,7 +866,21 @@ namespace BECore::Mahjong {
 
     void HandModel::AfterDiscard(Seat seat, Tile tile) {
         if (!OpenWindow(Phase::Claim, seat, tile)) {
+            MarkPassedWins(seat, tile, false);
             StartTurn(NextSeat(seat));
+        }
+    }
+
+    void HandModel::MarkPassedWins(Seat from, Tile tile, bool concealedKong) noexcept {
+        const RuleSet& rules = _settings.rules;
+        if (!rules.furiten) {
+            return;
+        }
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            PlayerHand& hand = _hands[seat];
+            if (seat != from && (concealedKong ? CompletesOrphans(hand, tile) : WinsWith(hand, tile, rules.sevenPairsAnySuits))) {
+                hand.passedWin = true;
+            }
         }
     }
 
@@ -920,6 +959,10 @@ namespace BECore::Mahjong {
         _claimStatus = {};
         _claims = {};
         _pendingTile = Tile{};
+        // Only as the window closes, so that the claims inside it do not move, and before a claim changes a hand.
+        if (winner == kNoSeat || claim.kind != ClaimKind::Mahjong) {
+            MarkPassedWins(from, tile, robbing && FindPung(_hands[from], tile) == nullptr);
+        }
         if (robbing) {
             ResolveRobbery(from, winner, tile);
             return;

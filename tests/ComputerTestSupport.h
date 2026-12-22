@@ -201,6 +201,9 @@ namespace BECore::Mahjong::Tests {
         if (x.own.callingDeclared != y.own.callingDeclared || x.own.callingAtDiscardCount != y.own.callingAtDiscardCount || x.own.discardCount != y.own.discardCount) {
             return differs("own calling or discard count");
         }
+        if (x.own.discardedKinds != y.own.discardedKinds || x.own.passedWin != y.own.passedWin) {
+            return differs("own record of furiten");
+        }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const PublicSeat& left = x.seats[seat];
             const PublicSeat& right = y.seats[seat];

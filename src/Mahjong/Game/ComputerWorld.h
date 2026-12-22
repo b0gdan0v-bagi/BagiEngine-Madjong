@@ -41,6 +41,9 @@ namespace BECore::Mahjong {
      * - The pile is rebuilt from `visible`: what is visible and neither held by the seat nor in an open meld is in the pile (the kind
      *   counts are exact); how many tiles each seat put in it follows from its `discardCount` less the claimed tiles taken from it;
      *   which kind belongs to which seat and in which order is drawn at random (the pending discard of a claim window is the last).
+     * - Under `furiten` every other seat has the discarded kinds of the view. A declared one has let a win go by (`passedWin`) when a
+     *   kind of its `passedKinds` (the pending discard of a claim window left out) completes the sampled hand; an undeclared one never
+     *   has: the view does not tell what passed it since its last discard.
      * - The drawn tile of the seat to act: `view.drawnTile` when the view names it (`lockedCalling`); else the tile of a listed
      *   `UpgradeKong`, else, for a listed `DeclareWin`, a tile that completes the hand, else none (after a claim the tile is not a
      *   draw, and nothing tells the two apart). Under `heldTileKongs` an added kong names no tile: a listed kong or win asks for

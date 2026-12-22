@@ -453,6 +453,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Mentions(error, "claim")) << error.c_str();
     }
 
+    TEST(AnalyzerPositionTest, OwnDiscardsAndTheOnesTakenByOthersForbidTheRonUnderFuriten) {
+        MahjongSettings settings;
+        settings.rules.play.callingRequired = false;
+        // Waits on the 5s, which is pending, and on the 6s.
+        const String position = "hand 2p 3p 4p 5p 6p 7p 7m 8m 9m 5s 5s 6s 6s\nphase claim\npending 5s from 1\n";
+        for (const char* gone : {"discards 0 6s\n", "meld 1 chow 6s from 0\n"}) {
+            for (const bool furiten : {false, true}) {
+                settings.rules.furiten = furiten;
+                const std::expected<TableView, String> view = Analyzer::ParsePosition(position + gone, settings);
+                ASSERT_TRUE(view.has_value()) << view.error().c_str();
+                EXPECT_EQ(Has(view->legal, HandAction::MakeClaim(ClaimKind::Mahjong)), !furiten) << gone;
+                EXPECT_EQ(view->seats[kSeat0].discardedKinds[T("6s").Id()], furiten ? 1 : 0) << gone;
+                EXPECT_EQ(view->seats[kSeat1].discardedKinds[T("5s").Id()], furiten ? 1 : 0) << "the pending tile is a discard of its seat";
+            }
+        }
+    }
+
     TEST(AnalyzerPositionTest, TheDoraLineIsRequiredAndReadUnderRulesWithIndicatorsAndRefusedElsewhere) {
         MahjongSettings settings;
         settings.rules.doraWall = true;

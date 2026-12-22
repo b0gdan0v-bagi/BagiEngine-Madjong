@@ -56,6 +56,10 @@ namespace BECore::Mahjong::Tests {
                 text += " bonus";
                 AppendTiles(text, hand.bonus);
                 AppendFormat(text, " calling {}/{}/{}", hand.callingDeclared, hand.callingAtDiscardCount, hand.discardCount);
+                AppendFormat(text, " furiten {}", hand.passedWin);
+                for (const uint8_t copies : hand.discardedKinds) {
+                    AppendFormat(text, " {}", copies);
+                }
                 AppendFormat(text, " status {} claim {}/{}", static_cast<int>(state.claimStatus[seat]), static_cast<int>(state.claims[seat].kind), ToString(state.claims[seat].chowFirst));
             }
             text += " | pile";

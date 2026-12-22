@@ -20,6 +20,8 @@ namespace BECore::Mahjong {
             /// How many concealed tiles the seat has to be given from the pool.
             int hiddenCount = 0;
             Vector<Tile> hidden;
+            /// `PlayerHand::passedWin` of the sampled hand.
+            bool passedWin = false;
         };
 
         /// The seat that holds East when `view.seat` has `view.seatWind`.
@@ -53,13 +55,22 @@ namespace BECore::Mahjong {
             }
         }
 
-        /// Whether the hidden tiles `pool[begin..begin + count)` and the melds make a waiting hand of 13 tiles.
-        bool DrawnHandWaits(const Vector<Tile>& pool, size_t begin, size_t count, int meldCount, const TileCounts& meldTiles, bool anySuits) {
+        /// The hidden tiles `pool[begin..begin + count)`, counted.
+        TileCounts CountDrawn(const Vector<Tile>& pool, size_t begin, size_t count) noexcept {
             TileCounts counts{};
             for (size_t i = 0; i < count; ++i) {
                 ++counts[pool[begin + i].Id()];
             }
-            return IsWaiting(counts, meldCount, meldTiles, anySuits);
+            return counts;
+        }
+
+        /// The kinds that have gone by the declared `seat` since it declared, the pending discard not among them: it has not gone by yet.
+        TileCounts PassedBy(const TableView& view, Seat seat) noexcept {
+            TileCounts passed = view.seats[seat].passedKinds;
+            if (view.phase == Phase::Claim && seat != view.currentSeat && passed[view.pendingTile.Id()] > 0) {
+                --passed[view.pendingTile.Id()];
+            }
+            return passed;
         }
 
         /// The kongs the view shows made, of every seat: one still in the robbing window is none.
@@ -253,9 +264,10 @@ namespace BECore::Mahjong {
             }
             DrawToFront(pool, begin, count, rng);
             if (view.seats[seat].callingDeclared) {
-                for (int attempt = 1; attempt < kWorldDeclaredTries && !DrawnHandWaits(pool, begin, count, meldCount, meldTiles, view.rules.sevenPairsAnySuits); ++attempt) {
+                for (int attempt = 1; attempt < kWorldDeclaredTries && !IsWaiting(CountDrawn(pool, begin, count), meldCount, meldTiles, view.rules.sevenPairsAnySuits); ++attempt) {
                     DrawToFront(pool, begin, count, rng);
                 }
+                sample.passedWin = view.rules.furiten && WaitsOnAny(CountDrawn(pool, begin, count), meldCount, meldTiles, PassedBy(view, seat), view.rules.sevenPairsAnySuits);
             }
             sample.hidden.assign(pool.begin() + begin, pool.begin() + begin + count);
             begin += count;
@@ -383,6 +395,10 @@ namespace BECore::Mahjong {
             hand.callingDeclared = info.callingDeclared;
             hand.callingAtDiscardCount = info.callingDeclared && info.discardCount >= 2 ? kWorldLateDeclarationDiscards : 0;
             hand.discardCount = info.discardCount;
+            if (view.rules.furiten) {
+                hand.discardedKinds = info.discardedKinds;
+                hand.passedWin = samples[seat].passedWin;
+            }
         }
 
         state.phase = view.phase;

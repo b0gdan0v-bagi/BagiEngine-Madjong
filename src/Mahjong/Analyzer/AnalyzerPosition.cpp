@@ -495,6 +495,24 @@ namespace BECore::Mahjong::Analyzer {
                 ++discardCount[draft.pendingFrom];
             }
 
+            // What furiten is judged by: the same tiles, by kind. What went by a seat since its last discard cannot be written.
+            Array<TileCounts, kSeatCount> discardedKinds{};
+            if (settings.rules.furiten) {
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    for (const Tile tile : draft.seats[seat].discards) {
+                        ++discardedKinds[seat][tile.Id()];
+                    }
+                    for (const Meld& meld : draft.seats[seat].melds) {
+                        if (meld.fromDiscard) {
+                            ++discardedKinds[meld.from][meld.claimed.Id()];
+                        }
+                    }
+                }
+                if (claim) {
+                    ++discardedKinds[draft.pendingFrom][draft.pending.Id()];
+                }
+            }
+
             // The unseen tiles in the order of the set; the other hands take their share first, the wall the rest.
             Vector<Tile> pool;
             for (uint8_t id = 0; id < kTileIdCount; ++id) {
@@ -547,6 +565,7 @@ namespace BECore::Mahjong::Analyzer {
                 hand.melds = draftSeat.melds;
                 hand.bonus = draftSeat.bonus;
                 hand.discardCount = discardCount[seat];
+                hand.discardedKinds = discardedKinds[seat];
                 if (draftSeat.calling) {
                     if (draftSeat.callingFirst && hand.discardCount == 0) {
                         return Failure(LineError(draftSeat.callingLine, Format("seat {} declared with its first discard but has no discard", seat)));

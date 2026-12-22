@@ -28,7 +28,8 @@ namespace BECore::Mahjong {
               IllegalKong,     // no four equal concealed tiles to declare, or no open pung of that kind with the fourth tile in hand
               BadSeatWinds,    // `Begin` was given seat winds without exactly one East
               CannotDeclare,   // the rules let the seat declare no calling hand now (`closedCalling`, `callingStake`)
-              HandLocked       // a declared hand under `lockedCalling` discards only the tile it has drawn
+              HandLocked,      // a declared hand under `lockedCalling` discards only the tile it has drawn
+              Furiten          // the seat is in furiten (`RuleSet::furiten`): no win on another seat's tile
     )
 
     /// Tiles a seat holds for a claim on a discard (a chow takes two other tiles too).
@@ -377,8 +378,9 @@ namespace BECore::Mahjong {
          * the window is decided (priority: `Game/CLAUDE.md`, "HandModel"). Errors, in this order: `WrongPhase`;
          * `NotYourTurn` (not a seat, the discarder or the kong's owner, or a seat that is not in the window because it has no legal
          * claim; this comes first for every kind of claim); `AlreadyDecided`; for a seat in the window, a mahjong claim it cannot make
-         * is `NotCalling` where the rules do not let the seat win this way and `CannotWin` otherwise (shape or minimum score); `IllegalClaim`
-         * for any other claim the seat cannot make (in `Phase::RobKong` that is every claim but mahjong).
+         * is `NotCalling` where the rules do not let the seat win this way, `Furiten` where the tile completes the hand of a seat in
+         * furiten, and `CannotWin` otherwise (shape or minimum score); `IllegalClaim` for any other claim the seat cannot make (in
+         * `Phase::RobKong` that is every claim but mahjong).
          */
         HandStatus Claim(Seat seat, ClaimKind kind, Tile chowFirst = Tile{});
 
@@ -428,6 +430,9 @@ namespace BECore::Mahjong {
         /// The seat whose claim wins: the best priority, a tie going to the seat farther counter-clockwise from `_current`;
         /// `kNoSeat` when nobody claimed.
         [[nodiscard]] Seat BestClaimant() const;
+        /// Under `furiten`: `tile` of seat `from` (with `concealedKong`, the tile of its concealed kong) has gone by every other seat
+        /// that would have completed its hand with it.
+        void MarkPassedWins(Seat from, Tile tile, bool concealedKong) noexcept;
         /// Ends the robbing window: `robber` takes `tile` from the kong of `owner` and wins, or (`kNoSeat`) the kong is completed.
         void ResolveRobbery(Seat owner, Seat robber, Tile tile);
         /// Makes the declared kong of `tile`: the open pung of `seat` grows by the fourth tile of its hand, or without a pung its four

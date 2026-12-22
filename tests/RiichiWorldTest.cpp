@@ -26,6 +26,7 @@ namespace BECore::Mahjong::Tests {
             settings.rules.quietLastTile = true;
             settings.rules.closedCalling = true;
             settings.rules.lockedCalling = true;
+            settings.rules.furiten = true;
             settings.rules.play.callingRequired = false;
             settings.rules.play.minimumScore = minimum;
             return settings;
@@ -37,6 +38,27 @@ namespace BECore::Mahjong::Tests {
             return model;
         }
 
+        /// Every other seat of the world has the discards of the view, and only a declared one has let a tile go by: when a kind that
+        /// went by it completes its hand.
+        void ExpectFuritenFromTheView(const TableView& view, const HandModel& world, const String& where) {
+            const TableView seen = MakeTableView(world, view.seat);
+            for (Seat other = 0; other < kSeatCount; ++other) {
+                EXPECT_EQ(seen.seats[other].discardedKinds, view.seats[other].discardedKinds) << where << " seat " << other;
+                // The owner of a kong that is being robbed holds a tile more than a waiting hand.
+                if (other == view.seat || (view.phase == Phase::RobKong && other == view.currentSeat)) {
+                    continue;
+                }
+                PlayerHand passed = world.GetHand(other);
+                passed.discardedKinds = view.seats[other].passedKinds;
+                if (view.phase == Phase::Claim && other != view.currentSeat && passed.discardedKinds[view.pendingTile.Id()] > 0) {
+                    --passed.discardedKinds[view.pendingTile.Id()];
+                }
+                passed.passedWin = false;
+                const bool expected = view.seats[other].callingDeclared && IsFuriten(passed, view.rules.sevenPairsAnySuits);
+                EXPECT_EQ(world.GetHand(other).passedWin, expected) << where << " seat " << other;
+            }
+        }
+
         /// The world of `seat` equals what the seat sees, holds the indicators of the hand and accepts what the seat may do.
         void ExpectWorldFits(const HandModel& model, Seat seat, MahjongRng& rng, const String& where) {
             const TableView view = MakeTableView(model, seat);
@@ -45,6 +67,7 @@ namespace BECore::Mahjong::Tests {
             // A sampled world has no moves.
             ASSERT_TRUE(SameTableView(view, MakeTableView(*world, seat), {.moves = true})) << where;
             EXPECT_EQ(world->Capture().pendingIndicators, model.Capture().pendingIndicators) << where;
+            ExpectFuritenFromTheView(view, *world, where);
             for (const HandAction& action : view.legal) {
                 HandModel copy = *world;
                 EXPECT_TRUE(copy.Apply(seat, action).has_value()) << where << ": " << Name(action.kind) << " is refused in the world";

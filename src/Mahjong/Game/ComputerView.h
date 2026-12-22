@@ -20,7 +20,8 @@ namespace BECore::Mahjong {
         int discardCount = 0;
         bool callingDeclared = false;
         /// Per kind, the copies this seat discarded in this hand, the claimed ones too (public: the pile shows them, a claim leaves
-        /// the pile but stays in `HandModel::Moves()`). A view of a sampled world leaves it zero.
+        /// the pile but stays in `HandModel::Moves()`). From the moves, so a view of a sampled world leaves it zero; under
+        /// `RuleSet::furiten` from the hand (`PlayerHand::discardedKinds`), so such a view has it too.
         TileCounts discardedKinds{};
         /// Per kind, the copies discarded by the other seats after this seat's declaring discard (the declaring discard itself is
         /// not one): the tiles this seat could have won on and did not. All zero while `callingDeclared` is false and in a view of a
@@ -43,7 +44,8 @@ namespace BECore::Mahjong {
      * visible is unseen: `UnseenCopies` (`ComputerTurn.h`).
      *
      * `PublicSeat::discardedKinds` and `passedKinds` come from `HandModel::Moves()` (public data); a view of a sampled world
-     * (`ComputerWorld.h`) has no moves, so it leaves them empty. In `Phase::Claim` the pending discard already counts as passed for a
+     * (`ComputerWorld.h`) has no moves, so it leaves them empty (but see `discardedKinds`). Whether another seat has let a winning
+     * tile go by (`PlayerHand::passedWin`) is in no view. In `Phase::Claim` the pending discard already counts as passed for a
      * declared seat, so the reading of `DiscardDanger.h` is meant for `Phase::Discard`.
      *
      * A default view is the view of no seat (`MakeTableView` for a number that is no seat): nothing in it, no actions.

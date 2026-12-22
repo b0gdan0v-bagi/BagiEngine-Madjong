@@ -86,6 +86,8 @@ Every key but `meld` is given once (`discards`, `calling` and `bonus` once per s
 hands and the wall, in a fixed order, because the model needs a consistent fill; it never reaches the analysis. The model judges what can
 exist: more than four copies of a tile, a wrong hand size or a meld that cannot be is an error that names the line. The legal actions
 come from the model, not from the text. A robbed-kong window cannot be written by hand (a log position in that window works).
+Under `furiten` the discards of a seat are its `discards` tiles, the pending one and those the melds took from it; a tile it let
+pass since its last discard cannot be written.
 
 *A discard.* East has drawn the 9s and holds a pair of East winds:
 

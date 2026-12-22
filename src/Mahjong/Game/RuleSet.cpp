@@ -42,6 +42,7 @@ namespace BECore::Mahjong {
         constexpr StringView kClosedCallingField = "closedCalling";
         constexpr StringView kCallingStakeField = "callingStake";
         constexpr StringView kLockedCallingField = "lockedCalling";
+        constexpr StringView kFuritenField = "furiten";
         /// Room for any `int` in decimal
         constexpr size_t kDecimalBytes = 12;
 
@@ -58,7 +59,8 @@ namespace BECore::Mahjong {
             return (name == kFlowersField && !rules.flowers) || (name == kLimitField && rules.limit == 0) || (name == kSevenPairsAnySuitsField && !rules.sevenPairsAnySuits) ||
                    (name == kWaitShapesField && !rules.waitShapes) || (name == kDoraWallField && !rules.doraWall) || (name == kHeldTileKongsField && !rules.heldTileKongs) ||
                    (name == kOrphansRobConcealedKongField && !rules.orphansRobConcealedKong) || (name == kQuietLastTileField && !rules.quietLastTile) ||
-                   (name == kClosedCallingField && !rules.closedCalling) || (name == kCallingStakeField && rules.callingStake == 0) || (name == kLockedCallingField && !rules.lockedCalling);
+                   (name == kClosedCallingField && !rules.closedCalling) || (name == kCallingStakeField && rules.callingStake == 0) || (name == kLockedCallingField && !rules.lockedCalling) ||
+                   (name == kFuritenField && !rules.furiten);
         }
 
         /// A number or a switch as `name=value;`, a nested struct as `name{...}`: no two rule sets give one text.

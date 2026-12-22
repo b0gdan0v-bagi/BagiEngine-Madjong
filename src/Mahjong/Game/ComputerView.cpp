@@ -95,6 +95,12 @@ namespace BECore::Mahjong {
             view.seats[other] = MakePublicSeat(model.GetHand(other));
         }
         FillDiscardHistory(model, view.seats);
+        if (model.GetSettings().rules.furiten) {
+            // From the hands, so that a hand with no move log (a sampled world, a written position) has them too.
+            for (Seat other = 0; other < kSeatCount; ++other) {
+                view.seats[other].discardedKinds = model.GetHand(other).discardedKinds;
+            }
+        }
         view.visible = CountVisible(model, seat, view.seats);
         view.liveCount = static_cast<int>(model.GetWall().LiveCount());
         view.doraIndicators = model.OpenDoraIndicators();
