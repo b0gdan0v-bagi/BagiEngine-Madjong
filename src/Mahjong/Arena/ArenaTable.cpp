@@ -238,13 +238,13 @@ namespace BECore::Mahjong::Arena {
             if (drawn.IsPlayable() && hand.GetHand(actor).callingDeclared) {
                 PlayerHand before = hand.GetHand(actor);
                 before.RemoveConcealed(drawn);
-                if (const Optional<Exposure> own = ExposureOf(MakeTableView(hand, actor), WinningTiles(before), drawn)) {
+                if (const Optional<Exposure> own = ExposureOf(MakeTableView(hand, actor), WinningTiles(before, hand.GetSettings().rules.sevenPairsAnySuits), drawn)) {
                     Count(hits.draws, *own, drawn);
                 }
             }
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 if (seat != actor && hand.GetHand(seat).callingDeclared) {
-                    if (Optional<Exposure> exposure = ExposureOf(MakeTableView(hand, seat), WinningTiles(hand.GetHand(seat)), Tile{})) {
+                    if (Optional<Exposure> exposure = ExposureOf(MakeTableView(hand, seat), WinningTiles(hand.GetHand(seat), hand.GetSettings().rules.sevenPairsAnySuits), Tile{})) {
                         state.pending.push_back(eastl::move(*exposure));
                     }
                 }

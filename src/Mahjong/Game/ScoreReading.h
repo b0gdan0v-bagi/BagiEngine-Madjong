@@ -14,7 +14,8 @@ namespace BECore::Mahjong {
      *   decomposition: each placement is a reading of its own. A self-draw gives one reading per decomposition, all concealed. Four
      *   equal concealed tiles that were never declared a kong decompose as a pung and a single.
      * - A winner whose hand is not four sets and a pair (seven pairs, thirteen orphans, or a test input that is no win) is read like a
-     *   seat that does not win.
+     *   seat that does not win; but under `RuleSet::sevenPairsAnySuits` a winner by seven pairs gets one reading with no sets and no
+     *   pair.
      * - A seat that does not win: one reading from what stands, its melds and the kinds held three or four times in the concealed
      *   tiles as concealed pungs; chows are not looked for. Its pair is the one the pair rows of `table` give the most points, the
      *   first by tile on a tie, none where they give none; while they are asked, `hand.readings` is empty.

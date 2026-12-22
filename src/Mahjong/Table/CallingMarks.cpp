@@ -19,7 +19,7 @@ namespace BECore::Mahjong {
             }
             --counts[id];
             // Where no minimum is asked the cheap shape test says it all; under one a tile whose win scores too little is no wait.
-            keeps[id] = AsksMinimum(view.rules) ? !WinningTilesReaching(view, counts, meldCount, meldTiles).empty() : IsWaiting(counts, meldCount, meldTiles);
+            keeps[id] = AsksMinimum(view.rules) ? !WinningTilesReaching(view, counts, meldCount, meldTiles).empty() : IsWaiting(counts, meldCount, meldTiles, view.rules.sevenPairsAnySuits);
             ++counts[id];
         }
         return keeps;

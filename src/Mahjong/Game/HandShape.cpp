@@ -111,7 +111,7 @@ namespace BECore::Mahjong {
         /// there every orphan is probed as well. Four sets and a pair are asked of the shanten tables, which answer for most hands at
         /// once that no kind completes them; only a hand with no melds is also probed for the two other shapes.
         template <class Visit>
-        bool VisitWinningKinds(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, Visit&& visit) {
+        bool VisitWinningKinds(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, bool anySuits, Visit&& visit) {
             if (meldCount < 0 || meldCount > kSetsInHand || TotalTiles(counts) != kWinningHandTiles - 1 - meldCount * kTilesPerSet) {
                 return false;
             }
@@ -131,7 +131,7 @@ namespace BECore::Mahjong {
                 bool wins = setsPossible && held.ShantenWith(id) == kShantenComplete;
                 if (!wins && (orphansPossible || pairsPossible)) {
                     ++probe[id];
-                    wins = IsThirteenOrphans(probe) || IsSevenPairs(probe);
+                    wins = IsThirteenOrphans(probe) || IsSevenPairs(probe, anySuits);
                     --probe[id];
                 }
                 if (wins && visit(Tile{id})) {
@@ -228,7 +228,7 @@ namespace BECore::Mahjong {
         return true;
     }
 
-    bool IsSevenPairs(const TileCounts& counts) noexcept {
+    bool IsSevenPairs(const TileCounts& counts, bool anySuits) noexcept {
         if (TotalTiles(counts) != kWinningHandTiles) {
             return false;
         }
@@ -251,34 +251,34 @@ namespace BECore::Mahjong {
             }
             suit = tile.IsSuit() ? tile.Suit() : suit;
         }
-        return pairs == kPairsInSevenPairs && (allHonours || oneSuit);
+        return pairs == kPairsInSevenPairs && (anySuits || allHonours || oneSuit);
     }
 
-    bool IsWinningShape(const TileCounts& counts, int meldCount) {
+    bool IsWinningShape(const TileCounts& counts, int meldCount, bool anySuits) {
         if (meldCount < 0 || meldCount > kSetsInHand) {
             return false;
         }
-        if (meldCount == 0 && (IsThirteenOrphans(counts) || IsSevenPairs(counts))) {
+        if (meldCount == 0 && (IsThirteenOrphans(counts) || IsSevenPairs(counts, anySuits))) {
             return true;
         }
         return TotalTiles(counts) == kWinningHandTiles - meldCount * kTilesPerSet && Shanten(counts, meldCount) == kShantenComplete;
     }
 
-    Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
+    Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, bool anySuits) {
         Vector<Tile> tiles;
-        VisitWinningKinds(counts, meldCount, meldTiles, [&](Tile tile) {
+        VisitWinningKinds(counts, meldCount, meldTiles, anySuits, [&](Tile tile) {
             tiles.push_back(tile);
             return false;
         });
         return tiles;
     }
 
-    bool IsWaiting(const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
-        return VisitWinningKinds(counts, meldCount, meldTiles, [](Tile) { return true; });
+    bool IsWaiting(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, bool anySuits) {
+        return VisitWinningKinds(counts, meldCount, meldTiles, anySuits, [](Tile) { return true; });
     }
 
-    Vector<Tile> WinningTiles(const PlayerHand& hand) {
-        return WinningTiles(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds));
+    Vector<Tile> WinningTiles(const PlayerHand& hand, bool anySuits) {
+        return WinningTiles(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), anySuits);
     }
 
 }  // namespace BECore::Mahjong

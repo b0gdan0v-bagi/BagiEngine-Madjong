@@ -43,7 +43,7 @@ namespace BECore::Mahjong {
         }
 
         Vector<Tile> Reaching(const TableView& view, const PlayerHand& base, const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
-            Vector<Tile> waits = WinningTiles(counts, meldCount, meldTiles);
+            Vector<Tile> waits = WinningTiles(counts, meldCount, meldTiles, view.rules.sevenPairsAnySuits);
             if (!AsksMinimum(view.rules)) {
                 return waits;
             }

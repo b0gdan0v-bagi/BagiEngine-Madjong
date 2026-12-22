@@ -13,9 +13,9 @@ namespace BECore::Mahjong {
 
         /// Whether the hand of `counts` (its concealed tiles) and `meldCount` / `meldTiles` (its melds) is waiting without one copy of the
         /// concealed `tile`: the counts are changed and put back.
-        bool IsWaitingWithout(TileCounts& counts, Tile tile, int meldCount, const TileCounts& meldTiles) {
+        bool IsWaitingWithout(TileCounts& counts, Tile tile, int meldCount, const TileCounts& meldTiles, bool anySuits) {
             --counts[tile.Id()];
-            const bool waiting = IsWaiting(counts, meldCount, meldTiles);
+            const bool waiting = IsWaiting(counts, meldCount, meldTiles, anySuits);
             ++counts[tile.Id()];
             return waiting;
         }
@@ -51,15 +51,15 @@ namespace BECore::Mahjong {
         }
 
         /// Whether `hand` is a winning hand with `tile` added (whether the seat may win is not asked here).
-        bool WinsWith(const PlayerHand& hand, Tile tile) {
+        bool WinsWith(const PlayerHand& hand, Tile tile, bool anySuits) {
             TileCounts counts = CountTiles(hand.concealed);
             ++counts[tile.Id()];
-            return IsWinningShape(counts, static_cast<int>(hand.melds.size()));
+            return IsWinningShape(counts, static_cast<int>(hand.melds.size()), anySuits);
         }
 
         /// Whether the concealed tiles of `hand` with its melds form a winning hand (whether the seat may win is not asked here).
-        bool IsWinningHand(const PlayerHand& hand) {
-            return IsWinningShape(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()));
+        bool IsWinningHand(const PlayerHand& hand, bool anySuits) {
+            return IsWinningShape(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), anySuits);
         }
 
         /// The result of a win of `winner` on `tile`, as the model stands.
@@ -82,7 +82,8 @@ namespace BECore::Mahjong {
         /// Whether shape and score let `seat` win with the tile it has drawn (whether the seat may win is not asked here).
         bool CanWinBySelfDraw(const HandModel& model, Seat seat, bool loose) {
             const Tile drawn = model.DrawnTile(seat);
-            return drawn.IsValid() && IsWinningHand(model.GetHand(seat)) && MeetsMinimum(model, MakeWin(model, seat, drawn, WinSource::SelfDraw, seat, loose));
+            return drawn.IsValid() && IsWinningHand(model.GetHand(seat), model.GetSettings().rules.sevenPairsAnySuits) &&
+                   MeetsMinimum(model, MakeWin(model, seat, drawn, WinSource::SelfDraw, seat, loose));
         }
 
         using ChowStartList = FixedVector<Tile, kMostChowStarts>;
@@ -124,7 +125,7 @@ namespace BECore::Mahjong {
             }
             const bool fromPrevious = seat == NextSeat(from);
             const WinSource source = robbing ? WinSource::RobbedKong : WinSource::Discard;
-            if (MaySeatWin(rules, hand.callingDeclared, source) && (!robbing || MayRobKong(rules, fromPrevious)) && WinsWith(hand, tile) &&
+            if (MaySeatWin(rules, hand.callingDeclared, source) && (!robbing || MayRobKong(rules, fromPrevious)) && WinsWith(hand, tile, rules.sevenPairsAnySuits) &&
                 MeetsMinimum(model, MakeWin(model, seat, tile, source, from, false))) {
                 options.push_back({ClaimKind::Mahjong, Tile{}});
             }
@@ -470,7 +471,7 @@ namespace BECore::Mahjong {
                 return std::unexpected(HandError::AlreadyCalling);
             }
             TileCounts counts = CountTiles(hand.concealed);
-            if (!IsWaitingWithout(counts, tile, static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds))) {
+            if (!IsWaitingWithout(counts, tile, static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), _settings.rules.sevenPairsAnySuits)) {
                 return std::unexpected(HandError::NotWaiting);
             }
         }
@@ -631,7 +632,7 @@ namespace BECore::Mahjong {
                     continue;
                 }
                 actions.push_back(HandAction::MakeDiscard(tile));
-                if (!hand.callingDeclared && IsWaitingWithout(counts, tile, meldCount, meldTiles)) {
+                if (!hand.callingDeclared && IsWaitingWithout(counts, tile, meldCount, meldTiles, _settings.rules.sevenPairsAnySuits)) {
                     actions.push_back(HandAction::MakeDiscard(tile, true));
                 }
             }

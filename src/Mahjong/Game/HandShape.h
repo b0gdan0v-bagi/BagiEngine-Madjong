@@ -83,8 +83,8 @@ namespace BECore::Mahjong {
 
     /// Seven pairs: seven different kinds twice each (a four of a kind is not two pairs), and either all of one suit (no honours) or
     /// all honours (what the limit hands `SevenPairsOneSuit` and `SevenPairsHonours` are told apart by); pairs of mixed suits are no
-    /// win.
-    [[nodiscard]] bool IsSevenPairs(const TileCounts& counts) noexcept;
+    /// win. With `anySuits` (`RuleSet::sevenPairsAnySuits`, which every function here takes) any seven kinds are.
+    [[nodiscard]] bool IsSevenPairs(const TileCounts& counts, bool anySuits = false) noexcept;
 
     /**
      * @brief Whether `counts` (the concealed tiles after the winning tile) plus `meldCount` melds is a winning hand.
@@ -93,7 +93,7 @@ namespace BECore::Mahjong {
      * like any other, so it does not change the count. With no melds thirteen orphans and seven pairs win as well. `meldCount`
      * outside 0..4 is never a win. No heap allocation, so `IsWaiting` makes none either.
      */
-    [[nodiscard]] bool IsWinningShape(const TileCounts& counts, int meldCount);
+    [[nodiscard]] bool IsWinningShape(const TileCounts& counts, int meldCount, bool anySuits = false);
 
     /**
      * @brief The kinds that complete a waiting hand: `counts` holds the 13 - 3 * `meldCount` concealed tiles and one more tile of
@@ -103,12 +103,12 @@ namespace BECore::Mahjong {
      * A kind whose four copies are all in `counts` and `meldTiles` (the tiles of the seat's melds, `CountMeldTiles`) is not offered:
      * the seat cannot win on a fifth copy.
      */
-    [[nodiscard]] Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles);
+    [[nodiscard]] Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, bool anySuits = false);
 
-    /// Whether `WinningTiles(counts, meldCount, meldTiles)` is not empty, cheaper: it stops at the first winning kind.
-    [[nodiscard]] bool IsWaiting(const TileCounts& counts, int meldCount, const TileCounts& meldTiles);
+    /// Whether `WinningTiles(counts, meldCount, meldTiles, anySuits)` is not empty, cheaper: it stops at the first winning kind.
+    [[nodiscard]] bool IsWaiting(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, bool anySuits = false);
 
     /// The waits of a seat: `hand.concealed` against `hand.melds`, the copies in the melds counted. Use this one for a seat.
-    [[nodiscard]] Vector<Tile> WinningTiles(const PlayerHand& hand);
+    [[nodiscard]] Vector<Tile> WinningTiles(const PlayerHand& hand, bool anySuits = false);
 
 }  // namespace BECore::Mahjong

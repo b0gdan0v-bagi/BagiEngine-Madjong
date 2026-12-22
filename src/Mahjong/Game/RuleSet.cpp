@@ -33,6 +33,7 @@ namespace BECore::Mahjong {
         // The fields of `RuleSet` younger than the hashes that logs carry
         constexpr StringView kFlowersField = "flowers";
         constexpr StringView kLimitField = "limit";
+        constexpr StringView kSevenPairsAnySuitsField = "sevenPairsAnySuits";
         /// Room for any `int` in decimal
         constexpr size_t kDecimalBytes = 12;
 
@@ -44,12 +45,17 @@ namespace BECore::Mahjong {
             }
         }
 
+        /// Whether field `name` holds the value that keeps the play the rules had before it, so it stays out of the hash.
+        [[nodiscard]] bool KeepsOldPlay(const RuleSet& rules, StringView name) noexcept {
+            return (name == kFlowersField && !rules.flowers) || (name == kLimitField && rules.limit == 0) || (name == kSevenPairsAnySuitsField && !rules.sevenPairsAnySuits);
+        }
+
         /// A number or a switch as `name=value;`, a nested struct as `name{...}`: no two rule sets give one text.
         template <typename T>
         void HashFields(uint64_t& hash, const T& value) noexcept {
             T::ForEachFieldStatic(value, [&hash, &value](StringView name, const auto& field) {
                 if constexpr (std::is_same_v<T, RuleSet>) {
-                    if ((name == kFlowersField && !value.flowers) || (name == kLimitField && value.limit == 0)) {
+                    if (KeepsOldPlay(value, name)) {
                         return;
                     }
                 }

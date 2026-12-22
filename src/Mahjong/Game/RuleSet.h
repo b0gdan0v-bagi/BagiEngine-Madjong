@@ -146,6 +146,8 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD bool flowers = false;
         /// The `MahjongSettings::limit` the preset brings; 0: it brings none.
         BE_REFLECT_FIELD int limit = 0;
+        /// Seven pairs win with pairs of any suits and honours mixed (`IsSevenPairs`).
+        BE_REFLECT_FIELD bool sevenPairsAnySuits = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

@@ -363,7 +363,7 @@ namespace BECore::Mahjong {
     }
 
     Optional<int> UnseenWinningCopies(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
-        return UnseenCopiesOf(view, WinningTiles(counts, meldCount, meldTiles));
+        return UnseenCopiesOf(view, WinningTiles(counts, meldCount, meldTiles, view.rules.sevenPairsAnySuits));
     }
 
     Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger, bool waitsReachMinimum) {

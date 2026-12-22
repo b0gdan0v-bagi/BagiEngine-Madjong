@@ -16,7 +16,7 @@ namespace BECore::Mahjong::Arena {
                 if (other == seat || !opponent.callingDeclared) {
                     continue;
                 }
-                for (const Tile tile : WinningTiles(opponent)) {
+                for (const Tile tile : WinningTiles(opponent, hand.GetSettings().rules.sevenPairsAnySuits)) {
                     wins[tile.Id()] = 1;
                 }
             }

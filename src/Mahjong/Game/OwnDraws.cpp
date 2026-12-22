@@ -177,7 +177,7 @@ namespace BECore::Mahjong {
 
             [[nodiscard]] const ArenaVector<Tile>& WinningOf(const TileCounts& counts, HandFacts& facts) {
                 if (!facts.winning.has_value()) {
-                    const Vector<Tile> winning = WinningTiles(counts, _meldCount, _meldTiles);
+                    const Vector<Tile> winning = WinningTiles(counts, _meldCount, _meldTiles, _view.rules.sevenPairsAnySuits);
                     facts.winning.emplace(winning.begin(), winning.end());
                 }
                 return *facts.winning;

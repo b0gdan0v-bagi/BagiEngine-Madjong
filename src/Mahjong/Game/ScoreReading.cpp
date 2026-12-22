@@ -114,7 +114,9 @@ namespace BECore::Mahjong {
                 }
             }
             if (hand.readings.empty()) {
-                AddReading(ReadStandingHand(input, table, hand), hand);
+                // Where seven pairs of any suits win, such a winner is read as no sets and no pair, so no pair row adds to it.
+                const bool winsByPairs = input.won && input.rules.sevenPairsAnySuits && hand.sevenPairs;
+                AddReading(winsByPairs ? ScoreReadingFacts{} : ReadStandingHand(input, table, hand), hand);
             }
         }
 
@@ -131,7 +133,7 @@ namespace BECore::Mahjong {
                 return false;
             }
             --before[winning.Id()];
-            const Vector<Tile> waits = WinningTiles(before, static_cast<int>(input.hand.melds.size()), CountMeldTiles(input.hand.melds));
+            const Vector<Tile> waits = WinningTiles(before, static_cast<int>(input.hand.melds.size()), CountMeldTiles(input.hand.melds), input.rules.sevenPairsAnySuits);
             return waits.size() == 1 && waits[0] == winning;
         }
 
@@ -200,7 +202,7 @@ namespace BECore::Mahjong {
         AddSuits(input.hand, hand);
         const bool noMeld = input.hand.melds.empty();
         const TileCounts concealed = CountTiles(input.hand.concealed);
-        hand.sevenPairs = noMeld && IsSevenPairs(concealed);
+        hand.sevenPairs = noMeld && IsSevenPairs(concealed, input.rules.sevenPairsAnySuits);
         hand.thirteenOrphans = noMeld && IsThirteenOrphans(concealed);
         AddHeldTiles(input.hand, hand);
         AddMeldAndBonusCounts(input.hand, hand);

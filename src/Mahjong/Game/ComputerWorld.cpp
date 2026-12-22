@@ -54,12 +54,12 @@ namespace BECore::Mahjong {
         }
 
         /// Whether the hidden tiles `pool[begin..begin + count)` and the melds make a waiting hand of 13 tiles.
-        bool DrawnHandWaits(const Vector<Tile>& pool, size_t begin, const SeatSample& sample, const TileCounts& meldTiles) {
+        bool DrawnHandWaits(const Vector<Tile>& pool, size_t begin, const SeatSample& sample, const TileCounts& meldTiles, bool anySuits) {
             TileCounts counts{};
             for (size_t i = 0; i < static_cast<size_t>(sample.hiddenCount); ++i) {
                 ++counts[pool[begin + i].Id()];
             }
-            return IsWaiting(counts, static_cast<int>(sample.melds.size()), meldTiles);
+            return IsWaiting(counts, static_cast<int>(sample.melds.size()), meldTiles, anySuits);
         }
 
         /// The tiles a self-draw win can have been made with: those whose removal leaves a hand that waits for exactly them.
@@ -73,7 +73,7 @@ namespace BECore::Mahjong {
                     continue;
                 }
                 --counts[tile.Id()];
-                for (const Tile wait : WinningTiles(counts, meldCount, meldTiles)) {
+                for (const Tile wait : WinningTiles(counts, meldCount, meldTiles, view.rules.sevenPairsAnySuits)) {
                     if (wait == tile) {
                         candidates.push_back(tile);
                         break;
@@ -218,7 +218,7 @@ namespace BECore::Mahjong {
             const TileCounts meldTiles = CountMeldTiles(sample.melds);
             DrawToFront(pool, begin, count, rng);
             if (view.seats[seat].callingDeclared) {
-                for (int attempt = 1; attempt < kWorldDeclaredTries && !DrawnHandWaits(pool, begin, sample, meldTiles); ++attempt) {
+                for (int attempt = 1; attempt < kWorldDeclaredTries && !DrawnHandWaits(pool, begin, sample, meldTiles, view.rules.sevenPairsAnySuits); ++attempt) {
                     DrawToFront(pool, begin, count, rng);
                 }
             }

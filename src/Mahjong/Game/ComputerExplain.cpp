@@ -25,12 +25,12 @@ namespace BECore::Mahjong {
             --counts[discard.Id()];
             const int melds = MeldCountOf(view);
             const TileCounts meldTiles = CountMeldTiles(view.own.melds);
-            return CopiesOf(view, waitsReachMinimum ? WinningTilesReaching(view, counts, melds, meldTiles) : WinningTiles(counts, melds, meldTiles));
+            return CopiesOf(view, waitsReachMinimum ? WinningTilesReaching(view, counts, melds, meldTiles) : WinningTiles(counts, melds, meldTiles, view.rules.sevenPairsAnySuits));
         }
 
         /// The winning tiles of the held tiles (a claim window), counted as `WaitsAfterDiscard` does.
         Vector<TileCopies> HeldWaits(const TableView& view, bool waitsReachMinimum) {
-            return CopiesOf(view, waitsReachMinimum ? WinningTilesReaching(view, view.own) : WinningTiles(view.own));
+            return CopiesOf(view, waitsReachMinimum ? WinningTilesReaching(view, view.own) : WinningTiles(view.own, view.rules.sevenPairsAnySuits));
         }
 
         /// The rated discard of kind `tile`, with the waits of the hand that stays.

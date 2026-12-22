@@ -16,7 +16,7 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 `config/rules/MahjongRules<Name>.xml`, one preset each (the stem has to be unique under `config/`, which the engine scans as a whole): `classic`, the house variants `no-one-suit`, `no-east-factor`, `no-calling`, `classic-flowers` (the classic with the flower and season tiles) and `hong-kong` (fan: `docs/rules-hong-kong.md`). A new shipped preset also needs its row of words (`../Table/RulePresetWords.h`), a room code at the end of the table of `../Online/OnlineWire.h` and the measured computer ratings of that code (`docs/online-rating.md`, "Computers").
 
 - **Compiled in:** the root `CMakeLists.txt` writes their text into `Generated/MahjongRulePresetFiles.h`, because the tools have no content roots and the room server's image holds the executable only. The game reads none through `ConfigManager`; an edit needs a build (which configures again by itself).
-- **Format:** root `rules` with `name` (`a-z0-9-`) and an optional `base`, the preset the file is read over. The rest is the reflection's XML form of `RuleSet`: its numbers and the switch `flowers` as attributes of the root; `points`, `doubles`, `limitHands` and `play` as elements. A file lists only what it changes; an absent value keeps the base's, inside an element too (no base: the classic). The element `table` changes the base's score table (below).
+- **Format:** root `rules` with `name` (`a-z0-9-`) and an optional `base`, the preset the file is read over. The rest is the reflection's XML form of `RuleSet`: its numbers and switches as attributes of the root; `points`, `doubles`, `limitHands` and `play` as elements. A file lists only what it changes; an absent value keeps the base's, inside an element too (no base: the classic). The element `table` changes the base's score table (below).
 - `classic` lists every value, as the template of a new preset; a new field of `RuleSet` goes there, or it is 0 in every preset.
 - **Strict:** an unknown key, a bad value, a name used twice in one element (the XML reader would drop the second without a word), rules no match starts with at the default settings (under the preset's limit) and a rounding above that limit are errors.
 - A file of one's own, outside the build, is given to a tool as `--rules=<file>` (`ToolsCommon/RulesOption`); the game and the server know the shipped names only.
@@ -48,6 +48,10 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 ## The limit of a hand
 
 `limit` of a preset is the `MahjongSettings::limit` it brings, for rules whose numbers make no sense under the default one; 0 brings none. `ApplyPreset` sets it, and rules without one give the default back only while the setting still is the earlier preset's own. Whoever reads a limit beside the rules (a log, `set_state`) reads it after them, so it wins. A reader of a view, which holds no limit, takes the preset's (`AssumedLimit`, `../Game/ComputerView.h`).
+
+## Seven pairs
+
+`sevenPairsAnySuits` lets seven pairs of mixed suits and honours win too (`../Game/HandShape.h`: each function there takes it, so a new caller passes the rules' own). Such a winner is read with no sets and no pair. The classic limit row `SevenPairsOneSuit` takes every seven pairs that are not all honours, so a preset with the switch turns it off.
 
 ## The hash
 
