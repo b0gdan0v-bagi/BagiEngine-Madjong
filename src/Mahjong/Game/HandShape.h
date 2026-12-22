@@ -108,6 +108,14 @@ namespace BECore::Mahjong {
     /// Whether `WinningTiles(counts, meldCount, meldTiles, anySuits)` is not empty, cheaper: it stops at the first winning kind.
     [[nodiscard]] bool IsWaiting(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, bool anySuits = false);
 
+    /**
+     * @brief Whether a concealed kong of `drawn`, the fourth copy just drawn, leaves what a waiting hand waits on: `held` is the
+     *        concealed tiles without it (three copies of `drawn` among them), the melds as for `WinningTiles`.
+     *
+     * True when `held` waits, `drawn` is none of its waits and every split of every winning hand has `drawn` as a pung. Allocates.
+     */
+    [[nodiscard]] bool KongKeepsWait(const TileCounts& held, Tile drawn, int meldCount, const TileCounts& meldTiles, bool anySuits = false);
+
     /// The waits of a seat: `hand.concealed` against `hand.melds`, the copies in the melds counted. Use this one for a seat.
     [[nodiscard]] Vector<Tile> WinningTiles(const PlayerHand& hand, bool anySuits = false);
 

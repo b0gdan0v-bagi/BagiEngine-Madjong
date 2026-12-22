@@ -59,6 +59,9 @@ namespace BECore::Mahjong {
         Wind roundWind = Wind::East;
         /// The whole hand of `seat`.
         PlayerHand own;
+        /// `HandModel::DrawnTile(seat)` under `RuleSet::lockedCalling`, where it decides what a declared seat may do; invalid under
+        /// other rules, whose views and sampled worlds then stay as they were.
+        Tile drawnTile;
         Array<PublicSeat, kSeatCount> seats;
         TileCounts visible{};
         /// The tiles a regular draw can still take (`Wall::LiveCount`).
@@ -75,6 +78,11 @@ namespace BECore::Mahjong {
         /// Compares every member: the tests hold "no peeking" against it, so a new field is compared without touching them.
         bool operator==(const TableView&) const = default;
     };
+
+    /// Whether the seat of `view` has a declared hand that the rules lock (`RuleSet::lockedCalling`).
+    [[nodiscard]] inline bool IsHandLocked(const TableView& view) noexcept {
+        return view.rules.lockedCalling && view.own.callingDeclared;
+    }
 
     /// The view of `seat` on `model`; empty (`TableView{}`) for a number that is no seat.
     [[nodiscard]] TableView MakeTableView(const HandModel& model, Seat seat);

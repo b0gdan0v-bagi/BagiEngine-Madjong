@@ -143,6 +143,26 @@ namespace BECore::Mahjong {
             return HasKongLeft(model) && (!model.GetSettings().rules.heldTileKongs || model.DrawnTile(model.CurrentSeat()).IsValid());
         }
 
+        /// Whether the hand of `seat` stays as it was declared (`RuleSet::lockedCalling`).
+        bool IsLocked(const HandModel& model, Seat seat) noexcept {
+            return model.GetSettings().rules.lockedCalling && model.GetHand(seat).callingDeclared;
+        }
+
+        /// Whether a lock on the current seat's hand, if there is one, lets it make a concealed kong of its four `tile`s.
+        bool LockAllowsKong(const HandModel& model, Tile tile) {
+            const Seat seat = model.CurrentSeat();
+            if (!IsLocked(model, seat)) {
+                return true;
+            }
+            if (model.DrawnTile(seat) != tile) {
+                return false;
+            }
+            const PlayerHand& hand = model.GetHand(seat);
+            TileCounts held = CountTiles(hand.concealed);
+            --held[tile.Id()];
+            return KongKeepsWait(held, tile, static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), model.GetSettings().rules.sevenPairsAnySuits);
+        }
+
         /// Whether the current seat may add its `tile` to an open pung of it (`MayDeclareKong` and the pung apart): a held one, and
         /// without `heldTileKongs` only the tile drawn this turn.
         bool UpgradesWith(const HandModel& model, Tile tile) noexcept {
@@ -186,7 +206,7 @@ namespace BECore::Mahjong {
                 (concealedKong ? CompletesOrphans(hand, tile) : WinsWith(hand, tile, rules.sevenPairsAnySuits)) && MeetsMinimum(model, MakeWin(model, seat, tile, source, from, false))) {
                 options.push_back({ClaimKind::Mahjong, Tile{}});
             }
-            if (robbing || IsQuiet(model)) {
+            if (robbing || IsQuiet(model) || IsLocked(model, seat)) {
                 return options;
             }
             const int copies = hand.CountConcealed(tile);
@@ -421,6 +441,10 @@ namespace BECore::Mahjong {
             if (state.shortOfStake[seat] && state.hands[seat].callingDeclared) {
                 return std::unexpected(Format("seat {} declared its calling hand but is short of the stake", seat));
             }
+            // Without the lock a declared seat may still claim, so only both switches rule the meld out.
+            if (state.settings.rules.closedCalling && state.settings.rules.lockedCalling && state.hands[seat].callingDeclared && HasOpenMeld(state.hands[seat])) {
+                return std::unexpected(Format("seat {} declared its calling hand with an open meld, which the rules do not allow", seat));
+            }
         }
         for (const HandMove& move : state.moves) {
             if (!IsSeat(move.seat)) {
@@ -430,6 +454,10 @@ namespace BECore::Mahjong {
 
         if (state.drawnTile.IsValid() && (state.phase == Phase::Discard || state.phase == Phase::RobKong) && state.hands[state.current].CountConcealed(state.drawnTile) == 0) {
             return std::unexpected(Format("the drawn tile is not in the hand of seat {}", state.current));
+        }
+
+        if (state.settings.rules.lockedCalling && state.phase == Phase::Discard && state.hands[state.current].callingDeclared && !state.drawnTile.IsValid()) {
+            return std::unexpected(Format("seat {} declared its calling hand and has no drawn tile to discard", state.current));
         }
 
         if (state.phase == Phase::RobKong && !HasKongRobbing(state.settings.rules)) {
@@ -568,6 +596,9 @@ namespace BECore::Mahjong {
         if (hand.CountConcealed(tile) == 0) {
             return std::unexpected(HandError::TileNotInHand);
         }
+        if (IsLocked(*this, seat) && tile != _drawnTile) {
+            return std::unexpected(HandError::HandLocked);
+        }
         if (declareCalling) {
             if (hand.callingDeclared) {
                 return std::unexpected(HandError::AlreadyCalling);
@@ -616,7 +647,7 @@ namespace BECore::Mahjong {
         if (const HandStatus turn = CheckOwnTurn(seat); !turn) {
             return turn;
         }
-        if (_hands[seat].CountConcealed(tile) < kCopiesPerTile || !MayDeclareKong(*this)) {
+        if (_hands[seat].CountConcealed(tile) < kCopiesPerTile || !MayDeclareKong(*this) || !LockAllowsKong(*this, tile)) {
             return std::unexpected(HandError::IllegalKong);
         }
         if (!_settings.rules.orphansRobConcealedKong || !OpenWindow(Phase::RobKong, seat, tile)) {
@@ -631,7 +662,7 @@ namespace BECore::Mahjong {
         }
         PlayerHand& hand = _hands[seat];
         const Meld* pung = FindPung(hand, tile);
-        if (pung == nullptr || !MayDeclareKong(*this) || !UpgradesWith(*this, tile)) {
+        if (pung == nullptr || IsLocked(*this, seat) || !MayDeclareKong(*this) || !UpgradesWith(*this, tile)) {
             return std::unexpected(HandError::IllegalKong);
         }
         _moves.push_back({.kind = MoveKind::UpgradeKong, .seat = seat, .tile = tile, .meld = static_cast<int>(pung - hand.melds.data())});
@@ -725,10 +756,11 @@ namespace BECore::Mahjong {
             const TileCounts meldTiles = CountMeldTiles(hand.melds);
             const int meldCount = static_cast<int>(hand.melds.size());
             const bool mayKong = MayDeclareKong(*this);
+            const bool locked = IsLocked(*this, seat);
             const bool mayDeclare = !hand.callingDeclared && MayDeclareCalling(*this, seat);
             for (size_t i = 0; i < hand.concealed.size(); ++i) {
                 const Tile tile = hand.concealed[i];
-                if (i > 0 && hand.concealed[i - 1] == tile) {
+                if ((i > 0 && hand.concealed[i - 1] == tile) || (locked && tile != _drawnTile)) {
                     continue;
                 }
                 actions.push_back(HandAction::MakeDiscard(tile));
@@ -744,10 +776,10 @@ namespace BECore::Mahjong {
                 if (i > 0 && hand.concealed[i - 1] == tile) {
                     continue;
                 }
-                if (mayKong && hand.CountConcealed(tile) == kCopiesPerTile) {
+                if (mayKong && hand.CountConcealed(tile) == kCopiesPerTile && LockAllowsKong(*this, tile)) {
                     actions.push_back(HandAction::MakeConcealedKong(tile));
                 }
-                if (mayKong && FindPung(hand, tile) != nullptr && UpgradesWith(*this, tile)) {
+                if (mayKong && !locked && FindPung(hand, tile) != nullptr && UpgradesWith(*this, tile)) {
                     actions.push_back(HandAction::MakeUpgradeKong(tile));
                 }
             }

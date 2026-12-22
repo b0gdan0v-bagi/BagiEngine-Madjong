@@ -105,9 +105,9 @@ namespace BECore::Mahjong {
             return candidates[rng.Below(static_cast<uint32_t>(candidates.size()))];
         }
 
-        /// Under a minimum score the drawn tile and whether it came from the loose reserve decide whether the win is listed, and the
-        /// view says neither: sets a pair of `candidates` under which the hand lists what the view lists, a live draw when one does.
-        /// Leaves `state` without them when no pair does.
+        /// Under a minimum score the drawn tile and whether it came from the loose reserve decide whether the win is listed: sets a
+        /// pair of `candidates` under which the hand lists what the view lists, a live draw when one does. Leaves `state` as it was
+        /// when no pair does.
         void SetDrawThatListsTheSame(HandState& state, const TableView& view, const Vector<Tile>& candidates, MahjongRng& rng) {
             for (const bool loose : {false, true}) {
                 Vector<Tile> fitting;
@@ -390,6 +390,11 @@ namespace BECore::Mahjong {
         state.pendingTile = window ? view.pendingTile : Tile{};
         if (view.phase == Phase::RobKong) {
             state.drawnTile = view.pendingTile;
+        } else if (view.phase == Phase::Discard && view.drawnTile.IsValid()) {
+            state.drawnTile = view.drawnTile;
+            if (AsksMinimum(view.rules)) {
+                SetDrawThatListsTheSame(state, view, Vector<Tile>{view.drawnTile}, rng);
+            }
         } else if (view.phase == Phase::Discard) {
             // The view does not say which tile was drawn; what the legal actions need of it is all that is set. An added kong names it,
             // unless the rules let any held tile be added (`heldTileKongs`): then any kong asks only that something was drawn.

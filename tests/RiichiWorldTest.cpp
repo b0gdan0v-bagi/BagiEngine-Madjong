@@ -1,4 +1,5 @@
 #include <Common/Require.h>
+#include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/ComputerView.h>
 #include <Mahjong/Game/ComputerWorld.h>
 #include <Mahjong/Game/HandModel.h>
@@ -23,6 +24,8 @@ namespace BECore::Mahjong::Tests {
             settings.rules.heldTileKongs = true;
             settings.rules.orphansRobConcealedKong = true;
             settings.rules.quietLastTile = true;
+            settings.rules.closedCalling = true;
+            settings.rules.lockedCalling = true;
             settings.rules.play.callingRequired = false;
             settings.rules.play.minimumScore = minimum;
             return settings;
@@ -154,6 +157,58 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_GT(added, 0) << "the playouts reach a turn with an added kong";
         EXPECT_GT(waiting, 0) << "the playouts reach a hand with an indicator that waits";
+    }
+
+    TEST(RiichiWorldTest, EveryDecisionOfDeclaredHandsHasAWorld) {
+        // Random play almost never waits: computers build the hands and every listed declaration is taken.
+        int locked = 0;
+        for (uint32_t seed = 0; seed < kSeeds; ++seed) {
+            MahjongRng rng(seed + 900);
+            const MahjongSettings settings = Settings(seed % 3 == 0 ? kSomeHandsMinimum : 0);
+            const Seat east = static_cast<Seat>(seed % kSeatCount);
+            HandModel model;
+            ASSERT_TRUE(model.Begin(settings, MakeWall(rng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
+            ComputerTable table(seed);
+            MahjongRng worldRng(seed);
+            for (int step = 0; model.GetPhase() != Phase::Finished; ++step) {
+                ASSERT_LT(step, kHandStepLimit) << "seed " << seed;
+                const Seat actor = ComputerTable::NextActor(model);
+                if (model.GetHand(actor).callingDeclared) {
+                    ++locked;
+                    ASSERT_NO_FATAL_FAILURE(ExpectWorldFits(model, actor, worldRng, Format("seed {} step {}", seed, step)));
+                }
+                const Vector<HandAction> actions = model.LegalActions(actor);
+                const auto declaration = eastl::find_if(actions.begin(), actions.end(), [](const HandAction& action) { return action.declareCalling; });
+                if (declaration != actions.end()) {
+                    ASSERT_TRUE(model.Apply(actor, *declaration).has_value()) << "seed " << seed;
+                } else {
+                    ASSERT_TRUE(table.Step(model).has_value()) << "seed " << seed;
+                }
+            }
+        }
+        EXPECT_GT(locked, 0) << "the playouts reach a decision of a declared seat";
+    }
+
+    TEST(RiichiWorldTest, TheWorldHoldsTheDrawnTileOfTheView) {
+        // The same fourteen tiles of East, once with the 1m drawn and once with the 9s.
+        FixedWallSpec first = TwoPungsSpec();
+        first.live = "9s";
+        FixedWallSpec second = TwoPungsSpec();
+        second.hands[0] = "4m 7m 1p 4p 7p 9s 9s Ew Sw Ww Rd Wd Gd";
+        second.live = "1m";
+        for (const int minimum : {0, kSomeHandsMinimum}) {
+            Vector<Tile> drawn;
+            for (const FixedWallSpec& spec : {first, second}) {
+                const HandModel model = Begin(spec, Settings(minimum));
+                const TableView view = MakeTableView(model, kSeat0);
+                MahjongRng rng(9);
+                const Optional<HandModel> world = SampleWorld(view, rng);
+                ASSERT_TRUE(world.has_value());
+                EXPECT_EQ(world->DrawnTile(kSeat0), view.drawnTile);
+                drawn.push_back(world->DrawnTile(kSeat0));
+            }
+            EXPECT_EQ(drawn, (Vector<Tile>{T("9s"), T("1m")})) << minimum;
+        }
     }
 
     TEST(RiichiWorldTest, TwoAddedKongsListedNeedNoNamedTile) {

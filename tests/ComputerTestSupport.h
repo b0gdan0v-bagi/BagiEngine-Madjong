@@ -195,6 +195,9 @@ namespace BECore::Mahjong::Tests {
         if (x.own.bonus != y.own.bonus) {
             return differs("own bonus");
         }
+        if (x.drawnTile != y.drawnTile) {
+            return differs("drawnTile");
+        }
         if (x.own.callingDeclared != y.own.callingDeclared || x.own.callingAtDiscardCount != y.own.callingAtDiscardCount || x.own.discardCount != y.own.discardCount) {
             return differs("own calling or discard count");
         }

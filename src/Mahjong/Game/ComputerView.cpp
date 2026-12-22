@@ -101,6 +101,9 @@ namespace BECore::Mahjong {
         view.legal = model.LegalActions(seat);
         view.rules = model.GetSettings().rules;
         view.shortOfStake = model.ShortOfStake();
+        if (view.rules.lockedCalling) {
+            view.drawnTile = model.DrawnTile(seat);
+        }
         return view;
     }
 

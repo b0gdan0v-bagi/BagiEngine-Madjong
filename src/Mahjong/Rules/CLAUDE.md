@@ -80,6 +80,8 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 - `closedCalling`: only with no open meld (concealed kongs are fine) and while the live wall has a tile.
 - `callingStake`: a seat with fewer points cannot declare; declaring moves no points. A hand keeps no scores, so its `Begin` is told who is short: the match does, from the scores after the last settlement. A hand begun without a match lets every seat declare.
 
+`lockedCalling` keeps a declared hand as it is: the seat discards only what it has drawn, adds no kong and claims nothing but mahjong. A claim would open the hand, and any other discard would change the wait that was declared. A concealed kong is made only of the drawn tile and only when the wait stays (`KongKeepsWait`, `../Game/HandShape.h`). Which tile was drawn then decides the legal actions, so the view names it (`TableView::drawnTile`) and a sampled world takes it instead of guessing. A computer decides such a turn with no search: a sampled hand of a declared opponent need not wait, so a choice made from its tiles could be a refused one. With `closedCalling` too, no play gives a declared seat an open meld, and `Restore` refuses one.
+
 ## The wait of a reading
 
 `waitShapes` has a winner read once per place of the winning tile, a self-draw too, so that `reading.wait` can say what it waited on. It is off where no row asks: more readings are more to score at every win and every computer's question.

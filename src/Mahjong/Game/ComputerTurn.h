@@ -142,7 +142,9 @@ namespace BECore::Mahjong {
     /**
      * @brief The action of a seat that has to discard (`Phase::Discard`, `view.currentSeat == view.seat`, `view.legal` not empty).
      *
-     * The first rule that applies wins (`TurnStep`; the rules in order: `Game/CLAUDE.md`, "Computer player"). With
+     * A locked hand (`IsHandLocked`) with no win listed takes a concealed kong that is no worse, else its one discard, with no
+     * search, plan or rng. Otherwise the first rule that applies wins (`TurnStep`; the rules in order: `Game/CLAUDE.md`,
+     * "Computer player"). With
      * `profile.searchWorlds` above 0 the search (`ComputerSearch.h`) runs after step 1 and may replace the choice of steps 2 to 5.
      * With `profile.weighted` step 5 is the weighted chooser (`ComputerWeights.h`). With `profile.rating` the discard of steps 2,
      * 4 and 5 is chosen by its orders (`BotRating.h`) wherever the step would have ranked by the order of `BestDiscard` or of the

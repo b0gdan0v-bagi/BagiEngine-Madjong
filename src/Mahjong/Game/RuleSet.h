@@ -163,6 +163,9 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD bool closedCalling = false;
         /// A seat with fewer points than this cannot declare the calling hand. Declaring moves no points.
         BE_REFLECT_FIELD int callingStake = 0;
+        /// A seat that declared its calling hand keeps it as it is: it discards what it draws, claims only mahjong and makes a
+        /// concealed kong only of the drawn tile and only when the wait stays (`KongKeepsWait`).
+        BE_REFLECT_FIELD bool lockedCalling = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

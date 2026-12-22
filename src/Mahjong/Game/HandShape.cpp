@@ -277,6 +277,26 @@ namespace BECore::Mahjong {
         return VisitWinningKinds(counts, meldCount, meldTiles, anySuits, [](Tile) { return true; });
     }
 
+    bool KongKeepsWait(const TileCounts& held, Tile drawn, int meldCount, const TileCounts& meldTiles, bool anySuits) {
+        const Vector<Tile> waits = WinningTiles(held, meldCount, meldTiles, anySuits);
+        if (waits.empty() || eastl::find(waits.begin(), waits.end(), drawn) != waits.end()) {
+            return false;
+        }
+        const ShapeSet pung{MeldKind::Pung, drawn};
+        TileCounts probe = held;
+        for (const Tile wait : waits) {
+            ++probe[wait.Id()];
+            const Vector<Decomposition> splits = Decompose(probe, kSetsInHand - meldCount);
+            --probe[wait.Id()];
+            for (const Decomposition& split : splits) {
+                if (eastl::find(split.sets.begin(), split.sets.end(), pung) == split.sets.end()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     Vector<Tile> WinningTiles(const PlayerHand& hand, bool anySuits) {
         return WinningTiles(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), anySuits);
     }

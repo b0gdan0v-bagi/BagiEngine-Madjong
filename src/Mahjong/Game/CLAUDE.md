@@ -36,7 +36,7 @@ A model never begun is a finished drawn hand: a result exists exactly when the p
 - **Minimum score:** where one is asked, a win is listed and accepted only if the breakdown it would settle at reaches it, both scored from `MakeWinInput`; otherwise nothing is scored during play (the classic asks one when `play.minimumScore` is above 0).
 - `LastClaimWindow()` and `Moves()` are public data, so the table may show them to anyone.
 - **Capture / Restore** are for the search player and the tests; the rules never call them. `Restore` refuses a state no play could reach. **A new member of `HandModel` goes into `HandState`, `Capture`, `Restore` and the `Describe` of `HandModelRestoreTest` together.**
-- The shape and claim checks (`IsWaiting`, `AcceptanceOf`, `NextActor`, the questions of `RuleQuestions`) allocate nothing, `LegalActions` only its list; scoring for a minimum allocates.
+- The shape and claim checks (`IsWaiting`, `AcceptanceOf`, `NextActor`, `RuleQuestions`) allocate nothing, `LegalActions` only its list; a minimum's scoring and a locked kong allocate.
 
 ## Scoring
 

@@ -27,7 +27,8 @@ namespace BECore::Mahjong {
               AlreadyDecided,  // the seat has claimed or passed already (claim window)
               IllegalKong,     // no four equal concealed tiles to declare, or no open pung of that kind with the fourth tile in hand
               BadSeatWinds,    // `Begin` was given seat winds without exactly one East
-              CannotDeclare    // the rules let the seat declare no calling hand now (`closedCalling`, `callingStake`)
+              CannotDeclare,   // the rules let the seat declare no calling hand now (`closedCalling`, `callingStake`)
+              HandLocked       // a declared hand under `lockedCalling` discards only the tile it has drawn
     )
 
     /// Tiles a seat holds for a claim on a discard (a chow takes two other tiles too).
@@ -334,8 +335,9 @@ namespace BECore::Mahjong {
          * `declareCalling` declares the calling hand with this discard: the 13 tiles that stay have to be waiting (`WinningTiles`, its
          * melds' copies counted), otherwise `NotWaiting`; once is enough (`AlreadyCalling`); the rules may forbid it
          * (`CannotDeclare`: `closedCalling`, a seat short of `callingStake`). It stores the seat's earlier discard count in
-         * `callingAtDiscardCount`, so "declared in the first hand" is `== 0`. Errors: `WrongPhase`, `NotYourTurn`, `TileNotInHand`,
-         * then these three in this order: `AlreadyCalling`, `CannotDeclare`, `NotWaiting`.
+         * `callingAtDiscardCount`, so "declared in the first hand" is `== 0`. Errors, in this order: `WrongPhase`, `NotYourTurn`,
+         * `TileNotInHand`, `HandLocked` (a declared seat under `lockedCalling` and a tile it has not just drawn); for a declaration
+         * `AlreadyCalling`, `CannotDeclare`, `NotWaiting`.
          */
         HandStatus Discard(Seat seat, Tile tile, bool declareCalling = false);
 
@@ -353,7 +355,8 @@ namespace BECore::Mahjong {
          * The seat then draws a loose tile and discards, or `Phase::RobKong` opens first (`orphansRobConcealedKong`). Errors:
          * `WrongPhase`, `NotYourTurn`, `IllegalKong` (the hand does not hold four of `tile`, or the rules allow no kong now: four lie on
          * the table or the live wall is empty under `doraWall`, the live wall is empty under `quietLastTile`, no tile was drawn this
-         * turn under `heldTileKongs`).
+         * turn under `heldTileKongs`; a declared hand under `lockedCalling` and a kong that is not of the drawn tile or changes the
+         * wait).
          */
         HandStatus DeclareConcealedKong(Seat seat, Tile tile);
 
@@ -363,7 +366,7 @@ namespace BECore::Mahjong {
          * Opens `Phase::RobKong` when another seat can rob it, otherwise (also when the rules let no seat rob) the kong is completed
          * at once. Errors: `WrongPhase`, `NotYourTurn`, `IllegalKong` (no open pung of `tile`; `tile` is not the tile drawn from the
          * wall this turn, so neither a kept copy nor right after a claim, or under `heldTileKongs` is not held or nothing was drawn;
-         * or the rules allow no kong now, as for `DeclareConcealedKong`).
+         * the seat's hand is locked by `lockedCalling`; or the rules allow no kong now, as for `DeclareConcealedKong`).
          */
         HandStatus UpgradeKong(Seat seat, Tile tile);
 

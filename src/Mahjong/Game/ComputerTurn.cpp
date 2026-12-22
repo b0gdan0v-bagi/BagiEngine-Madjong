@@ -169,6 +169,24 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
+        /// The turn of a locked hand with no win listed: a kong that is no worse than discarding the drawn tile, else that discard,
+        /// the one listed. Nothing is chosen from the tile counts (a sampled hand of a declared opponent need not wait), and nothing
+        /// is drawn from the rng.
+        TurnDecision DecideLockedTurn(const TableView& view) {
+            const HandAction* discard = FindAction(view, ActionKind::Discard);
+            ASSERT(discard != nullptr, "DecideLockedTurn: a locked seat always has its drawn tile to discard");
+            const TileCounts counts = CountTiles(view.own.concealed);
+            TileCounts held = counts;
+            --held[discard->tile.Id()];
+            const DiscardRating current{Tile{}, Shanten(held, MeldCountOf(view)), AcceptanceOf(view, held, MeldCountOf(view))};
+            for (const HandAction& action : view.legal) {
+                if (action.kind == ActionKind::ConcealedKong && KongIsNoWorse(view, counts, action, current)) {
+                    return {action, TurnStep::Kong};
+                }
+            }
+            return {*discard, TurnStep::KeepWaiting};
+        }
+
         /// The rating of the discard of kind `id`, whose shanten after it is `shanten`: the one place that rates a discard
         /// (`FindBestDiscards` and `RateDiscards` both call it). `counts` is left as it was.
         DiscardOption RateDiscard(TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, uint8_t id, int shanten, int danger) {
@@ -458,6 +476,9 @@ namespace BECore::Mahjong {
     TurnDecision DecideTurn(const TableView& view, MahjongRng& rng, const LevelProfile& profile, SearchHandoff* handoff) {
         if (const HandAction* win = FindAction(view, ActionKind::DeclareWin)) {
             return {*win, TurnStep::DeclareWin};
+        }
+        if (IsHandLocked(view)) {
+            return DecideLockedTurn(view);
         }
         const int plan = ActiveHandPlan(view, profile);
         if (profile.searchWorlds > 0 && plan == kHandPlanSpeed) {

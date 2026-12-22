@@ -41,11 +41,12 @@ namespace BECore::Mahjong {
      * - The pile is rebuilt from `visible`: what is visible and neither held by the seat nor in an open meld is in the pile (the kind
      *   counts are exact); how many tiles each seat put in it follows from its `discardCount` less the claimed tiles taken from it;
      *   which kind belongs to which seat and in which order is drawn at random (the pending discard of a claim window is the last).
-     * - The drawn tile of the seat to act: the tile of a listed `UpgradeKong`, else, for a listed `DeclareWin`, a tile that completes
-     *   the hand, else none (after a claim the tile is not a draw, and nothing tells the two apart). Under `heldTileKongs` an added
-     *   kong names no tile: a listed kong or win asks for some drawn tile (a winning one for a win). Under a minimum score the tile
-     *   and whether it came from the loose reserve are taken so that the world lists the win exactly when the view does (a live draw
-     *   when one does that). The robbed kong's tile is the owner's drawn tile.
+     * - The drawn tile of the seat to act: `view.drawnTile` when the view names it (`lockedCalling`); else the tile of a listed
+     *   `UpgradeKong`, else, for a listed `DeclareWin`, a tile that completes the hand, else none (after a claim the tile is not a
+     *   draw, and nothing tells the two apart). Under `heldTileKongs` an added kong names no tile: a listed kong or win asks for
+     *   some drawn tile (a winning one for a win). Under a minimum score the tile and whether it came from the loose reserve are
+     *   taken so that the world lists the win exactly when the view does (a live draw when one does that). The robbed kong's tile
+     *   is the owner's drawn tile.
      * - A claim window is reopened with every seat that could claim undecided (`PendingClaimSeats()` is in seat order; the search lets
      *   the seat of the view decide first): what earlier seats passed before is not in the view, so they decide again.
      *
