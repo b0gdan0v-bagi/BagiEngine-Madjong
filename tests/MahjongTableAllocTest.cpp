@@ -312,6 +312,34 @@ namespace BECore::Mahjong::Tests {
         static constexpr int kFramesOfAPause = static_cast<int>(kComputerStepSeconds / kStepSeconds) + 2;
         static constexpr int kPauseFrameLimit = 40 * kFramesOfAPause;
 
+        /// The discard turn of the person at seat 0 late in a hand, with tiles in every zone of the board: two pungs and two bonus tiles a
+        /// seat and piles of twelve, no face more often than a set holds it
+        static HandModel LateHandModel() {
+            constexpr int kSetsPerSeat = 2;
+            constexpr int kPilePerSeat = 12;
+            constexpr uint8_t kFirstPileKind = kSetsPerSeat * kSeatCount;
+            constexpr uint8_t kFirstHandKind = kFirstPileKind + kPilePerSeat;
+            const char* const flowers[] = {"F1", "F2", "F3", "F4", "T1", "T2", "T3", "T4"};
+            HandState state = MakeModel(SpecOf(kDeclaringEast, "9p")).Capture();
+            state.drawnTile = Tile{};
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                PlayerHand& held = state.hands[seat];
+                held.concealed.resize(kMaxConcealedTiles - 3 * kSetsPerSeat);
+                for (int i = 0; i < kSetsPerSeat; ++i) {
+                    const Tile kind(static_cast<uint8_t>(seat * kSetsPerSeat + i));
+                    held.melds.push_back({.kind = MeldKind::Pung, .first = kind, .from = static_cast<Seat>((seat + 1 + i) % kSeatCount), .fromDiscard = true, .claimed = kind});
+                    held.bonus.push_back(T(flowers[seat * kSetsPerSeat + i]));
+                }
+            }
+            for (size_t i = 0; i < state.hands[kSeat0].concealed.size(); ++i) {
+                state.hands[kSeat0].concealed[i] = Tile(static_cast<uint8_t>(kFirstHandKind + i));
+            }
+            for (int entry = 0; entry < kPilePerSeat * kSeatCount; ++entry) {
+                state.discards.push_back({Tile(static_cast<uint8_t>(kFirstPileKind + entry / kSeatCount)), static_cast<Seat>(entry % kSeatCount)});
+            }
+            return HandModel::ForDisplay(state);
+        }
+
         /// The discard turn of the person at seat 0 with `Declare` on offer
         void StartDeclaringTurn() {
             ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
@@ -759,6 +787,17 @@ namespace BECore::Mahjong::Tests {
         ExpectSteadyFrameInBothLanguages();
 
         EXPECT_GT(TileBoard()->GetItemCount(), 0u);
+    }
+
+    TEST_F(MahjongTableAllocTest, TableBoardAFullTableAllocatesNothingInTheWholeFrame) {
+        UseBoardHand();
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup, kSeed, /*flowers=*/true));
+        Lay(LateHandModel());
+        Draw();
+
+        ExpectSteadyFrameInBothLanguages();
+
+        EXPECT_EQ(TileBoard()->GetItemCount(), _table->GetLayout().slots.size());
     }
 
     /// A drawn tile on its way by the board's moves; the pass before the draw moves no tile, so the table flies none

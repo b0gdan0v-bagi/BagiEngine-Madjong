@@ -2,7 +2,8 @@
 <!-- A tile of the table on the item board apart from the viewer's hand (nodes/MahjongHandTile), 48x64 and scaled to the slot of the layout. The shadow and the marks repeat
      the constants of src/Mahjong/Table/UiPalette.h (MahjongTableBoardTest compares them); a mark is shown by the state the view names. A turned tile turns its shadow with it,
      so the states turnedLeft and turnedRight move the shadow to where it falls down and to the right on screen all the same. The states
-     claim<Side> put the bar of a claimed tile on that side of the unturned tile -->
+     claim<Side> put the bar of a claimed tile on that side of the unturned tile. The bar and the frame of a pending discard are twice the table's widths: they scale with the item, and the
+     tiles that carry them are about half the prefab's size -->
 <node contentVersion="9" name="MahjongTile">
   <components>
     <component type="TransformComponent" x="0" y="0" />
@@ -27,22 +28,22 @@
         <state name="claimRight">
           <set>
             <override node="Claim" value="true" />
-            <override node="Claim" component="TransformComponent" property="x" value="44" />
+            <override node="Claim" component="TransformComponent" property="x" value="40" />
           </set>
         </state>
         <state name="claimTop">
           <set>
             <override node="Claim" value="true" />
             <override node="Claim" component="RectComponent" property="width" value="48" />
-            <override node="Claim" component="RectComponent" property="height" value="4" />
+            <override node="Claim" component="RectComponent" property="height" value="8" />
           </set>
         </state>
         <state name="claimBottom">
           <set>
             <override node="Claim" value="true" />
-            <override node="Claim" component="TransformComponent" property="y" value="60" />
+            <override node="Claim" component="TransformComponent" property="y" value="56" />
             <override node="Claim" component="RectComponent" property="width" value="48" />
-            <override node="Claim" component="RectComponent" property="height" value="4" />
+            <override node="Claim" component="RectComponent" property="height" value="8" />
           </set>
         </state>
         <state name="turnedLeft">
@@ -90,8 +91,8 @@
     </node>
     <node name="Pending">
       <components>
-        <component type="TransformComponent" x="-3" y="-3" />
-        <component type="RectComponent" width="54" height="70" />
+        <component type="TransformComponent" x="-6" y="-6" />
+        <component type="RectComponent" width="60" height="76" />
         <component type="QuadRendererComponent">
           <color r="255" g="214" b="80" a="200" />
         </component>
@@ -117,7 +118,7 @@
     <node name="Claim">
       <components>
         <component type="TransformComponent" x="0" y="0" />
-        <component type="RectComponent" width="4" height="64" />
+        <component type="RectComponent" width="8" height="64" />
         <component type="QuadRendererComponent">
           <color r="255" g="214" b="80" a="255" />
         </component>

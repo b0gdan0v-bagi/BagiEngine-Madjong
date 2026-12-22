@@ -941,7 +941,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(same(colorOf("Claim"), kClaimedEdge));
         const SceneNode* bar = FindChild(item, "Claim"_intern);
         ASSERT_NE(bar, nullptr);
-        EXPECT_EQ(bar->FindRect()->GetSize().x, kClaimedEdgeWidth);
+        // Twice the table's: a meld's tile is about half the prefab's size
+        EXPECT_EQ(bar->FindRect()->GetSize().x, 2.0f * kClaimedEdgeWidth);
     }
 
     TEST_F(MahjongTableBoardTest, ADrawnTileFliesByTheBoardFromTheLastStackOfTheWallAndTheTableFliesNone) {
