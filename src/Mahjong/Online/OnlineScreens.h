@@ -8,24 +8,18 @@ namespace BECore::Mahjong {
 
     /// The pages of the online panel. `Closed`: the panel is not shown.
     CORE_ENUM(OnlinePage, uint8_t, Closed, Menu, Host, Join,
-              Entry,  // the pad that edits one field of the form the player came from
               Lobby,  // also while connecting and reconnecting before the game has started
               Rooms   // the open rooms of the server to pick from
     )
 
-    /// The field the `Entry` page edits.
+    /// A text field of the forms: the `Name` on the `Host`, `Join` and `Rooms` pages, the room `Code` on the `Join` page.
     CORE_ENUM(OnlineField, uint8_t, Name, Code)
 
     /// `Copied` and `Failed` last until the player's next move or another room.
     CORE_ENUM(OnlineCopyState, uint8_t, None, Copied, Failed)
 
-    /// The note under the code pad: why a paste gave no code.
-    CORE_ENUM(OnlinePasteNote, uint8_t, None, NotACode, Empty,
-              Refused  // the platform or the user did not let the game read the clipboard
-    )
-
     /**
-     * @brief The pure logic of the online panel (the page, the two fields, the host's options, the pad): no ImGui, no scene, the
+     * @brief The pure logic of the online panel (the page, the two fields, the host's options): no ImGui, no scene, the
      *        component only shows it (`src/Mahjong/Online/CLAUDE.md`, "The screens").
      *
      * The commands take the `OnlineClient` (it lives in `MahjongGame`, not here); `Sync` follows it after every `OnlineClient::Update()`.
@@ -55,25 +49,12 @@ namespace BECore::Mahjong {
             return _page != OnlinePage::Closed;
         }
 
-        [[nodiscard]] OnlineField Focus() const {
-            return _focus;
-        }
-
         [[nodiscard]] const TextEntry& Name() const {
             return _name;
         }
 
         [[nodiscard]] const TextEntry& Code() const {
             return _code;
-        }
-
-        [[nodiscard]] const TextEntry& Focused() const {
-            return _focus == OnlineField::Name ? _name : _code;
-        }
-
-        /// The keys of the focused field's pad in the language of the last `Refresh`; empty outside the `Entry` page.
-        [[nodiscard]] const Vector<String>& Pad() const {
-            return _pad;
         }
 
         /// False while the name is still the default of the language.
@@ -137,13 +118,6 @@ namespace BECore::Mahjong {
             return _copyState;
         }
 
-        [[nodiscard]] OnlinePasteNote PasteNote() const {
-            return _pasteNote;
-        }
-
-        /// A key of `OnlineWords.h`; empty with no note.
-        [[nodiscard]] StringView PasteNoteKey() const;
-
         /// The name an earlier run stored; one the field cannot hold changes nothing.
         void SetStoredName(StringView name);
 
@@ -157,7 +131,7 @@ namespace BECore::Mahjong {
         /// the game stores what the client keeps.
         void SetStoredRoom(StringView room);
 
-        /// Follows the language: the pad and the default name are made again when it moved. Called before the component publishes.
+        /// Follows the language: the default name is made again when it moved. Called before the component publishes.
         void Refresh(const UIStrings& strings);
 
         /// The `Lobby` page while the client is in a room (or connecting), else the `Menu`. The notice is cleared unless @p keepNotice (a
@@ -174,14 +148,9 @@ namespace BECore::Mahjong {
         bool ShowJoin();
         bool ShowRooms(OnlineClient& client, StringView url);
 
-        /// Opens the `Entry` page for @p field of the page on show: the `Code` only of the `Join` form, the `Name` of any form (`Host`,
-        /// `Join`, `Rooms`).
-        bool FocusField(OnlineField field);
-        /// Into the focused field: the key @p index of `Pad()`, or one UTF-8 character of the keyboard.
-        bool PressKey(size_t index);
-        bool Type(StringView character);
-        bool Backspace();
-        bool Done();
+        /// The whole value of @p field as the player left it, on a page that shows the field. All or nothing (`TextEntry::Replace`, so a
+        /// code is folded to upper case): false, nothing changed, for a value the field cannot hold. A changed name is the player's own.
+        bool Edit(OnlineField field, StringView value);
 
         /// The host's options, `Host` form only.
         bool SetHands(int hands);
@@ -215,10 +184,11 @@ namespace BECore::Mahjong {
         /// `Lobby` only: the copy button's result.
         bool NoteCopy(bool ok);
 
-        /// On the `Join` form or the `Entry` page of the `Code`, by `TextEntry::CleanRoomCode`. A text with no code changes nothing and says
-        /// so (the pad note on `Entry`, the notice on `Join`); any other page: false, nothing said.
+        /// On the `Join` form, by `TextEntry::CleanRoomCode`. A text with no code changes nothing and says so in the notice; any other
+        /// page: false, nothing said.
         bool PasteCode(StringView text);
-        /// The clipboard gave no text (@p status not `Ok`): `Empty`, or `Refused` when it was not allowed or there is no clipboard. Same pages.
+        /// The clipboard gave no text (@p status not `Ok`): the notice says `Empty`, or `Refused` when it was not allowed or there is no
+        /// clipboard. The same page only.
         bool NoteNothingToPaste(ClipboardStatus status);
 
         /// Each command calls it itself.
@@ -240,28 +210,15 @@ namespace BECore::Mahjong {
         void SetPage(OnlinePage page);
         static void EndBrowsing(OnlineClient& client);
         void ClearNotice();
-        void ClearPasteNote();
         void ResetCopy();
-        [[nodiscard]] bool TakesPaste() const {
-            return _page == OnlinePage::Join || (_page == OnlinePage::Entry && _focus == OnlineField::Code);
-        }
         void SetLocalNotice(StringView key);
-        void RebuildPad(const UIStrings& strings);
-        void ClearPad();
-        [[nodiscard]] TextEntry& FocusedEntry() {
-            return _focus == OnlineField::Name ? _name : _code;
-        }
-        /// A form is a page the `Entry` page can be opened from.
-        [[nodiscard]] bool IsForm(OnlinePage page) const {
-            return page == OnlinePage::Host || page == OnlinePage::Join || page == OnlinePage::Rooms;
+        [[nodiscard]] bool ShowsField(OnlineField field) const {
+            return _page == OnlinePage::Join || (field == OnlineField::Name && (_page == OnlinePage::Host || _page == OnlinePage::Rooms));
         }
 
         OnlinePage _page = OnlinePage::Closed;
         /// Where a failed request returns.
         OnlinePage _origin = OnlinePage::Menu;
-        /// The form an `Entry` page returns to.
-        OnlinePage _form = OnlinePage::Host;
-        OnlineField _focus = OnlineField::Name;
         TextEntry _name{TextEntry::Kind::Name};
         TextEntry _code{TextEntry::Kind::Code};
         /// The name no longer follows the default of the language.
@@ -269,10 +226,6 @@ namespace BECore::Mahjong {
         /// The player picked the rules on the form: they no longer follow the default.
         bool _rulesOwn = false;
         OnlineRoomOptions _options;
-        Vector<String> _pad;
-        bool _padValid = false;
-        TextEntry::Kind _padKind = TextEntry::Kind::Name;
-        uint64_t _padStringsVersion = 0;
         uint64_t _defaultNameStringsVersion = 0;
         bool _hasStrings = false;
         String _storedRoom;
@@ -287,7 +240,6 @@ namespace BECore::Mahjong {
         OnlineCopyState _copyState = OnlineCopyState::None;
         /// The room the page showed at the last `Sync`: another one ends the state of the copy button.
         String _copyRoom;
-        OnlinePasteNote _pasteNote = OnlinePasteNote::None;
         /// In a room since the last request: its end goes to the `Menu`.
         bool _inRoom = false;
         /// What the last `Sync` read of the client's list; the page is clamped when a refreshed list is shorter.

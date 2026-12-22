@@ -2,6 +2,7 @@
 
 #include <BECore/File/Path.h>
 #include <BECore/Scene/IComponent.h>
+#include <Mahjong/Online/TextEntry.h>
 #include <Mahjong/WebUploadSink.h>
 
 namespace BECore {
@@ -28,7 +29,11 @@ namespace BECore::Mahjong {
      * and a nickname is in a log only then.
      *
      * **The rows of `Options`** are hidden in `config/nodes/MahjongOptions.xml` and shown here once the component runs, so the desktop page is the one
-     * it was. Their actions are honoured only while `Options` is up and the question is not. `MahjongNickname` opens the pad of `MahjongOnlineComponent`.
+     * it was. Their actions are honoured only while `Options` is up and the question is not.
+     *
+     * **The nickname** is the engine's text field over the variable `uploadNickname`. What it may hold stays `TextEntry`'s, since a field has no byte
+     * limit: a refused value is written back. It is kept (`SetNickname`) once the field loses the text focus, not at each key, which would write the
+     * file and flush the page's storage every time.
      *
      * **The question** is up exactly while the consent is `Unasked`; where the choice is not remembered (`MahjongGame::SavesAreRemembered()`) the next
      * visit asks again by itself. A frame in which nothing moved allocates nothing. The sink is flushed when the component goes (the scene is torn
@@ -75,7 +80,7 @@ namespace BECore::Mahjong {
         /// Sets the consent, keeps the choice in the file and applies it to the uploader and the origin at once. Nothing when not running.
         void Choose(UploadConsent consent);
 
-        /// Sets the nickname (the `Name` rules were applied by the pad), keeps it in the file and, while the consent is `Granted`, in the origin of the
+        /// Sets the nickname (one the `Name` kind of `TextEntry` takes), keeps it in the file and, while the consent is `Granted`, in the origin of the
         /// next match. Nothing when not running.
         void SetNickname(StringView nickname);
 
@@ -90,8 +95,11 @@ namespace BECore::Mahjong {
         void PublishConsentScreen(bool shown);
         /// Shows the rows of `Options` and grows its plate by them (once)
         void ShowOptionsRows();
-        /// The variables of the rows, when the consent, the nickname or the language moved
+        /// The variables of the rows, when the consent or the nickname of the prefs moved
         void PublishOptionsRows(const MahjongGame& game);
+        /// What the nickname field's variable holds into `_nickname`, and into the prefs once the field was left
+        void SyncNickname(const MahjongGame& game);
+        [[nodiscard]] bool IsNicknameFocused();
 
         EngineWebPoster _enginePoster;
         WebUploadSink _sink;
@@ -105,7 +113,8 @@ namespace BECore::Mahjong {
         bool _rowsPublished = false;
         UploadConsent _publishedConsent = UploadConsent::Unasked;
         String _publishedNickname;
-        uint64_t _publishedStrings = 0;
+        TextEntry _nickname{TextEntry::Kind::Name};  // what the variable `uploadNickname` holds
+        bool _nicknameEdited = false;                // typed and not kept yet
 
         static MahjongUploadComponent* s_active;
     };

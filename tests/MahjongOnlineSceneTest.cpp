@@ -1,4 +1,5 @@
 #include <BECore/Clipboard/FakeClipboard.h>
+#include <BECore/Input/UIInput.h>
 #include <BECore/Lifecycle/AppLifecycle.h>
 #include <BECore/UI/UIVars.h>
 #include <Common/TestFiles.h>
@@ -20,15 +21,16 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr const char* kOnline = "Online";
-        constexpr const char* kEntry = "OnlineEntry";
-        constexpr float kKeyAir = 4.0f;
 
-        void PressKeyboard(SDL_Keycode key, bool shift = false, bool repeat = false) {
-            SDLEvents::KeyDownEvent::Emit(key, shift ? SDL_Keymod{SDL_KMOD_LSHIFT} : SDL_Keymod{SDL_KMOD_NONE}, repeat);
+        UITextInput& TextInput() {
+            return CoreManager::GetUIInput().GetTextInput();
         }
 
-        void PressWith(SDL_Keycode key, SDL_Keymod mod) {
-            SDLEvents::KeyDownEvent::Emit(key, mod, false);
+        /// A key as the platform layer hands it on: the focused field's, else the game's.
+        void PressKeyboard(SDL_Keycode key, SDL_Keymod mod = SDL_KMOD_NONE, bool repeat = false) {
+            if (!TextInput().DispatchKeyDown(key, mod, repeat)) {
+                SDLEvents::KeyDownEvent::Emit(key, mod, repeat);
+            }
         }
 
         /// The system Back; true when a screen took it (an untaken one quits the app).
@@ -94,14 +96,27 @@ namespace BECore::Mahjong::Tests {
             Frame();
         }
 
-        /// The code pad of the Join form, open.
-        void OpenTheCodePad() {
+        bool IsFieldFocused(const char* element) const {
+            return Require(Canvas(kOnline)).GetTextFocus() == Element(kOnline, element);
+        }
+
+        /// A click on a text field with its whole value selected, so what is typed or pasted next replaces it.
+        void FocusTheField(const char* element) {
+            ASSERT_TRUE(ClickElement(kOnline, element));
+            Draw();
+            ASSERT_TRUE(IsFieldFocused(element)) << element;
+            PressKeyboard(SDLK_A, SDL_KMOD_LCTRL);
+        }
+
+        /// What the platform gives a focused field, and the frame after it.
+        void TypeText(StringView text) {
+            ASSERT_TRUE(TextInput().DispatchText(text));
+            Frame();
+        }
+
+        void OpenTheJoinForm() {
             ASSERT_NO_FATAL_FAILURE(OpenPanel());
             ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
-            ASSERT_TRUE(ClickElement(kOnline, "OnlineCode"));
-            Draw();
-            ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-            ASSERT_EQ(Screens().Focus(), OnlineField::Code);
         }
 
         void Act(const char* action, const char* value = "") {
@@ -147,7 +162,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->IsOnlineOpen());
         EXPECT_TRUE(_game->IsSetupOpen()) << "the panel is over Setup, which stays open under it";
         EXPECT_TRUE(CanvasShown(kOnline));
-        EXPECT_FALSE(CanvasShown(kEntry));
         EXPECT_TRUE(_game->IsTablePaused());
         EXPECT_EQ(Screens().Page(), OnlinePage::Menu);
 
@@ -270,83 +284,75 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(_game->StoredOnline().turnLimitSeconds, 30) << "the pick is the game's at once";
     }
 
-    TEST_F(MahjongOnlineSceneTest, TheNameIsTypedOnThePadAndOnTheKeyboardAndKeptByTheGame) {
+    TEST_F(MahjongOnlineSceneTest, TheNameIsTypedIntoItsFieldAndKeptByTheGameOnceTheFieldIsLeft) {
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
         ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineName"));
-        Draw();
-        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-        EXPECT_TRUE(CanvasShown(kEntry));
-        EXPECT_FALSE(CanvasShown(kOnline)) << "the pad has a dim of its own";
-        EXPECT_TRUE(ItemShown(kEntry, "EntryCaptionName"));
-        EXPECT_FALSE(ItemShown(kEntry, "EntryCaptionCode"));
-        EXPECT_EQ(Var("onlineEntryValue"), "Player");
-        EXPECT_EQ(Var("padKey0"), "A");
-
-        // The pad: the keys the model lists are shown and the others are not
-        const size_t keys = Screens().Pad().size();
-        ASSERT_GT(keys, 0u);
-        ASSERT_LE(keys, TextEntry::kPadMaxKeys);
-        EXPECT_TRUE(ItemShown(kEntry, Format("PadKey{}", keys - 1).c_str()));
-        if (keys < TextEntry::kPadMaxKeys) {
-            EXPECT_FALSE(ItemShown(kEntry, Format("PadKey{}", keys).c_str()));
-        }
-        for (int i = 0; i < 6; ++i) {
-            Act("MahjongOnlineBackspace");
-        }
-        EXPECT_EQ(Var("onlineEntryValue"), "");
-        Act("MahjongOnlineKey", "0");
-        EXPECT_EQ(Var("onlineEntryValue"), "A");
-        Act("MahjongOnlineKey", "999");
-        Act("MahjongOnlineKey", "x");
-        EXPECT_EQ(Var("onlineEntryValue"), "A") << "a key the pad does not have types nothing";
-
-        // The keyboard: a Latin letter with and without Shift, a digit; an Enter of a held key does nothing, Backspace repeats
-        PressKeyboard(SDLK_B);
-        PressKeyboard(SDLK_C, true);
-        PressKeyboard(SDLK_7);
-        PressKeyboard(SDLK_F1);
-        PressKeyboard(SDLK_D, false, true);
-        Draw();
-        EXPECT_EQ(Var("onlineEntryValue"), "AbC7");
-        PressKeyboard(SDLK_BACKSPACE, false, true);
-        Draw();
-        EXPECT_EQ(Var("onlineEntryValue"), "AbC");
-        PressKeyboard(SDLK_RETURN, false, true);
-        EXPECT_EQ(Screens().Page(), OnlinePage::Entry);
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineName"));
+        ASSERT_NO_FATAL_FAILURE(TypeText("Kira 7"));
+        EXPECT_EQ(Screens().Name().Text(), "Kira 7");
+        EXPECT_TRUE(Screens().NameIsOwn());
+        EXPECT_EQ(_game->StoredOnline().name, "") << "not at each key";
 
         PressKeyboard(SDLK_RETURN);
-        Draw();
-        EXPECT_EQ(Screens().Page(), OnlinePage::Host);
-        EXPECT_FALSE(CanvasShown(kEntry));
-        EXPECT_TRUE(CanvasShown(kOnline));
-        EXPECT_EQ(Var("onlineName"), "AbC");
-        EXPECT_EQ(_game->StoredOnline().name, "AbC") << "the game keeps the name the player typed";
+        Frame();
+        EXPECT_FALSE(IsFieldFocused("OnlineName"));
+        EXPECT_EQ(Screens().Page(), OnlinePage::Host) << "Enter in the name field sends nothing";
+        EXPECT_EQ(_game->StoredOnline().name, "Kira 7");
+
+        // Also with the panel closed from under the field
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineName"));
+        ASSERT_NO_FATAL_FAILURE(TypeText("Bo"));
+        _game->CloseOnline();
+        Frame();
+        EXPECT_EQ(_game->StoredOnline().name, "Bo");
+    }
+
+    TEST_F(MahjongOnlineSceneTest, ANamePastTheServersBytesOrWithALetterItDoesNotTakeStaysOutOfTheField) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineName"));
+        const String full = "ЖЖЖЖЖЖЖЖЖЖЖЖ";
+        ASSERT_EQ(full.size(), RoomLimits::kMaxNameBytes);
+        ASSERT_NO_FATAL_FAILURE(TypeText(full));
+        EXPECT_EQ(Var("onlineName"), full);
+
+        ASSERT_NO_FATAL_FAILURE(TypeText("Ж"));  // the field counts characters, the server bytes
+        EXPECT_EQ(Var("onlineName"), full);
+        EXPECT_EQ(Screens().Name().Text(), full);
+
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineName"));
+        ASSERT_NO_FATAL_FAILURE(TypeText("a!@_b"));
+        EXPECT_EQ(Var("onlineName"), "ab");
     }
 
     TEST_F(MahjongOnlineSceneTest, TheCodeIsTypedInUpperCaseOfTheRoomAlphabet) {
-        ASSERT_NO_FATAL_FAILURE(OpenPanel());
-        ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineCode"));
-        Draw();
-        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-        EXPECT_TRUE(ItemShown(kEntry, "EntryCaptionCode"));
-        constexpr size_t kCodeKeys = RoomLimits::kRoomCodeAlphabet.size();
-        EXPECT_EQ(Screens().Pad().size(), kCodeKeys);
-        EXPECT_TRUE(ItemShown(kEntry, Format("PadKey{}", kCodeKeys - 1).c_str()));
-        EXPECT_FALSE(ItemShown(kEntry, Format("PadKey{}", kCodeKeys).c_str()));
-        EXPECT_FALSE(ItemShown(kEntry, "PadRow4")) << "the rows with no key are hidden";
-        EXPECT_TRUE(ItemShown(kEntry, "PadRow3"));
-
-        for (const SDL_Keycode key : {SDLK_K, SDLK_7, SDLK_M, SDLK_2, SDLK_Q, SDLK_A}) {
-            PressKeyboard(key);
-        }
-        PressKeyboard(SDLK_O);  // not in the alphabet
-        Draw();
-        EXPECT_EQ(Var("onlineEntryValue"), "K7M2Q") << "five characters at most, upper case";
-        Act("MahjongOnlineDone");
+        ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineCode"));
+        ASSERT_NO_FATAL_FAILURE(TypeText("k7"));
+        EXPECT_EQ(Var("onlineCode"), "K7");
+        ASSERT_NO_FATAL_FAILURE(TypeText("m2o1i0 q"));  // O, 1, I, 0 and a space are not of the alphabet
         EXPECT_EQ(Var("onlineCode"), "K7M2Q");
-        EXPECT_EQ(Screens().Page(), OnlinePage::Join);
+        ASSERT_NO_FATAL_FAILURE(TypeText("a"));
+        EXPECT_EQ(Var("onlineCode"), "K7M2Q") << "five characters at most";
+        EXPECT_EQ(Screens().Code().Text(), "K7M2Q");
+
+        // What an earlier visit left in the variable is not typing
+        Act("MahjongOnlineClose");
+        CoreManager::GetUIVars().Set("onlineCode"_intern, "ZZ");
+        ASSERT_NO_FATAL_FAILURE(ReopenPanel());
+        EXPECT_EQ(Var("onlineCode"), "K7M2Q");
+    }
+
+    TEST_F(MahjongOnlineSceneTest, EnterInTheCodeFieldSendsTheJoinAsTheButtonDoes) {
+        ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineCode"));
+        ASSERT_NO_FATAL_FAILURE(TypeText("ab"));
+        PressKeyboard(SDLK_RETURN);
+        Frame();
+        EXPECT_FALSE(IsFieldFocused("OnlineCode"));
+        EXPECT_EQ(Screens().Page(), OnlinePage::Join) << "a code that is not complete sends nothing";
+        EXPECT_TRUE(ItemShown(kOnline, "OnlineNotice"));
+        EXPECT_EQ(Var("onlineNotice"), OnlineNoticeText(CoreManager::GetUIStrings(), OnlineErrorKey(RoomErrors::kUnknownRoom), {}));
     }
 
     TEST_F(MahjongOnlineSceneTest, ACodePastedOnTheJoinFormFillsTheFieldAndATextWithNoCodeSaysSoInTheNoticeLine) {
@@ -354,7 +360,6 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
         Paste("  ab3k9 ");
         Frame();
-        EXPECT_EQ(Screens().Page(), OnlinePage::Join) << "the pad stays shut";
         EXPECT_EQ(Screens().Code().Text(), "AB3K9");
         EXPECT_EQ(Var("onlineCode"), "AB3K9");
 
@@ -385,106 +390,96 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Screens().Code().Text(), "") << "a closed panel";
     }
 
-    TEST_F(MahjongOnlineSceneTest, ThePasteKeyIsOnTheCodePadOnlyAndTheNoteShowsOnlyWhileAPasteHasSaidSomething) {
-        ASSERT_NO_FATAL_FAILURE(OpenTheCodePad());
-        EXPECT_TRUE(ItemShown(kEntry, "EntryPaste"));
-        EXPECT_EQ(Text(kEntry, "EntryPaste"), "Paste");
-        EXPECT_FALSE(ItemShown(kEntry, "EntryNote"));
-
-        Paste("ab3k9");
+    TEST_F(MahjongOnlineSceneTest, APasteIntoTheFocusedCodeFieldGivesTheCleanedCodeAndARefusedOneKeepsTheOld) {
+        ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineCode"));
+        Paste("Join my mahjong room mm7nn, please");  // the field would take the first letters of the sentence
         Frame();
-        EXPECT_EQ(Var("onlineEntryValue"), "AB3K9");
-        EXPECT_FALSE(ItemShown(kEntry, "EntryNote"));
+        EXPECT_EQ(Var("onlineCode"), "MM7NN");
+        EXPECT_EQ(Screens().Code().Text(), "MM7NN");
+        EXPECT_FALSE(ItemShown(kOnline, "OnlineNotice"));
+
+        PressKeyboard(SDLK_A, SDL_KMOD_LCTRL);
         Paste("hello world");
         Frame();
-        EXPECT_EQ(Var("onlineEntryValue"), "AB3K9") << "garbage changes nothing";
-        EXPECT_TRUE(ItemShown(kEntry, "EntryNote"));
-        EXPECT_EQ(Text(kEntry, "EntryNote"), "No room code in the text");
-
-        PressKeyboard(SDLK_A);  // the code is full, but a key is a move
-        Frame();
-        EXPECT_FALSE(ItemShown(kEntry, "EntryNote"));
-        Paste("hello world");
-        Frame();
-        ASSERT_TRUE(ItemShown(kEntry, "EntryNote"));
-        PressKeyboard(SDLK_BACKSPACE);
-        Frame();
-        EXPECT_FALSE(ItemShown(kEntry, "EntryNote"));
-        EXPECT_EQ(Var("onlineEntryValue"), "AB3K");
-
-        // The name pad: no Paste key, no note, and a paste is not for it
-        Act("MahjongOnlineDone");
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineName"));
-        Draw();
-        ASSERT_EQ(Screens().Focus(), OnlineField::Name);
-        EXPECT_FALSE(ItemShown(kEntry, "EntryPaste"));
-        EXPECT_FALSE(ItemShown(kEntry, "EntryNote"));
-        Paste("ab3k9");
-        Frame();
-        EXPECT_EQ(Screens().Code().Text(), "AB3K");
-        EXPECT_FALSE(ItemShown(kEntry, "EntryNote"));
+        EXPECT_EQ(Var("onlineCode"), "MM7NN");
+        EXPECT_EQ(Screens().Code().Text(), "MM7NN");
+        EXPECT_EQ(Var("onlineNotice"), "No room code in the text");
+        EXPECT_TRUE(ItemShown(kOnline, "OnlineNotice"));
     }
 
-    TEST_F(MahjongOnlineSceneTest, ThePasteKeyFillsTheCodeFromTheClipboardAtTheNextUpdateAndSaysWhyWhenItCannot) {
-        ASSERT_NO_FATAL_FAILURE(OpenTheCodePad());
-        UseClipboard("  ab3-k9\n");
-        ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
-        Draw();
-        EXPECT_EQ(Var("onlineEntryValue"), "") << "a read is answered from the clipboard's Update, not inside the click";
-        ClipboardFrame();
-        EXPECT_EQ(Var("onlineEntryValue"), "AB3K9");
-        EXPECT_EQ(_clipboard->ReadCount(), 1);
-        EXPECT_FALSE(ItemShown(kEntry, "EntryNote"));
+    TEST_F(MahjongOnlineSceneTest, APasteWithTheNameFieldFocusedIsTheNamesAndSaysNothingAboutTheCode) {
+        ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
+        Paste("ab3k9");
+        Frame();
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineName"));
+        Paste("zz7zz");
+        Frame();
+        EXPECT_EQ(Var("onlineName"), "zz7zz");
+        EXPECT_EQ(Screens().Code().Text(), "AB3K9");
+        Paste("hello world");
+        Frame();
+        EXPECT_FALSE(ItemShown(kOnline, "OnlineNotice"));
+        EXPECT_EQ(Screens().Code().Text(), "AB3K9");
+    }
 
-        // A clipboard that holds no code: the field stays, the note says it
-        _clipboard->SetContent("only words here");
-        ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
+    TEST_F(MahjongOnlineSceneTest, ThePasteButtonFillsTheCodeFromTheClipboardAtTheNextUpdateAndSaysWhyWhenItCannot) {
+        ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
+        UseClipboard("  ab3-k9\n");
+        ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
+        Draw();
+        EXPECT_EQ(Var("onlineCode"), "") << "a read is answered from the clipboard's Update, not inside the click";
         ClipboardFrame();
-        EXPECT_EQ(Var("onlineEntryValue"), "AB3K9");
-        EXPECT_EQ(Text(kEntry, "EntryNote"), "No room code in the text");
+        EXPECT_EQ(Var("onlineCode"), "AB3K9");
+        EXPECT_EQ(_clipboard->ReadCount(), 1);
+        EXPECT_FALSE(ItemShown(kOnline, "OnlineNotice"));
+
+        // A clipboard that holds no code: the field stays, the notice says it
+        _clipboard->SetContent("only words here");
+        ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
+        ClipboardFrame();
+        EXPECT_EQ(Var("onlineCode"), "AB3K9");
+        EXPECT_EQ(Var("onlineNotice"), "No room code in the text");
 
         // Empty
         _clipboard->SetContent("");
-        ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
+        ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
         ClipboardFrame();
-        EXPECT_EQ(Var("onlineEntryValue"), "AB3K9");
-        EXPECT_EQ(Text(kEntry, "EntryNote"), "Nothing to paste");
+        EXPECT_EQ(Var("onlineCode"), "AB3K9");
+        EXPECT_EQ(Var("onlineNotice"), "Nothing to paste");
 
         // Refused (Safari outside a gesture, a denied permission), and no clipboard at all
         _clipboard->SetContent("mm7nn");
         _clipboard->SetRefuse(true);
-        ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
+        ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
         ClipboardFrame();
-        EXPECT_EQ(Var("onlineEntryValue"), "AB3K9");
-        EXPECT_EQ(Text(kEntry, "EntryNote"), "Cannot paste here. Type the code");
+        EXPECT_EQ(Var("onlineCode"), "AB3K9");
+        EXPECT_EQ(Var("onlineNotice"), "Cannot paste here. Type the code");
         _clipboard->SetRefuse(false);
         _clipboard->SetAvailable(false);
-        PressKeyboard(SDLK_BACKSPACE);
-        Frame();
-        ASSERT_FALSE(ItemShown(kEntry, "EntryNote"));
-        ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
+        ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
         ClipboardFrame();
-        EXPECT_EQ(Text(kEntry, "EntryNote"), "Cannot paste here. Type the code");
+        EXPECT_EQ(Var("onlineNotice"), "Cannot paste here. Type the code");
 
-        // A read that takes a few updates still lands, and the note of a refused one goes with the success
+        // A read that takes a few updates still lands, and the notice of a refused one goes with the success
         _clipboard->SetAvailable(true);
         _clipboard->SetDeferred(2);
-        ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
+        ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
         int frames = 0;
-        while (Var("onlineEntryValue") != "MM7NN" && frames < 10) {
+        while (Var("onlineCode") != "MM7NN" && frames < 10) {
             ClipboardFrame();
             ++frames;
         }
-        EXPECT_EQ(Var("onlineEntryValue"), "MM7NN");
+        EXPECT_EQ(Var("onlineCode"), "MM7NN");
         EXPECT_GT(frames, 1) << "the read was deferred";
-        EXPECT_FALSE(ItemShown(kEntry, "EntryNote"));
+        EXPECT_FALSE(ItemShown(kOnline, "OnlineNotice"));
     }
 
     TEST_F(MahjongOnlineSceneTest, AReadStillPendingWhenTheSceneIsTornDownCallsNothing) {
-        ASSERT_NO_FATAL_FAILURE(OpenTheCodePad());
+        ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
         UseClipboard("ab3k9");
         _clipboard->SetDeferred(3);
-        ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
+        ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
         ClipboardFrame();
         ASSERT_TRUE(CoreManager::GetClipboard().HasPending());
 
@@ -494,9 +489,9 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(MahjongOnlineComponent::GetActive(), nullptr) << "the component is gone, the read is not";
         ASSERT_TRUE(CoreManager::GetClipboard().HasPending());
 
-        // A new scene with its own component and the same code pad open: only the token tells it from the one that asked
+        // A new scene with its own component and the same form open: only the token tells it from the one that asked
         ASSERT_NO_FATAL_FAILURE(SetUp());
-        ASSERT_NO_FATAL_FAILURE(OpenTheCodePad());
+        ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
         ASSERT_NE(MahjongOnlineComponent::GetActive(), nullptr);
         ASSERT_TRUE(CoreManager::GetClipboard().HasPending());
         for (int count = 0; count < 6; ++count) {
@@ -505,48 +500,19 @@ namespace BECore::Mahjong::Tests {
         Frame();
         EXPECT_FALSE(CoreManager::GetClipboard().HasPending());
         EXPECT_EQ(_clipboard->ReadCount(), 1);
-        EXPECT_EQ(Var("onlineEntryValue"), "") << "the answer to a question of a scene that is gone is not for this one";
+        EXPECT_EQ(Var("onlineCode"), "") << "the answer to a question of a scene that is gone is not for this one";
     }
 
-    TEST_F(MahjongOnlineSceneTest, ControlOrCommandWithAKeyTypesNothingIntoTheCodeOrTheName) {
-        ASSERT_NO_FATAL_FAILURE(OpenTheCodePad());
-        PressKeyboard(SDLK_V);
-        EXPECT_EQ(Var("onlineEntryValue"), "") << "V alone is a letter of the alphabet";
-        Frame();
-        EXPECT_EQ(Var("onlineEntryValue"), "V");
-        for (const SDL_Keymod mod : {SDL_KMOD_LCTRL, SDL_KMOD_RCTRL, SDL_KMOD_LGUI, SDL_KMOD_RGUI}) {
-            PressWith(SDLK_V, mod);
-            PressWith(SDLK_A, mod);
-        }
-        PressWith(SDLK_V, static_cast<SDL_Keymod>(SDL_KMOD_LCTRL | SDL_KMOD_LSHIFT));
-        Frame();
-        EXPECT_EQ(Var("onlineEntryValue"), "V");
+    TEST_F(MahjongOnlineSceneTest, EscapeLeavesAFocusedFieldFirstThenGoesOnePageBackAndTheLastOneClosesThePanelOnly) {
+        ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineCode"));
 
-        Act("MahjongOnlineDone");
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineName"));
-        Draw();
-        ASSERT_EQ(Screens().Focus(), OnlineField::Name);
-        const String name = Var("onlineEntryValue");
-        PressWith(SDLK_V, SDL_KMOD_LCTRL);
-        PressWith(SDLK_A, SDL_KMOD_LGUI);
-        Frame();
-        EXPECT_EQ(Var("onlineEntryValue"), name);
-    }
-
-    TEST_F(MahjongOnlineSceneTest, EscapeGoesOnePageBackAndTheLastOneClosesThePanelOnly) {
-        ASSERT_NO_FATAL_FAILURE(OpenPanel());
-        ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineCode"));
-        Draw();
-        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-
-        PressKeyboard(SDLK_ESCAPE, false, true);
-        EXPECT_EQ(Screens().Page(), OnlinePage::Entry) << "a held Escape is not a second press";
         PressKeyboard(SDLK_ESCAPE);
         Draw();
-        EXPECT_EQ(Screens().Page(), OnlinePage::Join);
-        EXPECT_TRUE(CanvasShown(kOnline));
-        EXPECT_FALSE(CanvasShown(kEntry));
+        EXPECT_FALSE(IsFieldFocused("OnlineCode"));
+        EXPECT_EQ(Screens().Page(), OnlinePage::Join) << "the first Escape only drops the focus";
+        PressKeyboard(SDLK_ESCAPE, SDL_KMOD_NONE, true);
+        EXPECT_EQ(Screens().Page(), OnlinePage::Join) << "a held Escape is not a second press";
         PressKeyboard(SDLK_ESCAPE);
         Draw();
         EXPECT_EQ(Screens().Page(), OnlinePage::Menu);
@@ -565,17 +531,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongOnlineSceneTest, BackGoesOnePageBackAsEscapeDoesAndAfterThePanelClosesSetup) {
-        ASSERT_NO_FATAL_FAILURE(OpenPanel());
-        ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineCode"));
-        Draw();
-        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
+        ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
 
-        EXPECT_TRUE(PressBack());
-        Draw();
-        EXPECT_EQ(Screens().Page(), OnlinePage::Join);
-        EXPECT_TRUE(CanvasShown(kOnline));
-        EXPECT_FALSE(CanvasShown(kEntry));
         EXPECT_TRUE(PressBack());
         Draw();
         EXPECT_EQ(Screens().Page(), OnlinePage::Menu);
@@ -634,15 +591,15 @@ namespace BECore::Mahjong::Tests {
         expectQuiet("menu");
         ASSERT_NO_FATAL_FAILURE(GoToTheHostForm());
         expectQuiet("host");
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineName"));
-        Draw();
-        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-        expectQuiet("entry");
-        Act("MahjongOnlineDone");
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineName"));
+        expectQuiet("the name field focused");
         Act("MahjongOnlineClose");
         ASSERT_NO_FATAL_FAILURE(ReopenPanel());
         ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
         expectQuiet("join");
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineCode"));
+        ASSERT_NO_FATAL_FAILURE(TypeText("k7"));
+        expectQuiet("the code field with text");
         Act("MahjongOnlineClose");
         expectQuiet("closed");
     }
@@ -658,19 +615,11 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Text(kOnline, "OnlineCreate"), "Создать");
         EXPECT_EQ(Var("onlineName"), "Игрок") << "the default name is a word of the language";
 
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineName"));
-        Draw();
-        ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-        EXPECT_EQ(Var("padKey0"), "А") << "the pad lists the letters of the language";
+        ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineName"));
+        ASSERT_NO_FATAL_FAILURE(TypeText("Bo"));
         ASSERT_TRUE(_game->SetLanguage("en"_intern));
         Frame();
-        EXPECT_EQ(Var("padKey0"), "A") << "a language switch with the pad up makes the pad again";
-        EXPECT_EQ(Text(kEntry, "EntryDone"), "Done");
-        Act("MahjongOnlineKey", "1");
-        ASSERT_TRUE(_game->SetLanguage("ru"_intern));
-        Frame();
-        Act("MahjongOnlineDone");
-        EXPECT_EQ(Var("onlineName"), "PlayerB") << "a name the player has touched stays";
+        EXPECT_EQ(Var("onlineName"), "Bo") << "a name the player has typed stays";
     }
 
     TEST_F(MahjongOnlineSceneTest, EveryPagePassesTheSizeMatrixInBothLanguages) {
@@ -690,14 +639,6 @@ namespace BECore::Mahjong::Tests {
                 SCOPED_TRACE("host");
                 ExpectTheCanvasFits(kOnline);
             }
-            ASSERT_TRUE(ClickElement(kOnline, "OnlineName"));
-            Draw();
-            ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-            {
-                SCOPED_TRACE("entry, the name");
-                ExpectTheCanvasFits(kEntry, kKeyAir);
-            }
-            Act("MahjongOnlineDone");
             Act("MahjongOnlineClose");
             ASSERT_NO_FATAL_FAILURE(ReopenPanel());
             ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
@@ -705,33 +646,24 @@ namespace BECore::Mahjong::Tests {
                 SCOPED_TRACE("join");
                 ExpectTheCanvasFits(kOnline);
             }
-            ASSERT_TRUE(ClickElement(kOnline, "OnlineCode"));
-            Draw();
-            ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
             {
-                SCOPED_TRACE("entry, the code");
-                ExpectTheCanvasFits(kEntry, kKeyAir);
-                ASSERT_TRUE(ItemShown(kEntry, "EntryPaste"));
-            }
-            {
-                SCOPED_TRACE("entry, the code, with a note");
+                SCOPED_TRACE("join, with a paste notice");
                 Paste("hello world");
                 Frame();
-                ASSERT_TRUE(ItemShown(kEntry, "EntryNote"));
-                ExpectTheCanvasFits(kEntry, kKeyAir);
+                ASSERT_TRUE(ItemShown(kOnline, "OnlineNotice"));
+                ExpectTheCanvasFits(kOnline);
                 _clipboard->SetContent("");
-                ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
+                ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
                 ClipboardFrame();
-                ASSERT_EQ(Text(kEntry, "EntryNote"), Tr(CoreManager::GetUIStrings(), kOnlinePasteEmptyKey).c_str());
-                ExpectTheCanvasFits(kEntry, kKeyAir);
+                ASSERT_EQ(Var("onlineNotice"), Tr(CoreManager::GetUIStrings(), kOnlinePasteEmptyKey));
+                ExpectTheCanvasFits(kOnline);
                 _clipboard->SetRefuse(true);
-                ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
+                ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
                 ClipboardFrame();
-                ASSERT_EQ(Text(kEntry, "EntryNote"), Tr(CoreManager::GetUIStrings(), kOnlinePasteRefusedKey).c_str());
-                ExpectTheCanvasFits(kEntry, kKeyAir);
+                ASSERT_EQ(Var("onlineNotice"), Tr(CoreManager::GetUIStrings(), kOnlinePasteRefusedKey));
+                ExpectTheCanvasFits(kOnline);
                 _clipboard->SetRefuse(false);
             }
-            Act("MahjongOnlineDone");
             Act("MahjongOnlineClose");
         });
     }
@@ -758,34 +690,23 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(PumpUntil([&] { return player.Client().Stage() == OnlineStage::Lobby; }, others));
         }
 
-        /// The name is typed on the pad page and the form is back.
+        /// The name is typed into its field, which Enter leaves.
         void TypeName(const char* name) {
-            ASSERT_TRUE(ClickElement(kOnline, "OnlineName"));
-            Draw();
-            ASSERT_EQ(Screens().Page(), OnlinePage::Entry);
-            for (size_t i = 0; i < RoomLimits::kMaxNameBytes; ++i) {
-                EmitAction("MahjongOnlineBackspace");
-            }
-            for (const char* at = name; *at != 0; ++at) {
-                const bool upper = *at >= 'A' && *at <= 'Z';
-                PressKeyboard(static_cast<SDL_Keycode>(upper ? *at - 'A' + 'a' : *at), upper);
-            }
-            Act("MahjongOnlineDone");
-            ASSERT_NE(Screens().Page(), OnlinePage::Entry);
+            ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineName"));
+            ASSERT_NO_FATAL_FAILURE(TypeText(name));
+            PressKeyboard(SDLK_RETURN);
+            Frame();
+            ASSERT_EQ(Var("onlineName"), name);
         }
 
-        /// The Join form: the code is typed on the keyboard of the pad page and Enter is clicked; the name stays the default one.
+        /// The Join form: the code is typed into its field and Enter sends it; the name stays the default one.
         void EnterByTheCode(const String& code) {
-            ASSERT_NO_FATAL_FAILURE(OpenPanel());
-            ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
-            ASSERT_TRUE(ClickElement(kOnline, "OnlineCode"));
-            Draw();
-            for (const char letter : code) {
-                PressKeyboard(static_cast<SDL_Keycode>(letter >= 'A' && letter <= 'Z' ? letter - 'A' + 'a' : letter));
-            }
-            Act("MahjongOnlineDone");
+            ASSERT_NO_FATAL_FAILURE(OpenTheJoinForm());
+            ASSERT_NO_FATAL_FAILURE(FocusTheField("OnlineCode"));
+            ASSERT_NO_FATAL_FAILURE(TypeText(code));
             ASSERT_EQ(Var("onlineCode"), code);
-            ASSERT_TRUE(ClickElement(kOnline, "OnlineEnter"));
+            PressKeyboard(SDLK_RETURN);
+            Frame();
         }
 
         String SeatText(size_t seat) const {
@@ -1040,12 +961,9 @@ namespace BECore::Mahjong::Tests {
         const String boRoom(bo.Client().Room().c_str());
         _clipboard->SetContent(Format("Join my room {}, please", boRoom).c_str());
         ASSERT_NO_FATAL_FAILURE(GoToTheJoinForm());
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineCode"));
-        Draw();
-        ASSERT_TRUE(ClickElement(kEntry, "EntryPaste"));
+        ASSERT_TRUE(ClickElement(kOnline, "OnlinePaste"));
         ClipboardFrame();
-        ASSERT_EQ(Var("onlineEntryValue"), boRoom);
-        Act("MahjongOnlineDone");
+        ASSERT_EQ(Var("onlineCode"), boRoom);
         ASSERT_TRUE(ClickElement(kOnline, "OnlineEnter"));
         ASSERT_TRUE(PumpUntil([&] { return Screens().Page() == OnlinePage::Lobby && _game->GetOnline().Stage() == OnlineStage::Lobby; }, {&bo}));
         EXPECT_EQ(Var("onlineRoom"), boRoom);
@@ -1337,7 +1255,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(ItemShown(kOnline, "OnlineMore")) << "one page";
         EXPECT_FALSE(ItemShown(kOnline, "OnlineRoomsHost")) << "the list is not empty";
 
-        // The name is the page's (the pad returns to the list), then the tap: the guest sits in the lobby of that room
+        // The name is typed on the list, then the tap: the guest sits in the lobby of that room
         ASSERT_NO_FATAL_FAILURE(TypeName("Zed"));
         ASSERT_EQ(Screens().Page(), OnlinePage::Rooms);
         EXPECT_TRUE(ItemShown(kOnline, "OnlineRoomRow1")) << "the list stayed";

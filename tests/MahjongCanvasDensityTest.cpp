@@ -19,8 +19,6 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         constexpr float kDenseDensity = 2.0f;
-        constexpr float kKeyAir = 4.0f;
-
         /// The window of the same window units at `density` times the output pixels per unit.
         MatrixWindow AtDensity(MatrixWindow window, float density) {
             window.outputWidth *= density;
@@ -71,9 +69,6 @@ namespace BECore::Mahjong::Tests {
             {"Options", "with the rows of the upload", "phone 915x330 @2.6 side insets"},
             {"Online", "host", "phone 780x300 @2.6 notch"},
             {"Online", "the lobby of the host", "phone 780x300 @2.6 notch"},
-            // The Russian words alone push the name pad over
-            {"OnlineEntry", "the name", "phone 780x300 @2.6"},
-            {"OnlineEntry", "the name", "phone 780x300 @2.6 notch"},
         };
 
     }  // namespace
@@ -203,9 +198,9 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// The panel is on `page` and what shows it fits (`ExpectFitsThePhones`).
-        void ExpectPage(OnlinePage page, const char* state, const char* node = "Online", float air = kButtonAir) {
+        void ExpectPage(OnlinePage page, const char* state) {
             ASSERT_EQ(Require(MahjongOnlineComponent::GetActive()).Screens().Page(), page) << state;
-            ExpectFitsThePhones(node, state, air);
+            ExpectFitsThePhones("Online", state);
         }
 
         void Press(const char* node, const char* element) {
@@ -326,17 +321,12 @@ namespace BECore::Mahjong::Tests {
         ExpectPage(OnlinePage::Menu, "menu");
         Act("MahjongOnlineJoin");
         ExpectPage(OnlinePage::Join, "join");
-        ASSERT_NO_FATAL_FAILURE(Press("Online", "OnlineCode"));
-        ClipboardEvents::PasteEvent::Emit("hello world");  // no code in it: the pad says so in its note
+        ClipboardEvents::PasteEvent::Emit("hello world");  // no code in it: the notice line says so
         Frame();
-        ExpectPage(OnlinePage::Entry, "the code with a note", "OnlineEntry", kKeyAir);
-        Act("MahjongOnlineDone");
+        ExpectPage(OnlinePage::Join, "join with a paste notice");
         ASSERT_NO_FATAL_FAILURE(ReopenPanel());
         Act("MahjongOnlineHost");
         ExpectPage(OnlinePage::Host, "host");
-        ASSERT_NO_FATAL_FAILURE(Press("Online", "OnlineName"));
-        ExpectPage(OnlinePage::Entry, "the name", "OnlineEntry", kKeyAir);
-        Act("MahjongOnlineDone");
         ASSERT_NO_FATAL_FAILURE(Press("Online", "OnlineCreate"));
         ASSERT_TRUE(PumpFrames([&] { return _game->GetOnline().Stage() == OnlineStage::Lobby; }, _hosts));
         Frame();

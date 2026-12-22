@@ -1,20 +1,23 @@
 <?xml version="1.0"?>
 <!--
   The online panel: a modal Screen canvas like Setup (ScaleWithScreen, minScale 0.6: a 56 unit control is 33.6 window units, so every control is a touch target in any
-  window), hidden here, layer 32 (Setup is 30, Options 31, the pad of OnlineEntry 33). One plate holds all five pages, and a page is the set of elements shown by
+  window), hidden here, layer 32 (Setup is 30, Options 31). One plate holds all five pages, and a page is the set of elements shown by
   name (UICanvasComponent::SetElementVisible); a hidden element takes no room, so the rows of a page share the plate. As shipped the Menu page is on:
     Menu   OnlineTitleMenu, OnlineMenuHost, OnlineMenuJoin, OnlineMenuRooms, OnlineMenuReturn (only while a session is kept)
     Host   OnlineTitleHost, OnlineNameRow, OnlineHandsRow, OnlineLevelRow, OnlineLevelRatingLine, OnlineHintsRow, OnlineTurnRow, OnlineOpenRow, OnlineGap, OnlineButtons with OnlineRules and OnlineCreate, and
            OnlineRulesLine under the title ({onlineRulesLine}: what the picked rules differ in) while no notice and no status is up, and OnlineLevelRatingLine under the level
            row ({onlineLevelRating}: what a computer of that level is rated), on a canvas higher than 601 units only: on a lower one (a phone on its side) the rows of the Host page keep
            their touch size only without them
-    Join   OnlineTitleJoin, OnlineNameRow, OnlineCodeRow, OnlineGap, OnlineButtons with OnlineEnter
+    Join   OnlineTitleJoin, OnlineNameRow, OnlineCodeRow, OnlineGap, OnlineButtons with OnlinePaste (MahjongOnlinePaste: the room code from the clipboard, for a touch page that
+           has no paste menu; a refusal is said in the notice line) and OnlineEnter
     Lobby  OnlineTitleLobby, OnlineSeatRow0..3 (OnlineSit0..3 beside the seats that can be taken), OnlineGap, OnlineButtons with OnlineStart (the host), OnlineCopy and OnlineLeave
     Rooms  OnlineTitleRooms, OnlineNameRow, OnlineRoomRow0..2 (one button each: the host's name and the facts of the listing, {onlineListRow0..2}; a tap joins), OnlineGap, OnlineButtons with
            OnlineRefresh, OnlineMore ({onlineMore}, the next page, only with more than three rooms), OnlineRoomsHost (an empty list) and OnlineRoomsBack
   and, on any page, at most one line under the title: OnlineNotice ({onlineNotice}, an error), OnlineStatus ({onlineStatus}: connecting, reconnecting, "Looking for rooms..." and the offer of an empty list) or, in the
-  lobby, OnlineWaiting (a guest: {onlineWaiting}, with the rules of the room and whether the host allowed hints when the lobby says them) or OnlineHostLine (the host: the same two facts, {onlineHostLine}). The fields are buttons (OnlineName, OnlineCode: action MahjongOnlineField, value name or code) that open the page
-  OnlineEntry; their text is {onlineName} and {onlineCode}. The seat texts are {onlineSeat0..3}, the title of the lobby and the Return button say {onlineRoom}.
+  lobby, OnlineWaiting (a guest: {onlineWaiting}, with the rules of the room and whether the host allowed hints when the lobby says them) or OnlineHostLine (the host: the same two facts, {onlineHostLine}). OnlineName and OnlineCode are text fields (UITextFieldComponent) over the variables
+  onlineName and onlineCode, which MahjongOnlineComponent keeps in step with the model; Enter in the code field joins as OnlineEnter does. Their allowed lists are what
+  the game takes: the letters of both cases for the code (the game folds it to upper case; maxLength is the code's length), Latin and Russian letters, digits and the space for the
+  name (the server's limit is in bytes, which the game holds, not maxLength). The seat texts are {onlineSeat0..3}, the title of the lobby and the Return button say {onlineRoom}.
   OnlineCopy (action MahjongOnlineCopy, text {onlineCopy}: "Copy code", then "Copied" or "Cannot copy") and a click on OnlineTitleLobby (same action) put the room code on
   the clipboard; the notice line is not used for it, it carries the host line and the errors. The three buttons of the lobby share OnlineButtons; OnlineCopy has flex 1.5 because its words ("Копия кода") are the longest and the smallest window is 71 px per button.
   OnlineClose (the cross at the right of the title band, as on Setup) only hides the panel. The hands are a UISegmented (action MahjongOnlineHands, value 16 or 8,
@@ -30,6 +33,7 @@
   height of its content. The line is as high as 96 because the longest error is two lines of text in the smallest window; the two lobby lines weigh more, as the longest of them with the rules and the turn time is three. The variant for a canvas of at most 480
   units wide takes the whole safe width, narrows the captions (52) and the Sit here buttons (96) and drops the title's spacer; the variant of at most 360 hides the
   captions (a 480 px window at the user scale 1.5 is 320 x 320 units with 262 of safe width) and the heights of the dropdown options follow the canvas as on Setup.
+  A text field cannot shrink its text, so in the lowest canvases, at most 343 units high, the two fields take the small size.
   The Host page is the fullest: the title, the line, six rows of the form and the bar. In 297 units of safe height a row is about 25 units (hence the spacing of 4: a variant cannot change it), and from 21.3 units a control is 32 px. Every text may shrink (AutoFit, down to 12 units). A
   player's name is the one text that can still be cut there: on a seat row about ten wide letters fit beside the seat's number and Sit here; the longest name the
   server takes (24 bytes) fits whole in the field; so is the host's name on a room row, which wraps to two lines with the facts of the listing; the room rows take a little more flex than a form's row so that two lines still fit in the
@@ -142,8 +146,8 @@
                 </element>
                 <element type="UIElement" name="OnlineName" flex="1" height="87.5%" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
                   <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{onlineName}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongOnlineField" value="name"/>
+                    <component type="UIInputClicker"/>
+                    <component type="UITextFieldComponent" bind="onlineName" maxLength="24" allowed="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯЁабвгдежзийклмнопрстуфхцчшщъыьэюяё" fontFamily="PT Sans" fontWeight="700" textColor="@text" caretColor="@text" focusColor="@text" placeholderColor="@textMuted"/>
                   </components>
                 </element>
               </children>
@@ -157,8 +161,8 @@
                 </element>
                 <element type="UIElement" name="OnlineCode" flex="1" height="87.5%" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
                   <components>
-                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{onlineCode}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
-                    <component type="UIInputClicker" action="MahjongOnlineField" value="code"/>
+                    <component type="UIInputClicker"/>
+                    <component type="UITextFieldComponent" bind="onlineCode" maxLength="5" action="MahjongOnlineEnter" allowed="ABCDEFGHJKLMNPQRSTUVWXYZ23456789abcdefghjklmnpqrstuvwxyz" fontFamily="PT Sans" fontWeight="700" textColor="@text" caretColor="@text" focusColor="@text" placeholderColor="@textMuted"/>
                   </components>
                 </element>
               </children>
@@ -488,6 +492,12 @@
                     <component type="UIInputClicker" action="MahjongOnlineCreate"/>
                   </components>
                 </element>
+                <element type="UIElement" name="OnlinePaste" flex="1" fontSize="28" color="@secondary" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                  <components>
+                    <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#online.paste}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                    <component type="UIInputClicker" action="MahjongOnlinePaste"/>
+                  </components>
+                </element>
                 <element type="UIElement" name="OnlineEnter" flex="1" fontSize="28" color="@primary" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
                   <components>
                     <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#online.enter}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
@@ -634,6 +644,8 @@
         <variant when="maxHeight:343">
           <overrides>
             <set element="OnlineGap" visible="false" />
+            <set element="OnlineName" fontSize="18" />
+            <set element="OnlineCode" fontSize="18" />
             <set element="OnlineLevel1" height="28" />
             <set element="OnlineLevel2" height="28" />
             <set element="OnlineLevel3" height="28" />

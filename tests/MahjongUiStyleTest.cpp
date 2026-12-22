@@ -24,7 +24,7 @@ namespace BECore::Mahjong::Tests {
 
         constexpr const char* kColourAttributes[] = {"color", "hoverColor", "pressedColor", "disabledColor", "selectedColor", "trackColor", "fillColor", "thumbColor"};
         /// ... and the colour of a text, which sits on its `UITextComponent`.
-        constexpr const char* kComponentColourAttributes[] = {"textColor"};
+        constexpr const char* kComponentColourAttributes[] = {"textColor", "caretColor", "focusColor", "placeholderColor", "selectionColor"};
         /// The skin of a box (`Table/UiPalette.h`): the colours of the border, of the end of the gradient and of the top line; the tints of a picture (the icon of a button) are white by design,
         /// the picture's own colours ...
         constexpr const char* kSkinColourAttributes[] = {"borderColor", "gradientColor", "highlight"};
@@ -217,7 +217,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The canvases that show and hide with a motion (`kMotion*` of `Table/UiPalette.h`): the cards fade and rise, the plates of the end screens and the rules bar fade only. Every other canvas
         /// has none.
-        constexpr const char* kMotionCards[] = {"Home", "Setup", "Options", "Stats", "Consent", "Handoff", "MatchOver", "Rules", "Review", "Online", "OnlineEntry"};
+        constexpr const char* kMotionCards[] = {"Home", "Setup", "Options", "Stats", "Consent", "Handoff", "MatchOver", "Rules", "Review", "Online"};
         constexpr const char* kMotionPlates[] = {"HandOver", "HandOverAction", "RulesAction", "ReviewAction"};
         constexpr const char* kMotionAttributes[] = {"transitionDuration", "transitionHideDuration", "transitionEase", "transitionScaleFrom", "transitionSlideX", "transitionSlideY", "transitionFade"};
 
@@ -294,7 +294,7 @@ namespace BECore::Mahjong::Tests {
             CheckFontAndGrid(element, name, IsTilePicture(element), found);
 
             // A button (an element with a `UIInputClicker`) and a toggle row do something and keep the action on the clicker or on the
-            // `UIToggleComponent`; a segment of a choice group may leave it to the group, and an option of a dropdown always does (a
+            // `UIToggleComponent`; a text field's clicker only lets the field be disabled; a segment of a choice group may leave it to the group, and an option of a dropdown always does (a
             // choice emits the dropdown's action with the option's value)
             const String parentType = AttributeOf(element.parent().parent(), "type");  // element -> children -> element
             const bool groupChild = parentType == "UISegmented" || parentType == "UIDropdown";
@@ -302,7 +302,8 @@ namespace BECore::Mahjong::Tests {
                 // A toggle row's clicker has no action: its `UIToggleComponent` decides what a click emits and holds the action
                 const String componentType = AttributeOf(component, "type");
                 const bool toggleRow = HasComponent(element, "UIToggleComponent");
-                if (componentType == "UIInputClicker" && AttributeOf(component, "action").empty() && !groupChild && !toggleRow) {
+                const bool textField = HasComponent(element, "UITextFieldComponent");
+                if (componentType == "UIInputClicker" && AttributeOf(component, "action").empty() && !groupChild && !toggleRow && !textField) {
                     flag(Rule::Action, "action");
                 }
                 if (componentType == "UIToggleComponent" && AttributeOf(component, "action").empty()) {

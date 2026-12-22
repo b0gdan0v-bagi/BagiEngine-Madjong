@@ -20,52 +20,7 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    TEST(MahjongOnlineEntry, ThePadOfEachKindInEachLanguageIsSmallAndHasNoRepeatedCharacter) {
-        UIStrings strings;
-        ASSERT_TRUE(LoadShippedStrings(strings).empty());
-        ForEachLanguage(strings, [&](PoolString language) {
-            for (const TextEntry::Kind kind : {TextEntry::Kind::Code, TextEntry::Kind::Name}) {
-                const TextEntry entry(kind);
-                const Vector<String> pad = entry.Pad(strings);
-                EXPECT_FALSE(pad.empty()) << language.ToStringView().data();
-                EXPECT_LE(pad.size(), TextEntry::kPadMaxKeys) << language.ToStringView().data();
-                Set<String> seen;
-                for (const String& key : pad) {
-                    EXPECT_EQ(Utf8::CountCodePoints(key), 1u) << String(key);
-                    EXPECT_TRUE(seen.insert(String(key)).second) << String(key) << " is on the pad twice";
-                    // every key of the pad can be typed by it
-                    TextEntry typed(kind);
-                    EXPECT_TRUE(typed.Append(key)) << String(key);
-                }
-            }
-        });
-    }
-
-    TEST(MahjongOnlineEntry, ThePadOfACodeIsTheRoomAlphabetAndThePadOfANameIsTheLettersOfTheLanguageDigitsAndASpace) {
-        UIStrings strings;
-        ASSERT_TRUE(LoadShippedStrings(strings).empty());
-        const Vector<String> code = TextEntry(TextEntry::Kind::Code).Pad(strings);
-        ASSERT_EQ(code.size(), RoomLimits::kRoomCodeAlphabet.size());
-        for (size_t i = 0; i < code.size(); ++i) {
-            EXPECT_EQ(String(code[i]), String(1, RoomLimits::kRoomCodeAlphabet[i]));
-        }
-
-        ASSERT_TRUE(strings.SetLanguage("en"_intern));
-        const Vector<String> latin = TextEntry(TextEntry::Kind::Name).Pad(strings);
-        ASSERT_TRUE(strings.SetLanguage("ru"_intern));
-        const Vector<String> cyrillic = TextEntry(TextEntry::Kind::Name).Pad(strings);
-        ASSERT_FALSE(latin.empty());
-        ASSERT_GE(cyrillic.size(), 2u);
-        EXPECT_EQ(String(latin.front()), "A");
-        EXPECT_EQ(String(cyrillic.front()), kA);
-        EXPECT_EQ(String(latin.back()), " ");
-        EXPECT_EQ(String(cyrillic.back()), " ");
-        EXPECT_EQ(String(cyrillic[cyrillic.size() - 2]), "9");
-        EXPECT_NE(std::find(cyrillic.begin(), cyrillic.end(), String(kYa)), cyrillic.end());
-        EXPECT_EQ(std::find(latin.begin(), latin.end(), String(kYa)), latin.end());
-    }
-
-    TEST(MahjongOnlineEntry, ACodeAcceptsOnlyItsAlphabetFoldsCaseAndStopsAtFive) {
+    TEST(MahjongTextEntry, ACodeAcceptsOnlyItsAlphabetFoldsCaseAndStopsAtFive) {
         TextEntry code(TextEntry::Kind::Code);
         EXPECT_FALSE(code.Append("I"));
         EXPECT_FALSE(code.Append("O"));
@@ -83,14 +38,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(code.IsComplete());
         EXPECT_FALSE(code.Append("D"));
         EXPECT_EQ(String(code.Text()), "ABC2K");
-
-        EXPECT_TRUE(code.Backspace());
-        EXPECT_FALSE(code.IsComplete());
-        EXPECT_TRUE(code.Append("z"));
-        EXPECT_EQ(String(code.Text()), "ABC2Z");
     }
 
-    TEST(MahjongOnlineEntry, ANameStopsAt24BytesAndNeverCutsACharacter) {
+    TEST(MahjongTextEntry, ANameStopsAt24BytesAndNeverCutsACharacter) {
         TextEntry name(TextEntry::Kind::Name);
         for (int i = 0; i < 12; ++i) {
             EXPECT_TRUE(name.Append(kYa));
@@ -113,7 +63,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(name.Text().size(), RoomLimits::kMaxNameBytes);
     }
 
-    TEST(MahjongOnlineEntry, ANameKeepsTheCaseTakesBothAlphabetsAndRefusesTheRest) {
+    TEST(MahjongTextEntry, ANameKeepsTheCaseTakesBothAlphabetsAndRefusesTheRest) {
         TextEntry name(TextEntry::Kind::Name);
         TypeAll(name, {"a", "B", " ", "7", kYa, kYoLower});
         EXPECT_EQ(String(name.Text()), Format("aB 7{}{}", kYa, kYoLower));
@@ -124,19 +74,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(String(name.Text()), before);
     }
 
-    TEST(MahjongOnlineEntry, BackspaceRemovesOneWholeCharacter) {
-        TextEntry name(TextEntry::Kind::Name);
-        TypeAll(name, {"a", kYa, kYoLower});
-        EXPECT_TRUE(name.Backspace());
-        EXPECT_EQ(String(name.Text()), Format("a{}", kYa));
-        EXPECT_TRUE(name.Backspace());
-        EXPECT_EQ(String(name.Text()), "a");
-        EXPECT_TRUE(name.Backspace());
-        EXPECT_TRUE(name.Text().empty());
-        EXPECT_FALSE(name.Backspace());
-    }
-
-    TEST(MahjongOnlineEntry, IsCompleteFollowsTheLimitsOfTheServer) {
+    TEST(MahjongTextEntry, IsCompleteFollowsTheLimitsOfTheServer) {
         TextEntry name(TextEntry::Kind::Name);
         EXPECT_FALSE(name.IsComplete());
         name.Append(" ");
@@ -153,7 +91,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(code.IsComplete());
     }
 
-    TEST(MahjongOnlineEntry, ReplaceTakesAWholeTextOrNothing) {
+    TEST(MahjongTextEntry, ReplaceTakesAWholeTextOrNothing) {
         TextEntry name(TextEntry::Kind::Name);
         name.Append("a");
         EXPECT_TRUE(name.Replace(String("Bob ").append(kYa).c_str()));
@@ -171,27 +109,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(String(code.Text()), "ABCDE");
     }
 
-    TEST(MahjongOnlineEntry, CharFromKeycodeKnowsLettersDigitsAndTheSpaceOnly) {
-        for (uint32_t keycode = 0; keycode < 0x200; ++keycode) {
-            const Optional<char> plain = TextEntry::CharFromKeycode(keycode, false);
-            const Optional<char> shifted = TextEntry::CharFromKeycode(keycode, true);
-            const bool letter = keycode >= 'a' && keycode <= 'z';
-            const bool digit = keycode >= '0' && keycode <= '9';
-            if (letter) {
-                EXPECT_EQ(plain, static_cast<char>(keycode));
-                EXPECT_EQ(shifted, static_cast<char>(keycode - 'a' + 'A'));
-            } else if (digit || keycode == ' ') {
-                EXPECT_EQ(plain, static_cast<char>(keycode));
-                EXPECT_EQ(shifted, static_cast<char>(keycode));
-            } else {
-                EXPECT_FALSE(plain.has_value()) << keycode;
-                EXPECT_FALSE(shifted.has_value()) << keycode;
-            }
-        }
-        // the keycodes of the other keys of SDL are far from ASCII (a scancode with the 1 << 30 flag)
-        EXPECT_FALSE(TextEntry::CharFromKeycode(0x40000058u, false).has_value());
-    }
-
     namespace {
 
         /// "refused" for nothing
@@ -202,7 +119,7 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
-    TEST(MahjongOnlineEntry, APastedTextThatIsACodeGivesItInUpperCaseCutToTheLength) {
+    TEST(MahjongTextEntry, APastedTextThatIsACodeGivesItInUpperCaseCutToTheLength) {
         struct Case {
             const char* text;
             const char* code;
@@ -217,7 +134,7 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST(MahjongOnlineEntry, APastedInviteLineGivesTheOneWordThatCanBeACode) {
+    TEST(MahjongTextEntry, APastedInviteLineGivesTheOneWordThatCanBeACode) {
         EXPECT_EQ(Cleaned("Join my mahjong room ab3k9, please"), "AB3K9");
         EXPECT_EQ(Cleaned("room: AB3K9"), "AB3K9");
         EXPECT_EQ(Cleaned("example.test/play?room=ab3k9&x=1"), "AB3K9");
@@ -230,7 +147,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Cleaned("room ab3o9, ok"), "<refused>");
     }
 
-    TEST(MahjongOnlineEntry, APastedTextThatIsNoCodeIsRefused) {
+    TEST(MahjongTextEntry, APastedTextThatIsNoCodeIsRefused) {
         for (const char* text : {"", " ", "ab3", "ab3 k", "---", "!!!", "ab3k", "\xD0\x90\xD0\x91\xD0\x92\xD0\x93\xD0\x94", "room \xD0\x90\xD0\x91\xD0\x92\xD0\x93\xD0\x94"}) {
             EXPECT_EQ(Cleaned(text), "<refused>") << text;
         }
@@ -238,7 +155,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Cleaned("io01x"), "<refused>");
     }
 
-    TEST(MahjongOnlineEntry, APastedTextOverTheLimitIsNotScanned) {
+    TEST(MahjongTextEntry, APastedTextOverTheLimitIsNotScanned) {
         const String limit(TextEntry::kMaxPasteBytes, 'a');
         EXPECT_EQ(Cleaned(limit), "AAAAA") << "the limit itself is read";
         const String over(TextEntry::kMaxPasteBytes + 1, 'a');
@@ -247,7 +164,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Cleaned((spaces + "ab3k9").c_str()), "<refused>");
     }
 
-    TEST(MahjongOnlineEntry, ACleanedCodeIsOneTheFieldTakes) {
+    TEST(MahjongTextEntry, ACleanedCodeIsOneTheFieldTakes) {
         TextEntry field(TextEntry::Kind::Code);
         const Optional<String> code = TextEntry::CleanRoomCode("ab3-k9");
         ASSERT_TRUE(code.has_value());
@@ -255,7 +172,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(field.IsComplete());
     }
 
-    TEST(MahjongOnlineEntry, TheDefaultNameIsAWordOfTheLanguageThatAServerAccepts) {
+    TEST(MahjongTextEntry, TheDefaultNameIsAWordOfTheLanguageThatAServerAccepts) {
         UIStrings strings;
         ASSERT_TRUE(LoadShippedStrings(strings).empty());
         ForEachLanguage(strings, [&](PoolString language) {

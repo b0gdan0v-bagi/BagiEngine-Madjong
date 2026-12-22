@@ -9,9 +9,7 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        constexpr StringView kPadLettersKey = "online.pad.letters";
         constexpr StringView kDefaultNameKey = "online.name.default";
-        constexpr StringView kDigits = "0123456789";
         constexpr char kSpace = ' ';
 
         constexpr char32_t kCyrillicYoUpper = 0x0401;
@@ -81,36 +79,6 @@ namespace BECore::Mahjong {
 
     TextEntry::TextEntry(Kind kind) : _kind(kind) {}
 
-    Vector<String> TextEntry::Pad(const UIStrings& strings) const {
-        Vector<String> keys;
-        keys.reserve(kPadMaxKeys);
-        if (_kind == Kind::Code) {
-            for (const char c : RoomLimits::kRoomCodeAlphabet) {
-                keys.emplace_back(1, c);
-            }
-            return keys;
-        }
-        const String letters = Tr(strings, kPadLettersKey);
-        size_t pos = 0;
-        while (pos < letters.size() && keys.size() < kPadMaxKeys) {
-            const size_t start = pos;
-            const char32_t codePoint = Utf8::DecodeNext(letters, pos);
-            if (codePoint == Utf8::kReplacement || !IsNameCharacter(codePoint) || codePoint == static_cast<char32_t>(kSpace) || IsAsciiDigit(codePoint)) {
-                continue;
-            }
-            keys.emplace_back(letters.data() + start, pos - start);
-        }
-        for (const char digit : kDigits) {
-            if (keys.size() < kPadMaxKeys) {
-                keys.emplace_back(1, digit);
-            }
-        }
-        if (keys.size() < kPadMaxKeys) {
-            keys.emplace_back(1, kSpace);
-        }
-        return keys;
-    }
-
     bool TextEntry::Append(StringView character) {
         const Optional<char32_t> codePoint = SingleCodePoint(character);
         if (!codePoint) {
@@ -128,20 +96,6 @@ namespace BECore::Mahjong {
             return false;
         }
         _text.append(character.data(), character.size());
-        return true;
-    }
-
-    bool TextEntry::Backspace() {
-        if (_text.empty()) {
-            return false;
-        }
-        constexpr unsigned char kContinuationMask = 0xC0;
-        constexpr unsigned char kContinuation = 0x80;
-        size_t last = _text.size() - 1;
-        while (last > 0 && (static_cast<unsigned char>(_text[last]) & kContinuationMask) == kContinuation) {
-            --last;
-        }
-        _text.resize(last);
         return true;
     }
 
@@ -168,19 +122,6 @@ namespace BECore::Mahjong {
             return _text.size() == RoomLimits::kRoomCodeLength;
         }
         return SanitizePlayerName(_text).has_value();
-    }
-
-    Optional<char> TextEntry::CharFromKeycode(uint32_t keycode, bool shift) {
-        if (keycode >= 'a' && keycode <= 'z') {
-            return static_cast<char>(shift ? keycode - 'a' + 'A' : keycode);
-        }
-        if (keycode >= '0' && keycode <= '9') {
-            return static_cast<char>(keycode);
-        }
-        if (keycode == static_cast<uint32_t>(kSpace)) {
-            return kSpace;
-        }
-        return std::nullopt;
     }
 
     Optional<String> TextEntry::CleanRoomCode(StringView text) {

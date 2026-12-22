@@ -2,7 +2,7 @@
 <!--
   The question of the tester upload (MahjongUploadComponent, WebUploadSink.h): shown exactly while the consent is Unasked, which is only
   where the page can post (a browser build with the server), so the desktop never sees it. A modal Screen canvas like Options (ScaleWithScreen,
-  minScale 0.6), hidden here, layer 34: over Setup (30), the Options page (31), the online panel (32) and the entry pad (33), under the rules (35).
+  minScale 0.6), hidden here, layer 34: over Setup (30), the Options page (31) and the online panel (32), under the rules (35).
   The owner's words are the keys upload.consent.text / .accept / .decline, nothing else is said here; the component answers the two buttons
   (MahjongUploadAccept, MahjongUploadDecline), stores the choice and closes the screen. The text names the Google email the sign-in service
   stamps on the matches of a signed-in tester; the buttons are Accept / Don't send.
