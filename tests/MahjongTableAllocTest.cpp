@@ -21,6 +21,7 @@
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Save/MatchSave.h>
 #include <Mahjong/Table/Coach.h>
+#include <Mahjong/Table/HandBoardView.h>
 #include <Mahjong/Table/HomeStage.h>
 #include <Mahjong/Table/ReviewPage.h>
 #include <Mahjong/Table/RulesText.h>
@@ -748,6 +749,39 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_TRUE(OnScreen("Practice", "PracticeCoachCard"));
         EXPECT_TRUE(OnScreen("Actions", "PracticeNext"));
+    }
+
+    /// The hand on the item board is published by every update: an unchanged one writes nothing
+    TEST_F(MahjongTableAllocTest, HandBoardAPersonsTurnAllocatesNothingInTheWholeFrame) {
+        UseBoardHand();
+        ASSERT_NO_FATAL_FAILURE(StartDeclaringTurn());
+
+        ExpectSteadyFrameInBothLanguages();
+
+        EXPECT_GT(HandBoard()->GetItemCount(), 0u);
+    }
+
+    /// A drawn tile on its way by the board's moves; the pass before the draw moves no tile, so the table flies none
+    TEST_F(MahjongTableAllocTest, HandBoardTheFramesOfARunningMoveAllocateNothing) {
+        UseBoardHand();
+        UseFlights();
+        ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
+        Lay(ClaimWindowModel());
+        Draw();
+        AdvanceTime(kTileFlightSeconds);
+        SettleTransitions();
+        EmitAction("MahjongPass");
+        for (int frame = 0; frame < kWarmUpFrames; ++frame) {
+            SteadyFrame();
+        }
+        const Vector<Tile>& concealed = Hand().GetHand(kSeat1).concealed;
+        const uint32_t drawn = HandTileKey({concealed.data(), concealed.size()}, static_cast<int>(concealed.size()) - 1, true);
+        ASSERT_TRUE(HandBoard()->IsMoving(drawn));
+
+        constexpr int kFramesOfTheMove = static_cast<int>(kTileFlightSeconds / kStepSeconds) - kWarmUpFrames - 1;
+        ExpectNoAllocationsInFrames(kFramesOfTheMove, "a running move");
+
+        EXPECT_TRUE(HandBoard()->IsMoving(drawn));
     }
 
     /// The table of a room: the display pair is made again only when the client's version moved (`SyncOnlineTable`), the buttons and the

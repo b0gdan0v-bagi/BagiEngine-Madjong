@@ -44,6 +44,7 @@
 #include <Mahjong/Table/TouchRegime.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/Table/WindMarks.h>
+#include <cstdlib>
 
 namespace BECore::Mahjong {
 
@@ -475,6 +476,8 @@ namespace BECore::Mahjong {
             LOG_WARNING("MahjongTableComponent: the emblem atlas '{}' did not load, the seat plates have no emblems", kEmblemAtlasPath);
         }
         OfferTableLayoutConfig();
+        const char* const boardHand = std::getenv(kBoardHandVariable);
+        _useBoardHand = boardHand != nullptr && StringView(boardHand) != "0";
         Subscribe<ApplicationEvents::ApplicationCleanUpEvent, &MahjongTableComponent::OnApplicationCleanUp>(this);
         Subscribe<ConfigEvents::ConfigChangedEvent, &MahjongTableComponent::OnConfigChanged>(this);
         Subscribe<RenderEvents::DeviceResetEvent, &MahjongTableComponent::OnDeviceReset>(this);
@@ -900,6 +903,9 @@ namespace BECore::Mahjong {
     }
 
     bool MahjongTableComponent::FliesTo(SlotRole role, Seat seat, int index) const noexcept {
+        if (role == SlotRole::HandTile && seat == _shown.layout.viewer && BoardHoldsHand() && _handBoard.IsMoving(index)) {
+            return true;
+        }
         return eastl::any_of(_flights.begin(), _flights.end(), [&](const TileFlight& flight) { return flight.key.role == role && flight.key.seat == seat && flight.key.index == index; });
     }
 
@@ -968,6 +974,10 @@ namespace BECore::Mahjong {
         if (!planned.empty()) {
             EndFlights();  // the running flights end at their targets: their slots are drawn in place from now on
             _flights = eastl::move(planned);
+            // The board flies what comes into the viewer's hand (`PublishHandBoard`)
+            if (BoardHoldsHand()) {
+                eastl::erase_if(_flights, [&](const TileFlight& flight) { return flight.key.role == SlotRole::HandTile && flight.key.seat == now.viewer; });
+            }
         }
         if (news.setLaid) {
             _highlightWaits = eastl::any_of(_flights.begin(), _flights.end(),
@@ -986,6 +996,7 @@ namespace BECore::Mahjong {
         MahjongGame* game = MahjongGame::GetActive();
         if (game == nullptr) {
             DropComputerStep();
+            PublishHandBoard(nullptr);
             return;
         }
         _speed = game->GetAnimationSpeed();
@@ -1006,9 +1017,140 @@ namespace BECore::Mahjong {
             }
         }
         PlayComputers(*game, event.deltaTime);
+        PublishHandBoard(game);
         if (ClockRuns(*game)) {
             CoreManager::GetFrameDemand().Need(AnimationFrameClass::FiniteEffect);
         }
+    }
+
+    MahjongTableComponent::ViewerHandLook MahjongTableComponent::LookAtViewerHand(const MahjongGame& game) {
+        BE_PROFILE_SCOPE("MahjongTable::LookAtViewerHand");
+        ViewerHandLook look;
+        const TableSession& session = game.GetSession();
+        const HandModel& hand = game.GetMatch().Hand();
+        const Faces faces = FacesOf(session);
+        const Seat bottom = BottomSeat(session);
+        if (!IsSeat(bottom)) {
+            return look;
+        }
+        look.faceUp = faces.Shows(bottom);
+        const bool own = faces.seat == bottom;
+        const Vector<Tile>& concealed = hand.GetHand(bottom).concealed;
+
+        // The two tiles an offered chow takes are framed only in a face-up hand of the person to act (so not under the cover)
+        Array<int, 2> chowIndex{-1, -1};
+        const bool acts = own && PersonActs(game) && session.Actor() == bottom;
+        if (acts) {
+            look.chowTakes = ChowTilesTaken(_published, hand.PendingTile(), _hoveredButton);
+            for (int k = 0; k < look.chowTakes.count; ++k) {
+                for (size_t i = 0; i < concealed.size(); ++i) {
+                    if (concealed[i] == look.chowTakes.tiles[static_cast<size_t>(k)]) {
+                        chowIndex[static_cast<size_t>(k)] = static_cast<int>(i);
+                        break;  // one copy of each tile of the sequence
+                    }
+                }
+            }
+        }
+        // The selected tile is the viewer's own and drawn raised, in a face-up hand
+        if (_selected && acts) {
+            look.selected = _selected;
+        }
+        // The drawn tile is tinted only in a face-up hand: under the cover and for a spectator nothing marks it
+        const int drawnIndex = session.GetPhase() == SessionPhase::Playing && own ? DrawnIndexOf(hand, bottom) : -1;
+        // The computer's tile, framed once the position of the practice is answered and not a frame before
+        const Tile advised = game.IsPracticeOpen() && game.GetPractice().Answered() ? game.GetPractice().Current()->explained.Action().tile : Tile{};
+
+        // The keeps-waiting bars, not tied to the hints switch: only on the viewer's own turn in a face-up hand, the guard before the
+        // view because the view allocates
+        Array<bool, kTileIdCount> keepsWaiting{};
+        if (session.GetPhase() == SessionPhase::Playing && own && hand.GetPhase() == Phase::Discard && hand.CurrentSeat() == bottom && hand.GetHand(bottom).callingDeclared) {
+            // The same key as the buttons: the bars are worked out again only when the session moved
+            const ButtonsKey key{&game, &session, session.Version(), session.StartCount(), bottom};
+            if (_keepsKey != key) {
+                // In a room `legal` is the server's list (a display hand lists nothing): it says what may be discarded
+                _keeps = KeepsWaitingDiscards(game.ViewerTableView(bottom));
+                _keepsKey = key;
+            }
+            keepsWaiting = _keeps;
+        } else {
+            _keepsKey.reset();
+        }
+
+        // The wind marks follow the viewer: under the cover and for a spectator nothing marks them, and the winds are read only then
+        const bool windMarks = session.GetPhase() == SessionPhase::Playing && own;
+        if (windMarks) {
+            const ButtonsKey key{&game, &session, session.Version(), session.StartCount(), bottom};
+            if (_windKey != key) {
+                _windDoubles = WindDoublesOf(hand.GetSettings().rules, hand.SeatWind(bottom), hand.RoundWind());
+                _windKey = key;
+            }
+        }
+
+        if (!look.faceUp) {
+            return look;  // a back says nothing about its tile
+        }
+        for (size_t i = 0; i < concealed.size() && i < look.marks.size(); ++i) {
+            const Tile tile = concealed[i];
+            HandTileMarks& marks = look.marks[i];
+            const int index = static_cast<int>(i);
+            marks.drawn = index == drawnIndex;
+            marks.chow = index == chowIndex[0] || index == chowIndex[1];
+            marks.keepsWaiting = keepsWaiting[tile.Id()];
+            marks.wind = windMarks ? WindMarkOf(tile, _windDoubles) : WindMark::None;
+            marks.advised = advised.IsValid() && tile == advised;
+            marks.veiled = _declareNext && bottom == session.Actor() && !_declaring[tile.Id()];
+            marks.raised = look.selected == index;
+        }
+        return look;
+    }
+
+    HandBoardInput MahjongTableComponent::BoardInputOf(const MahjongGame& game, const ViewerHandLook& look) const {
+        const Vector<Tile>& concealed = game.GetMatch().Hand().GetHand(BottomSeat(game.GetSession())).concealed;
+        return HandBoardInput{.concealed = {concealed.data(), concealed.size()}, .marks = {look.marks.data(), look.marks.size()}, .faceUp = look.faceUp, .backs = _backSet};
+    }
+
+    void MahjongTableComponent::PublishHandBoard(const MahjongGame* game) {
+        BE_PROFILE_SCOPE("MahjongTable::PublishHandBoard");
+        if (!_useBoardHand) {
+            _handBoard.Clear();
+            return;
+        }
+        if (!_handBoard.Found() && !_handBoard.Find(GetNode())) {
+            return;
+        }
+        if (game == nullptr || HomeStageOn(game) || game->GetMatch().GetPhase() == MatchPhase::NotStarted || !_layoutSpec || !CoreManager::GetRenderer()) {
+            _handBoard.Clear();
+            return;
+        }
+        RefreshPalette();
+        const TableSession& session = game->GetSession();
+        const bool drawn = !_shown.layout.slots.empty();
+        const ViewSize view = drawn ? ViewSize{_shown.layout.viewWidth, _shown.layout.viewHeight} : ActiveViewSize(GetScene());
+        const TableProfile profile = drawn ? _shown.layout.profile : ProfileOf(ReadWindow(), view);
+        FillInput(_input, game->GetMatch().Hand(), BottomSeat(session));
+        _input.profile = profile;
+        RebuildTableLayout(_boardLayout, _input, *_layoutSpec, view.width, view.height);
+        const ViewerHandLook look = LookAtViewerHand(*game);
+        _handBoard.Publish(_boardLayout, BoardInputOf(*game, look), BoardMotionOf(*game));
+    }
+
+    HandBoardMotion MahjongTableComponent::BoardMotionOf(const MahjongGame& game) const {
+        const HandModel& hand = game.GetMatch().Hand();
+        const Seat viewer = BottomSeat(game.GetSession());
+        HandBoardMotion motion;
+        motion.durationScale = _flightSeconds > 0.0f ? Seconds(_flightSeconds) / kTileFlightSeconds : 0.0f;
+        // `_seenHand` is that of the last draw
+        motion.settle = !TableIsLive(game) || SeenHandOf(game) != _seenHand;
+        // Nothing flies into an empty board: it was just switched on, or the table was away
+        if (motion.settle || !_handBoard.HasHand()) {
+            return motion;
+        }
+        if (hand.DrawnTile(viewer).IsValid()) {
+            motion.from = DrawSourceSlot(_shown, static_cast<int>(hand.GetWall().Remaining()));
+        } else if (hand.GetPhase() == Phase::Finished && hand.Result() && hand.Result()->source == WinSource::Discard && hand.Result()->winner == viewer) {
+            motion.from = WinSourceSlot(_shown, hand.Discards().size());
+        }
+        return motion;
     }
 
     bool MahjongTableComponent::ClockRuns(const MahjongGame& game) const {
@@ -1160,7 +1302,8 @@ namespace BECore::Mahjong {
         if (_pointerSeen) {
             slot = SlotAt(_shown.layout, scene.ScreenToSceneX(_pointerX), scene.ScreenToSceneY(_pointerY));
             // A tile in the air is not where its slot is
-            if (slot != nullptr && eastl::any_of(_flights.begin(), _flights.end(), [&](const TileFlight& flight) { return flight.key.Matches(*slot); })) {
+            const auto flying = [&](const TileFlight& flight) { return flight.key.Matches(*slot); };
+            if (slot != nullptr && (eastl::any_of(_flights.begin(), _flights.end(), flying) || (slot->role == SlotRole::HandTile && FliesTo(slot->role, slot->seat, slot->index)))) {
                 slot = nullptr;
             }
             if (slot != nullptr) {
@@ -1379,6 +1522,9 @@ namespace BECore::Mahjong {
         RefreshSelection(game);
         // Under the 3D table the table is as one that has no match: nothing is selected, hovered or in flight, and it starts as a new one when Home closes
         if (game == nullptr || underStage || game->GetMatch().GetPhase() == MatchPhase::NotStarted) {
+            if (_useBoardHand && _handBoard.HasHand()) {
+                CoreManager::GetFrameDemand().Request();  // the next update takes the hand off the board
+            }
             PublishSelectedText(Tile{});
             PublishHover(nullptr, viewWidth, viewHeight);
             EndFlights();
@@ -1405,56 +1551,16 @@ namespace BECore::Mahjong {
         FillSnapshot(_shown, hand, faces, bottom);
         PlanBatch(before, news, hand);
         const TableLayout& layout = _shown.layout;
-        // The two tiles an offered chow takes are framed only in a face-up hand of the person to act (so not under the cover)
-        Array<int, 2> chowIndex{-1, -1};
-        if (IsSeat(bottom) && PersonActs(*game) && session.Actor() == bottom && faces.seat == bottom) {
-            _chowTakes = ChowTilesTaken(_published, hand.PendingTile(), _hoveredButton);
-            const PlayerHand& viewer = hand.GetHand(bottom);
-            for (int k = 0; k < _chowTakes.count; ++k) {
-                for (size_t i = 0; i < viewer.concealed.size(); ++i) {
-                    if (viewer.concealed[i] == _chowTakes.tiles[static_cast<size_t>(k)]) {
-                        chowIndex[static_cast<size_t>(k)] = static_cast<int>(i);
-                        break;  // one copy of each tile of the sequence
-                    }
-                }
-            }
-        }
-        // The selected tile is the viewer's own and drawn raised, in a face-up hand
-        if (_selected && IsSeat(bottom) && PersonActs(*game) && session.Actor() == bottom && faces.seat == bottom) {
-            _drawnSelected = _selected;
-        }
+        const ViewerHandLook look = LookAtViewerHand(*game);
+        _chowTakes = look.chowTakes;
+        _drawnSelected = look.selected;
         PublishSelectedText(_drawnSelected ? _selectedTile : Tile{});
-        // The drawn tile is tinted only in a face-up hand: under the cover and for a spectator nothing marks it
-        const int drawnIndex = IsSeat(bottom) && session.GetPhase() == SessionPhase::Playing && faces.seat == bottom ? DrawnIndexOf(hand, bottom) : -1;
-        // The computer's tile, framed once the position of the practice is answered and not a frame before
-        const Tile advised = game->IsPracticeOpen() && game->GetPractice().Answered() ? game->GetPractice().Current()->explained.Action().tile : Tile{};
-
-        // The keeps-waiting bars, not tied to the hints switch: only on the viewer's own turn in a face-up hand, the guard before the
-        // view because the view allocates
-        Array<bool, kTileIdCount> keepsWaiting{};
-        if (IsSeat(bottom) && session.GetPhase() == SessionPhase::Playing && faces.seat == bottom && hand.GetPhase() == Phase::Discard && hand.CurrentSeat() == bottom &&
-            hand.GetHand(bottom).callingDeclared) {
-            // The same key as the buttons: the bars are worked out again only when the session moved
-            const ButtonsKey key{game, &session, session.Version(), session.StartCount(), bottom};
-            if (_keepsKey != key) {
-                // In a room `legal` is the server's list (a display hand lists nothing): it says what may be discarded
-                _keeps = KeepsWaitingDiscards(game->ViewerTableView(bottom));
-                _keepsKey = key;
-            }
-            keepsWaiting = _keeps;
-        } else {
-            _keepsKey.reset();
+        // The board shows the viewer's hand of the last update; a change the draw is the first to see needs one more frame
+        const bool boardHand = BoardHoldsHand();
+        if (boardHand && !_handBoard.Shows(layout, BoardInputOf(*game, look))) {
+            CoreManager::GetFrameDemand().Request();
         }
-
-        // The wind marks follow the viewer: under the cover and for a spectator nothing marks them, and the winds are read only then
-        const bool windMarks = IsSeat(bottom) && session.GetPhase() == SessionPhase::Playing && faces.seat == bottom;
-        if (windMarks) {
-            const ButtonsKey key{game, &session, session.Version(), session.StartCount(), bottom};
-            if (_windKey != key) {
-                _windDoubles = WindDoublesOf(hand.GetSettings().rules, hand.SeatWind(bottom), hand.RoundWind());
-                _windKey = key;
-            }
-        }
+        const auto drawnByBoard = [&](const TileSlot& slot) { return boardHand && slot.role == SlotRole::HandTile && slot.seat == bottom; };
 
         // A face or the back (nullopt) placed as `place` says, from the atlas else a plain rectangle; `stack` draws the wall stack seen from
         // above instead. A turned tile gets the unturned rectangle and the turn about the pivot; else `place.upright` is the screen rectangle.
@@ -1609,24 +1715,25 @@ namespace BECore::Mahjong {
             switch (slot.role) {
                 case SlotRole::HandTile:
                     drawTile(rect, place, faces.Shows(slot.seat) ? Optional<Tile>(held.concealed[slot.index]) : std::nullopt);
-                    if (slot.seat == bottom && slot.index == drawnIndex) {
-                        renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kDrawnTileMark);
-                    }
-                    if (slot.seat == bottom && (slot.index == chowIndex[0] || slot.index == chowIndex[1])) {
-                        DrawFrame(renderer, rect, kPendingMargin * unit, kPendingFrame);
-                    }
-                    if (slot.seat == bottom && keepsWaiting[held.concealed[slot.index].Id()]) {
-                        const float bar = kKeepsWaitingBarHeight * unit;
-                        renderer.DrawFilledRect(rect.x, rect.y + rect.h - bar, rect.w, bar, kKeepsWaitingMark);
-                    }
-                    if (windMarks && slot.seat == bottom) {
-                        drawWindMark(rect, WindMarkOf(held.concealed[slot.index], _windDoubles));
-                    }
-                    if (advised.IsValid() && slot.seat == bottom && held.concealed[slot.index] == advised) {
-                        DrawFrame(renderer, rect, kPendingMargin * unit, kAdvisedFrame);
-                    }
-                    if (_declareNext && slot.seat == session.Actor() && !_declaring[held.concealed[slot.index].Id()]) {
-                        renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kVeil);
+                    if (slot.seat == bottom) {
+                        const HandTileMarks& marks = look.marks[slot.index];
+                        if (marks.drawn) {
+                            renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kDrawnTileMark);
+                        }
+                        if (marks.chow) {
+                            DrawFrame(renderer, rect, kPendingMargin * unit, kPendingFrame);
+                        }
+                        if (marks.keepsWaiting) {
+                            const float bar = kKeepsWaitingBarHeight * unit;
+                            renderer.DrawFilledRect(rect.x, rect.y + rect.h - bar, rect.w, bar, kKeepsWaitingMark);
+                        }
+                        drawWindMark(rect, marks.wind);
+                        if (marks.advised) {
+                            DrawFrame(renderer, rect, kPendingMargin * unit, kAdvisedFrame);
+                        }
+                        if (marks.veiled) {
+                            renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kVeil);
+                        }
                     }
                     break;
                 case SlotRole::MeldTile: {
@@ -1674,7 +1781,7 @@ namespace BECore::Mahjong {
         // The raised tile is drawn after the other slots: it rises over the bonus row above the hand, which comes later in the layout
         const TileSlot* raised = nullptr;
         for (const TileSlot& slot : layout.slots) {
-            if (flightOf(slot) != nullptr) {
+            if (flightOf(slot) != nullptr || drawnByBoard(slot)) {
                 continue;
             }
             if (_drawnSelected && slot.role == SlotRole::HandTile && slot.seat == bottom && slot.index == *_drawnSelected) {
@@ -1690,7 +1797,7 @@ namespace BECore::Mahjong {
         if (!_flights.empty()) {
             const float progress = Ease(kTileFlightEase, _flightSeconds > 0.0f ? _flightElapsed / Seconds(_flightSeconds) : 1.0f);
             for (const TileSlot& slot : layout.slots) {
-                if (const TileFlight* flight = flightOf(slot)) {
+                if (const TileFlight* flight = flightOf(slot); flight != nullptr && !drawnByBoard(slot)) {
                     drawSlot(slot, FlightRect(*flight, slot.rect, progress), FlightPlacement(*flight, slot, progress));
                 }
             }

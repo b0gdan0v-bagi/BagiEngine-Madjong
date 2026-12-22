@@ -3,4 +3,41 @@
   <components>
     <component type="MahjongTableComponent" />
   </components>
+  <children>
+    <!-- The viewer's hand on the engine's item board, behind BAGI_MAHJONG_BOARD_HAND; off, the board is never shown a view. The table writes the zones from its layout -->
+    <node name="HandBoard">
+      <components>
+        <component type="ItemBoardComponent" prefab="nodes/MahjongHandTile">
+          <moves>
+            <!-- kTileFlightSeconds and kTileFlightEase of Table/TileFlights.h; the component scales them by the speed -->
+            <move from="Source" to="Hand" duration="0.3" ease="CubicOut" />
+            <move from="Hand" to="Hand" duration="0.3" ease="CubicOut" />
+          </moves>
+        </component>
+      </components>
+      <children>
+        <node name="Hand">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="64" />
+            <component type="RowZoneComponent" />
+          </components>
+        </node>
+        <node name="Raised">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="64" />
+            <component type="RowZoneComponent" />
+          </components>
+        </node>
+        <node name="Source">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="64" />
+            <component type="RowZoneComponent" />
+          </components>
+        </node>
+      </children>
+    </node>
+  </children>
 </node>
