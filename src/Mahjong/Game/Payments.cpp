@@ -56,7 +56,9 @@ namespace BECore::Mahjong {
                 continue;
             }
             int due = 0;
-            if (end.source == WinSource::SelfDraw) {
+            if (IsSeat(money.liable)) {
+                due = seat == money.liable ? payers * perPayer : 0;
+            } else if (end.source == WinSource::SelfDraw) {
                 due = perPayer;
             } else if (seat == end.from) {
                 due = payers * perPayer;
@@ -65,6 +67,23 @@ namespace BECore::Mahjong {
             change[end.winner] += due;
         }
         return 0;
+    }
+
+    void SettleLiability(Seat liable, const HandEnding& end, SeatScores& change) noexcept {
+        if (!IsSeat(liable) || !IsSeat(end.winner)) {
+            return;
+        }
+        const int paid = change[end.winner];
+        change = {};
+        change[end.winner] = paid;
+        if (end.source == WinSource::SelfDraw) {
+            change[liable] -= paid;
+        } else {
+            // The liable seat may be the giver, which then pays both halves.
+            const int half = paid / 2;
+            change[liable] -= half;
+            change[end.from] -= paid - half;
+        }
     }
 
     void SettleDrawPool(const Array<bool, kSeatCount>& waiting, const RuleSet& rules, SeatScores& change) noexcept {

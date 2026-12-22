@@ -60,9 +60,40 @@ namespace BECore::Mahjong {
             input.ippatsu = eastl::none_of(declaring + 1, last, [winner, &isCall](const HandMove& move) { return isCall(move) || move.seat == winner; });
         }
 
+        /// The seat whose tile made the set number `sets` of the kind `isKind` among `melds`, in the order made; `kNoSeat` when there
+        /// are fewer, or that set is a concealed kong.
+        Seat FeederOfSet(const Vector<Meld>& melds, bool (Tile::*isKind)() const noexcept, int sets) noexcept {
+            int found = 0;
+            for (const Meld& meld : melds) {
+                if ((meld.first.*isKind)() && ++found == sets) {
+                    return meld.concealed ? kNoSeat : meld.from;
+                }
+            }
+            return kNoSeat;
+        }
+
+        bool HasLine(const ScoreBreakdown& breakdown, ScoreKind kind) noexcept {
+            return eastl::any_of(breakdown.lines.begin(), breakdown.lines.end(), [kind](const ScoreLine& line) { return line.kind == kind; });
+        }
+
+        /// The seat liable for the hand of `winner`, scored as `breakdown` (`RuleSet::liability`): read from its melds alone.
+        Seat LiableSeat(const HandModel& model, Seat winner, const ScoreBreakdown& breakdown) noexcept {
+            constexpr int kDragonSets = 3;
+            constexpr int kWindSets = 4;
+            const Vector<Meld>& melds = model.GetHand(winner).melds;
+            if (!model.GetSettings().rules.liability) {
+                return kNoSeat;
+            }
+            if (HasLine(breakdown, ScoreKind::BigThreeDragons)) {
+                return FeederOfSet(melds, &Tile::IsDragon, kDragonSets);
+            }
+            return HasLine(breakdown, ScoreKind::BigFourWinds) ? FeederOfSet(melds, &Tile::IsWind, kWindSets) : kNoSeat;
+        }
+
         /// Who owes a stake and what lies on the table. A declaration whose own discard is won on is void: its seat owes nothing.
-        TableMoney MakeTableMoney(const HandModel& model) {
+        TableMoney MakeTableMoney(const HandModel& model, Seat liable) {
             TableMoney money;
+            money.liable = liable;
             money.tableStakes = model.TableStakes();
             money.honba = model.Honba();
             const Optional<HandResult>& result = model.Result();
@@ -170,7 +201,9 @@ namespace BECore::Mahjong {
         if (result.has_value() && result->kind == ResultKind::Drawn) {
             SettleDrawnWall(finished, settlement);
         }
-        settlement.stakesLeft = SettleTableMoney(MakeTableMoney(finished), ending, rules, settlement.deltas);
+        const Seat liable = IsSeat(settlement.winner) ? LiableSeat(finished, settlement.winner, settlement.breakdowns[settlement.winner]) : kNoSeat;
+        SettleLiability(liable, ending, settlement.deltas);
+        settlement.stakesLeft = SettleTableMoney(MakeTableMoney(finished, liable), ending, rules, settlement.deltas);
         return settlement;
     }
 

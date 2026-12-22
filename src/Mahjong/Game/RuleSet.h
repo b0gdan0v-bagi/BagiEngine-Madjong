@@ -179,6 +179,8 @@ namespace BECore::Mahjong {
         /// Nagashi mangan: at a drawn wall a seat whose discards are all terminals and honours, none claimed, is paid as a self-draw
         /// winner with this score.
         BE_REFLECT_FIELD int nagashiScore = 0;
+        /// Pao: the seat whose tile made a winner's third dragon set or fourth wind set pays for the big three dragons or four winds.
+        BE_REFLECT_FIELD bool liability = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

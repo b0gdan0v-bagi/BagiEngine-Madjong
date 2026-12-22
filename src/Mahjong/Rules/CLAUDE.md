@@ -91,6 +91,7 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 - A hand is told of both at `Begin` and drops what its rules have no number for; they are public (`TableView`). The match counts no honba yet.
 - `drawPool`: tenpai payments of a drawn wall. A seat waits by its tiles and melds alone: no yaku is asked, and a wait whose copies all lie open counts too.
 - `nagashiScore`: nagashi mangan, paid through the table's `payment` as a self-draw. It replaces the tenpai payments of that draw; it is no win, so it takes no honba and leaves the stakes. Claims the seat made itself do not spoil it.
+- `liability` (pao): the liable seat is the one whose tile a pung or kong claimed for the third dragon set, or the fourth wind set, of a winner whose hand scores that yakuman; a concealed kong or a set in the hand makes nobody liable. After a self-draw it pays all the winner is paid for the hand, after another seat's tile it and the giver pay halves, and the honba are its own. It pays the whole hand, other yakuman of it too.
 
 ## Furiten
 
