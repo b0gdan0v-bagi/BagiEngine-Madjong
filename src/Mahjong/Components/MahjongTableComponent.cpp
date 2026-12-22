@@ -261,6 +261,33 @@ namespace BECore::Mahjong {
             return Rect();
         }
 
+        /// Whether the hand ended with a mahjong on a discard, whose tile then lies among the winner's concealed ones
+        bool IsWonOnDiscard(const HandModel& hand) {
+            return hand.GetPhase() == Phase::Finished && hand.Result() && hand.Result()->source == WinSource::Discard && IsSeat(hand.Result()->winner);
+        }
+
+        /// Whether two layouts are of one view, between whose frames a tile can fly
+        bool SameView(const TableLayout& a, const TableLayout& b) {
+            return a.viewer == b.viewer && a.shape == b.shape && a.viewWidth == b.viewWidth && a.viewHeight == b.viewHeight && a.profile == b.profile;
+        }
+
+        /// The entries of the pile the table marks; -1 for none
+        struct PileMarks {
+            int pending = -1;  // the discard the viewer may claim
+            int last = -1;     // the discard that was the last move
+        };
+
+        PileMarks PileMarksOf(const TableSession& session, const HandModel& hand) {
+            PileMarks marks;
+            marks.last = LastDiscardEntry(hand);
+            // Only the viewer who is asked sees the frame: a window that only computers may claim in shows nothing
+            const Seat asked = FacesOf(session).seat;
+            if (session.GetPhase() == SessionPhase::Playing && hand.GetPhase() == Phase::Claim && !hand.Discards().empty() && IsSeat(asked) && hand.AwaitsClaim(asked)) {
+                marks.pending = static_cast<int>(hand.Discards().size()) - 1;
+            }
+            return marks;
+        }
+
         /// What the flights need besides the layout (`TableSnapshot`): the face-up hands, the pile, the open sets, the wall and the tile just
         /// drawn (for an opponent only that there was one, never which: its slot is the last of its backs).
         void FillSnapshot(TableSnapshot& snapshot, const HandModel& hand, const Faces& faces, Seat bottom) {
@@ -280,7 +307,7 @@ namespace BECore::Mahjong {
             }
             snapshot.wallRemaining = static_cast<int>(hand.GetWall().Remaining());
             // A mahjong on a discard: the winning tile joined the winner's concealed tiles, the last copy of it is the one that flew in
-            if (hand.GetPhase() == Phase::Finished && hand.Result() && hand.Result()->source == WinSource::Discard && IsSeat(hand.Result()->winner)) {
+            if (IsWonOnDiscard(hand)) {
                 snapshot.winSeat = hand.Result()->winner;
                 snapshot.winIndex = WinningTileIndex(hand);
             }
@@ -954,30 +981,57 @@ namespace BECore::Mahjong {
         return NewMoves{false, first, setLaid};
     }
 
+    bool MahjongTableComponent::MayFly(const TableSnapshot& before, const HandModel& hand, size_t movesSeen) {
+        return hand.Moves().size() > movesSeen || static_cast<int>(hand.GetWall().Remaining()) < before.wallRemaining || (IsWonOnDiscard(hand) && before.winSeat == kNoSeat);
+    }
+
+    Optional<Vector<TileFlight>> MahjongTableComponent::NextBatch(const TableSnapshot& before, const TableSnapshot& after, Span<const HandMove> fresh) const {
+        Vector<TileFlight> planned = PlanFlights(before, after, fresh);
+        if (planned.empty()) {
+            return std::nullopt;
+        }
+        // The board flies what comes into the viewer's hand (`PublishTableBoard`)
+        if (BoardDraws()) {
+            eastl::erase_if(planned, [&](const TileFlight& flight) { return flight.key.role == SlotRole::HandTile && flight.key.seat == after.layout.viewer; });
+        }
+        return planned;
+    }
+
+    Span<const TileFlight> MahjongTableComponent::FlightsOfNextDraw(const MahjongGame& game, const TableLayout& layout) {
+        BE_PROFILE_SCOPE("MahjongTable::FlightsOfNextDraw");
+        const HandModel& hand = game.GetMatch().Hand();
+        // The draw ends every flight and starts none
+        if (_flightSeconds <= 0.0f || SeenHandOf(game) != _seenHand || hand.Moves().size() < _movesSeen || !SameView(_shown.layout, layout)) {
+            return {};
+        }
+        if (MayFly(_shown, hand, _movesSeen)) {
+            const TableSession& session = game.GetSession();
+            ClearSnapshot(_upcoming);
+            _upcoming.layout = layout;
+            FillSnapshot(_upcoming, hand, FacesOf(session), BottomSeat(session));
+            const Vector<HandMove>& moves = hand.Moves();
+            if (Optional<Vector<TileFlight>> batch = NextBatch(_shown, _upcoming, {moves.data() + _movesSeen, moves.size() - _movesSeen})) {
+                _upcomingFlights = eastl::move(*batch);
+                return _upcomingFlights;
+            }
+        }
+        return _flights;
+    }
+
     void MahjongTableComponent::PlanBatch(const TableSnapshot& before, const NewMoves& news, const HandModel& hand) {
         BE_PROFILE_SCOPE("MahjongTable::PlanBatch");
-        const TableLayout& was = before.layout;
-        const TableLayout& now = _shown.layout;
-        const bool sameView = was.viewer == now.viewer && was.shape == now.shape && was.viewWidth == now.viewWidth && was.viewHeight == now.viewHeight && was.profile == now.profile;
-        if (news.restarted || !sameView || _flightSeconds <= 0.0f) {
+        if (news.restarted || !SameView(before.layout, _shown.layout) || _flightSeconds <= 0.0f) {
             EndFlights();
             return;
         }
-        // The common frame: no move since the last draw, no tile drawn from the wall and no win (a win is no move)
-        const Vector<HandMove>& moves = hand.Moves();
-        const Span<const HandMove> fresh(moves.data() + news.first, moves.size() - news.first);
-        const bool newWin = _shown.winSeat != kNoSeat && before.winSeat == kNoSeat;
-        if (fresh.empty() && _shown.wallRemaining >= before.wallRemaining && !newWin) {
+        // The common frame: no move since the last draw, no tile drawn from the wall and no win
+        if (!MayFly(before, hand, news.first)) {
             return;
         }
-        Vector<TileFlight> planned = PlanFlights(before, _shown, fresh);
-        if (!planned.empty()) {
+        const Vector<HandMove>& moves = hand.Moves();
+        if (Optional<Vector<TileFlight>> batch = NextBatch(before, _shown, {moves.data() + news.first, moves.size() - news.first})) {
             EndFlights();  // the running flights end at their targets: their slots are drawn in place from now on
-            _flights = eastl::move(planned);
-            // The board flies what comes into the viewer's hand (`PublishTableBoard`)
-            if (BoardDraws()) {
-                eastl::erase_if(_flights, [&](const TileFlight& flight) { return flight.key.role == SlotRole::HandTile && flight.key.seat == now.viewer; });
-            }
+            _flights = eastl::move(*batch);
         }
         if (news.setLaid) {
             _highlightWaits = eastl::any_of(_flights.begin(), _flights.end(),
@@ -1104,8 +1158,11 @@ namespace BECore::Mahjong {
         return look;
     }
 
-    TableBoardInput MahjongTableComponent::BoardInputOf(const MahjongGame& game, const TableLayout& layout, const ViewerHandLook& look) const {
-        TableBoardInput input{.layout = layout, .hand = game.GetMatch().Hand(), .marks = {look.marks.data(), look.marks.size()}, .backs = _backSet};
+    TableBoardInput MahjongTableComponent::BoardInputOf(const MahjongGame& game, const TableLayout& layout, const ViewerHandLook& look, Span<const TileFlight> flights) const {
+        const HandModel& hand = game.GetMatch().Hand();
+        const PileMarks pile = PileMarksOf(game.GetSession(), hand);
+        TableBoardInput input{
+            .layout = layout, .hand = hand, .marks = {look.marks.data(), look.marks.size()}, .backs = _backSet, .flights = flights, .pendingDiscard = pile.pending, .lastDiscard = pile.last};
         const Faces faces = FacesOf(game.GetSession());
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             input.faceUp[seat] = faces.Shows(seat);
@@ -1135,7 +1192,7 @@ namespace BECore::Mahjong {
         _input.profile = profile;
         RebuildTableLayout(_boardLayout, _input, *_layoutSpec, view.width, view.height);
         const ViewerHandLook look = LookAtViewerHand(*game);
-        _tableBoard.Publish(BoardInputOf(*game, _boardLayout, look), BoardMotionOf(*game));
+        _tableBoard.Publish(BoardInputOf(*game, _boardLayout, look, FlightsOfNextDraw(*game, _boardLayout)), BoardMotionOf(*game));
     }
 
     TableBoardMotion MahjongTableComponent::BoardMotionOf(const MahjongGame& game) const {
@@ -1564,7 +1621,7 @@ namespace BECore::Mahjong {
         PublishSelectedText(_drawnSelected ? _selectedTile : Tile{});
         // The board shows the table of the last update; a change the draw is the first to see needs one more frame
         const bool boardDraws = BoardDraws();
-        if (boardDraws && !_tableBoard.Shows(BoardInputOf(*game, layout, look))) {
+        if (boardDraws && !_tableBoard.Shows(BoardInputOf(*game, layout, look, _flights))) {
             CoreManager::GetFrameDemand().Request();
         }
         const auto drawnByBoard = [&](const TileSlot& slot) { return boardDraws && IsBoardSlot(slot, bottom); };
@@ -1694,13 +1751,7 @@ namespace BECore::Mahjong {
                 DrawFrame(renderer, Padded(bounds, kActingMargin * unit), kCallingFrameWidth * unit, kCallingFrame);
             }
         }
-        // Only the viewer who is asked sees the frame: a window that only computers may claim in shows nothing
-        bool claimPending = false;
-        if (session.GetPhase() == SessionPhase::Playing && hand.GetPhase() == Phase::Claim && !hand.Discards().empty() && IsSeat(faces.seat)) {
-            claimPending = hand.AwaitsClaim(faces.seat);
-        }
-        const int pendingEntry = static_cast<int>(hand.Discards().size()) - 1;
-        const int lastDiscard = LastDiscardEntry(hand);
+        const PileMarks pileMarks = PileMarksOf(session, hand);
 
         const auto drawWindMark = [&](const Rect& rect, WindMark mark) {
             if (mark == WindMark::None) {
@@ -1758,7 +1809,7 @@ namespace BECore::Mahjong {
                     drawTile(rect, place, held.bonus[slot.index]);
                     break;
                 case SlotRole::DiscardTile:
-                    if (claimPending && slot.index == pendingEntry) {
+                    if (slot.index == pileMarks.pending) {
                         drawShadow(rect);
                         const Rect framed = Padded(rect, kPendingMargin * unit);
                         renderer.DrawFilledRect(framed.x, framed.y, framed.w, framed.h, kPendingFrame);
@@ -1766,7 +1817,7 @@ namespace BECore::Mahjong {
                     } else {
                         drawTile(rect, place, hand.Discards()[slot.index].tile);
                     }
-                    if (slot.index == lastDiscard) {
+                    if (slot.index == pileMarks.last) {
                         renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kLastDiscardMark);
                     }
                     break;
@@ -1804,7 +1855,7 @@ namespace BECore::Mahjong {
         if (!_flights.empty()) {
             const float progress = Ease(kTileFlightEase, _flightSeconds > 0.0f ? _flightElapsed / Seconds(_flightSeconds) : 1.0f);
             for (const TileSlot& slot : layout.slots) {
-                if (const TileFlight* flight = flightOf(slot); flight != nullptr && !drawnByBoard(slot)) {
+                if (const TileFlight* flight = flightOf(slot)) {
                     drawSlot(slot, FlightRect(*flight, slot.rect, progress), FlightPlacement(*flight, slot, progress));
                 }
             }

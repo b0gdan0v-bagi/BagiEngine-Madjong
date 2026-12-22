@@ -6,6 +6,7 @@
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Table/TableLayout.h>
 #include <Mahjong/Table/TileAtlas.h>
+#include <Mahjong/Table/TileFlights.h>
 #include <Mahjong/Table/WindMarks.h>
 
 namespace BECore::Mahjong {
@@ -50,6 +51,9 @@ namespace BECore::Mahjong {
         Array<bool, kSeatCount> faceUp{};                                 ///< by seat: whose concealed tiles are seen
         Span<const HandTileMarks> marks;                                  ///< of the viewer's hand, by index; a tile past the end has none
         const TileBackSet* backs = &kTileBackSets[0];                     ///< an element of `kTileBackSets`
+        Span<const TileFlight> flights;                                   ///< a slot one of them is bound for has no item: the table draws the tile in the air
+        int pendingDiscard = -1;                                          ///< the entry of the pile the viewer may claim; -1: none
+        int lastDiscard = -1;                                             ///< the entry of the pile that was the last move; -1: none
         bool (*holds)(const TileSlot& slot, Seat viewer) = &IsBoardSlot;  ///< which slots the view has
     };
 
@@ -57,7 +61,8 @@ namespace BECore::Mahjong {
      * @brief Makes @p view the items of the slots of @p table that it holds; true when it changed. Written in place: an unchanged table
      * allocates nothing
      *
-     * A slot shows what the table's own draw shows there (`TileOfSlot`). A face-up tile is named by its tile and which copy of it this is:
+     * A slot shows what the table's own draw shows there (`TileOfSlot`), as an item of `nodes/MahjongTile`; the viewer's hand has the
+     * board's own prefab. A face-up tile is named by its tile and which copy of it this is:
      * it keeps the key while it keeps its slot and face, and a face that comes up in another slot takes the key of the same face that
      * left, which the board moves. So @p view has to be the one written last. A face-down tile and a wall stack are named by their place,
      * in ranges of their own, so hidden tiles are named by nothing.

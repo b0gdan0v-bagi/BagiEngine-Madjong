@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<!-- A tile of the table on the item board apart from the viewer's hand (nodes/MahjongHandTile), 48x64 and scaled to the slot of the layout. The shadow and the marks repeat
+     the constants of src/Mahjong/Table/UiPalette.h (MahjongTableBoardTest compares them); a mark is shown by the state the view names. A turned tile turns its shadow with it,
+     so the states turnedLeft and turnedRight move the shadow to where it falls down and to the right on screen all the same -->
+<node contentVersion="9" name="MahjongTile">
+  <components>
+    <component type="TransformComponent" x="0" y="0" />
+    <component type="RectComponent" width="48" height="64" />
+    <component type="ItemStatesComponent">
+      <states>
+        <state name="pending">
+          <set>
+            <override node="Pending" value="true" />
+          </set>
+        </state>
+        <state name="lastDiscard">
+          <set>
+            <override node="LastDiscard" value="true" />
+          </set>
+        </state>
+        <state name="turnedLeft">
+          <set>
+            <override node="ShadowSoft" component="TransformComponent" property="x" value="0" />
+            <override node="ShadowSoft" component="TransformComponent" property="y" value="-4" />
+            <override node="Shadow" component="TransformComponent" property="x" value="2" />
+            <override node="Shadow" component="TransformComponent" property="y" value="-2" />
+          </set>
+        </state>
+        <state name="turnedRight">
+          <set>
+            <override node="ShadowSoft" component="TransformComponent" property="x" value="-4" />
+            <override node="ShadowSoft" component="TransformComponent" property="y" value="0" />
+            <override node="Shadow" component="TransformComponent" property="x" value="-2" />
+            <override node="Shadow" component="TransformComponent" property="y" value="2" />
+          </set>
+        </state>
+      </states>
+      <hidden>
+        <node value="Pending" />
+        <node value="LastDiscard" />
+      </hidden>
+    </component>
+  </components>
+  <children>
+    <node name="ShadowSoft" layer="-2">
+      <components>
+        <component type="TransformComponent" x="0" y="0" />
+        <component type="RectComponent" width="52" height="68" />
+        <component type="QuadRendererComponent">
+          <color r="0" g="0" b="0" a="34" />
+        </component>
+      </components>
+    </node>
+    <node name="Shadow" layer="-1">
+      <components>
+        <component type="TransformComponent" x="2" y="2" />
+        <component type="RectComponent" width="48" height="64" />
+        <component type="QuadRendererComponent">
+          <color r="0" g="0" b="0" a="70" />
+        </component>
+      </components>
+    </node>
+    <node name="Pending">
+      <components>
+        <component type="TransformComponent" x="-3" y="-3" />
+        <component type="RectComponent" width="54" height="70" />
+        <component type="QuadRendererComponent">
+          <color r="255" g="214" b="80" a="200" />
+        </component>
+      </components>
+    </node>
+    <node name="Face">
+      <components>
+        <component type="TransformComponent" x="0" y="0" />
+        <component type="RectComponent" width="48" height="64" />
+        <component type="ItemFaceComponent" spritePrefix="Tile_" />
+        <component type="SpriteRendererComponent" />
+      </components>
+    </node>
+    <node name="LastDiscard">
+      <components>
+        <component type="TransformComponent" x="0" y="0" />
+        <component type="RectComponent" width="48" height="64" />
+        <component type="QuadRendererComponent">
+          <color r="255" g="214" b="80" a="110" />
+        </component>
+      </components>
+    </node>
+  </children>
+</node>

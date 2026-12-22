@@ -1,6 +1,7 @@
 #include "MahjongTableBoard.h"
 
 #include <EASTL/algorithm.h>
+#include <cmath>
 
 namespace BECore::Mahjong {
 
@@ -17,20 +18,22 @@ namespace BECore::Mahjong {
             return nullptr;
         }
 
-        bool HasKey(const BoardView& view, uint32_t key) {
-            return eastl::any_of(view.items.begin(), view.items.end(), [&](const BoardViewItem& item) { return item.key == key; });
+        const BoardViewItem* FindItem(const BoardView& view, uint32_t key) {
+            const auto found = eastl::find_if(view.items.begin(), view.items.end(), [&](const BoardViewItem& item) { return item.key == key; });
+            return found != view.items.end() ? found : nullptr;
         }
 
     }  // namespace
 
-    bool MahjongTableBoard::FindZone(const SceneNode& board, PoolString name, Zone& zone) {
+    template <typename Layout>
+    bool MahjongTableBoard::FindZone(const SceneNode& board, PoolString name, Zone<Layout>& zone) {
         const SceneNode* const node = FindChild(board, name);
         if (node == nullptr) {
             return false;
         }
         zone.transform = node->GetComponent<TransformComponent>();
         zone.rect = node->GetComponent<RectComponent>();
-        zone.layout = node->GetComponent<RowZoneComponent>();
+        zone.layout = node->GetComponent<Layout>();
         return zone.transform && zone.rect && zone.layout;
     }
 
@@ -42,6 +45,11 @@ namespace BECore::Mahjong {
         if (node == nullptr || !FindZone(*node, TableBoardZones::Side(0).hand, _hand) || !FindZone(*node, TableBoardZones::source, _source)) {
             return false;
         }
+        for (int position = 0; position < kSeatCount; ++position) {
+            if (!FindZone(*node, TableBoardZones::Side(position).discards, _piles[position])) {
+                return false;
+            }
+        }
         _board = node->GetComponent<ItemBoardComponent>();
         return _board != nullptr;
     }
@@ -52,7 +60,24 @@ namespace BECore::Mahjong {
         Geometry& geometry = published.geometry;
         Rect last;
         int lastIndex = 0;
+        Array<int, kSeatCount> discards{};
         for (const TileSlot& slot : layout.slots) {
+            if (slot.role == SlotRole::DiscardTile) {
+                const int position = SeatPosition(layout.viewer, slot.seat);
+                Pile& pile = geometry.piles[position];
+                const int cell = discards[position]++;
+                if (cell == 0) {
+                    pile.first = slot.rect;
+                    pile.rotation = slot.rotation;
+                    pile.rowPitch = UprightRect(slot.rect, slot.rotation).h;
+                } else if (cell == kDiscardsPerRow) {
+                    // A row runs along one axis of the screen and the next row lies off along the other
+                    const bool turned = pile.rotation != 0.0f;
+                    pile.rowPitch = std::abs(turned ? slot.rect.x - pile.first.x : slot.rect.y - pile.first.y);
+                }
+                pile.rows = cell / kDiscardsPerRow + 1;
+                continue;
+            }
             if (slot.role != SlotRole::HandTile || slot.seat != layout.viewer || slot.index < 0) {
                 continue;
             }
@@ -68,12 +93,38 @@ namespace BECore::Mahjong {
         return published;
     }
 
-    void MahjongTableBoard::WriteZone(const Zone& zone, const Rect& slot, float pitch) {
+    void MahjongTableBoard::WriteRow(const Zone<RowZoneComponent>& zone, const Rect& slot, float pitch) {
         zone.transform->SetPosition({slot.x, slot.y, 0.0f});
         // No width: the row starts at the node and never squeezes, the pitch of the layout being the squeeze already
         zone.rect->SetSize({0.0f, slot.h});
         zone.layout->SetSlotSize({slot.w, slot.h});
         zone.layout->SetGap({pitch - slot.w, 0.0f});
+    }
+
+    void MahjongTableBoard::WritePile(const Zone<GridZoneComponent>& zone, const Pile& pile) {
+        if (pile.rows == 0) {
+            return;
+        }
+        const Rect slot = UprightRect(pile.first, pile.rotation);
+        const float rowsSpan = static_cast<float>(pile.rows - 1) * pile.rowPitch;
+        const Vec2 box{static_cast<float>(kDiscardsPerRow) * slot.w, rowsSpan + slot.h};
+        // The layout lays the rows of a turned pile from the outer side of its block, which is the bottom of the grid's own frame
+        const bool turned = pile.rotation != 0.0f;
+        // From the centre of the first cell to that of the grid, in the zone's frame, then turned as the zone is
+        Vec2 toCentre{(box.x - slot.w) * 0.5f, (turned ? -rowsSpan : rowsSpan) * 0.5f};
+        if (pile.rotation == kLeftSeatRotation) {
+            toCentre = {-toCentre.y, toCentre.x};
+        } else if (pile.rotation == kRightSeatRotation) {
+            toCentre = {toCentre.y, -toCentre.x};
+        }
+        zone.transform->SetPosition({RectCentreX(pile.first) + toCentre.x - box.x * 0.5f, RectCentreY(pile.first) + toCentre.y - box.y * 0.5f, 0.0f});
+        zone.transform->SetRotationDegrees(pile.rotation);
+        zone.rect->SetSize(box);
+        zone.layout->SetSlotSize({slot.w, slot.h});
+        zone.layout->SetGap({0.0f, pile.rowPitch - slot.h});
+        // As many rows as the pile has, so the grid squeezes none: the pitch is the layout's squeeze already
+        zone.layout->SetGrid(kDiscardsPerRow, pile.rows);
+        zone.layout->SetFlip(false, turned);
     }
 
     void MahjongTableBoard::WriteSource(const TileSlot& from) {
@@ -103,12 +154,19 @@ namespace BECore::Mahjong {
         _former = _view;
         WriteTableBoardView(table, _view);
         const size_t shown = _former.items.size();
-        eastl::erase_if(_former.items, [&](const BoardViewItem& item) { return !HasKey(_view, item.key); });
+        // A key that changes zone is let go too: the board has no move between two zones, and a new tile of the hand flies from `Source`
+        eastl::erase_if(_former.items, [&](const BoardViewItem& item) {
+            const BoardViewItem* now = FindItem(_view, item.key);
+            return now == nullptr || now->zone != item.zone;
+        });
         if (_former.items.size() != shown) {
             _board->Show(_former);
         }
         if (moved) {
-            WriteZone(_hand, now.geometry.first, now.geometry.pitch);
+            WriteRow(_hand, now.geometry.first, now.geometry.pitch);
+            for (int position = 0; position < kSeatCount; ++position) {
+                WritePile(_piles[position], now.geometry.piles[position]);
+            }
         }
         const TileSlot* const from = settle ? nullptr : motion.from;
         if (from != nullptr) {
@@ -119,7 +177,7 @@ namespace BECore::Mahjong {
         BoardViewItem* arriving = nullptr;
         size_t added = 0;
         for (BoardViewItem& item : _view.items) {
-            if (item.zone == TableBoardZones::Side(0).hand && !HasKey(_former, item.key)) {
+            if (item.zone == TableBoardZones::Side(0).hand && FindItem(_former, item.key) == nullptr) {
                 arriving = &item;
                 ++added;
             }

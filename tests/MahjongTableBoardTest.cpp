@@ -4,6 +4,7 @@
 #include <Mahjong/Table/TableBoardView.h>
 #include <Mahjong/Table/TileFlights.h>
 #include <cmath>
+#include <numbers>
 #include <tests/TableShapeTestSupport.h>
 
 /// The table's tiles on the item board, behind the switch, on the shipped scene.
@@ -85,6 +86,79 @@ namespace BECore::Mahjong::Tests {
                 return found;
             }
 
+            /// What the test reads of one slot of a pile: the slot of the last drawn layout and the item the board has for it, if any
+            struct PileSlot {
+                TileSlot slot;
+                uint32_t key = 0;
+            };
+
+            /// Every discard slot of the last drawn layout, with the key of the item on its cell of its pile; 0 where the board has none
+            Vector<PileSlot> PileSlots() const {
+                const TableLayout& layout = _table->GetLayout();
+                Array<int, kSeatCount> cells{};
+                Vector<PileSlot> slots;
+                for (const TileSlot& slot : layout.slots) {
+                    if (slot.role != SlotRole::DiscardTile) {
+                        continue;
+                    }
+                    const PoolString zone = TableBoardZones::Side(SeatPosition(layout.viewer, slot.seat)).discards;
+                    const int cell = cells[slot.seat]++;
+                    PileSlot found{.slot = slot};
+                    TileBoard()->VisitShownItems([&](const BoardItemShown& item) {
+                        if (item.zone == zone && item.index == cell) {
+                            found.key = item.key;
+                        }
+                    });
+                    slots.push_back(found);
+                }
+                return slots;
+            }
+
+            size_t PileItems() const {
+                size_t count = 0;
+                for (int position = 0; position < kSeatCount; ++position) {
+                    count += ItemsIn(TableBoardZones::Side(position).discards);
+                }
+                return count;
+            }
+
+            /// A pile tile is either in the air, drawn by the table, or on the board; never both and never neither
+            void ExpectEveryDiscardInOnePlace(const char* what) const {
+                size_t flying = 0;
+                const Vector<PileSlot> slots = PileSlots();
+                for (const PileSlot& pile : slots) {
+                    const bool flies = _table->FliesTo(SlotRole::DiscardTile, pile.slot.seat, pile.slot.index);
+                    flying += flies ? 1 : 0;
+                    EXPECT_NE(flies, pile.key != 0) << what << ": entry " << pile.slot.index;
+                }
+                EXPECT_EQ(PileItems(), slots.size() - flying) << what;
+            }
+
+            /// Each pile tile of the layout has an item turned as its slot and as large, on it
+            void ExpectPilesOnTheSlots(const char* what) const {
+                const Vector<PileSlot> slots = PileSlots();
+                EXPECT_EQ(PileItems(), slots.size()) << what;
+                for (const PileSlot& pile : slots) {
+                    ASSERT_NE(pile.key, 0u) << what << ": entry " << pile.slot.index;
+                    const SceneNode* node = TileBoard()->FindItemNode(pile.key);
+                    ASSERT_NE(node, nullptr);
+                    EXPECT_TRUE(SameRect(ItemRect(pile.key), UprightRect(pile.slot.rect, pile.slot.rotation), kPixel)) << what << ": entry " << pile.slot.index;
+                    EXPECT_NEAR(std::remainder(node->FindTransform()->GetRotationDegrees() - pile.slot.rotation, 360.0f), 0.0f, kPixel) << what << ": entry " << pile.slot.index;
+                }
+            }
+
+            /// A hand with `perSeat` discards of each seat, and `more` of seats 0 and 1 on top, so their rows are squeezed. The faces take
+            /// turns over the kinds, as a set holds four of each
+            HandModel ModelWithPiles(int perSeat, int more) const {
+                HandState state = MakeModel(SpecOf(kPlainHand, "5p")).Capture();
+                const int even = perSeat * kSeatCount;
+                for (int entry = 0; entry < even + more; ++entry) {
+                    const auto seat = static_cast<Seat>(entry < even ? entry % kSeatCount : entry % 2);
+                    state.discards.push_back({Tile(static_cast<uint8_t>(entry % kKindCount)), seat});
+                }
+                return HandModel::ForDisplay(state);
+            }
+
             /// Flights on and the viewer about to draw the 8s: seat 3 holds its drawn Wd; the board shows the hand already
             void StartBeforeTheDraw() {
                 UseFlights();
@@ -144,10 +218,16 @@ namespace BECore::Mahjong::Tests {
                 return node != nullptr && node->IsVisible();
             }
 
+            size_t ItemsIn(PoolString zone) const {
+                size_t count = 0;
+                TileBoard()->VisitShownItems([&](const BoardItemShown& item) { count += item.zone == zone ? 1 : 0; });
+                return count;
+            }
+
             /// Every hand slot of the viewer holds the item of its tile, and shows the tile there (`raised`: of that index, above it)
             void ExpectItemsOnTheSlots(const char* what, Optional<int> raised = std::nullopt) const {
                 const int count = static_cast<int>(Concealed().size());
-                EXPECT_EQ(TileBoard()->GetItemCount(), static_cast<size_t>(count)) << what;
+                EXPECT_EQ(ItemsIn(TableBoardZones::Side(0).hand), static_cast<size_t>(count)) << what;
                 for (int i = 0; i < count; ++i) {
                     const TileSlot* slot = HandSlot(i);
                     ASSERT_NE(slot, nullptr) << what << " " << i;
@@ -293,8 +373,10 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableBoardTest, SwitchedOffTheBoardIsEmptiedAndTheTableDrawsTheHandAgain) {
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
+        Lay(ModelWithPiles(2, 0));
+        Draw();
         Frame();
-        ASSERT_GT(TileBoard()->GetItemCount(), 0u);
+        ASSERT_GT(PileItems(), 0u);
 
         _table->UseBoardHand(false);
         Frame();
@@ -332,6 +414,118 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(same(colorOf("WindBoth", "RoundHalf"), kRoundWindMark));
         EXPECT_TRUE(same(colorOf("Advised", "Left"), kAdvisedFrame));
         EXPECT_TRUE(same(colorOf("Veil"), kVeil));
+    }
+
+    TEST_F(MahjongTableBoardTest, TheDiscardsStandOnTheSlotsOfTheirPilesInEveryShapeSqueezedOnesToo) {
+        const Vector<MatrixWindow> windows{DesignWindowOf(TableShape::Landscape), DesignWindowOf(TableShape::Portrait), DesignWindowOf(TableShape::Wide), DesignWindowOf(TableShape::Narrow),
+                                           PhoneWindows().front()};
+        // One row and a part of a second, then piles longer than any block holds
+        for (const auto& [perSeat, more] : {Pair<int, int>{2, 1}, Pair<int, int>{8, 58}}) {
+            for (const MatrixWindow& window : windows) {
+                ASSERT_NO_FATAL_FAILURE(StartIn(window));
+                Lay(ModelWithPiles(perSeat, more));
+                Draw();
+                Frame();
+
+                ExpectPilesOnTheSlots(window.label.c_str());
+                const Seat viewer = _table->GetLayout().viewer;
+                size_t ofTheBoard = 0;
+                for (const TileSlot& slot : _table->GetLayout().slots) {
+                    ofTheBoard += IsBoardSlot(slot, viewer) ? 1 : 0;
+                }
+                EXPECT_EQ(TileCalls().size(), _table->GetLayout().slots.size() - ofTheBoard) << window.label.c_str() << ": the table draws no resting pile tile";
+            }
+        }
+    }
+
+    TEST_F(MahjongTableBoardTest, ThePendingDiscardHasItsFrameAndTheLastOneItsMarkAndATurnedTileItsShadowDownAndRight) {
+        ASSERT_NO_FATAL_FAILURE(Start(kPersonAtSeat1));
+        Lay(ClaimWindowModel("4p 6p 2s 5s 8s 2m 5m 8m Ww Nw Ew Gd Rd"));
+        Draw();
+        Frame();
+
+        const Vector<PileSlot> slots = PileSlots();
+        ASSERT_FALSE(slots.empty());
+        const int last = static_cast<int>(Hand().Discards().size()) - 1;
+        bool turned = false;
+        for (const PileSlot& pile : slots) {
+            const SceneNode* node = TileBoard()->FindItemNode(pile.key);
+            ASSERT_NE(node, nullptr);
+            const SceneNode* pending = FindChild(node, "Pending"_intern);
+            const SceneNode* mark = FindChild(node, "LastDiscard"_intern);
+            ASSERT_NE(pending, nullptr);
+            ASSERT_NE(mark, nullptr);
+            EXPECT_EQ(pending->IsVisible(), pile.slot.index == last) << pile.slot.index;
+            EXPECT_EQ(mark->IsVisible(), pile.slot.index == last) << pile.slot.index;
+
+            // The shadow's offset from the face, turned with the item as the screen sees it
+            const SceneNode* face = FindChild(node, "Face"_intern);
+            const SceneNode* shadow = FindChild(node, "Shadow"_intern);
+            ASSERT_NE(face, nullptr);
+            ASSERT_NE(shadow, nullptr);
+            const Vec2 from = face->FindTransform()->GetPosition2D();
+            const Vec2 to = shadow->FindTransform()->GetPosition2D();
+            const float radians = node->FindTransform()->GetRotationDegrees() * std::numbers::pi_v<float> / 180.0f;
+            const float x = (to.x - from.x) * std::cos(radians) - (to.y - from.y) * std::sin(radians);
+            const float y = (to.x - from.x) * std::sin(radians) + (to.y - from.y) * std::cos(radians);
+            EXPECT_NEAR(x, kTileShadowOffset, kPixel) << pile.slot.index;
+            EXPECT_NEAR(y, kTileShadowOffset, kPixel) << pile.slot.index;
+            turned = turned || pile.slot.rotation != 0.0f;
+        }
+        EXPECT_TRUE(turned) << "no pile of a side seat on the table";
+    }
+
+    TEST_F(MahjongTableBoardTest, AFlyingDiscardIsOnTheBoardOnlyOnceItHasLanded) {
+        UseFlights();
+        ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
+        Frame();
+        Frame();
+        ASSERT_EQ(PileItems(), 0u);
+
+        ClickHandTile(IndexOf(kSeat0, T("4s")));
+        ASSERT_EQ(Hand().Discards().size(), 1u);
+        UpdateScene();
+        EXPECT_EQ(PileItems(), 0u) << "published before the draw plans the flight";
+        Draw();
+        ASSERT_TRUE(_table->FliesTo(SlotRole::DiscardTile, kSeat0, 0));
+        ExpectEveryDiscardInOnePlace("in the air");
+
+        // The computers go on: their discards fly too, one after another
+        size_t landed = 0;
+        for (int frame = 0; frame < 200; ++frame) {
+            AdvanceTime(kTileFlightSeconds * 0.25f);
+            Draw();
+            ExpectEveryDiscardInOnePlace("while the computers play");
+            ASSERT_FALSE(HasNonfatalFailure()) << "frame " << frame;
+            landed = eastl::max(landed, PileItems());
+        }
+        EXPECT_GE(landed, 3u) << "the discards of the computers never came to rest on the board";
+    }
+
+    TEST_F(MahjongTableBoardTest, ThePrefabOfATilePaintsItsMarksAndShadowAsTheTableDoes) {
+        ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
+        Lay(ModelWithPiles(1, 0));
+        Draw();
+        Frame();
+        const Vector<PileSlot> slots = PileSlots();
+        ASSERT_FALSE(slots.empty());
+        const SceneNode* item = TileBoard()->FindItemNode(slots.front().key);
+        ASSERT_NE(item, nullptr);
+
+        const auto colorOf = [&](const char* name) {
+            const SceneNode* found = FindChild(item, PoolString::Intern(name));
+            if (found == nullptr) {
+                ADD_FAILURE() << "no node " << name;
+                return Color{};
+            }
+            return Require(found->GetComponent<QuadRendererComponent>())._color;
+        };
+        const auto same = [](const Color& a, const Color& b) { return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a; };
+
+        EXPECT_TRUE(same(colorOf("ShadowSoft"), kTileShadowSoft));
+        EXPECT_TRUE(same(colorOf("Shadow"), kTileShadow));
+        EXPECT_TRUE(same(colorOf("Pending"), kPendingFrame));
+        EXPECT_TRUE(same(colorOf("LastDiscard"), kLastDiscardMark));
     }
 
     TEST_F(MahjongTableBoardTest, ADrawnTileFliesByTheBoardFromTheLastStackOfTheWallAndTheTableFliesNone) {

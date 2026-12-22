@@ -33,6 +33,9 @@ namespace BECore::Mahjong::Tests {
             bool allUp = false;
             const TileBackSet* backs = &kTileBackSets[0];
             bool (*holds)(const TileSlot&, Seat) = &Everything;
+            Span<const TileFlight> flights;
+            int pendingDiscard = -1;
+            int lastDiscard = -1;
 
             bool Write(const HandState& state) {
                 const HandModel hand = HandModel::ForDisplay(state);
@@ -47,7 +50,15 @@ namespace BECore::Mahjong::Tests {
             }
 
             TableBoardInput InputOf(const TableLayout& layout, const HandModel& hand) const {
-                return {.layout = layout, .hand = hand, .faceUp = {true, allUp, allUp, allUp}, .marks = {marks.data(), marks.size()}, .backs = backs, .holds = holds};
+                return {.layout = layout,
+                        .hand = hand,
+                        .faceUp = {true, allUp, allUp, allUp},
+                        .marks = {marks.data(), marks.size()},
+                        .backs = backs,
+                        .flights = flights,
+                        .pendingDiscard = pendingDiscard,
+                        .lastDiscard = lastDiscard,
+                        .holds = holds};
             }
 
             const BoardViewItem* At(PoolString zone, int index) const {
@@ -115,15 +126,46 @@ namespace BECore::Mahjong::Tests {
         ExpectNoKeyTwice(table.view);
     }
 
-    TEST(TableBoardViewTest, ByDefaultTheViewHoldsTheViewersHandOnly) {
+    TEST(TableBoardViewTest, ByDefaultTheViewHoldsTheViewersHandAndThePiles) {
         Writer table;
         table.holds = &IsBoardSlot;
         table.Write(TableState());
 
-        ASSERT_EQ(table.view.items.size(), 4u);
+        ASSERT_EQ(table.view.items.size(), 4u + 3u);
         for (const BoardViewItem& item : table.view.items) {
-            EXPECT_EQ(item.zone, Hand(0));
+            EXPECT_TRUE(item.zone == Hand(0) || item.zone == Discards(0) || item.zone == Discards(2)) << item.zone.CStr();
         }
+        EXPECT_TRUE(table.At(Hand(0), 0)->prefab.Empty()) << "the board's own";
+        EXPECT_EQ(table.At(Discards(0), 0)->prefab, "nodes/MahjongTile"_intern);
+    }
+
+    TEST(TableBoardViewTest, ASlotATileFliesToHasNoItemAndTheOthersKeepTheirCells) {
+        Writer table;
+        const HandState state = TableState();
+        const Vector<TileFlight> flights{{.key = {SlotRole::DiscardTile, kSeat0, 0, 0}}};
+        table.flights = {flights.data(), flights.size()};
+        table.Write(state);
+
+        EXPECT_EQ(table.view.items.size(), 4u + 1u + 3u + 4u + 3u + 2u + 2u + 2u) << "one pile tile less";
+        EXPECT_EQ(table.At(Discards(0), 1)->face, "Nw"_intern);
+        EXPECT_EQ(table.At(Discards(2), 0)->face, "9m"_intern);
+
+        table.flights = {};
+        EXPECT_FALSE(table.Shows(state));
+        EXPECT_TRUE(table.Write(state));
+        EXPECT_EQ(table.At(Discards(0), 0)->face, "Ew"_intern);
+    }
+
+    TEST(TableBoardViewTest, ThePileMarksAreViewStatesOfTheirEntries) {
+        Writer table;
+        table.pendingDiscard = 2;
+        table.lastDiscard = 2;
+        table.Write(TableState());
+
+        EXPECT_TRUE(table.At(Discards(0), 0)->states.empty());
+        ASSERT_EQ(table.At(Discards(0), 1)->states.size(), 2u);
+        EXPECT_EQ(table.At(Discards(0), 1)->states[0], "pending"_intern);
+        EXPECT_EQ(table.At(Discards(0), 1)->states[1], "lastDiscard"_intern);
     }
 
     TEST(TableBoardViewTest, AFaceUpTileKeepsItsKeyWhileItKeepsItsSlotAndFace) {
@@ -240,7 +282,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(table.At(Hand(0), 1)->states.empty());
         ASSERT_EQ(table.At(Hand(0), 2)->states.size(), 1u);
         EXPECT_EQ(table.At(Hand(0), 2)->states[0], "raised"_intern);
-        EXPECT_TRUE(table.At(Hand(1), 0)->states.empty()) << "the marks are the viewer's";
+        ASSERT_EQ(table.At(Hand(1), 0)->states.size(), 1u) << "the marks are the viewer's; a side seat's tile is turned";
+        EXPECT_EQ(table.At(Hand(1), 0)->states[0], "turnedRight"_intern);
     }
 
     TEST(TableBoardViewTest, AnUnchangedTableIsNotWrittenAgain) {

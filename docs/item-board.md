@@ -6,7 +6,7 @@ The table of `MahjongTableComponent`, drawn call by call, moves onto the engine'
 
 `BAGI_MAHJONG_BOARD_HAND=1 build/macos-debug/bin/BagiMahjong`: the variable is read when the table is attached; unset or `0` is the game as it was. The item prefab is `config/nodes/MahjongHandTile.xml`, the board and its zones are the node `TileBoard` of `config/nodes/MahjongTable.xml`.
 
-With it on, the board draws the viewer's concealed tiles with their marks, and flies a drawn tile from the wall and a winning discard from the pile. Everything else is the table's as before: the other seats, the rack, the input, the hints, the hover name, and the flight of a discard out of the hand.
+With it on, the board draws the viewer's concealed tiles with their marks and the four discard piles (prefab `config/nodes/MahjongTile.xml`, a `GridZoneComponent` per screen position), and flies a drawn tile from the wall and a winning discard from the pile into the hand. Everything else is the table's as before: the rest of the tiles, the rack, the input, the hints, the hover name, and every other flight, a discard's too: a pile tile comes to the board once the table has landed it.
 
 ## Measured
 

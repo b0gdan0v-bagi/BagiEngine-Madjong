@@ -1,6 +1,7 @@
 #pragma once
 
 #include <BECore/Board/BoardView.h>
+#include <BECore/Board/GridZoneComponent.h>
 #include <BECore/Board/ItemBoardComponent.h>
 #include <BECore/Board/RowZoneComponent.h>
 #include <BECore/RefCounted/IntrusivePtr.h>
@@ -44,7 +45,7 @@ namespace BECore::Mahjong {
         }
 
         /// Shows @p table on the slots of its layout. A change of the viewer, the shape or the view size settles too, whatever @p motion
-        /// says. What left the board goes first, in a view of its own: else the board would keep a tile until the row had closed up,
+        /// says. What left its zone goes first, in a view of its own: else the board would keep a tile until the row had closed up,
         /// while the table flies it to the pile already
         void Publish(const TableBoardInput& table, const TableBoardMotion& motion);
 
@@ -58,10 +59,21 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool Shows(const TableBoardInput& table) const;
 
     private:
-        /// Where the zones lie for a layout: the first slot of the viewer's hand and the step to the next
+        /// Where the pile of one screen position lies: the grid of `kDiscardsPerRow` columns and its rows
+        struct Pile {
+            Rect first;  // the slot of the first tile, as seen
+            float rotation = 0.0f;
+            float rowPitch = 0.0f;
+            int rows = 0;
+
+            [[nodiscard]] bool operator==(const Pile&) const = default;
+        };
+
+        /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, and the piles by screen position
         struct Geometry {
             Rect first;
             float pitch = 0.0f;
+            Array<Pile, kSeatCount> piles{};
 
             [[nodiscard]] bool operator==(const Geometry&) const = default;
         };
@@ -85,22 +97,27 @@ namespace BECore::Mahjong {
             [[nodiscard]] bool operator==(const Published&) const = default;
         };
 
+        template <typename Layout>
         struct Zone {
             IntrusivePtr<TransformComponent> transform;
             IntrusivePtr<RectComponent> rect;
-            IntrusivePtr<RowZoneComponent> layout;
+            IntrusivePtr<Layout> layout;
         };
 
         [[nodiscard]] static Published Describe(const TableLayout& layout);
-        static bool FindZone(const SceneNode& board, PoolString name, Zone& zone);
+        template <typename Layout>
+        static bool FindZone(const SceneNode& board, PoolString name, Zone<Layout>& zone);
         /// Puts the first slot of @p zone on @p slot, the next ones @p pitch further
-        static void WriteZone(const Zone& zone, const Rect& slot, float pitch);
+        static void WriteRow(const Zone<RowZoneComponent>& zone, const Rect& slot, float pitch);
+        /// Puts the cells of @p zone on those of @p pile
+        static void WritePile(const Zone<GridZoneComponent>& zone, const Pile& pile);
         /// Puts the slot of `Source` where @p from is, turned as it is
         void WriteSource(const TileSlot& from);
 
         IntrusivePtr<ItemBoardComponent> _board;
-        Zone _hand;
-        Zone _source;
+        Zone<RowZoneComponent> _hand;
+        Zone<RowZoneComponent> _source;
+        Array<Zone<GridZoneComponent>, kSeatCount> _piles;  // by screen position
         BoardView _view;
         BoardView _former;  // what the board showed before the publication under way, kept for its capacity
         Optional<Published> _published;
