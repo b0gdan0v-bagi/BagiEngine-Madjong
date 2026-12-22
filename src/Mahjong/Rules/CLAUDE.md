@@ -99,6 +99,7 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 
 - `dealerRepeats`: East deals again after its win, its wait at a drawn wall or an abortive draw, else the deal passes. Only passes count as hands and a round wind is a deal per seat; the drawn hand's replay setting is not read.
 - Honba are counted wherever `honbaPayment` pays them, repeats or not: one more after a drawn hand or East's win, none after another seat's.
+- The ends (`targetScore`, `bankruptEnds`, `dealerFirstEnds`, the bound of the deals, stakes left over): `Match::EndsMatch`, `../Game/Match.h`. A target and the dealer's end need `dealerRepeats`.
 
 ## Furiten
 

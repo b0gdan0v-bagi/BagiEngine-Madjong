@@ -12,8 +12,9 @@ namespace BECore::Mahjong {
         /// The most a seat's points change in one hand, whatever the rules' payment formula answers: a hand calls `Settle` at most once
         /// per seat (four nagashi, three winners of one tile), a call moves at most `kMaxPayment` between two seats, and tenpai payments are below one call.
         constexpr int64_t kMaxChangeInHand = static_cast<int64_t>(kSeatCount) * (kSeatCount - 1) * kMaxPayment + kMaxTableMoney;
-        /// What a seat reaches in `kMaxHandsPerMatch` hands. A replayed drawn hand may pay and is not counted, so the hands of a match
-        /// have no bound and the scores are held here.
+        /// What a seat reaches in `kMaxHandsPerMatch` hands; the scores are held here. A match can be longer (a replayed drawn hand
+        /// may pay and is not counted; `kMaxDealsPerMatch` under the repeats), and the largest payments stay in an `int` for about
+        /// 19 hands only, so no bound on the deals replaces this one.
         constexpr int64_t kMaxMatchScore = kMaxScore + kMaxHandsPerMatch * kMaxChangeInHand;
         static_assert(kMaxMatchScore + kMaxChangeInHand <= std::numeric_limits<int>::max(), "the points of a seat with one hand's change stay in the range of an int");
 
@@ -32,6 +33,31 @@ namespace BECore::Mahjong {
 
         [[nodiscard]] bool IsEastWin(const HandSettlement& settlement, Seat east) noexcept {
             return settlement.kind == ResultKind::Win && (settlement.winner == east || settlement.alsoWon[east]);
+        }
+
+        [[nodiscard]] int HeldScore(int64_t score) noexcept {
+            return static_cast<int>(eastl::clamp(score, -kMaxMatchScore, kMaxMatchScore));
+        }
+
+        [[nodiscard]] SeatScores ScoresAfter(SeatScores scores, const HandSettlement& settlement) noexcept {
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                scores[seat] = HeldScore(int64_t{scores[seat]} + settlement.deltas[seat]);
+            }
+            return scores;
+        }
+
+        /// The seats by `scores`, best first. `progress` names the match's first East under `dealerRepeats`, where a hand counts
+        /// exactly when the deal passes.
+        [[nodiscard]] Array<Seat, kSeatCount> StandingsOf(const SeatScores& scores, const MatchProgress& progress, const RuleSet& rules) {
+            const Seat firstOfEqual = rules.dealerRepeats ? (progress.east + kSeatCount - progress.handsPlayed % kSeatCount) % kSeatCount : 0;
+            Array<Seat, kSeatCount> seats{};
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                seats[seat] = seat;
+            }
+            // A total order (the place in the order breaks a tie), so the unstable sort gives one answer.
+            eastl::sort(seats.begin(), seats.end(),
+                        [&scores, firstOfEqual](Seat a, Seat b) { return scores[a] != scores[b] ? scores[a] > scores[b] : Offset(firstOfEqual, a) < Offset(firstOfEqual, b); });
+            return seats;
         }
 
     }  // namespace
@@ -71,8 +97,12 @@ namespace BECore::Mahjong {
         return static_cast<Wind>(eastl::min(handsPlayed / handsPerRound, kRoundsPerMatch - 1));
     }
 
+    int MaxHandsPlayed(const MahjongSettings& settings) noexcept {
+        return settings.handsPerMatch + (settings.rules.targetScore > 0 ? kSeatCount : 0);
+    }
+
     bool IsMatchOver(int handsPlayed, const MahjongSettings& settings) noexcept {
-        return handsPlayed >= settings.handsPerMatch;
+        return handsPlayed >= MaxHandsPlayed(settings);
     }
 
     bool IsPlayable(const MahjongSettings& settings) noexcept {
@@ -151,16 +181,39 @@ namespace BECore::Mahjong {
         return settlement;
     }
 
+    bool Match::EndsMatch(const HandSettlement& settlement) const {
+        const RuleSet& rules = _settings.rules;
+        const MatchProgress next = NextProgress(_progress, settlement, _settings);
+        const SeatScores scores = ScoresAfter(_scores, settlement);
+        if (rules.bankruptEnds && eastl::any_of(scores.begin(), scores.end(), [](int score) { return score < 0; })) {
+            return true;
+        }
+        if (!rules.dealerRepeats) {
+            return IsMatchOver(next.handsPlayed, _settings);
+        }
+        if (static_cast<int>(_history.size()) + 1 >= kMaxDealsPerMatch) {
+            return true;
+        }
+        const bool targetHeld = eastl::any_of(scores.begin(), scores.end(), [&rules](int score) { return score >= rules.targetScore; });
+        if (next.east != _progress.east) {
+            return next.handsPlayed >= _settings.handsPerMatch && (targetHeld || IsMatchOver(next.handsPlayed, _settings));
+        }
+        // East kept the deal.
+        if (_progress.handsPlayed >= _settings.handsPerMatch) {
+            return targetHeld;
+        }
+        const bool abortive = settlement.kind == ResultKind::Drawn && settlement.draw != DrawnKind::Exhaustive;
+        return rules.dealerFirstEnds && !abortive && _progress.handsPlayed == _settings.handsPerMatch - 1 && scores[_progress.east] >= rules.targetScore &&
+               StandingsOf(scores, _progress, rules).front() == _progress.east;
+    }
+
     MatchStatus Match::ApplySettlement(const HandSettlement& settlement) {
         if (_phase != MatchPhase::InHand || IsRemote()) {
             return std::unexpected(MatchError::NotInHand);
         }
         const MatchProgress next = NextProgress(_progress, settlement, _settings);
-        const bool over = IsMatchOver(next.handsPlayed, _settings);
-        SeatScores scores = _scores;
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            scores[seat] = static_cast<int>(eastl::clamp(int64_t{scores[seat]} + settlement.deltas[seat], -kMaxMatchScore, kMaxMatchScore));
-        }
+        const bool over = EndsMatch(settlement);
+        const SeatScores scores = ScoresAfter(_scores, settlement);
         const int tableStakes = eastl::clamp(settlement.stakesLeft, 0, kMaxTableStakes);
         const bool addsHonba = _settings.rules.honbaPayment > 0 && (settlement.kind == ResultKind::Drawn || IsEastWin(settlement, _progress.east));
         const int honba = addsHonba ? eastl::min(_honba + 1, kMaxHonba) : 0;
@@ -178,6 +231,10 @@ namespace BECore::Mahjong {
         _progress = next;
         if (over) {
             _phase = MatchPhase::Finished;
+            // No hand is left to win the stakes on the table.
+            const Seat first = Standings().front();
+            _scores[first] = HeldScore(int64_t{_scores[first]} + int64_t{_tableStakes} * _settings.rules.callingStake);
+            _tableStakes = 0;
         } else {
             _hand = eastl::move(nextHand);
         }
@@ -195,13 +252,7 @@ namespace BECore::Mahjong {
     }
 
     Array<Seat, kSeatCount> Match::Standings() const {
-        Array<Seat, kSeatCount> seats{};
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            seats[seat] = seat;
-        }
-        // A total order (the seat breaks a tie), so the unstable sort gives one answer.
-        eastl::sort(seats.begin(), seats.end(), [this](Seat a, Seat b) { return _scores[a] != _scores[b] ? _scores[a] > _scores[b] : a < b; });
-        return seats;
+        return StandingsOf(_scores, _progress, _settings.rules);
     }
 
 }  // namespace BECore::Mahjong

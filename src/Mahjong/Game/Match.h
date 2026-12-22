@@ -47,6 +47,10 @@ namespace BECore::Mahjong {
     /// East for a round of no hands.
     [[nodiscard]] Wind RoundWindOf(int handsPlayed, const MahjongSettings& settings) noexcept;
 
+    /// How high `handsPlayed` gets: `handsPerMatch`, and one wind more under a `RuleSet::targetScore`.
+    [[nodiscard]] int MaxHandsPlayed(const MahjongSettings& settings) noexcept;
+
+    /// Whether `handsPlayed` counted hands leave no hand to play, whatever the scores are; `Match::EndsMatch` knows the earlier ends.
     [[nodiscard]] bool IsMatchOver(int handsPlayed, const MahjongSettings& settings) noexcept;
 
     /// `handsPerMatch` a positive multiple of `kRoundsPerMatch` up to `kMaxHandsPerMatch`, `limit` in `0..kMaxLimit` and `startingScore` in
@@ -89,7 +93,7 @@ namespace BECore::Mahjong {
          *
          * `seed` seeds the match's own rng, which the **next** hands use (`MakeWall`), so one position and one seed are one match.
          * `BadSettings` unless `IsPlayable(settings)`; `BadDeal` for a deal `TryBuildFixedWall` refuses, `handsPlayed` outside
-         * `0..handsPerMatch - 1`, a score outside `+-kMaxScore` or a hand `Begin` refuses. A refusal changes nothing.
+         * `0..MaxHandsPlayed(settings) - 1`, a score outside `+-kMaxScore` or a hand `Begin` refuses. A refusal changes nothing.
          */
         MatchStatus Start(const MahjongSettings& settings, uint32_t seed, const FixedStart& state);
 
@@ -149,15 +153,32 @@ namespace BECore::Mahjong {
         std::expected<HandSettlement, MatchError> EndHand();
 
         /**
-         * @brief Applies a settlement to the hand in progress, moves the deal and the count by `NextProgress`, then begins the next
-         *        hand or finishes the match.
+         * @brief Whether applying `settlement` to the hand in progress finishes the match; changes nothing.
          *
-         * A score stops at the technical bound of `Match.cpp`, which only a match of endlessly replayed draws that pay can reach.
+         * Without `RuleSet::dealerRepeats` it does when the count reaches `handsPerMatch`, and under `bankruptEnds` when a score is
+         * below 0 after the hand (0 plays on). With it, further:
+         * - the deal passed and the count reached `handsPerMatch`: over when there is no `targetScore` or some seat holds it, else
+         *   one more wind is played, after which it is over whatever the scores are;
+         * - East kept the deal on the last scheduled hand: over only under `dealerFirstEnds`, after a win or a waiting draw (not an
+         *   abortive one), when East is first in the standings and holds `targetScore`;
+         * - East kept the deal in the extra wind: over when some seat holds `targetScore`;
+         * - the hand is the `kMaxDealsPerMatch`th this match settled.
+         */
+        [[nodiscard]] bool EndsMatch(const HandSettlement& settlement) const;
+
+        /**
+         * @brief Applies a settlement to the hand in progress, moves the deal and the count by `NextProgress`, then begins the next
+         *        hand or finishes the match, as `EndsMatch` says.
+         *
+         * A match that ends with stakes on the table gives their points to the first of the standings; the settlement in `History()`
+         * stays as it was. A score stops at the technical bound of `Match.cpp`, which only a match of endlessly replayed draws that
+         * pay, or of very many of the largest hands, can reach.
          * `EndHand` calls it; it does not look at the hand in progress, so a test feeds it made-up settlements. Errors: `NotInHand`.
          */
         MatchStatus ApplySettlement(const HandSettlement& settlement);
 
-        /// The seats by points, best first; equal points in seat order.
+        /// The seats by points, best first. Equal points rank in seat order, under `RuleSet::dealerRepeats` in the order of the deal
+        /// from the match's first East.
         [[nodiscard]] Array<Seat, kSeatCount> Standings() const;
 
         /**

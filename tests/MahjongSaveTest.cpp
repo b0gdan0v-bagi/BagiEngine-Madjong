@@ -146,9 +146,7 @@ namespace BECore::Mahjong::Tests {
 
         /// Whether the hand `HandOver` waits for is the last one of the match.
         bool SettlesTheMatch(const Table& table) {
-            const HandSettlement settled = SettleHand(table.match.Hand());
-            const MatchProgress next = NextProgress(MatchProgress{table.match.HandsPlayed(), table.match.East()}, settled, table.match.GetSettings());
-            return IsMatchOver(next.handsPlayed, table.match.GetSettings());
+            return table.match.EndsMatch(SettleHand(table.match.Hand()));
         }
 
         /// Plays a match of `seats` at `level` on `seed` and keeps a checkpoint at the first deal, after 1, 17 and 60 steps, in the

@@ -20,6 +20,8 @@ namespace BECore::Mahjong {
     inline constexpr int kMaxHandsPerMatch = kFullMatchHands;
     inline constexpr int kMaxLimit = 1'000'000;
     inline constexpr int kMaxScore = 100'000'000;
+    /// Under `RuleSet::dealerRepeats` the deal of this number ends the match, so that repeats cannot go on for ever.
+    inline constexpr int kMaxDealsPerMatch = 100;
 
     /**
      * @brief The options of a game. A hand uses `flowers` and `rules` (and its scoring `limit`); the match (`Match.h`) uses

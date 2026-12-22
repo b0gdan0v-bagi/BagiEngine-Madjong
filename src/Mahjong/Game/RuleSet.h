@@ -189,6 +189,14 @@ namespace BECore::Mahjong {
         /// East keeps the deal after its win, its wait at a drawn wall or an abortive draw, else the deal passes; only passes count, and
         /// a round wind is a deal per seat (`NextProgress`, `HandsPerRound`). `MahjongSettings::replayDrawnHand` is not read.
         BE_REFLECT_FIELD bool dealerRepeats = false;
+        /// Some seat has to hold this many points for the match to end at its scheduled length; else one more wind is played. 0: no
+        /// target. Needs `dealerRepeats` (`Match::EndsMatch`).
+        BE_REFLECT_FIELD int targetScore = 0;
+        /// A score below 0 ends the match.
+        BE_REFLECT_FIELD bool bankruptEnds = false;
+        /// East keeping the deal on the last scheduled hand ends the match when it leads and holds `targetScore`. Needs
+        /// `dealerRepeats`.
+        BE_REFLECT_FIELD bool dealerFirstEnds = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

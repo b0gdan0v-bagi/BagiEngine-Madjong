@@ -56,7 +56,7 @@ Each is one place to change, a row of the classic table by its kind unless named
 
 ## Match
 
-One seed is one match (the draw for East, then one `MakeWall` per hand). **`Match::Start` is the one place of the bounds** of `MahjongSettings.h` and `RuleSet.h` (`IsPlayable`; `minimumScore` at most the `LimitCap`): every save, log and `set_state` starts through it. No sum of points leaves an `int`: `ApplySettlement` holds the scores. Who deals next and the honba: `Match.h` (`../Rules/`, "The match").
+One seed is one match (the draw for East, then one `MakeWall` per hand). **`Match::Start` is the one place of the bounds** of `MahjongSettings.h` and `RuleSet.h` (`IsPlayable`; `minimumScore` at most the `LimitCap`): every save, log and `set_state` starts through it. No sum of points leaves an `int`: `ApplySettlement` holds the scores. Who deals next, honba and the ends: `Match.h` (`../Rules/`, "The match").
 
 ## Computer player
 

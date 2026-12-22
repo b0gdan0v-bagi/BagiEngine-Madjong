@@ -1,6 +1,7 @@
 #include "MahjongSetState.h"
 
 #include <BECore/Control/ControlParams.h>
+#include <Mahjong/Game/Match.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MahjongOptions.h>
 #include <Mahjong/MahjongWireJson.h>
@@ -130,7 +131,7 @@ namespace BECore::Mahjong {
             request.settings = *settings;
 
             if (Has(state, kKeyHandsPlayed)) {
-                const auto played = ReadInt(state, kKeyHandsPlayed, kKeyHandsPlayed, 0, request.settings.handsPerMatch - 1);
+                const auto played = ReadInt(state, kKeyHandsPlayed, kKeyHandsPlayed, 0, MaxHandsPlayed(request.settings) - 1);
                 if (!played) {
                     return std::unexpected(played.error());
                 }
