@@ -24,13 +24,23 @@ namespace BECore::Mahjong {
             return 0;
         }
 
-        /// The facts of `win` that the order of the moves says (`ScoreHandFacts`), from the model's public data.
+        /// Every claim and kong leaves a meld, so this also holds for a hand rebuilt without its moves.
+        bool HasAnyMeld(const HandModel& model) noexcept {
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (!model.GetHand(seat).melds.empty()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// The facts of `win` that the play before it says (`ScoreHandFacts`), from the model's public data.
         void SetTimingFacts(const HandModel& model, const HandResult& win, ScoreInput& input) {
             const Vector<HandMove>& moves = model.Moves();
             // A claim or a kong: it ends the first turn of the hand and the turn after a declaration.
             const auto isCall = [](const HandMove& move) { return move.kind != MoveKind::Discard; };
             input.lastDiscard = win.source == WinSource::Discard && model.GetWall().LiveCount() == 0;
-            input.firstTurn = win.source == WinSource::SelfDraw && input.hand.discardCount == 0 && eastl::none_of(moves.begin(), moves.end(), isCall);
+            input.firstTurn = win.source == WinSource::SelfDraw && input.hand.discardCount == 0 && !HasAnyMeld(model);
 
             const Seat winner = win.winner;
             const auto declaring = eastl::find_if(moves.begin(), moves.end(), [winner](const HandMove& move) { return move.seat == winner && move.declaredCalling; });

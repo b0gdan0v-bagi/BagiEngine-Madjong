@@ -159,6 +159,11 @@ namespace BECore::Mahjong::Tests {
         Discard(called, "Ew");
         Discard(called, "Rd");
         Discard(called, "Wd");
+        // A sampled world and an analyzed position have the melds and no moves.
+        HandState state = called.Capture();
+        state.moves.clear();
+        HandModel rebuilt = BECore::Tests::Require(HandModel::Restore(std::move(state)));
+        EXPECT_FALSE(SelfDrawOfSeat0(rebuilt).firstTurn);
         EXPECT_FALSE(SelfDrawOfSeat0(called).firstTurn);
     }
 
