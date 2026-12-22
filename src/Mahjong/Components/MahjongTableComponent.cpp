@@ -772,12 +772,10 @@ namespace BECore::Mahjong {
             return false;
         }
         RefreshSelection(game);
-        const Optional<int> hit = HitHandTile(_shown.layout, event.sceneX, event.sceneY);
         // A tile is the gestures' (`TapFromBoard`): a press that gets here only clears, also a second finger's on the hand
-        if (hit) {
-            return true;
+        if (!HitHandTile(_shown.layout, event.sceneX, event.sceneY)) {
+            TapHandTile(*game, std::nullopt);
         }
-        ClickHand(*game, std::nullopt);
         return true;
     }
 
@@ -835,23 +833,9 @@ namespace BECore::Mahjong {
         ClickHand(*game, HitHandTile(_shown.layout, press->x, press->y));
     }
 
-    void MahjongTableComponent::OnPointerEnter(const PointerEvent& event) {
-        // A touch or a pen has no pointer to rest on a tile
-        _pointerSeen = !IsTouchOrPen(event);
-        _pointerX = event.outputX;
-        _pointerY = event.outputY;
-    }
-
-    bool MahjongTableComponent::OnPointerMove(const PointerEvent& event) {
+    bool MahjongTableComponent::OnPointerMove(const PointerEvent& /*event*/) {
         ++_pointerMotions;
-        _pointerSeen = !IsTouchOrPen(event);
-        _pointerX = event.outputX;
-        _pointerY = event.outputY;
         return true;
-    }
-
-    void MahjongTableComponent::OnPointerExit(const PointerEvent& /*event*/) {
-        _pointerSeen = false;
     }
 
     void MahjongTableComponent::OnAction(const InputEvents::ActionEvent& event) {
@@ -1358,10 +1342,9 @@ namespace BECore::Mahjong {
         BE_PROFILE_SCOPE("MahjongTable::PublishHover");
         Scene& scene = GetScene();
         const bool live = game != nullptr && game->GetMatch().GetPhase() != MatchPhase::NotStarted;
-        // A pointer that the table cannot follow any more is forgotten, not kept: the pause and the cover take it without a motion to say so
-        // (a canvas that takes the motion ends it through `OnPointerExit`, the board's gestures by taking their mark off)
+        // The pause and the cover take the pointer from the tiles without a motion to say so (a canvas that takes the motion ends the name
+        // by itself: the board's gestures take their mark off)
         if (!live || game->IsTablePaused() || game->GetSession().HandoffPending()) {
-            _pointerSeen = false;
             DropBoardHover();
         }
         const TileSlot* slot = nullptr;

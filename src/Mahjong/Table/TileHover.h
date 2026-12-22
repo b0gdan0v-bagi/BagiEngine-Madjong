@@ -6,14 +6,9 @@
 namespace BECore::Mahjong {
 
     /**
-     * The name of a tile under the mouse pointer: which slot lies under a point, which tile it shows, where the plate goes. The table
-     * component runs them each frame on the layout it has just built, so the answer never indexes a hand that changed after it.
+     * The name of a tile under the mouse pointer: which tile a slot shows and where the plate goes. The table component runs them each
+     * frame on the layout it has just built, so the answer never indexes a hand that changed after it.
      */
-
-    /// The topmost slot whose screen `rect` contains the point (x, y); null when none. Slots are drawn in layout order, so the last match
-    /// is on top (squeezed rows overlap). A wall stack is never returned: it has no name. A selected tile's region stays the unraised
-    /// slot, as in `HitHandTile`.
-    [[nodiscard]] const TileSlot* SlotAt(const TableLayout& layout, float x, float y) noexcept;
 
     /// The tile `slot` shows face up, none for a back, a wall stack and an index outside the model. It is the one face rule of the table
     /// (`seatFaceUp` is `Faces::Shows(seat)` of `MahjongTableComponent`): the board's view and the hover both read it, so the hover cannot

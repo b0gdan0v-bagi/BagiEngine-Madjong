@@ -213,17 +213,27 @@ namespace BECore::Mahjong {
             return {};
         }
 
+        /// Calls @p visit with each slot of @p layout, in the order of the slots, and where its item lies for the layout's viewer, until
+        /// it answers true; returns the slot it answered so for, null when for none
+        const TileSlot* VisitBoardSlots(const TableLayout& layout, auto&& visit) {
+            Array<int32_t, kSeatCount> piles{};
+            for (const TileSlot& slot : layout.slots) {
+                // The index of a discard in its zone is its cell in the seat's own pile
+                const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
+                if (visit(slot, BoardSlotAt(layout.viewer, slot, cell))) {
+                    return &slot;
+                }
+            }
+            return nullptr;
+        }
+
         /// Calls @p visit with what each slot of the layout is to show, in the order of the slots
         void ForEachShown(const TableBoardInput& table, auto&& visit) {
             const Seat viewer = table.layout.viewer;
-            Array<int32_t, kSeatCount> piles{};
-            for (const TileSlot& slot : table.layout.slots) {
-                // The index of a discard in its zone is its cell in the seat's own pile
-                const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
+            VisitBoardSlots(table.layout, [&](const TileSlot& slot, const TableBoardSlot& at) {
                 const auto flight = eastl::find_if(table.flights.begin(), table.flights.end(), [&](const TileFlight& candidate) { return candidate.key.Matches(slot); });
                 const bool flown = table.sources != nullptr && flight != table.flights.end();
                 SlotShown shown;
-                const TableBoardSlot at = BoardSlotAt(viewer, slot, cell);
                 shown.zone = at.zone;
                 shown.index = at.index;
                 if (flown) {
@@ -260,7 +270,8 @@ namespace BECore::Mahjong {
                     shown.Add(slot.index == table.lastDiscard, States::lastDiscard);
                 }
                 visit(shown);
-            }
+                return false;
+            });
         }
 
         /// The keys of the face-up tiles while a view is written over the former one
@@ -342,26 +353,19 @@ namespace BECore::Mahjong {
     }
 
     Optional<TableBoardSlot> TableBoardSlotOf(const TableLayout& layout, const SlotKey& key) {
-        Array<int32_t, kSeatCount> piles{};
-        for (const TileSlot& slot : layout.slots) {
-            const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
-            if (key.Matches(slot)) {
-                return BoardSlotAt(layout.viewer, slot, cell);
+        Optional<TableBoardSlot> found;
+        VisitBoardSlots(layout, [&](const TileSlot& slot, const TableBoardSlot& at) {
+            if (!key.Matches(slot)) {
+                return false;
             }
-        }
-        return std::nullopt;
+            found = at;
+            return true;
+        });
+        return found;
     }
 
     const TileSlot* TableSlotAt(const TableLayout& layout, PoolString zone, int32_t index) {
-        Array<int32_t, kSeatCount> piles{};
-        for (const TileSlot& slot : layout.slots) {
-            const int32_t cell = slot.role == SlotRole::DiscardTile ? piles[slot.seat]++ : 0;
-            const TableBoardSlot at = BoardSlotAt(layout.viewer, slot, cell);
-            if (at.zone == zone && at.index == index) {
-                return &slot;
-            }
-        }
-        return nullptr;
+        return VisitBoardSlots(layout, [&](const TileSlot& /*slot*/, const TableBoardSlot& at) { return at.zone == zone && at.index == index; });
     }
 
     bool WriteTableBoardView(const TableBoardInput& table, BoardView& view) {

@@ -17,6 +17,16 @@ namespace BECore::Mahjong::Tests {
             return Rect(0.0f, 0.0f, kViewWidth, kViewHeight);
         }
 
+        /// The last named slot of the layout that holds the point, which lies over the others there; null when none does.
+        const TileSlot* TopSlotAt(const TableLayout& layout, float x, float y) {
+            for (auto it = layout.slots.rbegin(); it != layout.slots.rend(); ++it) {
+                if (it->role != SlotRole::WallStack && x >= it->rect.x && x < it->rect.x + it->rect.w && y >= it->rect.y && y < it->rect.y + it->rect.h) {
+                    return &*it;
+                }
+            }
+            return nullptr;
+        }
+
     }  // namespace
 
     class MahjongTableHoverTest : public MahjongTableTestBase {
@@ -155,7 +165,7 @@ namespace BECore::Mahjong::Tests {
             }
             const float x = slot.rect.x + slot.rect.w * 0.5f;
             const float y = slot.rect.y + slot.rect.h * 0.5f;
-            const TileSlot* top = SlotAt(_table->GetLayout(), x, y);
+            const TileSlot* top = TopSlotAt(_table->GetLayout(), x, y);
             ASSERT_NE(top, nullptr);
             if (top->role == SlotRole::HandTile) {
                 continue;  // covered by a back

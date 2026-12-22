@@ -101,11 +101,12 @@ namespace BECore::Mahjong {
      * action changes nothing. The tap regime
      * (`UsesTapToSelect`) turns the first click on a tile into a selection that holds only in the discard turn it was made in.
      *
-     * **The pointer.** The table is one `PointerTargetComponent` for all its tiles (they are slots of the layout, not nodes), with the whole
-     * output window as its shape, so a click in the bars beside the view still clears a selection. It stands at the draw order of its node,
-     * the first of the scene: a canvas above it (a button, a modal) takes a press and a motion before it, and the hints, which only watch,
-     * see a press first. A tap on the hand comes from the board's gestures at the release (`MahjongPointerWatchComponent` gives its
-     * point, `HitHandTile` its tile), a press here only clears the selection, and the tile named on hover is the one the board marked.
+     * **The pointer.** The table's own `PointerTargetComponent`, shaped as the whole output window, takes what nothing above it took: a
+     * press off the hand clears a selection, also one in the bars beside the view; it sees a touch or a pen (the tap regime) and counts the
+     * motions. It stands at the draw order of its node, the first of the scene: a canvas above it (a button, a modal) takes a press and a
+     * motion before it, and the hints, which only watch, see a press first. A tile is not its business: a tap on the hand comes from the
+     * board's gestures at the release (`MahjongPointerWatchComponent` gives its point, `HitHandTile` its tile), and the tile named on
+     * hover is the one the board marked.
      *
      * **Buttons.** The canvas `Actions` and `ActionsCompact` hold the same buttons by name and exactly one is shown (`NeedsCompactActions`);
      * the legal actions of the person to act decide which buttons show, asked again only when `ButtonsKey` moves, and the answers come as
@@ -242,9 +243,7 @@ namespace BECore::Mahjong {
         void OnTargetAttached() override;
         void OnTargetDraw() override;
         bool OnPointerPress(const PointerEvent& event) override;
-        void OnPointerEnter(const PointerEvent& event) override;
         bool OnPointerMove(const PointerEvent& event) override;
-        void OnPointerExit(const PointerEvent& event) override;
 
     private:
         void OnAction(const InputEvents::ActionEvent& event);
@@ -482,9 +481,6 @@ namespace BECore::Mahjong {
         bool _selectedLabelShown = false;    // the label `SelectedTile` is shown
         Tile _textTile;                      // the tile `selectedTileText` names now (invalid for none) and the string table version it was worded at
         uint64_t _textStringsVersion = 0;
-        float _pointerX = 0.0f;  // the pointer in output pixels, valid while `_pointerSeen`; converted to the view when used, so a resized
-        float _pointerY = 0.0f;  // window keeps it where it is on the screen
-        bool _pointerSeen = false;
         uint64_t _pointerMotions = 0;
         bool _hoverShown = false;  // the plate `TileHoverPlate` is shown
         Tile _hoverTile;           // the tile `tileHoverText` names now (invalid for none) and the string table version it was worded at
