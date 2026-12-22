@@ -380,7 +380,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongTableHoverTest, HoveringChangesNothingInTheGame) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(SpecOf(kPlainHand, "9p"))));
-        IControllableGame* control = _game->AsControllable();
+        IControllableApp* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
         const uint64_t version = _game->GetSession().Version();
         const String snapshot = Snapshot(Hand());

@@ -80,7 +80,7 @@ namespace BECore::Mahjong::Tests {
 
         /// The whole scene made again with a second scene `Other` in the manager, the game's scene `MahjongScene` still the active one.
         void UseSceneManagerWithAnotherScene() {
-            GameManager::GetInstance().Shutdown();
+            AppManager::GetInstance().Shutdown();
             EngineEnvironment::UseSceneManager({});
             _manager.Reset();
             String xml = ShippedSceneXml();
@@ -94,7 +94,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_FALSE(deserializer.HasErrors());
             _manager->Initialize();
             EngineEnvironment::UseSceneManager(_manager);
-            GameManager::GetInstance().Initialize();
+            AppManager::GetInstance().Initialize();
             _game = MahjongGame::GetActive();
             ASSERT_NE(_game, nullptr);
             _table = MahjongTableComponent::GetActive();

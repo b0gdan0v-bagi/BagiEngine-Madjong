@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser smoke test of the packaged Mahjong page (tools/web/package.py --game BagiMahjong): the engine's smoke, then a short game.
+"""Browser smoke test of the packaged Mahjong page (tools/web/package.py --app BagiMahjong): the engine's smoke, then a short game.
 
     python tools/web_smoke.py --dist dist --browser-channel chrome --expect-console "Initialized with \\d+ worker threads"
     python tools/web_smoke.py --dist dist-single --browser-channel chrome --expect-console "single-thread mode"
@@ -116,7 +116,7 @@ MOTION_SECONDS = 0.3
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Open the packaged Mahjong page in a headless Chromium-based browser: the engine's "
                                                  "checks, then Play and a click on a tile of the person's hand.")
-    parser.add_argument("--dist", type=Path, help="folder made by tools/web/package.py --game BagiMahjong")
+    parser.add_argument("--dist", type=Path, help="folder made by tools/web/package.py --app BagiMahjong")
     parser.add_argument("--check", action="store_true", help="run the browser-free checks of this script and exit")
     parser.add_argument("--stats", action="store_true",
                         help="the page is a web-release-stats build: scenario 1 also runs the engine's check 9 (the profiler overlay and "

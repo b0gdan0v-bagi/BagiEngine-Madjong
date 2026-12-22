@@ -2,8 +2,8 @@
 
 #if BE_WITH_EDITOR
 
+#include <Apps/IControllableApp.h>
 #include <EASTL/algorithm.h>
-#include <Games/IControllableGame.h>
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/TileSet.h>
 #include <Mahjong/MahjongGame.h>
@@ -17,11 +17,11 @@ namespace BECore::Mahjong {
         constexpr int kMaxFinishedHands = 16 * kMaxHandsPerMatch;
 
         std::unexpected<ControlError> NoModel(String message) {
-            return std::unexpected(MakeControlError(GameControlErrors::kNoActiveModel, std::move(message)));
+            return std::unexpected(MakeControlError(AppControlErrors::kNoActiveModel, std::move(message)));
         }
 
         std::unexpected<ControlError> IllegalAction(String message) {
-            return std::unexpected(MakeControlError(GameControlErrors::kIllegalAction, std::move(message)));
+            return std::unexpected(MakeControlError(AppControlErrors::kIllegalAction, std::move(message)));
         }
 
         /// A session that refused its own computer or its next hand, or a loop with no end.

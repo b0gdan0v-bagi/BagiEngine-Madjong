@@ -1,8 +1,8 @@
 #pragma once
 
+#include <Apps/AppText.h>
+#include <Apps/IControllableApp.h>
 #include <Common/ControlTestSupport.h>
-#include <Games/GameText.h>
-#include <Games/IControllableGame.h>
 #include <Mahjong/MahjongWireJson.h>
 #include <gtest/gtest.h>
 #include <tests/MahjongJsonTestSupport.h>
@@ -10,7 +10,7 @@
 /**
  * What a test of the control API reads and writes over `JsonView`s: the game's answers as owned text with its own tape (`ControlReply`), a
  * request as text. Header only. A call that must succeed fails the test itself (`EXPECT_TRUE`) and answers nothing, which every reader
- * of a `ControlReply` reads as the empty value; a call whose refusal is the case goes through `GameText.h` and `CodeOf`.
+ * of a `ControlReply` reads as the empty value; a call whose refusal is the case goes through `AppText.h` and `CodeOf`.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -32,16 +32,16 @@ namespace BECore::Mahjong::Tests {
         return result ? ControlReply(StringView(result->c_str(), result->size())) : ControlReply();
     }
 
-    [[nodiscard]] inline ControlReply StateOf(const IControllableGame& game) {
+    [[nodiscard]] inline ControlReply StateOf(const IControllableApp& game) {
         return ReplyOf(StateText(game));
     }
 
-    [[nodiscard]] inline ControlReply ActionsOf(const IControllableGame& game) {
+    [[nodiscard]] inline ControlReply ActionsOf(const IControllableApp& game) {
         return ReplyOf(ActionsText(game));
     }
 
     /// The outcome of @p action (the text of one action) that has to go through.
-    [[nodiscard]] inline ControlReply PerformOf(IControllableGame& game, StringView action) {
+    [[nodiscard]] inline ControlReply PerformOf(IControllableApp& game, StringView action) {
         const std::expected<String, ControlError> outcome = PerformActionText(game, action);
         EXPECT_TRUE(outcome.has_value()) << String(action).c_str() << " -> " << CodeOf(outcome).c_str() << ": " << (outcome ? "" : outcome.error().message.c_str());
         return ReplyOf(outcome);

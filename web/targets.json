@@ -2,7 +2,7 @@
   "format": 1,
   "targets": {
     "mahjong-editor": {
-      "game": "BagiMahjong",
+      "app": "BagiMahjong",
       "preset": "web-editor",
       "site": "engine.bagiz.dev",
       "page": "mahjong",
@@ -10,7 +10,7 @@
       "area": "mahjong"
     },
     "mahjong-preview": {
-      "game": "BagiMahjong",
+      "app": "BagiMahjong",
       "preset": "web-release",
       "site": "engine.bagiz.dev",
       "page": "mahjong-preview",
@@ -18,7 +18,7 @@
       "area": "mahjong"
     },
     "mahjong-web": {
-      "game": "BagiMahjong",
+      "app": "BagiMahjong",
       "preset": "web-release",
       "service": "bagi-mahjong",
       "address": "mahjong.bagiz.dev",

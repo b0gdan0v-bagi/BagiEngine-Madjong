@@ -2,7 +2,7 @@
 <!--
   What the scene does in data: events that call methods, and state machines. The BindingsComponent of the node BindingsHost
   (config/nodes/MahjongBindingsHost.xml) runs it; the grammar is in engine/src/Modules/BECore/Bindings/CLAUDE.md. The level `ui` is the engine's
-  BindingUi, `game` the active game (MahjongGame), `hudFacts` the facts of the table that the HUD keeps (src/Mahjong/Table/HudFacts.h: made from public
+  BindingUi, `app` the active game (MahjongGame), `hudFacts` the facts of the table that the HUD keeps (src/Mahjong/Table/HudFacts.h: made from public
   data only, so nothing here can see a hidden tile).
 
   The close buttons of Options, the rules, the review and Setup call the game here. The cross of the form Setup goes back to Home (OpenHome, which also ends

@@ -1,9 +1,9 @@
+#include <Apps/AppManager.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Reflection/XmlDeserializer.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/Scene/SceneManager.h>
 #include <Common/EngineEnvironment.h>
-#include <Games/GameManager.h>
 #include <Mahjong/MahjongGame.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
@@ -13,7 +13,7 @@
 
 /**
  * The game is registered and starts on its scene: the shipped scene (SceneConfig.xml and its node files, `ShippedScene.h`) is read from the source tree (a game's content is not mounted in the
- * test environment) and the game is started through GameManager like the executable does. Needs the engine services.
+ * test environment) and the game is started through AppManager like the executable does. Needs the engine services.
  */
 namespace BECore::Mahjong::Tests {
 
@@ -54,12 +54,12 @@ namespace BECore::Mahjong::Tests {
             _manager->Deserialize(deserializer);
             ASSERT_FALSE(deserializer.HasErrors());
             _manager->Initialize();
-            EngineEnvironment::UseSceneManager(_manager);  // GameManager switches to the scene of the game through CoreManager
-            GameManager::GetInstance().Initialize();
+            EngineEnvironment::UseSceneManager(_manager);  // AppManager switches to the scene of the game through CoreManager
+            AppManager::GetInstance().Initialize();
         }
 
         void TearDown() override {
-            GameManager::GetInstance().Shutdown();
+            AppManager::GetInstance().Shutdown();
             EngineEnvironment::UseSceneManager({});
             _manager.Reset();
             CoreManager::GetUIStrings().Clear();
@@ -456,7 +456,7 @@ namespace BECore::Mahjong::Tests {
         MahjongGame* game = MahjongGame::GetActive();
         ASSERT_NE(game, nullptr);
         game->SetSeats({SeatKind::Person, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer});
-        IControllableGame* control = game->AsControllable();
+        IControllableApp* control = game->AsControllable();
         ASSERT_NE(control, nullptr);
         const auto reopen = [&] {
             ASSERT_TRUE(game->StartMatch(kSeed).has_value());

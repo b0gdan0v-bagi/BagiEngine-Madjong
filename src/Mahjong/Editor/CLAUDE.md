@@ -1,6 +1,6 @@
 # Editor/ — the cheats and the debug panel of the editor
 
-Editor builds only: every file is whole under `#if BE_WITH_EDITOR`, so an editor web page has the tools and the shipped web build does not. The hook, the names and what the engine does with a command: `engine/.claude/rules/games-editor-tools.md`.
+Editor builds only: every file is whole under `#if BE_WITH_EDITOR`, so an editor web page has the tools and the shipped web build does not. The hook, the names and what the engine does with a command: `engine/.claude/rules/apps-editor-tools.md`.
 
 ## Cheat commands
 
@@ -36,7 +36,7 @@ A success answers `{"phase", "seed", "version"}` of the local session. Errors: `
 
 `MahjongDebugPanel` draws `config/panels/MahjongDebugPanel.xml` over the model, inside the window the editor begins for the game's panel `debug`. **The game hosts the asset itself**, not the engine's `AssetPanelWidget`: that needs a line in a `WidgetsConfig.xml` of the game (which replaces the engine's whole list), and its loader refuses command ids outside the engine's table. The host checks the commands and the model's name with predicates of its own.
 
-- The window is `Mahjong debug` (`###GamePanel/mahjong/debug`), in the Editor run mode only; the palette row `Mahjong: Panel Mahjong debug` shows and hides it.
+- The window is `Mahjong debug` (`###AppPanel/mahjong/debug`), in the Editor run mode only; the palette row `Mahjong: Panel Mahjong debug` shows and hides it.
 - The first draw reads the asset. `ConfigChangedEvent` and `ConfigReloadFailedEvent` of it are applied at the next draw (hot reload); a bad file keeps the last good asset under its problems.
 - Of the asset's window attributes only `width` and `height` count: the size of a window the ImGui settings do not know. The editor begins a game's panel too small for the controls and spends ImGui's first-use condition doing so, hence the host asks the settings.
 - A click runs `RunCommand` of the model after the walk and is never an `EditorCommandEvent`.

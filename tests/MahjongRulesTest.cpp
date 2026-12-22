@@ -370,7 +370,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(BarShown());
         EXPECT_TRUE(MenuShown());
 
-        IControllableGame* control = _game->AsControllable();
+        IControllableApp* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
         ASSERT_NO_FATAL_FAILURE(PressRules());
         ASSERT_TRUE(RulesShown());

@@ -379,7 +379,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuHost"));
         ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineRules"));
         UIDropdown& dropdown = Require(Require(Element(kOnline, "OnlineRules")).Cast<UIDropdown>());
-        ASSERT_TRUE(dropdown.IsOpen());
+        ASSERT_TRUE(dropdown.IsPopupOpen());
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ExpectPassesTheMatrix(kOnline, EngineTouchMinimum());
@@ -396,7 +396,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuHost"));
         ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineLevel"));
         UIDropdown& dropdown = Require(Require(Element(kOnline, "OnlineLevel")).Cast<UIDropdown>());
-        ASSERT_TRUE(dropdown.IsOpen());
+        ASSERT_TRUE(dropdown.IsPopupOpen());
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             Draw();

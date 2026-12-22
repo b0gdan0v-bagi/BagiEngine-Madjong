@@ -11,7 +11,7 @@
 #include <tests/ShippedThemes.h>
 
 /**
- * The fixture of the cases that drive `MahjongGameControl` of a game with no scene and no `GameManager`
+ * The fixture of the cases that drive `MahjongGameControl` of a game with no scene and no `AppManager`
  * (`MahjongGameControlTest.cpp`, `MahjongGameSetStateTest.cpp`), and what both files read of a state.
  */
 namespace BECore::Mahjong::Tests {
@@ -183,7 +183,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         IntrusivePtr<MahjongGame> game;
-        IControllableGame* control = nullptr;
+        IControllableApp* control = nullptr;
     };
 
 }  // namespace BECore::Mahjong::Tests

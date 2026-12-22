@@ -4,7 +4,7 @@ Data only. They were taken from the game as it was when `invariants.py` was writ
 """
 
 # a person's discard turn, the first hand, seat 0 of PCCC
-PERSONS_TURN = {'game': 'Mahjong',
+PERSONS_TURN = {'app': 'Mahjong',
      'state': {'discards': [],
                'east': 0,
                'hand': ['1p', '1p', '2p', '5p', '8p', '2s', '7s', '5m', '5m', '7m', '8m', '9m', '9m', 'Wd'],
@@ -59,7 +59,7 @@ PERSONS_TURN = {'game': 'Mahjong',
      'version': 2}
 
 # seat 1 of four people may claim the 5p seat 0 discarded
-CLAIM_WINDOW = {'game': 'Mahjong',
+CLAIM_WINDOW = {'app': 'Mahjong',
      'state': {'discards': [{'seat': 0, 'tile': '5p'}],
                'east': 0,
                'hand': ['5p', '5p', '1m', '2m', '3m', '4m', '5m', '6m', 'Sw', 'Sw', 'Wd', 'Wd', 'Gd'],
@@ -114,7 +114,7 @@ CLAIM_WINDOW = {'game': 'Mahjong',
      'version': 4}
 
 # seat 3 may rob the 5p kong that seat 1 upgraded
-ROB_WINDOW = {'game': 'Mahjong',
+ROB_WINDOW = {'app': 'Mahjong',
      'state': {'discards': [{'seat': 1, 'tile': 'Gd'}, {'seat': 2, 'tile': '9s'}, {'seat': 3, 'tile': 'Nw'}, {'seat': 0, 'tile': 'Gd'}],
                'east': 0,
                'hand': ['3p', '4p', '1s', '2s', '3s', '7m', '8m', '9m', 'Ew', 'Ew', 'Ew', 'Rd', 'Rd'],
@@ -169,7 +169,7 @@ ROB_WINDOW = {'game': 'Mahjong',
      'version': 10}
 
 # the robbed kong, won by seat 3
-ROBBED_HAND_OVER = {'game': 'Mahjong',
+ROBBED_HAND_OVER = {'app': 'Mahjong',
      'state': {'discards': [{'seat': 1, 'tile': 'Gd'}, {'seat': 2, 'tile': '9s'}, {'seat': 3, 'tile': 'Nw'}, {'seat': 0, 'tile': 'Gd'}],
                'east': 0,
                'hand': ['7p', '8p', '9p', '1s', '4s', '5s', '6s', '7s', '8s', '9s', 'Ww', 'Ww', 'Nw'],
@@ -279,7 +279,7 @@ ROBBED_HAND_OVER = {'game': 'Mahjong',
      'version': 11}
 
 # the last hand of eight, won by seat 0 by self-draw; the scores are those before the settlement
-LIMIT_HAND_OVER = {'game': 'Mahjong',
+LIMIT_HAND_OVER = {'app': 'Mahjong',
      'state': {'discards': [{'seat': 0, 'tile': 'Gd'}, {'seat': 1, 'tile': 'Wd'}, {'seat': 2, 'tile': '1p'}, {'seat': 3, 'tile': '9s'}],
                'east': 0,
                'hand': ['Ew', 'Ew', 'Ew', 'Sw', 'Sw', 'Sw', 'Ww', 'Ww', 'Ww', 'Nw', 'Nw', 'Rd', 'Rd', 'Rd'],
@@ -365,7 +365,7 @@ LIMIT_HAND_OVER = {'game': 'Mahjong',
      'version': 17}
 
 # the answer of `next_hand` on LIMIT_HAND_OVER
-LIMIT_NEXT_HAND = {'game': 'Mahjong',
+LIMIT_NEXT_HAND = {'app': 'Mahjong',
      'outcome': {'applied': {'type': 'next_hand'},
                  'phase': 'match_over',
                  'settlement': {'deltas': [3000, -1000, -1000, -1000], 'kind': 'win', 'scores': [500, 0, 0, 0], 'winner': 0},
@@ -373,7 +373,7 @@ LIMIT_NEXT_HAND = {'game': 'Mahjong',
      'version': 18}
 
 # the state after it: the settlement is applied
-MATCH_OVER = {'game': 'Mahjong',
+MATCH_OVER = {'app': 'Mahjong',
      'state': {'discards': [{'seat': 0, 'tile': 'Gd'}, {'seat': 1, 'tile': 'Wd'}, {'seat': 2, 'tile': '1p'}, {'seat': 3, 'tile': '9s'}],
                'east': 0,
                'hand': ['Ew', 'Ew', 'Ew', 'Sw', 'Sw', 'Sw', 'Ww', 'Ww', 'Ww', 'Nw', 'Nw', 'Rd', 'Rd', 'Rd'],
@@ -459,7 +459,7 @@ MATCH_OVER = {'game': 'Mahjong',
      'version': 18}
 
 # a hand of four computers, won by a discard; no seat is the viewer
-SPECTATOR_HAND_OVER = {'game': 'Mahjong',
+SPECTATOR_HAND_OVER = {'app': 'Mahjong',
      'state': {'discards': [{'seat': 3, 'tile': 'Ew'}, {'seat': 0, 'tile': 'Ew'}, {'seat': 1, 'tile': '8m'}, {'seat': 2, 'tile': 'Ew'},
                             {'seat': 3, 'tile': 'Ww'}, {'seat': 0, 'tile': 'Ww'}, {'seat': 3, 'tile': '7m'}, {'seat': 3, 'tile': '2p'},
                             {'seat': 0, 'tile': 'Ew'}, {'seat': 1, 'tile': '9m'}, {'seat': 2, 'tile': 'Ww'}, {'seat': 3, 'tile': '1m'},
@@ -610,7 +610,7 @@ SPECTATOR_HAND_OVER = {'game': 'Mahjong',
      'version': 75}
 
 # a drawn hand of four computers (seed 5, level 1)
-DRAWN_HAND_OVER = {'game': 'Mahjong',
+DRAWN_HAND_OVER = {'app': 'Mahjong',
      'state': {'discards': [{'seat': 3, 'tile': '9m'}, {'seat': 3, 'tile': '1m'}, {'seat': 0, 'tile': 'Ww'}, {'seat': 1, 'tile': 'Ww'},
                             {'seat': 2, 'tile': 'Sw'}, {'seat': 3, 'tile': '2p'}, {'seat': 1, 'tile': '1m'}, {'seat': 2, 'tile': 'Ww'},
                             {'seat': 3, 'tile': '5p'}, {'seat': 1, 'tile': '8m'}, {'seat': 2, 'tile': '7p'}, {'seat': 3, 'tile': '4m'},
@@ -757,7 +757,7 @@ DRAWN_HAND_OVER = {'game': 'Mahjong',
      'version': 382}
 
 # a person's turn with flowers: bonus tiles are laid open (144 tiles)
-FLOWERS_TURN = {'game': 'Mahjong',
+FLOWERS_TURN = {'app': 'Mahjong',
      'state': {'discards': [{'seat': 3, 'tile': 'Nw'}],
                'east': 3,
                'hand': ['3p', '4p', '6p', '9p', '1s', '3s', '4s', '4s', '6s', '2m', '3m', '9m', 'Nw', 'Gd'],
@@ -812,7 +812,7 @@ FLOWERS_TURN = {'game': 'Mahjong',
      'version': 3}
 
 # seat 0 has declared a concealed kong: its own meld names the four tiles (flowers on)
-KONG_OWN = {'game': 'Mahjong',
+KONG_OWN = {'app': 'Mahjong',
      'state': {'discards': [],
                'east': 0,
                'hand': ['2p', '2p', '3p', '4s', '5s', '6s', '9s', '7m', '8m', '9m', 'Ew'],
@@ -872,7 +872,7 @@ KONG_OWN = {'game': 'Mahjong',
      'version': 5}
 
 # the same kong seen by seat 3: only `concealedKongs` of seat 0 (flowers on)
-KONG_OTHER_VIEW = {'game': 'Mahjong',
+KONG_OTHER_VIEW = {'app': 'Mahjong',
      'state': {'discards': [{'seat': 0, 'tile': 'Ew'}],
                'east': 0,
                'hand': ['3p', '4p', '2s', '3s', '4s', '7m', '8m', '9m', 'Ew', 'Ew', 'Nw', 'Rd', 'Rd'],

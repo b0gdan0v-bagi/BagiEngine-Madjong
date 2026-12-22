@@ -584,7 +584,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(StartShortMatch(kDefaultSeatSetup));
         // The person plays the hand to its end through the control API (the computers answer at once)
         _game->GetSession().RunComputers();
-        IControllableGame* control = _game->AsControllable();
+        IControllableApp* control = _game->AsControllable();
         for (int step = 0; step < kActionLimit && _game->GetSession().GetPhase() == SessionPhase::Playing; ++step) {
             const ControlReply actions = ActionsOf(*control);
             ASSERT_TRUE(actions.View().IsArray());

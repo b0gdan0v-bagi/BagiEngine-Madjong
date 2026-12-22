@@ -185,12 +185,12 @@ namespace BECore::Mahjong {
         auto outcome = MakeUnique<MahjongSeatOutcome>();
         if (parsed->nextHand) {
             if (!moves.nextHand) {
-                return Fail(GameControlErrors::kIllegalAction, "next_hand is possible only when the hand is over");
+                return Fail(AppControlErrors::kIllegalAction, "next_hand is possible only when the hand is over");
             }
             if (AllReadyBut(seat)) {
                 const std::expected<HandSettlement, MatchError> settled = _match.EndHand();
                 if (!settled) {
-                    return Fail(GameControlErrors::kIllegalAction, Format("the hand cannot be settled: {}", EnumUtils<MatchError>::ToString(settled.error())));
+                    return Fail(AppControlErrors::kIllegalAction, Format("the hand cannot be settled: {}", EnumUtils<MatchError>::ToString(settled.error())));
                 }
                 _ready = {};
                 // The flags of the last hand outlive the match: the rule reads them when it is settled
@@ -208,10 +208,10 @@ namespace BECore::Mahjong {
             }
         } else {
             if (eastl::find(moves.hand.begin(), moves.hand.end(), parsed->hand) == moves.hand.end()) {
-                return Fail(GameControlErrors::kIllegalAction, "the action is not among the legal actions now (see the actions of the seat)");
+                return Fail(AppControlErrors::kIllegalAction, "the action is not among the legal actions now (see the actions of the seat)");
             }
             if (const HandStatus done = _match.Hand().Apply(seat, parsed->hand); !done) {
-                return Fail(GameControlErrors::kIllegalAction, Format("the action was refused: {}", EnumUtils<HandError>::ToString(done.error())));
+                return Fail(AppControlErrors::kIllegalAction, Format("the action was refused: {}", EnumUtils<HandError>::ToString(done.error())));
             }
         }
         ++_version;

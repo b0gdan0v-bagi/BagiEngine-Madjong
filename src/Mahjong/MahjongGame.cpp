@@ -1,9 +1,9 @@
 #include "MahjongGame.h"
 
+#include <Apps/AppManager.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Lifecycle/LifecycleEvents.h>
 #include <BECore/UI/UIThemes.h>
-#include <Games/GameManager.h>
 #include <Generated/MahjongGame.gen.hpp>
 #include <Mahjong/BuildInfo.h>
 #include <Mahjong/Platform.h>
@@ -103,7 +103,7 @@ namespace BECore::Mahjong {
     }
 
     MahjongGame* MahjongGame::GetActive() {
-        auto* active = GameManager::GetInstance().GetActive();
+        auto* active = AppManager::GetInstance().GetActive();
         return active ? active->Cast<MahjongGame>() : nullptr;
     }
 
@@ -115,7 +115,7 @@ namespace BECore::Mahjong {
         return "MahjongScene"_intern;
     }
 
-    IControllableGame* MahjongGame::AsControllable() {
+    IControllableApp* MahjongGame::AsControllable() {
         return &_control;
     }
 

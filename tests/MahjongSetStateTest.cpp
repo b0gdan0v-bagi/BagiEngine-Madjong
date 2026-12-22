@@ -376,7 +376,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongSetStateTest, ALogWithAValueBeyondTheBoundsIsRefusedAndTheGameKeepsItsMatch) {
         IntrusivePtr<MahjongGame> game = New<MahjongGame>();
-        IControllableGame& control = *game->AsControllable();
+        IControllableApp& control = *game->AsControllable();
         ASSERT_TRUE(ResetText(control, R"({"seed": 3, "seats": "PCCC"})").has_value());
         const String before = Require(StateText(control));
         const uint64_t version = control.GetStateVersion();

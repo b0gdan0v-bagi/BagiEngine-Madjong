@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Apps/AppManager.h>
 #include <BECore/Bindings/BindingsComponent.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Memory/FrameArena.h>
@@ -19,7 +20,6 @@
 #include <Common/UILayoutMatrix.h>
 #include <Events/ApplicationEvents.h>
 #include <Events/InputEvents.h>
-#include <Games/GameManager.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
@@ -44,7 +44,7 @@
 /**
  * The fixture `MahjongTableTestBase` loads the shipped scene (`ShippedScene.h`: `config/SceneConfig.xml` with its node files expanded,
  * read from the source tree: a game's content is not mounted in the test environment), starts the game through
- * `GameManager` and draws the scene into a `RecordingRenderer` as big as the view of the scene, so the view transform is the identity:
+ * `AppManager` and draws the scene into a `RecordingRenderer` as big as the view of the scene, so the view transform is the identity:
  * a call's rect is a slot of the layout and a click at a point of the view is a click at that pixel. Header only; needs the engine services.
  */
 namespace BECore::Mahjong::Tests {
@@ -511,8 +511,8 @@ namespace BECore::Mahjong::Tests {
             _manager->Deserialize(deserializer);
             ASSERT_FALSE(deserializer.HasErrors());
             _manager->Initialize();
-            EngineEnvironment::UseSceneManager(_manager);  // GameManager switches to the scene of the game through CoreManager
-            GameManager::GetInstance().Initialize();
+            EngineEnvironment::UseSceneManager(_manager);  // AppManager switches to the scene of the game through CoreManager
+            AppManager::GetInstance().Initialize();
 
             _game = MahjongGame::GetActive();
             ASSERT_NE(_game, nullptr);
@@ -558,7 +558,7 @@ namespace BECore::Mahjong::Tests {
 
         void TearDown() override {
             CoreManager::GetUIEnvironment().SetPixelDensityOverride(std::nullopt);  // a test that stood in a phone window (`SetWindow`)
-            GameManager::GetInstance().Shutdown();
+            AppManager::GetInstance().Shutdown();
             EngineEnvironment::UseSceneManager({});
             _manager.Reset();
             CoreManager::GetRendererManager().SetRenderer({});

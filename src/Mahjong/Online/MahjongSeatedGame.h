@@ -1,7 +1,7 @@
 #pragma once
 
-#include <Games/ISeatedGame.h>
-#include <Games/SeatedGameRegistry.h>
+#include <Apps/ISeatedGame.h>
+#include <Apps/SeatedGameRegistry.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/ComputerPlayer.h>
 #include <Mahjong/Game/Match.h>
@@ -14,7 +14,7 @@ namespace BECore::Mahjong {
 
     /**
      * @brief Mahjong for four seats in a room: `ISeatedGame` over `Match` and `HandModel`, with no scene, no `MahjongGame` and no
-     *        `TableSession`. Contract and reasons: `src/Mahjong/Online/CLAUDE.md`; the interface: `engine/src/Modules/Games/CLAUDE.md`,
+     *        `TableSession`. Contract and reasons: `src/Mahjong/Online/CLAUDE.md`; the interface: `engine/src/Modules/Apps/CLAUDE.md`,
      *        "Seats".
      *
      * Room seat `i` is Mahjong seat `i`. The adapter knows no person from a computer: the room decides who is a computer at any moment

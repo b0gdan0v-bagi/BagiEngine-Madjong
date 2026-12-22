@@ -70,7 +70,7 @@ sys.path.insert(0, str(ENGINE_DIR / "tools" / "control"))
 sys.path.insert(0, str(ENGINE_DIR / "tools" / "control" / "tests"))
 
 from bagi_control_client import BagiControlClient, ConnectionClosed, ControlError  # noqa: E402
-from game_process import GameLaunchError, GameProcess, build_game_command, free_port  # noqa: E402
+from app_process import AppLaunchError, AppProcess, build_app_command, free_port  # noqa: E402
 from png_reader import PngError, read_png  # noqa: E402
 
 EXIT_DONE = 0
@@ -582,7 +582,7 @@ def run(exe: Path, folder: Path, seed: int, window: tuple[int, int], density: fl
     folder.mkdir(parents=True, exist_ok=True)
     port = free_port()
     flags = [] if density == 1.0 else [f"--density={density}"]
-    with GameProcess(build_game_command(exe, port, headless=True, manual_clock=True, extra=flags), cwd=exe.parent) as game:
+    with AppProcess(build_app_command(exe, port, headless=True, manual_clock=True, extra=flags), cwd=exe.parent) as game:
         client = game.connect(port)
         try:
             reported = client.call("status")["window"]["density"]
@@ -644,7 +644,7 @@ def main() -> int:
     try:
         with temporary_window_config(args.window), temporary_save_folder():
             count = run(args.exe.resolve(), folder, args.seed, args.window, args.density, args.safe_area, chosen, args.theme)  # the game runs with its own directory as the working directory
-    except (ShotFailure, GameLaunchError, OSError) as error:
+    except (ShotFailure, AppLaunchError, OSError) as error:
         print(f"FAILED: {error}")
         return EXIT_FAILED
     print(f"DONE: {count} pictures in {folder}")
