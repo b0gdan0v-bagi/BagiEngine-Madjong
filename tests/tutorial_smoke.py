@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENGINE_DIR = Path(os.environ.get("BAGI_ENGINE_DIR") or ROOT / "engine")
 sys.path.insert(0, str(ENGINE_DIR / "tools" / "control"))
 
-from bagi_session import GameSession  # noqa: E402
+from bagi_session import AppSession  # noqa: E402
 
 EXIT_PASSED = 0
 EXIT_FAILED = 1
@@ -52,7 +52,7 @@ def steps_of(tutorial: str) -> list[str]:
     return [step.get("id", "") for step in found.findall("./steps/step")]
 
 
-def settle(session: GameSession, frames: int = SETTLE_FRAMES) -> dict[str, Any]:
+def settle(session: AppSession, frames: int = SETTLE_FRAMES) -> dict[str, Any]:
     session.step(frames, FRAME_SECONDS)
     return session.call("tutorial_state")
 
@@ -61,26 +61,26 @@ def record_of(state: dict[str, Any], tutorial: str) -> str:
     return next(entry["state"] for entry in state["tutorials"] if entry["id"] == tutorial)
 
 
-def canvas_is_open(session: GameSession, node: str) -> bool:
+def canvas_is_open(session: AppSession, node: str) -> bool:
     tree = session.call("ui_tree")
     return next(canvas for canvas in tree["canvases"] if canvas["node"] == node)["visible"]
 
 
-def home_is_open(session: GameSession) -> bool:
+def home_is_open(session: AppSession) -> bool:
     return canvas_is_open(session, "Home")
 
 
-def press_next(session: GameSession) -> None:
+def press_next(session: AppSession) -> None:
     clicked = session.call("ui_click", {"name": NEXT_BUTTON})
     check(clicked["consumed"] and clicked["action"] == NEXT_BUTTON, f"the click on Next was not taken: {clicked}")
 
 
-def press_target(session: GameSession, state: dict[str, Any]) -> None:
+def press_target(session: AppSession, state: dict[str, Any]) -> None:
     target = state["target"]
     session.call("click_at", {"x": target["x"] + target["w"] / 2, "y": target["y"] + target["h"] / 2})
 
 
-def play_the_guided_hand(session: GameSession, state: dict[str, Any]) -> list[str]:
+def play_the_guided_hand(session: AppSession, state: dict[str, Any]) -> list[str]:
     """Does what each active step asks of a player until the runner is idle; the ids of the steps in the order they were shown."""
     seen: list[str] = []
     for _ in range(FRAME_LIMIT):
@@ -100,13 +100,13 @@ def play_the_guided_hand(session: GameSession, state: dict[str, Any]) -> list[st
     raise AssertionError(f"the hand stands at {state.get('step')} after {FRAME_LIMIT} frames: {seen}")
 
 
-def check_log(session: GameSession) -> None:
+def check_log(session: AppSession) -> None:
     session.quit()  # the game's stdout is block-buffered: a Warning is in its log for sure only after it has exited
     problems = session.log_problems()
     check(problems == [], f"the log has problems: {problems[:5]}")
 
 
-def play_first_start(session: GameSession) -> None:
+def play_first_start(session: AppSession) -> None:
     state = settle(session)
     check(state["attached"] and state.get("tutorial") == OFFER and state["phase"] == "active", f"a first start offers no tutorial: {state}")
     check("target" in state, "the offer points at nothing")
@@ -131,7 +131,7 @@ def play_first_start(session: GameSession) -> None:
     check(home_is_open(session), "Home is not open after a skip")
 
 
-def play_restart(session: GameSession) -> None:
+def play_restart(session: AppSession) -> None:
     state = settle(session)
     check(state["attached"] and state["phase"] == "idle", f"a restart offers a tutorial again: {state}")
     check(record_of(state, OFFER) == "completed", f"the answer to the offer was not saved: {state['tutorials']}")
@@ -151,7 +151,7 @@ def main() -> int:
     log_dir = tempfile.mkdtemp(prefix="bagi-mahjong-tutorial-logs-")
     os.environ[SAVE_DIR_VARIABLE] = save_dir
     os.environ[LOG_DIR_VARIABLE] = log_dir
-    session = GameSession()
+    session = AppSession()
     try:
         for name, scenario in (("a first start", play_first_start), ("a restart", play_restart)):
             print(f"{name}: running", flush=True)

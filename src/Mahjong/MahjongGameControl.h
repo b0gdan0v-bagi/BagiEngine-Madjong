@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Games/IControllableGame.h>
+#include <Apps/IControllableApp.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/ScoreHand.h>
 #include <Mahjong/Game/TableSession.h>
@@ -37,7 +37,7 @@ namespace BECore::Mahjong {
      * first match and while the game plays in an online room (`MahjongGame::IsOnlineTable()`: the adapter drives the local match only).
      * The game is not replayable: `IsReplayable` and `WriteReplayStart` are the defaults.
      */
-    class MahjongGameControl : public IControllableGame {
+    class MahjongGameControl : public IControllableApp {
     public:
         explicit MahjongGameControl(MahjongGame& game) : _game(game) {}
 

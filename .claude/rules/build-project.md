@@ -155,7 +155,7 @@ python3 engine/tools/alltests/alltests.py --repo . --base main --preset macos-de
 
 - **No image Accept in this game** (`artgen_accept` of an image, `artgen_accept_set`): show the variants and say why. `tools/make_tiles.py` generates `config/TextureLibrary.xml` whole: an added sprite fails its `--check` (and `make_icons.py --check`) and is dropped on the next run.
 - **Sounds** are accepted over the game's clips, `clip: "assets/sounds/<cue>.wav"` (`src/Mahjong/Components/CLAUDE.md`, "The sound"), with a row in `THIRD_PARTY_NOTICES.md`; a name of its own under `assets/artgen/` is played by nothing.
-- `engine/tools/artgen/headless_check.py` needs `--game-root .` here.
+- `engine/tools/artgen/headless_check.py` needs `--app-root .` here.
 
 ## Format
 

@@ -10,7 +10,7 @@
 #include <tests/StringsTestSupport.h>
 
 /**
- * `MahjongGameControl` (`MahjongGameControl.h`) driven only through the adapter, with no scene and no `GameManager`; the fixed walls
+ * `MahjongGameControl` (`MahjongGameControl.h`) driven only through the adapter, with no scene and no `AppManager`; the fixed walls
  * a test lays into the hand in progress (`Match::Hand()`) say what a seat holds.
  */
 namespace BECore::Mahjong::Tests {
@@ -31,7 +31,7 @@ namespace BECore::Mahjong::Tests {
         };
 
         /// Starts the match of `trace` again and plays its actions.
-        void Rebuild(IControllableGame& control, const Trace& trace) {
+        void Rebuild(IControllableApp& control, const Trace& trace) {
             ASSERT_TRUE(ResetText(control, trace.options).has_value());
             for (const String& action : trace.actions) {
                 ASSERT_TRUE(PerformActionText(control, action).has_value()) << action.c_str();
@@ -40,7 +40,7 @@ namespace BECore::Mahjong::Tests {
 
         /// Whether `perform_action` accepts exactly what `list_actions` lists, for every canonical action, at the state `trace` leads to.
         ::testing::AssertionResult ApiAcceptsExactlyWhatIsListed(MahjongGame& game, const Trace& trace) {
-            IControllableGame& control = *game.AsControllable();
+            IControllableApp& control = *game.AsControllable();
             Rebuild(control, trace);
             if (::testing::Test::HasFatalFailure()) {
                 return ::testing::AssertionFailure() << "the position could not be built";

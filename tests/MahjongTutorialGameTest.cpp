@@ -74,7 +74,7 @@ namespace BECore::Mahjong::Tests {
                 return game->OpenTutorial(script);
             }
 
-            IControllableGame& Control() {
+            IControllableApp& Control() {
                 return *game->AsControllable();
             }
 

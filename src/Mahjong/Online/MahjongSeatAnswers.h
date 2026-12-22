@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Games/SeatedAnswers.h>
+#include <Apps/SeatedAnswers.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/ScoreHand.h>

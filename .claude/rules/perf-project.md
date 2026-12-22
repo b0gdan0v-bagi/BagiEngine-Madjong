@@ -165,7 +165,7 @@ Read by the skills `perf`, `perf-investigate` and `perf-render` and by the senti
   ```
 
   ```jsonl
-  {"scenario": 1, "game": "Mahjong", "flags": ["--hidden-window", "--backend=vulkan", "--manual-clock", "--trace=<scratchpad>/game.json"], "title": "render"}
+  {"scenario": 1, "app": "Mahjong", "flags": ["--hidden-window", "--backend=vulkan", "--manual-clock", "--trace=<scratchpad>/game.json"], "title": "render"}
   {"method": "reset", "params": {"seed": 1, "seats": "PCCC"}}
   {"method": "step", "params": {"frames": 300}}
   {"method": "quit"}

@@ -1,7 +1,7 @@
 #pragma once
 
+#include <Apps/ISeatedGame.h>
 #include <Common/JsonDoc.h>
-#include <Games/ISeatedGame.h>
 #include <Mahjong/Online/MahjongSeatedGame.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>

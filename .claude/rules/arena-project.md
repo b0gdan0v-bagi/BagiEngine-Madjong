@@ -12,7 +12,7 @@ Read by the engine's arena runner (`engine/tools/arena/CLAUDE.md`, "The rules bl
 ## Arena
 
 ```json
-{"game": "mahjong", "adapter": "tools/arena_project/adapter.py", "tasks": "tools/arena_project/tasks",
+{"app": "mahjong", "adapter": "tools/arena_project/adapter.py", "tasks": "tools/arena_project/tasks",
  "runTool": ["{python}", "{engine}/tools/arena/arena.py", "--root", "{root}"],
  "seedRanges": "tools/arena_project/seed_ranges.json"}
 ```

@@ -412,7 +412,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_poster.posts.empty()) << "a piece is cut after a hand, none has ended";
 
         // What the application does at its end: the game stops (the match is given up), then the scene goes
-        GameManager::GetInstance().Shutdown();
+        AppManager::GetInstance().Shutdown();
         EngineEnvironment::UseSceneManager({});
         _manager.Reset();
         ASSERT_EQ(_poster.posts.size(), 1U);
@@ -434,7 +434,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(id.empty());
         Frames();
 
-        GameManager::GetInstance().Shutdown();
+        AppManager::GetInstance().Shutdown();
         EngineEnvironment::UseSceneManager({});
         _manager.Reset();
         ASSERT_EQ(_poster.posts.size(), 1U) << "the settled hand only: no Abandoned piece after it";

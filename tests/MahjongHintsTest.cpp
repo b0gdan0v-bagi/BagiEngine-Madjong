@@ -394,7 +394,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(_game->StartMatch(5).has_value());
         EXPECT_FALSE(_game->HintsOn()) << "StartMatch";
 
-        IControllableGame* control = _game->AsControllable();
+        IControllableApp* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
         ASSERT_TRUE(ResetText(*control, R"({"seed": 3})").has_value());
         EXPECT_FALSE(_game->HintsOn()) << "a control reset leaves it alone";
@@ -405,7 +405,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongHintsTest, TheControlStateIsTheSameWithHintsOnAndOff) {
-        IControllableGame* control = _game->AsControllable();
+        IControllableApp* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
         constexpr StringView options = R"({"seed": 11})";
 

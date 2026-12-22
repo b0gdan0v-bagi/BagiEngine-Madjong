@@ -1,3 +1,4 @@
+#include <Apps/AppText.h>
 #include <BECore/File/File.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Lifecycle/AppLifecycle.h>
@@ -10,7 +11,6 @@
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
 #include <Events/SDLEvents.h>
-#include <Games/GameText.h>
 #include <Mahjong/Online/OnlineMirror.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Rules/RulePresets.h>
@@ -230,7 +230,7 @@ namespace BECore::Mahjong::Tests {
         ExpectJudgedClean(_world.Judge());
 
         // The control API does not see the room
-        IControllableGame* control = _game->AsControllable();
+        IControllableApp* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
         EXPECT_FALSE(StateText(*control).has_value());
         EXPECT_FALSE(ActionsText(*control).has_value());

@@ -53,7 +53,8 @@ The machine needs the Android SDK with `platform-tools`, a `build-tools`, a plat
 
 ```bash
 export PATH="$PWD/engine/.venv/bin:$PATH"
-cmake --preset android-release                # android-debug for a debug build
+cmake --preset macos-release && cmake --build --preset macos-release --target BagiMahjongCook   # the shaders: a phone build has no shader tool
+cmake --preset android-release -DENGINE_ANDROID_SHADER_DIR="$PWD/build/macos-release/cooked/BagiMahjong"   # android-debug for a debug build
 cmake --build --preset android-release        # build/android-release/bin/libBagiMahjong.so
 python3 engine/tools/mobile/android_apk.py build --manifest build/android-release/android/BagiMahjong.json \
     --label Mahjong --orientation all         # build/android-release/apk/BagiMahjong.apk, package dev.bagi.mahjong

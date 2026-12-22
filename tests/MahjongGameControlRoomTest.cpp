@@ -37,7 +37,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             IntrusivePtr<MahjongGame> game;
-            IControllableGame* control = nullptr;
+            IControllableApp* control = nullptr;
             MahjongHubWorld world;
             HubClientLinks links;
             Vector<UniquePtr<HubPlayer>> others;

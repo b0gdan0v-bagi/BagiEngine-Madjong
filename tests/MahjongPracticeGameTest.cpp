@@ -79,7 +79,7 @@ namespace BECore::Mahjong::Tests {
                 game->FlushSave();
             }
 
-            IControllableGame& Control() {
+            IControllableApp& Control() {
                 return *game->AsControllable();
             }
 

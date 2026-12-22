@@ -118,7 +118,7 @@ namespace BECore::Mahjong::Tests {
     };
 
     TEST_F(MahjongTableUiTest, WithoutAnActiveGameOnlyTheFeltIsDrawn) {
-        GameManager::GetInstance().Shutdown();
+        AppManager::GetInstance().Shutdown();
         ASSERT_EQ(MahjongGame::GetActive(), nullptr);
         _manager->SetActiveScene("MahjongScene"_intern);
 

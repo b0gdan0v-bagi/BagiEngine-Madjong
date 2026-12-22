@@ -1,9 +1,9 @@
 #if BE_WITH_EDITOR
 
+#include <Apps/AppEditorTools.h>
 #include <BECore/Control/ControlService.h>
 #include <BECore/Control/JsonWriter.h>
 #include <Common/JsonDoc.h>
-#include <Games/GameEditorTools.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MatchLogJson.h>
 #include <gtest/gtest.h>
@@ -145,7 +145,7 @@ namespace BECore::Mahjong::Tests {
             }
 
             ControlService service;
-            GameEditorTools tools;
+            AppEditorTools tools;
             String answer;
         };
 
@@ -153,7 +153,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongEditorCheatsTest, TheGameRegistersTheSixCheats) {
         Vector<String> methods;
-        for (const IntrusivePtr<GameToolCommandEntry>& entry : tools.GetCommands()) {
+        for (const IntrusivePtr<AppToolCommandEntry>& entry : tools.GetCommands()) {
             methods.push_back(entry->method);
         }
 

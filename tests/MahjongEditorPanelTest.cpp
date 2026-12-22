@@ -1,5 +1,6 @@
 #if BE_WITH_EDITOR
 
+#include <Apps/AppEditorTools.h>
 #include <BECore/Config/ConfigManager.h>
 #include <BECore/Control/JsonWriter.h>
 #include <BECore/FileSystem/FileSystem.h>
@@ -8,7 +9,6 @@
 #include <Common/JsonDoc.h>
 #include <Common/TempPath.h>
 #include <Common/TestFiles.h>
-#include <Games/GameEditorTools.h>
 #include <Mahjong/Editor/MahjongDebugPanel.h>
 #include <gtest/gtest.h>
 #include <imgui.h>
@@ -33,7 +33,7 @@ namespace BECore::Mahjong::Tests {
         constexpr ImVec2 kEditorFirstSize{360.0f, 240.0f};
         constexpr float kFrameSeconds = 1.0f / 60.0f;
         constexpr int kSettleFrames = 3;
-        constexpr const char* kHostWindow = "Mahjong debug###GamePanel/mahjong/debug";
+        constexpr const char* kHostWindow = "Mahjong debug###AppPanel/mahjong/debug";
         constexpr const char* kAssetFile = "MahjongDebugPanel.xml";
         constexpr const char* kPanelChosenHand = "1p 1p 1p 2p 3p 4p 5p 6p 7p 8p 9p 9p 9p";
         /// `{}` slots: the command of the one button and its text
@@ -184,11 +184,11 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongEditorPanelTest, TheGameRegistersOnePanel) {
         ControlService service;
-        GameEditorTools tools;
+        AppEditorTools tools;
         tools.Activate(*game, service);
 
         ASSERT_EQ(tools.GetPanels().size(), 1u);
-        const GameToolPanelEntry& entry = *tools.GetPanels().front();
+        const AppToolPanelEntry& entry = *tools.GetPanels().front();
         EXPECT_EQ(entry.panel.id, "debug");
         EXPECT_EQ(entry.panel.title, "Mahjong debug");
         tools.Clear();
@@ -200,7 +200,7 @@ namespace BECore::Mahjong::Tests {
             const JsonDoc document(arguments);
             String answer;
             JsonWriter writer(answer);
-            const auto done = GameManager::GetInstance().GetEditorTools().Invoke(method, document.Root(), writer);
+            const auto done = AppManager::GetInstance().GetEditorTools().Invoke(method, document.Root(), writer);
             ASSERT_TRUE(done.has_value()) << done.error().code.c_str() << ": " << done.error().message.c_str();
         }
     };

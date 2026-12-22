@@ -1,5 +1,5 @@
 # Mahjong
-# Concrete IGame implementation (MahjongGame, the rules in Game/ and the scene glue in Components/ to come) and the BagiMahjong executable.
+# Concrete IApp implementation (MahjongGame, the rules in Game/ and the scene glue in Components/ to come) and the BagiMahjong executable.
 
 # Standalone build: the game in its own repository, the engine as the git submodule engine/.
 # Inside the engine repository the engine is already set up by the root CMakeLists.txt and this block is skipped.
@@ -12,11 +12,11 @@ endif()
 be_add_module(Mahjong LINK
     BECoreModule
     EventsModule
-    GamesModule
+    AppsModule
     RoomClientModule
     SDLModule
 )
-be_add_game_reflection(MahjongModule)
+be_add_app_reflection(MahjongModule)
 # The shipped rule presets (config/rules/*.xml, src/Mahjong/Rules) go into MahjongModule as text, so every program knows them with no
 # content root: the tools have none and the room server's image holds the executable only. A new or changed file runs the configure again
 file(GLOB MAHJONG_RULE_PRESET_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/config/rules/*.xml")
@@ -112,14 +112,16 @@ if(GIT_FOUND)
 endif()
 set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/Mahjong/BuildInfo.cpp PROPERTIES COMPILE_DEFINITIONS "MAHJONG_BUILD_ID=\"${MAHJONG_BUILD_ID}\"")
 
-be_add_game_executable(BagiMahjong
-    GAME_ROOT ${CMAKE_CURRENT_SOURCE_DIR}
+# CONTROL_SERVER: /perf, /qa and the scenario replays drive the release build over the control API, which a release build of an app
+# without it refuses
+be_add_app_executable(BagiMahjong CONTROL_SERVER
+    APP_ROOT ${CMAKE_CURRENT_SOURCE_DIR}
     MODULES MahjongModule
 )
 if(ENGINE_TARGET_ANDROID)
-    # The engine's notices step (be_add_game_executable) has no Android platform and its rows need a licence file in a checkout, so
+    # The engine's notices step (be_add_app_executable) has no Android platform and its rows need a licence file in a checkout, so
     # the NDK's texts, which lie outside one, are appended to the file it wrote for the APK (tools/android_notices.py). POST_BUILD steps
-    # run in the order they were added: this one must stay after be_add_game_executable.
+    # run in the order they were added: this one must stay after be_add_app_executable.
     if(Python3_FOUND)
         be_third_party_notices_file(MAHJONG_APK_NOTICES BagiMahjong)
         add_custom_command(TARGET BagiMahjong POST_BUILD
@@ -189,15 +191,15 @@ if(ENGINE_BUILD_TESTS)
     set(MAHJONG_TOOLS_TEST_SOURCES ${MAHJONG_TEST_SOURCES})
     list(FILTER MAHJONG_TOOLS_TEST_SOURCES INCLUDE REGEX "${MAHJONG_TOOLS_TESTS_REGEX}")
     list(FILTER MAHJONG_TEST_SOURCES EXCLUDE REGEX "${MAHJONG_TOOLS_TESTS_REGEX}")
-    # WHOLE_ARCHIVE: MahjongGameTest starts the game through GameManager, which finds MahjongGame by its BE_CLASS registration only
+    # WHOLE_ARCHIVE: MahjongGameTest starts the game through AppManager, which finds MahjongGame by its BE_CLASS registration only
     # RoomServerModule: the hub world and harness that the room tests take from the engine's tests use its demo games and close codes
     # MahjongToolsModule: shared test helpers use the seek-win chooser and the serial world loop of the tools
-    be_add_game_tests(MahjongTests
+    be_add_app_tests(MahjongTests
         SOURCES ${MAHJONG_TEST_SOURCES}
         LINK RoomsModule RoomServerModule MahjongToolsModule
         WHOLE_ARCHIVE MahjongModule
     )
-    be_add_game_tests(MahjongToolsTests
+    be_add_app_tests(MahjongToolsTests
         SOURCES ${MAHJONG_TOOLS_TEST_SOURCES}
         LINK MahjongToolsModule
         WHOLE_ARCHIVE MahjongModule
@@ -216,7 +218,7 @@ if(ENGINE_BUILD_TESTS)
     # Starts BagiMahjong with the control API and plays a hand and a match over WebSocket (ctest entry BagiMahjongControlSmoke);
     # without the control server (ENGINE_WITH_REMOTE_CONTROL=OFF) the smoke could never connect
     if(ENGINE_WITH_REMOTE_CONTROL)
-        be_add_game_control_tests(BagiMahjong SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/tests/control_smoke.py)
+        be_add_app_control_tests(BagiMahjong SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/tests/control_smoke.py)
         # Debug: about 60 s alone, about 90 to 95 s in the parallel ctest --preset macos-debug. More room than the engine's TIMEOUT:
         # several worker folders building and testing at once slow every frame
         if(Python3_FOUND)
@@ -247,7 +249,7 @@ if(ENGINE_BUILD_TESTS)
         if(MAHJONG_QA_TESTS AND Python3_FOUND)
             # tests/scenarios/*.jsonl: each file is a ctest entry BagiMahjongScenario.<file> (bagi_play.py) and BagiMahjongQaReplay.<file>
             # (the same calls with the generic checks and tests/qa/invariants.py); a new file needs no edit here
-            be_add_game_scenario_tests(BagiMahjong DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios INVARIANTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/invariants.py)
+            be_add_app_scenario_tests(BagiMahjong DIR ${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios INVARIANTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/invariants.py)
             # The game started by bagi_play.py / bagi_qa.py runs in the folder of the executable and would save the match and the choices of
             # Setup under its saves/ (the owner's Continue); an empty BAGI_MAHJONG_SAVE_DIR switches saving off (src/Mahjong/Save/CLAUDE.md).
             # The same glob as the engine's, so a new file is covered at the next configure
@@ -262,7 +264,7 @@ if(ENGINE_BUILD_TESTS)
 
     # A release can ship cooked content: a config that the cook cannot read, or reads differently from the XML, has to fail here and not
     # on the release machine (ctest entry BagiMahjongCookVerify)
-    be_add_game_cook_test(BagiMahjong)
+    be_add_app_cook_test(BagiMahjong)
 
     # Starts BagiMahjongServer on a free port and plays hands from Python over real sockets (ctest entry BagiMahjongRoomSmoke), the model is
     # BagiRoomServerSmoke of the engine. Does not build the executable (a missing one is a skip, exit code 77). The long TIMEOUT is its own: the todo

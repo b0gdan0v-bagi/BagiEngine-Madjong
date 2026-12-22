@@ -1,7 +1,7 @@
 #pragma once
 
+#include <Apps/SeatedRecords.h>
 #include <BECore/Control/JsonWriter.h>
-#include <Games/SeatedRecords.h>
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Payments.h>

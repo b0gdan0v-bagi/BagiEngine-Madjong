@@ -1,7 +1,7 @@
 #pragma once
 
+#include <Apps/SeatedRecords.h>
 #include <BECore/Types/Types.h>
-#include <Games/SeatedRecords.h>
 #include <Mahjong/Game/Payments.h>
 #include <Mahjong/Online/PointRating.h>
 #include <Mahjong/Online/Rating.h>

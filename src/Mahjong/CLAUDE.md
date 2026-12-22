@@ -4,7 +4,7 @@ Subfolders have their own `CLAUDE.md`: `Game/` (the rules), `Online/` (the room:
 
 ## MahjongGame
 
-`IGame` named `Mahjong`, scene `MahjongScene`. Owns, in this order, the `Match`, the `TableSession`, the `MatchLogWriter` (fed through the `MatchRecorder`, the statistics' sink and the `MatchUploader`), the save store and the control adapter. Save, `Continue` and `SavesAreRemembered()`: `Save/CLAUDE.md`.
+`IApp` named `Mahjong`, scene `MahjongScene`. Owns, in this order, the `Match`, the `TableSession`, the `MatchLogWriter` (fed through the `MatchRecorder`, the statistics' sink and the `MatchUploader`), the save store and the control adapter. Save, `Continue` and `SavesAreRemembered()`: `Save/CLAUDE.md`.
 
 - **Seeds:** `Start()` / `Reset()` begin a match from `std::random_device`, the only place a seed is chosen (`Start`/`Reset` and `OpenPractice`), never in the rules; `StartMatch(seed)` replays one. The upload's match id is drawn the same way, never from the seed.
 - **The log origin** (`BuildInfo.h`): `kGameVersion` is bumped by hand; `BuildId()` is the git hash read at the last `cmake --preset`, so stale until the next one.
@@ -23,7 +23,7 @@ Subfolders have their own `CLAUDE.md`: `Game/` (the rules), `Online/` (the room:
 
 ## Control API
 
-`MahjongGameControl` (`AsControllable()`) implements the engine's game control (`engine/src/Modules/Games/CLAUDE.md`): `get_state`, `list_actions`, `perform_action`, `reset`, `set_state`; an error returns before anything is written. While `IsOnlineTable()` every call answers `no_active_model` (the adapter drives the local match only). A client plays the **person seats**; after each action the adapter calls `RunComputers()`. With no person seat (`"seats": "CCCC"`) `reset` and `next_hand` play each hand to its end and the client is a spectator.
+`MahjongGameControl` (`AsControllable()`) implements the engine's game control (`engine/src/Modules/Apps/CLAUDE.md`): `get_state`, `list_actions`, `perform_action`, `reset`, `set_state`; an error returns before anything is written. While `IsOnlineTable()` every call answers `no_active_model` (the adapter drives the local match only). A client plays the **person seats**; after each action the adapter calls `RunComputers()`. With no person seat (`"seats": "CCCC"`) `reset` and `next_hand` play each hand to its end and the client is a spectator.
 
 - **`set_state`** (`MahjongSetState.h`, the only reader) starts a match from a position; seats, levels and seed kept as after `reset`. Two forms, never mixed. **Deal:** `deal` (the match log's `state`, so a copy of it) plus `handsPlayed`, `scores`, `settings`, `seed`. **Log:** `log` (a `.jsonl` text) with `until` N, replayed over the call's seats and levels, so the phase is what the prefix leaves (a cut in a claim window stays one). Any bad input is `invalid_params` naming the member or event and changes nothing, the version included. Bounds are the rules' (`Game/CLAUDE.md`, "Match"), for the log form too. The match is saved and logged, never uploaded.
 - **State** is written by `MahjongStateJson` (`WriteTableState`, shared with the online view; `kind`, `level`, `levels`, `theme` only when the caller gives them; `theme` is this machine's choice, so the online view leaves it out). It is the view of the person to act, else of the first person (`MakeTableView`), so a client never sees more than a computer could. A client reads `yourTurn`.

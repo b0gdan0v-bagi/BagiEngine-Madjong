@@ -166,9 +166,9 @@ def play_mahjong(client: BagiControlClient) -> None:
     pong = client.call("ping")
     check(pong.get("pong") is True and isinstance(pong.get("protocol"), int), f"ping answered {pong}")
 
-    games = client.call("list_games")
-    check(games.get("active") is not None, "no game is active")
-    check(any(game["name"] == "Mahjong" and game["controllable"] for game in games["games"]), f"Mahjong is not a controllable game in {games}")
+    listed = client.call("list_apps")
+    check(listed.get("active") is not None, "no app is active")
+    check(any(app["name"] == "Mahjong" and app["controllable"] for app in listed["apps"]), f"Mahjong is not a controllable app in {listed}")
 
     # The same seed, seats and hands have to give the same table (the game may have been started with a computer East: reset first)
     options = {"seed": SEED, "seats": "PCCC", "hands": SHORT_MATCH_HANDS}

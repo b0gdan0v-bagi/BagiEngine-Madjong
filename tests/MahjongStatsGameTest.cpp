@@ -430,7 +430,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongStatsGameTest, AnActionOfTheControlStopsTheCountingOfItsMatch) {
-        IControllableGame& control = *game->AsControllable();
+        IControllableApp& control = *game->AsControllable();
         ASSERT_NO_FATAL_FAILURE(Begin());
         ASSERT_NO_FATAL_FAILURE(PlayHand());
         EXPECT_FALSE(PerformActionText(control, ActionText(HandAction::MakePass())).has_value());
@@ -463,7 +463,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongStatsGameTest, AMatchOfSetStateDoesNotCount) {
-        IControllableGame& control = *game->AsControllable();
+        IControllableApp& control = *game->AsControllable();
         const String deal = JsonWith(R"({"seats": "PCCC"})", "/deal", FixedDealText(MakeFixedDeal(MakeSampleSpec())));
         const auto dealt = SetStateText(control, deal);
         ASSERT_TRUE(dealt.has_value()) << dealt.error().message.c_str();

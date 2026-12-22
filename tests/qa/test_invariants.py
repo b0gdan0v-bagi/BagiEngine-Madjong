@@ -202,7 +202,7 @@ class HandsTest(unittest.TestCase):
 
 def accepted(action, before, **outcome):
     """The answer of an accepted `perform_action` that would lead from `before` to a state of version one more."""
-    return {"game": "Mahjong", "outcome": {"applied": action, "phase": "playing", "version": before["version"] + 1, **outcome}, "version": before["version"] + 1}
+    return {"app": "Mahjong", "outcome": {"applied": action, "phase": "playing", "version": before["version"] + 1, **outcome}, "version": before["version"] + 1}
 
 
 def after_discard(before, tile):

@@ -4,13 +4,16 @@ The game also builds as a web page (Emscripten, WebGL). The SDK is installed onc
 
 ```bash
 python3.14 engine/CI/scripts/setup_emsdk.py
-cmake --preset web-release                    # threaded; output in build/web-release/bin
+cmake --preset macos-release && cmake --build --preset macos-release --target BagiMahjongCook   # the shaders: a page has no shader tool
+cmake --preset web-release -DENGINE_WEB_SHADER_DIR="$PWD/build/macos-release/cooked/BagiMahjong"   # threaded; output in build/web-release/bin
 cmake --build --preset web-release --target BagiMahjong
-python3 engine/tools/web/package.py build/web-release/bin dist --game BagiMahjong --app web/app.json   # dist/ is git-ignored
+python3 engine/tools/web/package.py build/web-release/bin dist --app BagiMahjong --web-app web/app.json   # dist/ is git-ignored
 python3 engine/tools/web/serve.py --root dist                                  # http://localhost:8080
 ```
 
-Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread`, `package.py build/web-release-single-thread/bin dist-single --game BagiMahjong --app web/app.json --single-thread`, `serve.py --root dist-single`.
+Every web preset stops at the configure without `ENGINE_WEB_SHADER_DIR` (or `ENGINE_WEB_COOKED_DIR`, "Cooked content"); the value stays in the cache of its build folder, and a changed shader is cooked again. `build_and_deploy.py` and `web_target.py` cook by themselves.
+
+Open `localhost` or an https address: the threaded page needs cross-origin isolation, which a plain `http://` host never has. The single-thread page needs no headers: the preset `web-release-single-thread`, `package.py build/web-release-single-thread/bin dist-single --app BagiMahjong --web-app web/app.json --single-thread`, `serve.py --root dist-single`.
 
 The wasm carries the network of level 8, `data/level8-classic.bin` (`docs/bot-net.md`): about 3.2 MB of it, which gzip shrinks by little.
 
@@ -44,8 +47,8 @@ Without a browser it tests the same code paths: `cmake -S . -B build/webcheck -G
 `web-release-stats` (one thread: `web-release-single-thread-stats`) is the Release page with the engine's light profiler, which counts no allocations on the web. It is built and packaged like `web-release`; `package.py` takes the preset's own folder, `build/<preset>/bin`:
 
 ```bash
-cmake --preset web-release-stats && cmake --build --preset web-release-stats --target BagiMahjong
-python3 engine/tools/web/package.py build/web-release-stats/bin dist-stats --game BagiMahjong --app web/app.json
+cmake --preset web-release-stats -DENGINE_WEB_SHADER_DIR="$PWD/build/macos-release/cooked/BagiMahjong" && cmake --build --preset web-release-stats --target BagiMahjong
+python3 engine/tools/web/package.py build/web-release-stats/bin dist-stats --app BagiMahjong --web-app web/app.json
 $PY tools/web_smoke.py --dist dist-stats --stats --expect-console "Initialized with \d+ worker threads"
 ```
 
@@ -85,7 +88,7 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 - `editor` builds `mahjong-editor` and puts it on `engine.bagiz.dev/mahjong` once the tests are green. It has no gate: the start is the yes.
 - `desktop` packs the game for macOS and Windows, `windows-tests` runs every test on the Windows PC.
 - `arena` starts a long run of the bot arena on the Windows PC; a run from the page is a real one (`docs/arena-lab.md`, "From build.bagiz.dev").
-- `artgen` orders art or sounds from the machine labelled `comfyui` and gates on the person's picks; the block is printed by `artgen.py pipeline --game-root . --title Mahjong` (`artgen/CLAUDE.md`).
+- `artgen` orders art or sounds from the machine labelled `comfyui` and gates on the person's picks; the block is printed by `artgen.py pipeline --app-root . --title Mahjong` (`artgen/CLAUDE.md`).
 - On a `todo/` branch only the builds run. A red test run publishes nothing; a commit that was tested before is not tested again.
 - **The machine needs** `python3.14`; the SDK of the machine (the top of this file; the first build installs it when it is missing); for `mahjong-web` the engine's Playwright venv of the machine, which the job installs itself when it is missing (`engine/CI/scripts/setup_web_venv.py`, "Browser smoke"; the job names no browser channel, so an installed Chrome does not count) and access to Railway ("Deploy to Railway").
 - The room server (`bagi-mahjong-rooms`) is in no pipeline: it is deployed by hand ("The room server on Railway"). When the rules or the protocol changed, it goes up together with the page.
@@ -104,14 +107,14 @@ The value stays in the cache of that build folder until it is set empty (`-DENGI
 `build_and_deploy.py` builds and packages the page in one command (not run; the rest of the block was, in a worker folder). The plain preset does it in any folder, a worker's too:
 
 ```bash
-python3.14 engine/tools/web/build_and_deploy.py --game BagiMahjong --preset web-editor          # into build/web-editor-dist
-cmake --preset web-editor && cmake --build --preset web-editor --target BagiMahjong
-python3 engine/tools/web/package.py build/web-editor/bin build/web-editor-dist --game BagiMahjong --app web/app.json
+python3.14 engine/tools/web/build_and_deploy.py --app BagiMahjong --preset web-editor          # into build/web-editor-dist
+cmake --preset web-editor -DENGINE_WEB_SHADER_DIR="$PWD/build/macos-release/cooked/BagiMahjong" && cmake --build --preset web-editor --target BagiMahjong
+python3 engine/tools/web/package.py build/web-editor/bin build/web-editor-dist --app BagiMahjong --web-app web/app.json
 python3 engine/tools/web/serve.py --root build/web-editor-dist --host 127.0.0.1                 # this machine only, http://localhost:8080
 $PY engine/tools/web/tests/web_smoke.py --dist build/web-editor-dist --expect-console "Run mode: Editor" --allow-console "Blocking on the main thread is very dangerous"
 ```
 
-In that smoke check 3 says `cannot judge` (the editor's picture moves), so it exits 1; the other checks pass (since engine 0.31.21 the saves check waits for the module to run). A script drives the page with `GameSession.launch` on `engine/tools/web/web_game.py`, `BAGI_WEB_DIST` absolute; without Playwright of its own it starts again under the engine's venv of the machine (`engine/CI/scripts/setup_web_venv.py`).
+In that smoke check 3 says `cannot judge` (the editor's picture moves), so it exits 1; the other checks pass (since engine 0.31.21 the saves check waits for the module to run). A script drives the page with `AppSession.launch` on `engine/tools/web/web_app.py`, `BAGI_WEB_DIST` absolute; without Playwright of its own it starts again under the engine's venv of the machine (`engine/CI/scripts/setup_web_venv.py`).
 
 **Works** (the worker's build, headless Chromium, a 1600x900 window; no real browser window yet):
 - The page starts in the editor with the reload notice. The hierarchy lists every node of `MahjongScene` in order. The inspector draws the canvas fields and the element tree; the game's components have no fields, only their checkbox, and a canvas's `variants` are not shown (the engine's limit). An edit in the inspector or by `scene_set` shows in the viewport at once.
@@ -123,13 +126,13 @@ In that smoke check 3 says `cannot judge` (the editor's picture moves), so it ex
 **Does not work** (what a Save writes was checked on the desktop editor with `--content-overlay`, since a page's files cannot be read):
 - A Save writes the running game's state into `SceneConfig.xml`, also with nothing edited: what the components changed (a canvas's or an element's visibility, tile pictures) becomes an override on the `<node ref>`, and a changed element brings the canvas's whole element list with it (entries `editor-play-in-editor` and `prefab-overrides-reflection`; `config/CLAUDE.md`, "Files").
 
-**The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_game.py` is the bridge, the server and a headless browser in one.
+**The desktop editor attached to a browser game.** The page dials a bridge on this machine and the editor attaches to the bridge's control port (`engine/src/Widgets/RemoteEditor/CLAUDE.md`, "Trying it by hand", has the steps with a browser of your own). `web_app.py` is the bridge, the server and a headless browser in one.
 
 ```bash
-cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
-python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --game BagiMahjong --app web/app.json
+cmake --preset web-debug -DENGINE_WEB_SHADER_DIR="$PWD/build/macos-release/cooked/BagiMahjong" && cmake --build --preset web-debug --target BagiMahjong
+python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --app BagiMahjong --web-app web/app.json
 cmake --build --preset macos-debug --target BagiMahjong                                       # the editor
-BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" engine/tools/web/web_game.py --control --headless --control-port=8765   # stays running
+BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" engine/tools/web/web_app.py --control --headless --control-port=8765   # stays running
 # in another terminal; the editor runs a game of its own, so keep it off saves/ and logs/
 BAGI_MAHJONG_SAVE_DIR= BAGI_MAHJONG_LOG_DIR= build/macos-debug/bin/BagiMahjong --editor --attach=ws://127.0.0.1:8765
 ```
@@ -141,7 +144,7 @@ Seen with a headless editor (a windowed one was not tried):
 | a `web-debug` page (the game) | the tree, the components, a click on the picture that selects a node, a field and a layer edit that show in the page, Save (`kept only in the page's memory`); after the page quits the editor stays, read-only. No warning in either log | nothing found |
 | a `web-editor` page | the tree, the components, a field edit, Save (the page's own unsaved mark clears) | a click on the picture, refused: that page's picture is its whole editor window |
 
-`engine/tools/control/tests/attach_smoke.py --exe build/macos-debug/bin/BagiMahjong --game-exe engine/tools/web/web_game.py` (with `PATH` and `BAGI_WEB_DIST` as above and the two empty variables) prints `attach: FAILED` for this game: it passes the pick, the edit and the Save, then looks for the hierarchy's search field, which the reveal of the picked node has scrolled out of view in a tree as long as this one. A copy that scrolls back first passed to the end.
+`engine/tools/control/tests/attach_smoke.py --exe build/macos-debug/bin/BagiMahjong --app-exe engine/tools/web/web_app.py` (with `PATH` and `BAGI_WEB_DIST` as above and the two empty variables) prints `attach: FAILED` for this game: it passes the pick, the edit and the Save, then looks for the hierarchy's search field, which the reveal of the picked node has scrolled out of view in a tree as long as this one. A copy that scrolls back first passed to the end.
 
 ## The editor page on engine.bagiz.dev
 

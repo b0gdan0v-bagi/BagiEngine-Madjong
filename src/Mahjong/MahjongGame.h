@@ -1,7 +1,7 @@
 #pragma once
 
+#include <Apps/IApp.h>
 #include <Events/SubscriptionHolder.h>
-#include <Games/IGame.h>
 #include <Mahjong/Game/MahjongSettings.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/TableSession.h>
@@ -28,7 +28,7 @@ namespace BECore::Mahjong {
     inline constexpr StringView kDefaultLanguage = "en";
 
     /**
-     * @brief The `IGame` of mahjong: it owns the `Match` and the `TableSession` over it, which every front end drives.
+     * @brief The `IApp` of mahjong: it owns the `Match` and the `TableSession` over it, which every front end drives.
      *
      * Components reach it through `GetActive()` and change the match only through `GetSession()`. The seed of a match is chosen here
      * (`std::random_device`), never in the rules, which only see it: `StartMatch(seed)` is the seam of a test and of the control API.
@@ -37,7 +37,7 @@ namespace BECore::Mahjong {
      * neither**. `GetSettings()`, `GetSeats()`, `GetLevels()`, the language, the theme, the hints mode and the animation speed are kept across
      * `Reset()` and `StartMatch`. Contracts of each part: `src/Mahjong/CLAUDE.md`.
      */
-    class MahjongGame : public IGame, public SubscriptionHolder {
+    class MahjongGame : public IApp, public SubscriptionHolder {
         BE_CLASS(MahjongGame)
     public:
         MahjongGame();
@@ -47,11 +47,11 @@ namespace BECore::Mahjong {
         PoolString GetSceneName() const override;
 
         /// The adapter of the control API (`MahjongGameControl.h`).
-        IControllableGame* AsControllable() override;
+        IControllableApp* AsControllable() override;
 
 #if BE_WITH_EDITOR
         /// The cheat commands and the debug panel of the editor (`Editor/CLAUDE.md`).
-        void RegisterEditorTools(GameEditorTools& tools) override;
+        void RegisterEditorTools(AppEditorTools& tools) override;
         /// The events of the local match as the save keeps them (`MatchRecorder::Events`): empty for a match that is not recorded.
         const Vector<MatchLogEvent>& GetRecordedEvents() const {
             return _recorder.Events();

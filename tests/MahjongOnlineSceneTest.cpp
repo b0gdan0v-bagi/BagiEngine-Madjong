@@ -488,7 +488,7 @@ namespace BECore::Mahjong::Tests {
         ClipboardFrame();
         ASSERT_TRUE(CoreManager::GetClipboard().HasPending());
 
-        GameManager::GetInstance().Shutdown();
+        AppManager::GetInstance().Shutdown();
         EngineEnvironment::UseSceneManager({});
         _manager.Reset();
         ASSERT_EQ(MahjongOnlineComponent::GetActive(), nullptr) << "the component is gone, the read is not";
@@ -798,9 +798,9 @@ namespace BECore::Mahjong::Tests {
 
         /// The game object made again, as a restart of the program does: the scene stays, the game starts on the same folder and its client on a new transport.
         void RestartTheGame() {
-            GameManager::GetInstance().Shutdown();
+            AppManager::GetInstance().Shutdown();
             _links.links.clear();
-            GameManager::GetInstance().Initialize();
+            AppManager::GetInstance().Initialize();
             _game = MahjongGame::GetActive();
             ASSERT_NE(_game, nullptr);
             ASSERT_TRUE(_game->SetOnlineSettings(ClientSettings()));

@@ -14,15 +14,15 @@ namespace BECore::Mahjong {
         constexpr StringView kKeyRules = "rules";
 
         std::unexpected<ControlError> NoMatchStarted() {
-            return std::unexpected(MakeControlError(GameControlErrors::kNoActiveModel, "no match has been started"));
+            return std::unexpected(MakeControlError(AppControlErrors::kNoActiveModel, "no match has been started"));
         }
 
         std::unexpected<ControlError> InARoom() {
-            return std::unexpected(MakeControlError(GameControlErrors::kNoActiveModel, "the game is playing in an online room"));
+            return std::unexpected(MakeControlError(AppControlErrors::kNoActiveModel, "the game is playing in an online room"));
         }
 
         std::unexpected<ControlError> IllegalAction(String message) {
-            return std::unexpected(MakeControlError(GameControlErrors::kIllegalAction, std::move(message)));
+            return std::unexpected(MakeControlError(AppControlErrors::kIllegalAction, std::move(message)));
         }
 
         /// The seat the client sees through: the person who has to act, else the first person, else kNoSeat (a spectator).

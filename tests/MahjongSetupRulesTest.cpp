@@ -132,7 +132,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
         ASSERT_TRUE(ClickElement("Setup", "SetupRules"));
         Draw();
-        ASSERT_TRUE(Require(Require(Element("Setup", "SetupRules")).Cast<UIDropdown>()).IsOpen());
+        ASSERT_TRUE(Require(Require(Element("Setup", "SetupRules")).Cast<UIDropdown>()).IsPopupOpen());
         ASSERT_TRUE(ClickElement("Setup", "SetupRules2"));
         Draw();
         EXPECT_EQ(PendingRules(), String(OfferedRulePresets()[2].preset));

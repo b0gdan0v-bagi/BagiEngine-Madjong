@@ -10,7 +10,7 @@
             "kind": "web",
             "prefer": "release",
             "target": "BagiMahjong",
-            "after": [["{python}", "engine/tools/web/package.py", "{bin}", "dist", "--game", "BagiMahjong", "--app", "web/app.json"]],
+            "after": [["{python}", "engine/tools/web/package.py", "{bin}", "dist", "--app", "BagiMahjong", "--web-app", "web/app.json"]],
             "run": ["{python}", "engine/tools/web/serve.py", "--root", "dist"],
             "url": "http://localhost:8080"
         },

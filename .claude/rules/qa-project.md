@@ -49,11 +49,11 @@ An uncut recording is cut first with `bagi_qa.py shrink`, or the report says why
 
 ### A browser game
 
-The product is `engine/tools/web/web_game.py` as `launch(exe=...)` (`engine/.claude/rules/control-web-link.md`) over a `web-debug` page; SDK and venv: `docs/web.md`. From the root:
+The product is `engine/tools/web/web_app.py` as `launch(exe=...)` (`engine/.claude/rules/control-web-link.md`) over a `web-debug` page; SDK, venv and the shaders' cook: `docs/web.md`. From the root:
 
 ```bash
-cmake --preset web-debug && cmake --build --preset web-debug --target BagiMahjong
-python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --game BagiMahjong --app web/app.json
+cmake --preset web-debug -DENGINE_WEB_SHADER_DIR="$PWD/build/macos-release/cooked/BagiMahjong" && cmake --build --preset web-debug --target BagiMahjong
+python3 engine/tools/web/package.py build/web-debug/bin build/web-control-dist/mahjong --app BagiMahjong --web-app web/app.json
 PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/mahjong" python3 <the session's script>
 ```
 
@@ -61,7 +61,7 @@ PATH="$PWD/build/web-venv/bin:$PATH" BAGI_WEB_DIST="$PWD/build/web-control-dist/
 - Exit 77 / `SKIPPED:`: the charter is skipped.
 - No `set_window` (`--window` / `--density` in `extra`), no `--editor`; fresh storage each launch (the tester question over `Home`).
 - A page slower than `DEFAULT_STARTUP_TIMEOUT` is an `engine` entry.
-- A finding is replayed on the desktop first; one only in the page: `bagi_qa.py replay --exe engine/tools/web/web_game.py` above, its scenario only in `bug-<short>-repro.md`, never `tests/scenarios/`; area `engine` if the cause is the bridge, page or engine.
+- A finding is replayed on the desktop first; one only in the page: `bagi_qa.py replay --exe engine/tools/web/web_app.py` above, its scenario only in `bug-<short>-repro.md`, never `tests/scenarios/`; area `engine` if the cause is the bridge, page or engine.
 
 ## Invariants
 

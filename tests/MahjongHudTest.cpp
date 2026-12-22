@@ -761,7 +761,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         const auto* dropdown = Require(Element("Setup", "SetupRules")).Cast<UIDropdown>();
         ASSERT_NE(dropdown, nullptr);
-        ASSERT_TRUE(dropdown->IsOpen());
+        ASSERT_TRUE(dropdown->IsPopupOpen());
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             Draw();
@@ -1659,11 +1659,11 @@ namespace BECore::Mahjong::Tests {
         Draw();
         const auto* dropdown = Require(Element("Setup", "SeatLevel3")).Cast<UIDropdown>();
         ASSERT_NE(dropdown, nullptr);
-        ASSERT_TRUE(dropdown->IsOpen());
+        ASSERT_TRUE(dropdown->IsPopupOpen());
         ASSERT_TRUE(ClickElement("Setup", "Seat3Level7"));
         Draw();
 
-        EXPECT_FALSE(dropdown->IsOpen());
+        EXPECT_FALSE(dropdown->IsPopupOpen());
         EXPECT_EQ(Hud()->PendingLevels()[3], ComputerLevel{7});
         EXPECT_EQ(SeatLevelVar(3), "7");
         EXPECT_EQ(Text("Setup", "SeatLevel3"), "7");
@@ -1731,7 +1731,7 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(seat);
             ASSERT_TRUE(ClickElement("Setup", Format("SeatLevel{}", seat).c_str()));
             Draw();
-            ASSERT_TRUE(Require(Require(Element("Setup", Format("SeatLevel{}", seat).c_str())).Cast<UIDropdown>()).IsOpen());
+            ASSERT_TRUE(Require(Require(Element("Setup", Format("SeatLevel{}", seat).c_str())).Cast<UIDropdown>()).IsPopupOpen());
             ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
                 SCOPED_TRACE(language.ToStringView().data());
                 Draw();
@@ -1897,7 +1897,7 @@ namespace BECore::Mahjong::Tests {
         Draw();
         EXPECT_EQ(_game->GetMatch().HandsTotal(), 8);
 
-        IControllableGame* control = _game->AsControllable();
+        IControllableApp* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
         ASSERT_TRUE(ResetText(*control, R"({"hands": 16})").has_value());
         Draw();
@@ -1946,7 +1946,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongHudTest, AControlResetAndAControlActionCloseThePanel) {
-        IControllableGame* control = _game->AsControllable();
+        IControllableApp* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
         _game->Start();
         Draw();
@@ -2206,7 +2206,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongHudTest, ANewMatchAControlResetAndAControlActionCloseThePage) {
-        IControllableGame* control = _game->AsControllable();
+        IControllableApp* control = _game->AsControllable();
         ASSERT_NE(control, nullptr);
         _game->Start();
         _game->CloseSetup();

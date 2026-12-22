@@ -27,7 +27,7 @@ ARTGEN = ENGINE / "tools" / "artgen" / "artgen.py"
 
 def check(game_root: Path) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-B", str(ARTGEN), "pipeline", "--check", str(REPOSITORY / "pipelines.toml"),
-                           "--game-root", str(game_root)], stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8",
+                           "--app-root", str(game_root)], stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8",
                           timeout=30, check=False)
 
 
