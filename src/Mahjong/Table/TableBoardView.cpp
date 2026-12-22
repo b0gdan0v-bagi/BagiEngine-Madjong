@@ -35,6 +35,10 @@ namespace BECore::Mahjong {
             static constexpr auto lastDiscard = "lastDiscard"_intern;
             static constexpr auto turnedLeft = "turnedLeft"_intern;
             static constexpr auto turnedRight = "turnedRight"_intern;
+            static constexpr auto claimTop = "claimTop"_intern;
+            static constexpr auto claimRight = "claimRight"_intern;
+            static constexpr auto claimBottom = "claimBottom"_intern;
+            static constexpr auto claimLeft = "claimLeft"_intern;
         };
 
         struct Prefabs {
@@ -159,6 +163,17 @@ namespace BECore::Mahjong {
             }
         }
 
+        /// The state of the claimed tile's bar: the side of the unturned prefab that a turn of `rotation` brings to the screen side @p edge
+        PoolString ClaimState(Edge edge, float rotation) {
+            // Both lists go clockwise from the top, so a quarter turn of the tile takes each side to the next
+            constexpr Edge kSides[] = {Edge::Top, Edge::Right, Edge::Bottom, Edge::Left};
+            static const PoolString kStates[] = {States::claimTop, States::claimRight, States::claimBottom, States::claimLeft};
+            constexpr size_t kCount = eastl::size(kSides);
+            const auto quarters = static_cast<size_t>(std::lround(rotation / 90.0f));
+            const auto side = static_cast<size_t>(eastl::find(eastl::begin(kSides), eastl::end(kSides), edge) - eastl::begin(kSides));
+            return kStates[(side + kCount - quarters % kCount) % kCount];
+        }
+
         /// Puts a wall stack on the zone of its side of the ring
         void PlaceStack(int stack, SlotShown& shown) {
             const WallCell cell = WallCellOf(stack);
@@ -221,6 +236,9 @@ namespace BECore::Mahjong {
                 // A turned tile's shadow has to fall down and to the right all the same
                 shown.Add(slot.rotation == kLeftSeatRotation, States::turnedLeft);
                 shown.Add(slot.rotation == kRightSeatRotation, States::turnedRight);
+                if (slot.claimEdge != Edge::None) {
+                    shown.Add(true, ClaimState(slot.claimEdge, slot.rotation));
+                }
                 if (slot.role == SlotRole::HandTile && slot.seat == viewer) {
                     if (static_cast<size_t>(slot.index) < table.marks.size()) {
                         AddMarks(table.marks[static_cast<size_t>(slot.index)], shown);
@@ -315,7 +333,7 @@ namespace BECore::Mahjong {
     }
 
     bool IsBoardSlot(const TileSlot& slot, Seat viewer) {
-        return (slot.role == SlotRole::HandTile && slot.seat == viewer) || slot.role == SlotRole::DiscardTile || slot.role == SlotRole::WallStack;
+        return slot.role != SlotRole::HandTile || slot.seat == viewer;
     }
 
     bool WriteTableBoardView(const TableBoardInput& table, BoardView& view) {

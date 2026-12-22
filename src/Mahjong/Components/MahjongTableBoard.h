@@ -59,22 +59,27 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool Shows(const TableBoardInput& table) const;
 
     private:
-        /// Where the pile of one screen position lies: the grid of `kDiscardsPerRow` columns and its rows
-        struct Pile {
-            Rect first;  // the slot of the first tile, as seen
+        /// Where the cells of one grid zone lie: a pile, a meld or a bonus row
+        struct Block {
+            Rect first;  // the slot of the tile of index 0, as seen
             float rotation = 0.0f;
-            float rowPitch = 0.0f;
-            int rows = 0;
+            Vec2 pitch;  // from a cell to the next one, along the zone's own axes
+            int columns = 0;
+            int rows = 0;  // 0: the block has no tile and its zone stays as it was
+            bool flipX = false;
+            bool flipY = false;
 
-            [[nodiscard]] bool operator==(const Pile&) const = default;
+            [[nodiscard]] bool operator==(const Block&) const = default;
         };
 
-        /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, the piles by screen position and the
-        /// wall ring
+        /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, the wall ring and the grids by
+        /// screen position
         struct Geometry {
             Rect first;
             float pitch = 0.0f;
-            Array<Pile, kSeatCount> piles{};
+            Array<Block, kSeatCount> piles{};
+            Array<Array<Block, kMaxMelds>, kSeatCount> melds{};
+            Array<Block, kSeatCount> bonus{};
             Rect wall;
 
             [[nodiscard]] bool operator==(const Geometry&) const = default;
@@ -107,12 +112,17 @@ namespace BECore::Mahjong {
         };
 
         [[nodiscard]] static Published Describe(const TableLayout& layout);
+        /// Takes into @p pile the slot of the tile of cell @p cell of a seat's pile; the cells come in order
+        static void AddToPile(Block& pile, const TileSlot& slot, int cell);
+        /// Takes into @p strip the slot of the tile @p index of a meld or a bonus row; the tiles come in order. The grid has @p capacity
+        /// columns, so a tile keeps its cell as its row grows
+        static void AddToStrip(Block& strip, const TileSlot& slot, int index, int capacity);
         template <typename Layout>
         static bool FindZone(const SceneNode& board, PoolString name, Zone<Layout>& zone);
         /// Puts the first slot of @p zone on @p slot, the next ones @p pitch further
         static void WriteRow(const Zone<RowZoneComponent>& zone, const Rect& slot, float pitch);
-        /// Puts the cells of @p zone on those of @p pile
-        static void WritePile(const Zone<GridZoneComponent>& zone, const Pile& pile);
+        /// Puts the cells of @p zone on those of @p block
+        static void WriteBlock(const Zone<GridZoneComponent>& zone, const Block& block);
         /// Puts the four sides of the ring on @p ring
         void WriteWall(const Rect& ring);
         /// Puts the slot of `Source` where @p from is, turned as it is
@@ -121,7 +131,9 @@ namespace BECore::Mahjong {
         IntrusivePtr<ItemBoardComponent> _board;
         Zone<RowZoneComponent> _hand;
         Zone<RowZoneComponent> _source;
-        Array<Zone<GridZoneComponent>, kSeatCount> _piles;  // by screen position
+        Array<Zone<GridZoneComponent>, kSeatCount> _piles;  // by screen position, as the melds and bonus rows
+        Array<Array<Zone<GridZoneComponent>, kMaxMelds>, kSeatCount> _melds;
+        Array<Zone<GridZoneComponent>, kSeatCount> _bonus;
         Zone<RowZoneComponent> _wallTop;
         Zone<RowZoneComponent> _wallBottom;
         Zone<GridZoneComponent> _wallRight;

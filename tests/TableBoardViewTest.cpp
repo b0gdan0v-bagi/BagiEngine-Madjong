@@ -1,5 +1,7 @@
 #include <Mahjong/Table/TableBoardView.h>
+#include <cmath>
 #include <gtest/gtest.h>
+#include <numbers>
 #include <tests/HandTestSupport.h>
 #include <tests/ShippedTableLayout.h>
 
@@ -126,14 +128,14 @@ namespace BECore::Mahjong::Tests {
         ExpectNoKeyTwice(table.view);
     }
 
-    TEST(TableBoardViewTest, ByDefaultTheViewHoldsTheViewersHandThePilesAndTheWall) {
+    TEST(TableBoardViewTest, ByDefaultTheViewHoldsAllButTheOtherSeatsHands) {
         Writer table;
         table.holds = &IsBoardSlot;
         table.Write(TableState());
 
-        ASSERT_EQ(table.view.items.size(), 4u + 3u + 2u);
+        ASSERT_EQ(table.view.items.size(), 4u + 1u + 4u + 3u + 3u + 2u) << "the hand, the bonus tile, both melds, the piles and the wall";
         for (const BoardViewItem& item : table.view.items) {
-            EXPECT_TRUE(item.zone == Hand(0) || item.zone == Discards(0) || item.zone == Discards(2) || item.zone == TableBoardZones::wallTop) << item.zone.CStr();
+            EXPECT_TRUE(item.zone != Hand(1) && item.zone != Hand(2)) << item.zone.CStr();
         }
         EXPECT_TRUE(table.At(Hand(0), 0)->prefab.Empty()) << "the board's own";
         EXPECT_EQ(table.At(Discards(0), 0)->prefab, "nodes/MahjongTile"_intern);
@@ -193,6 +195,59 @@ namespace BECore::Mahjong::Tests {
         ASSERT_EQ(table.At(Discards(0), 1)->states.size(), 2u);
         EXPECT_EQ(table.At(Discards(0), 1)->states[0], "pending"_intern);
         EXPECT_EQ(table.At(Discards(0), 1)->states[1], "lastDiscard"_intern);
+    }
+
+    TEST(TableBoardViewTest, TheClaimedTileOfASetNamesTheSideOfItsPrefabThatFacesTheSeatItCameFrom) {
+        // The sides of a tile and where each points from its centre, x to the right and y down
+        struct Side {
+            Edge edge;
+            PoolString state;
+            float x;
+            float y;
+        };
+        const Side sides[] = {{Edge::Left, "claimLeft"_intern, -1.0f, 0.0f},
+                              {Edge::Right, "claimRight"_intern, 1.0f, 0.0f},
+                              {Edge::Top, "claimTop"_intern, 0.0f, -1.0f},
+                              {Edge::Bottom, "claimBottom"_intern, 0.0f, 1.0f}};
+        for (Seat owner = 0; owner < kSeatCount; ++owner) {
+            for (int offset = 1; offset < kSeatCount; ++offset) {
+                HandState state = TableState();
+                const auto from = static_cast<Seat>((owner + offset) % kSeatCount);
+                for (PlayerHand& held : state.hands) {
+                    held.melds.clear();
+                }
+                state.hands[owner].melds = {Meld{.kind = MeldKind::Pung, .first = T("3s"), .from = from, .fromDiscard = true, .claimed = T("3s")}};
+                Writer table;
+                table.Write(state);
+
+                const HandModel hand = HandModel::ForDisplay(state);
+                const TableLayout layout = MakeTableLayout(InputOfModel(hand));
+                int claimed = 0;
+                for (const TileSlot& slot : layout.slots) {
+                    if (slot.role != SlotRole::MeldTile) {
+                        continue;
+                    }
+                    const BoardViewItem* item = table.At(MeldZone(SeatPosition(layout.viewer, slot.seat), 0), slot.part);
+                    ASSERT_NE(item, nullptr);
+                    for (const Side& side : sides) {
+                        const bool named = eastl::find(item->states.begin(), item->states.end(), side.state) != item->states.end();
+                        if (!named) {
+                            continue;
+                        }
+                        ++claimed;
+                        // The side of the prefab, turned as the tile is, points where the slot's edge is
+                        const float radians = slot.rotation * std::numbers::pi_v<float> / 180.0f;
+                        const float x = side.x * std::cos(radians) - side.y * std::sin(radians);
+                        const float y = side.x * std::sin(radians) + side.y * std::cos(radians);
+                        const auto wanted = eastl::find_if(eastl::begin(sides), eastl::end(sides), [&](const Side& other) { return other.edge == slot.claimEdge; });
+                        ASSERT_NE(wanted, eastl::end(sides)) << "a bar on a tile that was not claimed";
+                        EXPECT_NEAR(x, wanted->x, 1e-3f) << "seat " << owner << " from " << from;
+                        EXPECT_NEAR(y, wanted->y, 1e-3f) << "seat " << owner << " from " << from;
+                    }
+                }
+                EXPECT_EQ(claimed, 1) << "seat " << owner << " from " << from;
+            }
+        }
     }
 
     TEST(TableBoardViewTest, AFaceUpTileKeepsItsKeyWhileItKeepsItsSlotAndFace) {

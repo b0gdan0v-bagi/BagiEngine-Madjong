@@ -50,8 +50,14 @@ namespace BECore::Mahjong {
             return false;
         }
         for (int position = 0; position < kSeatCount; ++position) {
-            if (!FindZone(*node, TableBoardZones::Side(position).discards, _piles[position])) {
+            const TableBoardSideZones& side = TableBoardZones::Side(position);
+            if (!FindZone(*node, side.discards, _piles[position]) || !FindZone(*node, side.bonus, _bonus[position])) {
                 return false;
+            }
+            for (int meld = 0; meld < kMaxMelds; ++meld) {
+                if (!FindZone(*node, side.melds[static_cast<size_t>(meld)], _melds[position][meld])) {
+                    return false;
+                }
             }
         }
         _board = node->GetComponent<ItemBoardComponent>();
@@ -67,35 +73,60 @@ namespace BECore::Mahjong {
         int lastIndex = 0;
         Array<int, kSeatCount> discards{};
         for (const TileSlot& slot : layout.slots) {
-            if (slot.role == SlotRole::DiscardTile) {
-                const int position = SeatPosition(layout.viewer, slot.seat);
-                Pile& pile = geometry.piles[position];
-                const int cell = discards[position]++;
-                if (cell == 0) {
-                    pile.first = slot.rect;
-                    pile.rotation = slot.rotation;
-                    pile.rowPitch = UprightRect(slot.rect, slot.rotation).h;
-                } else if (cell == kDiscardsPerRow) {
-                    // A row runs along one axis of the screen and the next row lies off along the other
-                    const bool turned = pile.rotation != 0.0f;
-                    pile.rowPitch = std::abs(turned ? slot.rect.x - pile.first.x : slot.rect.y - pile.first.y);
-                }
-                pile.rows = cell / kDiscardsPerRow + 1;
-                continue;
-            }
-            if (slot.role != SlotRole::HandTile || slot.seat != layout.viewer || slot.index < 0) {
-                continue;
-            }
-            if (slot.index == 0) {
-                geometry.first = slot.rect;
-            }
-            if (slot.index >= lastIndex) {
-                last = slot.rect;
-                lastIndex = slot.index;
+            const int position = SeatPosition(layout.viewer, slot.seat);
+            switch (slot.role) {
+                case SlotRole::DiscardTile:
+                    AddToPile(geometry.piles[position], slot, discards[position]++);
+                    break;
+                case SlotRole::MeldTile:
+                    AddToStrip(geometry.melds[position][slot.index], slot, slot.part, MeldTileCount(MeldKind::Kong));
+                    break;
+                case SlotRole::BonusTile:
+                    AddToStrip(geometry.bonus[position], slot, slot.index, kMaxBonusTiles);
+                    break;
+                case SlotRole::HandTile:
+                    if (slot.seat != layout.viewer || slot.index < 0) {
+                        break;
+                    }
+                    if (slot.index == 0) {
+                        geometry.first = slot.rect;
+                    }
+                    if (slot.index >= lastIndex) {
+                        last = slot.rect;
+                        lastIndex = slot.index;
+                    }
+                    break;
+                case SlotRole::WallStack:
+                    break;
             }
         }
         geometry.pitch = lastIndex > 0 ? (last.x - geometry.first.x) / static_cast<float>(lastIndex) : 0.0f;
         return published;
+    }
+
+    void MahjongTableBoard::AddToPile(Block& pile, const TileSlot& slot, int cell) {
+        if (cell == 0) {
+            const Rect upright = UprightRect(slot.rect, slot.rotation);
+            // The layout lays the rows of a turned pile from the outer side of its block, which is the bottom of the grid's own frame
+            pile = {.first = slot.rect, .rotation = slot.rotation, .pitch = {upright.w, upright.h}, .columns = kDiscardsPerRow, .flipY = slot.rotation != 0.0f};
+        } else if (cell == kDiscardsPerRow) {
+            // A row runs along one axis of the screen and the next row lies off along the other
+            pile.pitch.y = std::abs(slot.rotation != 0.0f ? slot.rect.x - pile.first.x : slot.rect.y - pile.first.y);
+        }
+        // As many rows as the pile has, so the grid squeezes none: the pitch is the layout's squeeze already
+        pile.rows = cell / kDiscardsPerRow + 1;
+    }
+
+    void MahjongTableBoard::AddToStrip(Block& strip, const TileSlot& slot, int index, int capacity) {
+        if (index == 0) {
+            const Rect upright = UprightRect(slot.rect, slot.rotation);
+            // A side strip runs down the screen for both seats, which is backwards along the row of the right one as it is turned
+            strip = {.first = slot.rect, .rotation = slot.rotation, .pitch = {upright.w, upright.h}, .columns = capacity, .rows = 1, .flipX = slot.rotation == kRightSeatRotation};
+        } else if (index == 1) {
+            strip.pitch.x = std::abs(slot.rotation != 0.0f ? slot.rect.y - strip.first.y : slot.rect.x - strip.first.x);
+        }
+        // Past what the rules allow the layout squeezes the strip, and the grid must not wrap it
+        strip.columns = eastl::max(strip.columns, index + 1);
     }
 
     void MahjongTableBoard::WriteRow(const Zone<RowZoneComponent>& zone, const Rect& slot, float pitch) {
@@ -106,30 +137,27 @@ namespace BECore::Mahjong {
         zone.layout->SetGap({pitch - slot.w, 0.0f});
     }
 
-    void MahjongTableBoard::WritePile(const Zone<GridZoneComponent>& zone, const Pile& pile) {
-        if (pile.rows == 0) {
+    void MahjongTableBoard::WriteBlock(const Zone<GridZoneComponent>& zone, const Block& block) {
+        if (block.rows == 0) {
             return;
         }
-        const Rect slot = UprightRect(pile.first, pile.rotation);
-        const float rowsSpan = static_cast<float>(pile.rows - 1) * pile.rowPitch;
-        const Vec2 box{static_cast<float>(kDiscardsPerRow) * slot.w, rowsSpan + slot.h};
-        // The layout lays the rows of a turned pile from the outer side of its block, which is the bottom of the grid's own frame
-        const bool turned = pile.rotation != 0.0f;
-        // From the centre of the first cell to that of the grid, in the zone's frame, then turned as the zone is
-        Vec2 toCentre{(box.x - slot.w) * 0.5f, (turned ? -rowsSpan : rowsSpan) * 0.5f};
-        if (pile.rotation == kLeftSeatRotation) {
+        const Rect slot = UprightRect(block.first, block.rotation);
+        const Vec2 span{static_cast<float>(block.columns - 1) * block.pitch.x, static_cast<float>(block.rows - 1) * block.pitch.y};
+        const Vec2 box{span.x + slot.w, span.y + slot.h};
+        // From the centre of the cell of index 0 to that of the grid, in the zone's frame, then turned as the zone is
+        Vec2 toCentre{(block.flipX ? -span.x : span.x) * 0.5f, (block.flipY ? -span.y : span.y) * 0.5f};
+        if (block.rotation == kLeftSeatRotation) {
             toCentre = {-toCentre.y, toCentre.x};
-        } else if (pile.rotation == kRightSeatRotation) {
+        } else if (block.rotation == kRightSeatRotation) {
             toCentre = {toCentre.y, -toCentre.x};
         }
-        zone.transform->SetPosition({RectCentreX(pile.first) + toCentre.x - box.x * 0.5f, RectCentreY(pile.first) + toCentre.y - box.y * 0.5f, 0.0f});
-        zone.transform->SetRotationDegrees(pile.rotation);
+        zone.transform->SetPosition({RectCentreX(block.first) + toCentre.x - box.x * 0.5f, RectCentreY(block.first) + toCentre.y - box.y * 0.5f, 0.0f});
+        zone.transform->SetRotationDegrees(block.rotation);
         zone.rect->SetSize(box);
         zone.layout->SetSlotSize({slot.w, slot.h});
-        zone.layout->SetGap({0.0f, pile.rowPitch - slot.h});
-        // As many rows as the pile has, so the grid squeezes none: the pitch is the layout's squeeze already
-        zone.layout->SetGrid(kDiscardsPerRow, pile.rows);
-        zone.layout->SetFlip(false, turned);
+        zone.layout->SetGap({block.pitch.x - slot.w, block.pitch.y - slot.h});
+        zone.layout->SetGrid(block.columns, block.rows);
+        zone.layout->SetFlip(block.flipX, block.flipY);
     }
 
     void MahjongTableBoard::WriteWall(const Rect& ring) {
@@ -183,7 +211,11 @@ namespace BECore::Mahjong {
         if (moved) {
             WriteRow(_hand, now.geometry.first, now.geometry.pitch);
             for (int position = 0; position < kSeatCount; ++position) {
-                WritePile(_piles[position], now.geometry.piles[position]);
+                WriteBlock(_piles[position], now.geometry.piles[position]);
+                WriteBlock(_bonus[position], now.geometry.bonus[position]);
+                for (int meld = 0; meld < kMaxMelds; ++meld) {
+                    WriteBlock(_melds[position][meld], now.geometry.melds[position][meld]);
+                }
             }
             WriteWall(now.geometry.wall);
         }

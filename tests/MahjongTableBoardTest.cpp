@@ -187,6 +187,105 @@ namespace BECore::Mahjong::Tests {
                 }
             }
 
+            /// One tile of a meld or a bonus row as the layout has it, and where the board keeps it
+            struct StripSlot {
+                TileSlot slot;
+                PoolString zone;
+                int index = 0;
+                uint32_t key = 0;
+            };
+
+            /// Every meld and bonus slot of the last drawn layout, with the key of its item; 0 where the board has none
+            Vector<StripSlot> StripSlots() const {
+                const TableLayout& layout = _table->GetLayout();
+                Vector<StripSlot> slots;
+                for (const TileSlot& slot : layout.slots) {
+                    if (slot.role != SlotRole::MeldTile && slot.role != SlotRole::BonusTile) {
+                        continue;
+                    }
+                    const TableBoardSideZones& side = TableBoardZones::Side(SeatPosition(layout.viewer, slot.seat));
+                    const bool meld = slot.role == SlotRole::MeldTile;
+                    StripSlot found{.slot = slot, .zone = meld ? side.melds[static_cast<size_t>(slot.index)] : side.bonus, .index = meld ? slot.part : slot.index};
+                    TileBoard()->VisitShownItems([&](const BoardItemShown& item) {
+                        if (item.zone == found.zone && item.index == found.index) {
+                            found.key = item.key;
+                        }
+                    });
+                    slots.push_back(found);
+                }
+                return slots;
+            }
+
+            /// Each meld and bonus tile of the layout has an item turned as its slot and as large, on it
+            void ExpectStripsOnTheSlots(const char* what) const {
+                const Vector<StripSlot> slots = StripSlots();
+                size_t items = 0;
+                for (int position = 0; position < kSeatCount; ++position) {
+                    const TableBoardSideZones& side = TableBoardZones::Side(position);
+                    items += ItemsIn(side.bonus);
+                    for (const PoolString& meld : side.melds) {
+                        items += ItemsIn(meld);
+                    }
+                }
+                EXPECT_EQ(items, slots.size()) << what;
+                for (const StripSlot& strip : slots) {
+                    ASSERT_NE(strip.key, 0u) << what << ": " << strip.zone.CStr() << " " << strip.index;
+                    const SceneNode* node = TileBoard()->FindItemNode(strip.key);
+                    ASSERT_NE(node, nullptr);
+                    EXPECT_TRUE(SameRect(ItemRect(strip.key), UprightRect(strip.slot.rect, strip.slot.rotation), kPixel)) << what << ": " << strip.zone.CStr() << " " << strip.index;
+                    EXPECT_NEAR(std::remainder(node->FindTransform()->GetRotationDegrees() - strip.slot.rotation, 360.0f), 0.0f, kPixel) << what << ": " << strip.zone.CStr();
+                }
+            }
+
+            /// The kind of the meld `index` of `seat` where every seat has `perSeat` sets: no kind is in two, as a set holds four tiles of each
+            static Tile KindOfSet(Seat seat, int index, int perSeat) {
+                return Tile(static_cast<uint8_t>(seat * perSeat + index));
+            }
+
+            /// The name of the face of @p tile
+            static PoolString FaceOf(Tile tile) {
+                return PoolString::Intern(SpriteName(tile).substr(StringView(kSpritePrefix).size()));
+            }
+
+            /// Every seat with four kongs, the first of them concealed, and `bonus` bonus tiles by seat
+            HandModel ModelWithSets(const Array<int, kSeatCount>& bonus) const {
+                HandState state = MakeModel(SpecOf(kPlainHand, "5p")).Capture();
+                state.drawnTile = Tile{};
+                const char* const flowers[] = {"F1", "F2", "F3", "F4", "T1", "T2", "T3", "T4"};
+                int next = 0;
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    PlayerHand& held = state.hands[seat];
+                    held.concealed = {T("9s")};
+                    held.melds.clear();
+                    for (int i = 0; i < kMaxMelds; ++i) {
+                        const auto from = static_cast<Seat>((seat + 1 + i % 3) % kSeatCount);
+                        const Tile kind = KindOfSet(seat, i, kMaxMelds);
+                        held.melds.push_back({.kind = MeldKind::Kong, .concealed = i == 0, .first = kind, .from = i == 0 ? seat : from, .fromDiscard = i != 0, .claimed = kind});
+                    }
+                    held.bonus.clear();
+                    for (int i = 0; i < bonus[seat]; ++i) {
+                        held.bonus.push_back(T(flowers[next++ % 8]));
+                    }
+                }
+                return HandModel::ForDisplay(state);
+            }
+
+            /// Every seat with a pung claimed from each of the three others
+            HandModel ModelWithEveryClaim() const {
+                HandState state = MakeModel(SpecOf(kPlainHand, "5p")).Capture();
+                state.drawnTile = Tile{};
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    PlayerHand& held = state.hands[seat];
+                    held.concealed = {T("9s")};
+                    held.melds.clear();
+                    for (int offset = 1; offset < kSeatCount; ++offset) {
+                        const Tile kind = KindOfSet(seat, offset - 1, kSeatCount - 1);
+                        held.melds.push_back({.kind = MeldKind::Pung, .first = kind, .from = static_cast<Seat>((seat + offset) % kSeatCount), .fromDiscard = true, .claimed = kind});
+                    }
+                }
+                return HandModel::ForDisplay(state);
+            }
+
             /// A hand with `perSeat` discards of each seat, and `more` of seats 0 and 1 on top, so their rows are squeezed. The faces take
             /// turns over the kinds, as a set holds four of each
             HandModel ModelWithPiles(int perSeat, int more) const {
@@ -548,6 +647,132 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(_game->SetTheme("classic"_intern));
     }
 
+    TEST_F(MahjongTableBoardTest, TheMeldsAndBonusTilesStandOnTheirSlotsInEveryShapeSqueezedStripsToo) {
+        const Vector<MatrixWindow> windows{DesignWindowOf(TableShape::Landscape), DesignWindowOf(TableShape::Portrait), DesignWindowOf(TableShape::Wide), DesignWindowOf(TableShape::Narrow),
+                                           PhoneWindows().front()};
+        // Four kongs a seat; then bonus rows longer than the rules make, which the layout squeezes
+        constexpr int kLong = kMaxBonusTiles + 3;
+        for (const Array<int, kSeatCount>& bonus :
+             {Array<int, kSeatCount>{1, 1, 1, 1}, Array<int, kSeatCount>{8, 8, 8, 8}, Array<int, kSeatCount>{kLong, kLong, 0, 0}, Array<int, kSeatCount>{0, 0, kLong, kLong}}) {
+            for (const MatrixWindow& window : windows) {
+                ASSERT_NO_FATAL_FAILURE(StartIn(window));
+                Lay(ModelWithSets(bonus));
+                Draw();
+                Frame();
+
+                const String what = Format("{}, bonus tiles {} {} {} {}", window.label, bonus[0], bonus[1], bonus[2], bonus[3]);
+                ASSERT_NO_FATAL_FAILURE(ExpectStripsOnTheSlots(what.c_str()));
+                const Vector<StripSlot> strips = StripSlots();
+                for (size_t i = 1; i < strips.size(); ++i) {
+                    const TileSlot& slot = strips[i].slot;
+                    if (slot.role == SlotRole::BonusTile && slot.index > 0 && bonus[slot.seat] == kLong) {
+                        const Rect before = strips[i - 1].slot.rect;
+                        EXPECT_TRUE(std::abs(slot.rect.x - before.x) < before.w - kPixel && std::abs(slot.rect.y - before.y) < before.h - kPixel)
+                            << what.c_str() << ": the row is not squeezed at " << slot.index;
+                    }
+                }
+                const Seat viewer = _table->GetLayout().viewer;
+                size_t ofTheBoard = 0;
+                for (const TileSlot& slot : _table->GetLayout().slots) {
+                    ofTheBoard += IsBoardSlot(slot, viewer) ? 1 : 0;
+                }
+                EXPECT_EQ(TileCalls().size(), _table->GetLayout().slots.size() - ofTheBoard) << what.c_str() << ": the table draws no meld or bonus tile";
+            }
+        }
+    }
+
+    TEST_F(MahjongTableBoardTest, ARaisedTileIsDrawnOverTheBonusRow) {
+        ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Narrow)));
+        Lay(ModelWithSets({2, 2, 2, 2}));
+        Draw();
+        Frame();
+
+        const SceneNode* hand = TileBoard()->FindItemNode(KeyAt(0));
+        ASSERT_NE(hand, nullptr);
+        for (const StripSlot& strip : StripSlots()) {
+            const SceneNode* node = TileBoard()->FindItemNode(strip.key);
+            ASSERT_NE(node, nullptr);
+            EXPECT_LT(node->GetDrawKey(), hand->GetDrawKey()) << strip.zone.CStr();
+        }
+    }
+
+    TEST_F(MahjongTableBoardTest, TheBarOfAClaimedTileIsOnTheSideTheTileCameFrom) {
+        ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
+        Lay(ModelWithEveryClaim());
+        Draw();
+        Frame();
+
+        size_t claimed = 0;
+        for (const StripSlot& strip : StripSlots()) {
+            const SceneNode* node = TileBoard()->FindItemNode(strip.key);
+            ASSERT_NE(node, nullptr);
+            const SceneNode* bar = FindChild(node, "Claim"_intern);
+            const SceneNode* face = FindChild(node, "Face"_intern);
+            ASSERT_NE(bar, nullptr);
+            ASSERT_NE(face, nullptr);
+            ASSERT_EQ(bar->IsVisible(), strip.slot.claimEdge != Edge::None) << strip.zone.CStr() << " " << strip.index;
+            if (!bar->IsVisible()) {
+                continue;
+            }
+            ++claimed;
+            // In the item's own frame, the offset from the face's centre; then turned with the item as the screen sees it
+            const auto centreOf = [](const SceneNode& part) {
+                const Vec2 position = part.FindTransform()->GetPosition2D();
+                const Vec2 size = part.FindRect()->GetSize();
+                return Vec2{position.x + size.x * 0.5f, position.y + size.y * 0.5f};
+            };
+            const Vec2 off{centreOf(*bar).x - centreOf(*face).x, centreOf(*bar).y - centreOf(*face).y};
+            const float radians = node->FindTransform()->GetRotationDegrees() * std::numbers::pi_v<float> / 180.0f;
+            const float x = off.x * std::cos(radians) - off.y * std::sin(radians);
+            const float y = off.x * std::sin(radians) + off.y * std::cos(radians);
+            const bool across = std::abs(x) > std::abs(y);
+            const Edge side = across ? (x < 0.0f ? Edge::Left : Edge::Right) : (y < 0.0f ? Edge::Top : Edge::Bottom);
+            EXPECT_EQ(side, strip.slot.claimEdge) << strip.zone.CStr() << " " << strip.index;
+        }
+        EXPECT_EQ(claimed, static_cast<size_t>(kSeatCount) * (kSeatCount - 1));
+    }
+
+    TEST_F(MahjongTableBoardTest, AConcealedKongOfAHiddenHandIsBacksThatNameNoTile) {
+        ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
+        Lay(ModelWithSets({}));
+        Draw();
+        Frame();
+
+        const Seat viewer = _table->GetLayout().viewer;
+        for (const StripSlot& strip : StripSlots()) {
+            const Optional<ShownItem> item = ItemOf(strip.key);
+            ASSERT_TRUE(item.has_value());
+            const bool hidden = strip.slot.seat != viewer && strip.slot.index == 0;
+            EXPECT_EQ(item->face, hidden ? "Back"_intern : FaceOf(KindOfSet(strip.slot.seat, strip.slot.index, kMaxMelds))) << strip.zone.CStr() << " " << strip.index;
+            EXPECT_EQ(strip.key > static_cast<uint32_t>(kTileIdCount) * kCopiesPerTile, hidden) << strip.zone.CStr() << " " << strip.index;
+        }
+    }
+
+    TEST_F(MahjongTableBoardTest, TheTilesOfAClaimAreOnTheBoardOnlyOnceTheyHaveLanded) {
+        UseFlights();
+        ASSERT_NO_FATAL_FAILURE(StartWith(DesignWindowOf(TableShape::Landscape), kDefaultSeatSetup, ClaimWindowModel()));
+        Frame();
+        Frame();
+        ASSERT_EQ(PileItems(), 1u);
+
+        Play([](HandModel& hand) { ASSERT_TRUE(hand.Claim(kSeat1, ClaimKind::Pung).has_value()); });
+        const PoolString meld = TableBoardZones::Side(1).melds[0];
+        EXPECT_EQ(ItemsIn(meld), 0u) << "published before the draw plans the flight";
+        EXPECT_EQ(PileItems(), 0u) << "the claimed tile has left the pile";
+        Draw();
+        ASSERT_TRUE(_table->FliesTo(SlotRole::MeldTile, kSeat1, 0));
+
+        for (int frame = 0; frame < 8; ++frame) {
+            const size_t expected = _table->FliesTo(SlotRole::MeldTile, kSeat1, 0) ? 0u : 3u;
+            EXPECT_EQ(ItemsIn(meld), expected) << "frame " << frame;
+            AdvanceTime(kTileFlightSeconds * 0.25f);
+            Draw();
+        }
+        ASSERT_FALSE(_table->FliesTo(SlotRole::MeldTile, kSeat1, 0));
+        Frame();
+        ExpectStripsOnTheSlots("landed");
+    }
+
     TEST_F(MahjongTableBoardTest, AFlyingDiscardIsOnTheBoardOnlyOnceItHasLanded) {
         UseFlights();
         ASSERT_NO_FATAL_FAILURE(StartIn(DesignWindowOf(TableShape::Landscape)));
@@ -599,6 +824,10 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(same(colorOf("Shadow"), kTileShadow));
         EXPECT_TRUE(same(colorOf("Pending"), kPendingFrame));
         EXPECT_TRUE(same(colorOf("LastDiscard"), kLastDiscardMark));
+        EXPECT_TRUE(same(colorOf("Claim"), kClaimedEdge));
+        const SceneNode* bar = FindChild(item, "Claim"_intern);
+        ASSERT_NE(bar, nullptr);
+        EXPECT_EQ(bar->FindRect()->GetSize().x, kClaimedEdgeWidth);
     }
 
     TEST_F(MahjongTableBoardTest, ADrawnTileFliesByTheBoardFromTheLastStackOfTheWallAndTheTableFliesNone) {
