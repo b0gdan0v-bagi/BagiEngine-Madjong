@@ -114,9 +114,6 @@ namespace BECore::Mahjong {
             return starts;
         }
 
-        /// The wall with dora has a replacement and an indicator for this many kongs.
-        constexpr int kMostKongsOnTable = static_cast<int>(kMostDoraIndicators) - 1;
-
         int KongsOf(const PlayerHand& hand) noexcept {
             return static_cast<int>(eastl::count_if(hand.melds.begin(), hand.melds.end(), [](const Meld& meld) { return meld.kind == MeldKind::Kong; }));
         }
@@ -137,11 +134,6 @@ namespace BECore::Mahjong {
             }
             return false;
         }
-
-        /// The terminals and honours, by kind, that let a seat abort its first turn.
-        constexpr int kTerminalKindsOfAnAbort = 9;
-        /// The kongs of more than one seat that abort the hand.
-        constexpr int kKongsOfAnAbort = 4;
 
         /// Whether `seat`, on its turn, may abort the hand (`DrawnKind::NineTerminals`). Read from what its view holds, so a sampled
         /// world answers the same.

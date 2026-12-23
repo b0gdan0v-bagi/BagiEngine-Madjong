@@ -670,7 +670,7 @@ namespace BECore::Mahjong {
         const RulesPage page = FormatRulesPage(strings, _rulesSettings, _rulesPage);
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::rulesTitle, StringView(page.title));
-        vars.Set(Ids::rulesPager, StringView(RulesPagerText(strings, _rulesPage)));
+        vars.Set(Ids::rulesPager, StringView(RulesPagerText(strings, _rulesSettings, _rulesPage)));
         for (int i = 0; i < kRulesMaxLines; ++i) {
             const bool has = i < static_cast<int>(page.lines.size());
             vars.Set(IndexedName("rulesLine", i), has ? StringView(page.lines[static_cast<size_t>(i)]) : StringView());
@@ -705,7 +705,7 @@ namespace BECore::Mahjong {
             }
         }
         UICanvasComponent::SetElementVisibleByName(scene, Ids::RulesBack, _rulesPage > 0);
-        UICanvasComponent::SetElementVisibleByName(scene, Ids::RulesNext, _rulesPage + 1 < RulesPageCount());
+        UICanvasComponent::SetElementVisibleByName(scene, Ids::RulesNext, _rulesPage + 1 < RulesPageCount(_rulesSettings));
     }
 
     void MahjongHudComponent::PublishRules(const MahjongGame* game) {
@@ -720,6 +720,8 @@ namespace BECore::Mahjong {
             const Match& match = game->GetMatch();
             const MahjongSettings& table = match.GetPhase() == MatchPhase::NotStarted ? game->GetSettings() : match.GetSettings();
             const MahjongSettings& settings = _rulesPreview ? *_rulesPreview : table;
+            // Another table's pages may be fewer than the ones the page number was counted in
+            _rulesPage = eastl::min(_rulesPage, RulesPageCount(settings) - 1);
             if (!_rulesShown || _rulesPublishedPage != _rulesPage || _rulesStrings != stringsVersion || !GiveSameRulesPages(_rulesSettings, settings)) {
                 _rulesPublishedPage = _rulesPage;
                 _rulesStrings = stringsVersion;
@@ -1081,7 +1083,7 @@ namespace BECore::Mahjong {
         if (action == kRulesNextAction || action == kRulesBackAction) {
             // A click after a control action closed the screen is out of date
             if (game->IsRulesOpen()) {
-                _rulesPage = eastl::clamp(_rulesPage + (action == kRulesNextAction ? 1 : -1), 0, RulesPageCount() - 1);
+                _rulesPage = eastl::clamp(_rulesPage + (action == kRulesNextAction ? 1 : -1), 0, RulesPageCount(_rulesSettings) - 1);
             }
             return;
         }

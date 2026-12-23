@@ -356,6 +356,51 @@
         <string key="rules.fan.pay.other" text="The seats pay the winner as the payment rule of these rules says, from the points of the table."/>
         <string key="rules.fan.pay.discard" text="A win on a discard or on a robbed kong: the seat that gave the tile pays the points times {discarder}, each of the other two seats times {others}."/>
         <string key="rules.fan.pay.discardAlone" text="A win on a discard or on a robbed kong: the seat that gave the tile pays the points of the table times {discarder}; the other two pay nothing."/>
+        <string key="rules.han.tiles.red" text="One five of each suit is red, {redFives} red fives in all. A red five is a five in every set; each one a winner holds is a dora."/>
+        <string key="rules.han.claims.mahjong" text="{mahjong}: the tile completes your hand. The hand needs a yaku, and you must not be in furiten."/>
+        <string key="rules.han.claims.priority" text="Priority: {mahjong} first, then {pung} or {kong}, then {chow}. Every seat that calls {mahjong} on one tile wins, but {others} such calls are a draw."/>
+        <string key="rules.han.claims.after" text="After {chow} or {pung} you may not discard that tile, nor, if it ended a chow, the tile just past the other end. With the wall empty only {mahjong} claims."/>
+        <string key="rules.han.kongs.title" text="Kongs and dora"/>
+        <string key="rules.han.kongs.when" text="A concealed or an added kong needs a tile just drawn, not a claim, and takes any fourth tile you hold. A hand has at most {maxKongs} kongs in all."/>
+        <string key="rules.han.kongs.draw" text="After a kong you draw a replacement from {reserve} tiles, refilled from the end of the live wall. The last {indicatorWall} tiles are the dead wall with the dora."/>
+        <string key="rules.han.kongs.dora" text="The tile after an indicator is a dora. One indicator is open at the deal and each kong opens one more: a concealed kong at once, others after the next discard."/>
+        <string key="rules.han.kongs.shown" text="A concealed kong lies open for all to see; only the {orphans} orphans may take its tile with {mahjong}."/>
+        <string key="rules.han.riichi.title" text="Riichi"/>
+        <string key="rules.han.riichi.when" text="Only a waiting hand with no claimed set may declare (a concealed kong is fine), with a tile left in the wall and at least {bet} points."/>
+        <string key="rules.han.riichi.bet" text="You bet {bet} points, paid when the hand ends unless somebody wins on your declaring discard. The winner of the hand takes the bets."/>
+        <string key="rules.han.riichi.locked" text="The hand is then locked: discard what you draw, claim only to win, and make a concealed kong only of the drawn tile, if your waits stay the same."/>
+        <string key="rules.han.riichi.ippatsu" text="Riichi is a yaku of its own. A win before your next discard, with no claim or kong since you declared, also counts ippatsu."/>
+        <string key="rules.han.furiten.title" text="Furiten"/>
+        <string key="rules.han.furiten.own" text="You are in furiten when you wait on a tile you have discarded, even one claimed away: no win on another seat's tile, a robbed kong included."/>
+        <string key="rules.han.furiten.passed" text="Letting a winning tile go by, even one with no yaku, does the same until your next discard, or to the end of the hand after riichi."/>
+        <string key="rules.han.furiten.selfDraw" text="A win on your own draw is always open, and a hand in furiten may still declare riichi."/>
+        <string key="rules.han.end.ends" text="A hand ends when somebody wins, when the live wall is empty (a drawn wall), or by an abortive draw."/>
+        <string key="rules.han.end.win" text="Win with {mahjong} on a discard or a robbed kong, with {win} on your own draw. The hand needs a yaku: dora alone do not let it win."/>
+        <string key="rules.han.end.tenpai" text="At a drawn wall the seats that do not wait pay {pool} points to those that do, in equal parts. No yaku is asked; the riichi bets stay."/>
+        <string key="rules.han.end.nagashi" text="Nagashi mangan: if all your discards are terminals and honours and none was claimed, a drawn wall pays you a mangan, as for your own draw, instead."/>
+        <string key="rules.han.end.screen" text="After a hand the score table shows the winner's lines in han and the change of points; press {nextHand} to go on."/>
+        <string key="rules.han.draws.title" text="Abortive draws"/>
+        <string key="rules.han.draws.line1" text="These end a hand with no winner and no payments; the riichi bets stay. The discard that brings one about can still be won on."/>
+        <string key="rules.han.draws.nine" text="On your first turn, before any claim or kong, you hold {abortKinds} or more different terminals and honours and call the draw."/>
+        <string key="rules.han.draws.winds" text="The first discards of all {seats} seats are the same wind, with no claim or kong made."/>
+        <string key="rules.han.draws.declared" text="All {seats} seats have declared riichi."/>
+        <string key="rules.han.draws.kongs" text="{abortKongs} kongs have been made, by more than one seat."/>
+        <string key="rules.han.draws.three" text="{others} seats call {mahjong} on the same tile."/>
+        <string key="rules.han.pay.winner" text="Only the winner is paid: the other seats pay nothing to each other."/>
+        <string key="rules.han.pay.share" text="A win on a discard or a robbed kong: the giver pays it all. On your own draw all the others pay, {east} the most; a winning {east} is paid more."/>
+        <string key="rules.han.pay.honba" text="Each honba adds {honba} to what each seat pays on a self-draw, or {honbaAll} to what the giver of a discard or a robbed kong pays."/>
+        <string key="rules.han.pay.bets" text="The winner takes the riichi bets of the hand and those that drawn hands left on the table."/>
+        <string key="rules.han.pay.several" text="When several seats win on one tile, the giver pays each for its own hand; the bets and the honba go to the winner next after the giver."/>
+        <string key="rules.han.pay.pao" text="Pao: who gave the third pung of {bigDragons}, or the fourth of {bigWinds}, pays for the hand: all on a self-draw, half on a discard, and the honba."/>
+        <string key="rules.han.match.start" text="Everyone starts with {startScore} points. A match is the {east} and {south} rounds, {matchHands} hands, or {east} alone, {halfHands} hands, chosen when you start."/>
+        <string key="rules.han.match.round" text="Each round has a wind and one deal per seat. A hand counts only when the deal moves on, so every repeat makes the match longer."/>
+        <string key="rules.han.match.repeat" text="{east} deals again after winning, alone or with others, after a drawn wall it waits at and after an abortive draw; else the deal passes."/>
+        <string key="rules.han.match.honba" text="One honba is added after every drawn hand and every win of {east}; another seat's win clears them."/>
+        <string key="rules.han.ends.title" text="The end of the match"/>
+        <string key="rules.han.ends.target" text="If nobody has {target} points after the last round, one more wind is played; it ends with the first hand that leaves a seat there, or with its last deal."/>
+        <string key="rules.han.ends.dealerFirst" text="On the last scheduled hand the match also ends if {east} is first with {target} or more and would deal again, except after an abortive draw."/>
+        <string key="rules.han.ends.bankrupt" text="A score below zero ends the match at once."/>
+        <string key="rules.han.ends.places" text="The most points win; equal scores rank by the order of the first deal. Riichi bets left at the end go to first place."/>
         <string key="rules.points.title" text="Points"/>
         <string key="rules.points.line1" text="The winner gets {winPoints} points for winning, {wallTilePoints} more for a tile drawn from the wall (a loose tile too) and {onlyTilePoints} more when only one kind of tile could complete the hand."/>
         <string key="rules.points.line2" text="A chow is worth nothing. A pung of simples laid open is worth {simplePung}; a pung of terminals, winds or dragons is worth x{honourFactor}, a concealed set x{concealedFactor}, a kong x{kongFactor}."/>
@@ -966,6 +1011,51 @@
         <string key="rules.fan.pay.other" text="Места платят победителю по правилу платежей этих правил, от очков таблицы."/>
         <string key="rules.fan.pay.discard" text="Победа на сброс или ограбив конг: место, давшее кость, платит очки, умноженные на {discarder}, каждое из двух других на {others}."/>
         <string key="rules.fan.pay.discardAlone" text="Победа на сброс или ограбив конг: место, давшее кость, платит очки таблицы, умноженные на {discarder}; два других не платят."/>
+        <string key="rules.han.tiles.red" text="В каждой масти одна пятёрка красная (всего красных пятёрок: {redFives}). В наборах это обычная пятёрка; каждая у победителя считается дорой."/>
+        <string key="rules.han.claims.mahjong" text="{mahjong}: кость завершает руку. Руке нужен яку, и вы не должны быть в фуритене."/>
+        <string key="rules.han.claims.priority" text="Порядок: сначала {mahjong}, затем {pung} или {kong}, затем {chow}. Выигрывают все, кто сказал {mahjong} на одну кость, но если таких {others}, это ничья."/>
+        <string key="rules.han.claims.after" text="После {chow} или {pung} нельзя сбросить взятую кость, а если она на краю чи, то и кость сразу за другим краем. При пустой стене берут только на {mahjong}."/>
+        <string key="rules.han.kongs.title" text="Конги и дора"/>
+        <string key="rules.han.kongs.when" text="Тайный конг и добавление к пуну делают только после взятия из стены, с любой четвёртой костью в руке. Всего в раздаче не больше {maxKongs} конгов."/>
+        <string key="rules.han.kongs.draw" text="После конга берётся запасная кость из резерва в {reserve} кости; резерв пополняется с конца живой стены. Последние {indicatorWall} костей: мёртвая стена с дорой."/>
+        <string key="rules.han.kongs.dora" text="Кость, следующая за индикатором, это дора. Один индикатор открыт с раздачи, каждый конг открывает ещё один: тайный сразу, другие после следующего сброса."/>
+        <string key="rules.han.kongs.shown" text="Тайный конг лежит открытым; взять из него кость словом {mahjong} может только рука из {orphans} сирот."/>
+        <string key="rules.han.riichi.title" text="Риичи"/>
+        <string key="rules.han.riichi.when" text="Риичи объявляет только ждущая рука без взятых наборов (тайный конг можно), пока в стене есть кость и у вас не меньше {bet} очков."/>
+        <string key="rules.han.riichi.bet" text="Ставка {bet} очков платится в конце раздачи, если на сбросе, которым вы объявили риичи, никто не выиграл. Ставки берёт победитель раздачи."/>
+        <string key="rules.han.riichi.locked" text="Затем рука заперта: сбрасывайте взятое, берите только ради победы, а тайный конг делайте лишь из взятой кости, если ожидание не меняется."/>
+        <string key="rules.han.riichi.ippatsu" text="Риичи само по себе яку. Победа до вашего следующего сброса, без взятий и конгов после объявления, даёт ещё и иппацу."/>
+        <string key="rules.han.furiten.title" text="Фуритен"/>
+        <string key="rules.han.furiten.own" text="Фуритен: рука ждёт кость, которую вы сбросили (пусть её и взяли). Тогда на чужой кости не выиграть, в том числе ограбив конг."/>
+        <string key="rules.han.furiten.passed" text="То же, если пропустить выигрышную кость, даже без яку: до вашего следующего сброса, а после риичи до конца раздачи."/>
+        <string key="rules.han.furiten.selfDraw" text="Победа своей костью доступна всегда, а в фуритене всё равно можно объявить риичи."/>
+        <string key="rules.han.end.ends" text="Раздача кончается, когда кто-то выиграл, когда живая стена пуста (ничья по стене) или досрочной ничьей."/>
+        <string key="rules.han.end.win" text="Выигрывают словом {mahjong} на сброс или ограбив конг и словом {win} на свою кость. Руке нужен яку: одной доры для победы мало."/>
+        <string key="rules.han.end.tenpai" text="При ничьей по стене не ждущие платят ждущим {pool} очков поровну. Яку не требуется; ставки риичи остаются на столе."/>
+        <string key="rules.han.end.nagashi" text="Нагаши манган: если все ваши сбросы крайние и почётные и ни один не взят, при ничьей по стене вам платят манган как за свою кость взамен выплат."/>
+        <string key="rules.han.end.screen" text="После раздачи таблица показывает строки победителя в хан и изменение очков; нажмите {nextHand}, чтобы идти дальше."/>
+        <string key="rules.han.draws.title" text="Досрочные ничьи"/>
+        <string key="rules.han.draws.line1" text="Они кончают раздачу без победителя и выплат; ставки риичи остаются. На сбросе, который приводит к такой ничьей, ещё можно выиграть."/>
+        <string key="rules.han.draws.nine" text="В свой первый ход, до любых взятий и конгов, у вас не меньше {abortKinds} разных крайних и почётных костей, и вы объявляете ничью."/>
+        <string key="rules.han.draws.winds" text="Первые сбросы всех {seats} мест: один и тот же ветер, и никто ничего не брал и не делал конг."/>
+        <string key="rules.han.draws.declared" text="Все {seats} места объявили риичи."/>
+        <string key="rules.han.draws.kongs" text="Сделано {abortKongs} конга, и не все они одним местом."/>
+        <string key="rules.han.draws.three" text="{others} места говорят {mahjong} на одну и ту же кость."/>
+        <string key="rules.han.pay.winner" text="Платят только победителю: остальные между собой не рассчитываются."/>
+        <string key="rules.han.pay.share" text="Победа на сброс или ограбив конг: всё платит давший кость. На свою кость платят все остальные, и {east} больше других; выигравший {east} получает больше."/>
+        <string key="rules.han.pay.honba" text="Каждая хонба добавляет {honba} к плате каждого при своей кости или {honbaAll} к плате давшего кость на сброс или ограбленный конг."/>
+        <string key="rules.han.pay.bets" text="Победитель забирает ставки риичи этой раздачи и те, что остались на столе после ничьих."/>
+        <string key="rules.han.pay.several" text="Если на одной кости выигрывают несколько, давший платит каждому за его руку; ставки и хонбу берёт ближайший после давшего победитель."/>
+        <string key="rules.han.pay.pao" text="Пао: кто отдал третий пун в «{bigDragons}» или четвёртый в «{bigWinds}», платит за руку: всю при своей кости, половину на сбросе, и хонбу."/>
+        <string key="rules.han.match.start" text="Все начинают с {startScore} очков. Матч это круги {east} и {south}, раздач: {matchHands}, или только {east}, раздач: {halfHands}; выбирается при начале игры."/>
+        <string key="rules.han.match.round" text="У каждого круга свой ветер и по сдаче на место. Раздача засчитывается, только когда сдача переходит, так что повторы удлиняют матч."/>
+        <string key="rules.han.match.repeat" text="{east} сдаёт снова, если выиграл (пусть и не один), если ждал при ничьей по стене и после досрочной ничьей; иначе сдача переходит."/>
+        <string key="rules.han.match.honba" text="Хонба добавляется после каждой ничьей и каждый раз, когда выиграл {east}; победа другого места их обнуляет."/>
+        <string key="rules.han.ends.title" text="Конец матча"/>
+        <string key="rules.han.ends.target" text="Если после последнего круга ни у кого нет {target} очков, играется ещё ветер: до первой раздачи, после которой они у кого-то есть, или до последней сдачи."/>
+        <string key="rules.han.ends.dealerFirst" text="На последней раздаче по расписанию матч кончается и тогда, когда {east} первый с {target} очками и должен сдавать снова, кроме досрочной ничьей."/>
+        <string key="rules.han.ends.bankrupt" text="Счёт меньше нуля сразу кончает матч."/>
+        <string key="rules.han.ends.places" text="Побеждает набравший больше всех; при равенстве выше тот, кто раньше в порядке первой сдачи. Оставшиеся ставки достаются первому месту."/>
         <string key="rules.points.title" text="Очки"/>
         <string key="rules.points.line1" text="Победитель получает: за победу {winPoints}, за кость из стены (запасная тоже) {wallTilePoints}, за ожидание на одну кость {onlyTilePoints}."/>
         <string key="rules.points.line2" text="Чи очков не даёт. Открытый пун из простых костей: {simplePung}; пун из крайних, ветров и драконов: x{honourFactor}; закрытый набор: x{concealedFactor}; конг: x{kongFactor}."/>

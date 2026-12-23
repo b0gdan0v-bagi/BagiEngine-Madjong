@@ -41,6 +41,12 @@ namespace BECore::Mahjong {
     /// Tiles a seat holds for a claim on a discard (a chow takes two other tiles too).
     inline constexpr int kPungTilesFromHand = 2;
     inline constexpr int kKongTilesFromHand = 3;
+    /// The different terminals and honours that let a seat call an abortive draw on its first turn (`DrawnKind::NineTerminals`).
+    inline constexpr int kTerminalKindsOfAnAbort = 9;
+    /// The kongs on the table that abort the hand when more than one seat made them (`DrawnKind::FourKongs`).
+    inline constexpr int kKongsOfAnAbort = 4;
+    /// Under `RuleSet::doraWall`: the wall has a replacement and an indicator for this many kongs.
+    inline constexpr int kMostKongsOnTable = static_cast<int>(kMostDoraIndicators) - 1;
 
     /// What a seat claims a discard for.
     CORE_ENUM(ClaimKind, uint8_t, Chow, Pung, Kong, Mahjong)

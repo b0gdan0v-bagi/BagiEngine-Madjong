@@ -199,7 +199,7 @@ namespace BECore::Mahjong::Tests {
             s.rulesName = "test"_intern;
         });
         ASSERT_EQ(ScoreUnitOf(settings.rules), ScoreUnit::Points);
-        for (int page = 0; page < RulesPageCount(); ++page) {
+        for (int page = 0; page < RulesPageCount(MahjongSettings{}); ++page) {
             EXPECT_EQ(FormatRulesPage(strings, settings, page).title, FormatRulesPage(strings, MahjongSettings{}, page).title) << page;
         }
         EXPECT_STREQ(FormatRulesPage(strings, settings, kPointsPage).title.c_str(), "Points");
@@ -225,7 +225,7 @@ namespace BECore::Mahjong::Tests {
         const Vector<Case> cases = EveryCase();
         ForEachLanguage(strings, [&](PoolString language) {
             for (const Case& one : cases) {
-                for (int page = 0; page < RulesPageCount(); ++page) {
+                for (int page = 0; page < RulesPageCount(one.settings); ++page) {
                     const RulesPage content = FormatRulesPage(strings, one.settings, page);
                     const String where = Format("{}, {}, page {}", language.ToStringView().data(), one.name, page + 1);
                     EXPECT_FALSE(content.lines.empty()) << where.c_str();
@@ -268,7 +268,7 @@ namespace BECore::Mahjong::Tests {
         UIStrings& strings = OwnWords();
         ForEachLanguage(strings, [&](PoolString language) {
             for (const Change& change : changes) {
-                for (int page = 0; page < RulesPageCount(); ++page) {
+                for (int page = 0; page < RulesPageCount(MahjongSettings{}); ++page) {
                     const bool reworded = !SameText(FormatRulesPage(strings, change.settings, page), FormatRulesPage(strings, MahjongSettings{}, page));
                     const bool speaks = eastl::find(change.pages.begin(), change.pages.end(), page) != change.pages.end();
                     EXPECT_EQ(reworded, speaks) << language.ToStringView().data() << ", " << change.name << ", page " << page + 1;

@@ -69,6 +69,27 @@ namespace BECore::Mahjong {
                 Number("fullHands", kFullMatchHands);
                 Number("shortHands", kShortMatchHands);
                 Number("rounds", kRoundsPerMatch);
+                if (ScoreUnitOf(rules) == ScoreUnit::Han) {
+                    Number("redFives", kSuitCount);
+                    Number("seats", kSeatCount);
+                    Number("others", kSeatCount - 1);
+                    Number("reserve", static_cast<long long>(WallShapeOf(rules).reserve));
+                    Number("indicatorWall", static_cast<long long>(WallShapeOf(rules).dead));
+                    Number("maxKongs", kMostKongsOnTable);
+                    Number("abortKinds", kTerminalKindsOfAnAbort);
+                    Number("abortKongs", kKongsOfAnAbort);
+                    Number("bet", rules.callingStake);
+                    Number("honba", rules.honbaPayment);
+                    // The giver of a tile pays the honba of every seat that would pay a self-draw
+                    Number("honbaAll", static_cast<long long>(rules.honbaPayment) * (kSeatCount - 1));
+                    Number("pool", rules.drawPool);
+                    Number("target", rules.targetScore);
+                    Number("matchHands", rules.handsPerMatch);
+                    // The short match is half of the rules' own
+                    Number("halfHands", rules.handsPerMatch / 2);
+                    Add("bigDragons", ScoreKindName(strings, ScoreKind::BigThreeDragons));
+                    Add("bigWinds", ScoreKindName(strings, ScoreKind::BigFourWinds));
+                }
                 Add("east", WindName(strings, Wind::East));
                 Add("south", WindName(strings, Wind::South));
                 Add("west", WindName(strings, Wind::West));
@@ -359,6 +380,9 @@ namespace BECore::Mahjong {
         bool CountsFan(const MahjongSettings& settings) {
             return ScoreUnitOf(settings.rules) == ScoreUnit::Fan;
         }
+        bool HasNoRedFives(const MahjongSettings& settings) {
+            return !settings.rules.redFives;
+        }
         bool AsksNoMinimum(const MahjongSettings& settings) {
             return !AsksMinimum(settings.rules);
         }
@@ -462,6 +486,7 @@ namespace BECore::Mahjong {
             {"rules.payments.line3", [](const MahjongSettings& s) { return s.rules.eastPaymentFactor == 1; }, "rules.payments.line3.eastSame"},
             {"rules.match.line4", &CountsDrawnHand, "rules.match.line4.counted"},
             {"rules.match.preset", [](const MahjongSettings& s) { return s.rulesName.Empty(); }, nullptr},
+            {"rules.han.tiles.red", &HasNoRedFives, nullptr},
         };
 
         /// The key whose text stands where `line` does under `settings`; null for no line (a title always has a text).
@@ -515,21 +540,51 @@ namespace BECore::Mahjong {
         };
         static_assert(kFirstFanPage + std::size(kFanPages) < std::size(kPages), "the fan pages stand inside the pages of the classic");
 
-        /// The page `page` of `settings`: of its own for a table in fan, the classic's words else.
+        // A table in han plays by another procedure, so its pages are a list of their own. Their words are those of the shipped preset in
+        // han: rules that switch off a part of its play need words of their own.
+        const PageSpec kHanPages[] = {
+            {"rules.tiles.title", {"rules.tiles.line1", "rules.tiles.line2", "rules.tiles.line3", "rules.tiles.line4", "rules.han.tiles.red", nullptr}, nullptr, &TileRowsOfTiles},
+            {"rules.sets.title", {"rules.sets.line1", "rules.sets.line2", "rules.sets.line3", "rules.sets.line4", "rules.sets.line5", nullptr}, nullptr, &TileRowsOfSets},
+            {"rules.turn.title", {"rules.turn.line1", "rules.turn.line2", "rules.turn.line3", "rules.turn.line4", nullptr, nullptr}, nullptr, nullptr},
+            {"rules.claims.title",
+             {"rules.claims.line1", "rules.claims.line2", "rules.han.claims.mahjong", "rules.han.claims.priority", "rules.claims.line5", "rules.han.claims.after"},
+             nullptr,
+             nullptr},
+            {"rules.han.kongs.title", {"rules.kongs.line1", "rules.han.kongs.when", "rules.han.kongs.draw", "rules.han.kongs.dora", "rules.han.kongs.shown", "rules.kongs.line5"}, nullptr, nullptr},
+            {"rules.han.riichi.title",
+             {"rules.calling.line1", "rules.calling.line2", "rules.han.riichi.when", "rules.han.riichi.bet", "rules.han.riichi.locked", "rules.han.riichi.ippatsu"},
+             nullptr,
+             &TileRowsOfCalling},
+            {"rules.han.furiten.title", {"rules.han.furiten.own", "rules.han.furiten.passed", "rules.han.furiten.selfDraw", "rules.calling.line5", "rules.calling.marks", nullptr}, nullptr, nullptr},
+            {"rules.end.title", {"rules.han.end.ends", "rules.han.end.win", "rules.han.end.tenpai", "rules.han.end.nagashi", "rules.han.end.screen", nullptr}, nullptr, nullptr},
+            {"rules.han.draws.title",
+             {"rules.han.draws.line1", "rules.han.draws.nine", "rules.han.draws.winds", "rules.han.draws.declared", "rules.han.draws.kongs", "rules.han.draws.three"},
+             nullptr,
+             nullptr},
+            {"rules.payments.title", {"rules.han.pay.winner", "rules.han.pay.share", "rules.han.pay.honba", "rules.han.pay.bets", "rules.han.pay.several", "rules.han.pay.pao"}, nullptr, nullptr},
+            {"rules.match.title", {"rules.han.match.start", "rules.han.match.round", "rules.han.match.repeat", "rules.han.match.honba", nullptr, nullptr}, nullptr, nullptr},
+            {"rules.han.ends.title", {"rules.han.ends.target", "rules.han.ends.dealerFirst", "rules.han.ends.bankrupt", "rules.han.ends.places", "rules.match.preset", nullptr}, nullptr, nullptr},
+        };
+
+        Span<const PageSpec> PagesOf(const MahjongSettings& settings) noexcept {
+            return ScoreUnitOf(settings.rules) == ScoreUnit::Han ? Span<const PageSpec>(kHanPages) : Span<const PageSpec>(kPages);
+        }
+
+        /// The page `page` of `settings`: of its own for a table in han or in fan, the classic's words else.
         const PageSpec& SpecOf(const MahjongSettings& settings, int page) {
             const bool fan = page >= kFirstFanPage && page < kFirstFanPage + static_cast<int>(std::size(kFanPages)) && CountsFan(settings);
-            return fan ? kFanPages[static_cast<size_t>(page - kFirstFanPage)] : kPages[static_cast<size_t>(page)];
+            return fan ? kFanPages[static_cast<size_t>(page - kFirstFanPage)] : PagesOf(settings)[static_cast<size_t>(page)];
         }
 
     }  // namespace
 
-    int RulesPageCount() noexcept {
-        return static_cast<int>(std::size(kPages));
+    int RulesPageCount(const MahjongSettings& settings) noexcept {
+        return static_cast<int>(PagesOf(settings).size());
     }
 
     RulesPage FormatRulesPage(const UIStrings& strings, const MahjongSettings& settings, int page) {
         RulesPage out;
-        if (page < 0 || page >= RulesPageCount()) {
+        if (page < 0 || page >= RulesPageCount(settings)) {
             return out;
         }
         const PageSpec& spec = SpecOf(settings, page);
@@ -553,9 +608,10 @@ namespace BECore::Mahjong {
         return a.rules == b.rules && a.rulesName == b.rulesName && a.flowers == b.flowers && a.limit == b.limit && a.startingScore == b.startingScore && a.replayDrawnHand == b.replayDrawnHand;
     }
 
-    String RulesPagerText(const UIStrings& strings, int page) {
-        const int shown = eastl::clamp(page, 0, eastl::max(RulesPageCount() - 1, 0)) + 1;
-        return Tr(strings, "rules.pager", {{"n", Format("{}", shown)}, {"total", Format("{}", RulesPageCount())}});
+    String RulesPagerText(const UIStrings& strings, const MahjongSettings& settings, int page) {
+        const int total = RulesPageCount(settings);
+        const int shown = eastl::clamp(page, 0, eastl::max(total - 1, 0)) + 1;
+        return Tr(strings, "rules.pager", {{"n", Format("{}", shown)}, {"total", Format("{}", total)}});
     }
 
     int PageHeight(const RulesPage& page) noexcept {
