@@ -15,6 +15,7 @@ namespace BECore::Mahjong {
         constexpr const char* kShapeElement = "Shape";
         constexpr const char* kSeatElement = "Seat";
         constexpr const char* kWallElement = "Wall";
+        constexpr const char* kIndicatorsElement = "Indicators";
         constexpr const char* kPhoneElement = "Phone";
         constexpr const char* kHandElement = "Hand";
         constexpr const char* kMeldsElement = "Melds";
@@ -250,6 +251,7 @@ namespace BECore::Mahjong {
                 }
                 unsigned seatsSeen = 0;
                 bool wallSeen = false;
+                bool indicatorsSeen = false;
                 bool phoneSeen = false;
                 for (const pugi::xml_node child : node.children()) {
                     if (child.type() != pugi::node_element) {
@@ -265,6 +267,12 @@ namespace BECore::Mahjong {
                         }
                         wallSeen = true;
                         out.wall = ReadPlain(child, wallWhere);
+                    } else if (name == kIndicatorsElement) {
+                        if (indicatorsSeen) {
+                            Fail(where, "'Indicators' is given twice");
+                        }
+                        indicatorsSeen = true;
+                        out.indicators = ReadPlain(child, Format("{}, {}", where, kIndicatorsElement));
                     } else if (name == kFreeElement) {
                         ReadFree(child, where, out);
                     } else if (name == kPhoneElement) {
@@ -290,6 +298,9 @@ namespace BECore::Mahjong {
                 }
                 if (!wallSeen) {
                     Fail(where, "'Wall' is missing");
+                }
+                if (!indicatorsSeen) {
+                    Fail(where, "'Indicators' is missing");
                 }
             }
 

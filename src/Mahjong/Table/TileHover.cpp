@@ -2,6 +2,7 @@
 
 #include <BECore/UI/UITooltip.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/RuleQuestions.h>
 
 namespace BECore::Mahjong {
 
@@ -31,6 +32,10 @@ namespace BECore::Mahjong {
             const Vector<DiscardEntry>& pile = hand.Discards();
             return InRange(slot.index, pile.size()) ? Optional<Tile>(pile[slot.index].tile) : std::nullopt;
         }
+        if (slot.role == SlotRole::Indicator) {
+            const DoraIndicators row = slot.part == 0 ? hand.OpenDoraIndicators() : RevealedUraIndicators(hand);
+            return InRange(slot.index, row.size()) ? Optional<Tile>(row[static_cast<size_t>(slot.index)]) : std::nullopt;
+        }
         if (slot.role == SlotRole::WallStack || !IsSeat(slot.seat)) {
             return std::nullopt;
         }
@@ -51,6 +56,13 @@ namespace BECore::Mahjong {
             default:
                 return std::nullopt;
         }
+    }
+
+    int IndicatorRowsOf(const HandModel& hand) noexcept {
+        if (!hand.GetSettings().rules.doraWall) {
+            return 0;
+        }
+        return RevealedUraIndicators(hand).empty() ? 1 : kIndicatorRows;
     }
 
     Rect HoverPlateRect(const Rect& tile, float plateWidth, float plateHeight, float viewWidth, float viewHeight) noexcept {

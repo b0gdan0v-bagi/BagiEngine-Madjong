@@ -169,6 +169,7 @@ namespace BECore::Mahjong::Tests {
             worst.discardSeats.push_back(i % kSeatCount);
         }
         worst.wallRemaining = 2 * kWallRingCells;
+        worst.indicatorRows = kIndicatorRows;
         return worst;
     }
 

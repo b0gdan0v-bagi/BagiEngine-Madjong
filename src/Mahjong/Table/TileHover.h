@@ -20,6 +20,10 @@ namespace BECore::Mahjong {
     /// nothing else: it cannot peek.
     [[nodiscard]] Optional<Tile> TileOfSlot(const HandModel& hand, const TileSlot& slot, bool seatFaceUp) noexcept;
 
+    /// The rows of indicator slots the table of `hand` has (`TableInput::indicatorRows`): none without `RuleSet::doraWall`, the ura row
+    /// while `RevealedUraIndicators` names some.
+    [[nodiscard]] int IndicatorRowsOf(const HandModel& hand) noexcept;
+
     /// The height of the plate `TileHoverPlate` (`config/nodes/MahjongTileHover.xml`) with the name alone, and with the line of the danger bar
     /// under it. The table sets one of the two.
     inline constexpr float kHoverPlateHeight = 48.0f;

@@ -267,6 +267,34 @@ namespace BECore::Mahjong {
         return kinds;
     }
 
+    bool CountsUraDora(const RuleSet& rules) noexcept {
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        if (table == nullptr) {
+            return false;
+        }
+        ScoreHandFacts hand;
+        hand.won = true;
+        hand.callingDeclared = true;
+        hand.uraDora = 1;
+        bool counts = false;
+        ForEachRow(rules, *table, hand,
+                   [&counts](ScoreGroup, const ScoreLineRow& row, const Context& context) { counts = counts || (row.kind == ScoreKind::UraDora && DoublesOfRow(row, context) > 0); });
+        return counts;
+    }
+
+    DoraIndicators RevealedUraIndicators(const HandModel& hand) noexcept {
+        const Optional<HandResult>& result = hand.Result();
+        if (hand.GetPhase() != Phase::Finished || !result || result->kind != ResultKind::Win) {
+            return {};
+        }
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            if ((result->winner == seat || result->alsoWon[seat]) && hand.GetHand(seat).callingDeclared) {
+                return CountsUraDora(hand.GetSettings().rules) ? hand.UraIndicators() : DoraIndicators{};
+            }
+        }
+        return {};
+    }
+
     int LinePointsOf(const RuleSet& rules, ScoreKind kind) noexcept {
         const ScoreRuleTable* table = ScoreTableOf(rules);
         if (table == nullptr) {

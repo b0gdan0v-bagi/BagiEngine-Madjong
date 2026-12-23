@@ -304,6 +304,7 @@ namespace BECore::Mahjong {
                 input.discardSeats.push_back(entry.seat);
             }
             input.wallRemaining = static_cast<int>(hand.GetWall().Remaining());
+            input.indicatorRows = IndicatorRowsOf(hand);
         }
 
         /// `snapshot` emptied for the next draw with the capacity of its lists kept.
@@ -1818,6 +1819,9 @@ namespace BECore::Mahjong {
                     break;
                 case SlotRole::WallStack:
                     drawFace(place, std::nullopt, /*stack=*/true);
+                    break;
+                case SlotRole::Indicator:
+                    drawTile(rect, place, TileOfSlot(hand, slot, false));
                     break;
             }
         };

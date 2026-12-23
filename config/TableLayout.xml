@@ -19,6 +19,8 @@
                         together inside the zone, so a zone never grows.
     Plate               the seat plate (152 x 80); nothing else lies on it and it keeps 4 units clear of every discard block and the wall.
     Wall                the ring of 26 x 12 stacks; the centre panel is the ring inset by one stack.
+    Indicators          the dora indicators, a block of the table and of no seat: a row of 5 tiles and the ura row under it. It is held
+                        clear like a discard block whether or not the rules of the match have indicators.
   Tile sizes follow one rule: width w, height floor(w * 4 / 3).
   A Shape with like="Name" borrows the zones (and the Free regions) of that shape and lies `inset` (a fraction of its own width) from the left
   edge (Wide).
@@ -79,6 +81,8 @@
       <Plate x="0.096875" y="0.25" w="0.11875" h="0.11111111"/>  <!-- 124 180 152x80 -->
     </Seat>
     <Wall x="0.3578125" y="0.3722222" w="0.284375" h="0.2333333"/>  <!-- 458 268 364x168 -->
+    <!-- In the gutter between the left discards (end x 309) and the wall ring (x 458). -->
+    <Indicators x="0.2453125" y="0.41666667" w="0.109375" h="0.10277778"/>  <!-- 314 300 140x74 -->
     <!-- Free ground for the canvases of the table (MahjongHud, MahjongActions, MahjongHints, MahjongHintsButton; the names are in Table/TableRegions.h).
          A region lies on no tile of the worst-case table (every viewer, the phone profile too), no discard block, no plate and not on the wall
          ring; CheckTableLayoutSpec holds each. Wide borrows them a wing in. What each stays clear of is after it. -->
@@ -149,6 +153,9 @@
       <Plate x="0.17222222" y="0.240625" w="0.21111111" h="0.0625"/>  <!-- 124 308 152x80 -->
     </Seat>
     <Wall x="0.2472222" y="0.3125" w="0.5055556" h="0.13125"/>  <!-- 178 400 364x168 -->
+    <!-- Under the wall ring (ends y 568), left of the viewer's discards (x 252), above table.waiting (y 836); right of the column of
+         HudMenu, which on a phone with insets reaches x 125. -->
+    <Indicators x="0.17777778" y="0.484375" w="0.16666667" h="0.05"/>  <!-- 128 620 120x64 -->
     <!-- Free ground, as in Landscape. -->
     <Free name="table.moveLine" x="0.66666667" y="0.459375" w="0.32222222" h="0.096875"/>  <!-- 480 588 232x124; right of the viewer's discards (end x 468), clear of the right seat's plate and bonus column (end y 452) -->
     <Free name="table.selectedTile" x="0.31111111" y="0.809375" w="0.36111111" h="0.0375"/>  <!-- 224 1036 260x48; right of the viewer's plate (ends x 164), above the bonus row (y 1112) and clear of a raised hand tile -->
@@ -198,6 +205,8 @@
       <Plate x="0.11111111" y="0.234375" w="0.14074074" h="0.10416667"/>  <!-- 120 180 152x80 -->
     </Seat>
     <Wall x="0.3314815" y="0.3489583" w="0.337037" h="0.21875"/>  <!-- 358 268 364x168 -->
+    <!-- Under the left discards (end y 436), above the viewer's plate (y 532), left of table.hint (x 260). -->
+    <Indicators x="0.1037037" y="0.58333333" w="0.12962963" h="0.09635417"/>  <!-- 112 448 140x74 -->
     <!-- Free ground, as in Landscape. -->
     <Free name="table.moveLine" x="0.58518519" y="0.11979167" w="0.40740741" h="0.10416667"/>  <!-- 632 92 440x80; right of the top discards (end x 618), above the right seat's rows (start y 180) -->
     <Free name="table.selectedTile" x="0.22962963" y="0.74479167" w="0.17407407" h="0.0625"/>  <!-- 248 572 188x48; between the bottom plate (ends x 240) and the bottom discards (start x 444), under the wall ring, over the bonus and meld row (y 636) -->

@@ -3,6 +3,7 @@
 #include <EASTL/array.h>
 #include <Mahjong/Game/PlayerHand.h>
 #include <Mahjong/Game/Seats.h>
+#include <Mahjong/Game/Wall.h>
 
 namespace BECore::Mahjong {
 
@@ -119,8 +120,13 @@ namespace BECore::Mahjong {
     inline constexpr int kWallRingRows = 12;
     inline constexpr int kWallRingCells = 2 * (kWallRingColumns + kWallRingRows) - 4;
 
+    /// The dora indicators have a zone of their own, a block of the table and of no seat: a row of `kIndicatorsPerRow` tiles for the
+    /// dora and one under it for the ura.
+    inline constexpr int kIndicatorsPerRow = static_cast<int>(kMostDoraIndicators);
+    inline constexpr int kIndicatorRows = 2;
+
     /// What a slot is for.
-    CORE_ENUM(SlotRole, uint8_t, HandTile, MeldTile, BonusTile, DiscardTile, WallStack)
+    CORE_ENUM(SlotRole, uint8_t, HandTile, MeldTile, BonusTile, DiscardTile, WallStack, Indicator)
 
     /// A side of a tile's rectangle, as seen on the screen.
     CORE_ENUM(Edge, uint8_t, None, Left, Right, Top, Bottom)
@@ -128,9 +134,10 @@ namespace BECore::Mahjong {
     /**
      * @brief One rectangle of the table, in view units.
      *
-     * `seat` is the slot's seat (the discarder for a discard; 0 for a wall stack). `index` is the position among the seat's things:
-     * the concealed tile (`HandTile`), the meld (`MeldTile`, with `part` the tile in the meld), the bonus tile, the entry of the pile
-     * (`HandModel::Discards()`), the stack counted along the ring from its first cell.
+     * `seat` is the slot's seat (the discarder for a discard; 0 for a wall stack and an indicator). `index` is the position among the
+     * seat's things: the concealed tile (`HandTile`), the meld (`MeldTile`, with `part` the tile in the meld), the bonus tile, the entry
+     * of the pile (`HandModel::Discards()`), the stack counted along the ring from its first cell, the place in a row of indicators (with
+     * `part` the row: 0 dora, 1 ura).
      *
      * `rect` is the rectangle the eye sees (what a mark covers and a click hits). A side seat's tiles are drawn turned (`rotation`,
      * degrees clockwise on the screen) and `rect` is then the wider-than-high bounding box of the turned tile; `UprightRect` gives
@@ -199,6 +206,8 @@ namespace BECore::Mahjong {
         Vector<Seat> discardSeats;
         /// `Wall::Remaining()`: two tiles make a stack.
         int wallRemaining = 0;
+        /// The rows of indicator slots, 0..`kIndicatorRows`: none under rules with no indicators, the second while the ura are shown.
+        int indicatorRows = 0;
     };
 
     /// The size of each of the four seat plates; `MahjongSeatPlates.xml` repeats it. Their places are the `Plate` zones of
@@ -224,13 +233,15 @@ namespace BECore::Mahjong {
     struct TableZones {
         Array<Rect, kSeatCount> discards{};
         Rect wall;
+        /// Where the indicator rows lie; clear of every slot and zone whether or not the table has them.
+        Rect indicators;
         Array<Rect, kSeatCount> seatPlates{};
         Rect centerPanel;
         /// `ShapeSpec::freeRegions` fitted like the zones, in the order of the file; clear of every slot and zone for the worst-case table.
         Vector<FreeZone> freeRegions;
     };
 
-    /// The slots of the four seats and the wall: per seat the hand, the melds, the bonus tiles, then the pile, then the wall stacks.
+    /// The slots of the table: per seat the hand, the melds, the bonus tiles, then the pile, the wall stacks and the indicators.
     struct TableLayout {
         Seat viewer = 0;
         /// The shape the layout was made in: `ShapeOfView(viewWidth, viewHeight)`.
@@ -271,7 +282,8 @@ namespace BECore::Mahjong {
     /// `kViewerHandTileW` and `kPhoneHandTileMaxW`. One message per distinct problem, naming the shape (and the profile); empty when sound.
     [[nodiscard]] Vector<String> CheckTableLayoutSpec(const TableLayoutSpec& spec);
 
-    /// The smallest rectangle that holds every slot of `role` of `seat` (`seat` ignored for the wall); empty when there is none.
+    /// The smallest rectangle that holds every slot of `role` of `seat` (`seat` ignored for the wall and the indicators); empty when
+    /// there is none.
     [[nodiscard]] Rect BoundsOf(const TableLayout& layout, SlotRole role, Seat seat);
 
     /// The rectangle round the slots of meld `meldIndex` of `seat`; empty when there is none.

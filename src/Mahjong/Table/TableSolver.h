@@ -60,8 +60,8 @@ namespace BECore::Mahjong {
     /// tile is not a usable size; a tile higher than the zone rests on its top edge.
     [[nodiscard]] SolvedStrip PlaceStrip(const Rect& zone, ZoneAlign align, float tileW, float tileH) noexcept;
 
-    /// A block of discards. `tileW` x `tileH` is the upright tile; `blockW` x `blockH` the block on the screen at (`x`, `y`). A vertical
-    /// block (a side seat) is the horizontal one turned, a row running along the height.
+    /// A block of tiles in rows. `tileW` x `tileH` is the upright tile; `blockW` x `blockH` the block on the screen at (`x`, `y`). A
+    /// vertical block (a side seat) is the horizontal one turned, a row running along the height.
     struct SolvedBlock {
         float tileW = 0.0f;
         float tileH = 0.0f;
@@ -76,7 +76,10 @@ namespace BECore::Mahjong {
         }
     };
 
-    /// The largest tile for a block of `rows` full rows of `kDiscardsPerRow` tiles in `zone`.
+    /// The largest tile for a block of `rows` full rows of `columns` tiles in `zone`.
+    [[nodiscard]] SolvedBlock SolveTileBlock(const Rect& zone, bool vertical, int columns, int rows) noexcept;
+
+    /// The block of a pile: rows of `kDiscardsPerRow` tiles.
     [[nodiscard]] SolvedBlock SolveDiscardBlock(const Rect& zone, bool vertical, int rows) noexcept;
 
     /// The wall ring: a rectangle of `kWallRingColumns` x `kWallRingRows` square cells of side `stack`.

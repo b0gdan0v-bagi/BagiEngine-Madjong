@@ -98,6 +98,13 @@ namespace BECore::Mahjong {
     /// `FanRowsOf` the `when` of a row is not asked; the dora rows count nothing without a hand, so they are no yaku. Allocates.
     [[nodiscard]] Vector<YakuRow> YakuOf(const RuleSet& rules);
 
+    /// Whether some row counts an ura dora for a declared winner.
+    [[nodiscard]] bool CountsUraDora(const RuleSet& rules) noexcept;
+
+    /// The ura indicators that are public: those under the open ones once the hand is finished and a winner who had declared takes it,
+    /// under rules that count them; else none.
+    [[nodiscard]] DoraIndicators RevealedUraIndicators(const HandModel& hand) noexcept;
+
     /// The limit rows a hand may score, in the table's order: those whose switch is on and those that have none. Allocates.
     [[nodiscard]] Vector<ScoreKind> LimitRowsOf(const RuleSet& rules);
 

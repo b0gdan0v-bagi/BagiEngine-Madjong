@@ -78,6 +78,8 @@ namespace BECore::Mahjong {
         /// By screen position: 0 bottom, 1 right, 2 top, 3 left.
         Array<SeatSpec, kSeatCount> seats;
         ZoneRect wall;
+        /// The block of the dora indicators.
+        ZoneRect indicators;
         /// The free-ground regions of the shape, by name (a name once).
         Vector<FreeRegion> freeRegions;
         /// The viewer's side (position 0) for the phone profile.
