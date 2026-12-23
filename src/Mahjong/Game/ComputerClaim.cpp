@@ -9,6 +9,19 @@ namespace BECore::Mahjong {
 
     namespace {
 
+        /// The meld `claim` lays of `view.pendingTile` (a claim that is not mahjong).
+        Meld ClaimedMeld(const TableView& view, const HandAction& claim) noexcept {
+            Meld meld;
+            meld.kind = claim.claim == ClaimKind::Kong ? MeldKind::Kong : (claim.claim == ClaimKind::Chow ? MeldKind::Chow : MeldKind::Pung);
+            meld.concealed = false;
+            meld.first = claim.claim == ClaimKind::Chow ? claim.chowFirst : view.pendingTile.Plain();
+            meld.from = view.currentSeat;
+            meld.fromDiscard = true;
+            meld.claimed = view.pendingTile;
+            meld.red = view.pendingTile.IsRed() || claim.takesRed;
+            return meld;
+        }
+
         bool IsPungOrKong(ClaimKind kind) noexcept {
             return kind == ClaimKind::Pung || kind == ClaimKind::Kong;
         }
@@ -93,14 +106,7 @@ namespace BECore::Mahjong {
         for (const Tile face : ClaimTilesFromHand(claim.claim, claim.chowFirst, claim.takesRed, view.pendingTile)) {
             after.own.RemoveConcealed(face);
         }
-        Meld meld;
-        meld.kind = claim.claim == ClaimKind::Kong ? MeldKind::Kong : (claim.claim == ClaimKind::Chow ? MeldKind::Chow : MeldKind::Pung);
-        meld.concealed = false;
-        meld.first = claim.claim == ClaimKind::Chow ? claim.chowFirst : view.pendingTile.Plain();
-        meld.from = view.currentSeat;
-        meld.fromDiscard = true;
-        meld.claimed = view.pendingTile;
-        meld.red = view.pendingTile.IsRed() || claim.takesRed;
+        const Meld meld = ClaimedMeld(view, claim);
         after.own.melds.push_back(meld);
         if (claim.claim != ClaimKind::Kong) {
             if (view.rules.noKuikae) {
@@ -128,14 +134,15 @@ namespace BECore::Mahjong {
     DiscardRating RateClaim(const TableView& view, const HandAction& claim, const ValueTiles& values, const HandAim& aim) {
         const TileCounts counts = ConcealedAfterClaim(view, claim);
         const int melds = MeldCountOf(view) + 1;
+        const HandAim laid = aim.With(ClaimedMeld(view, claim));
         if (claim.claim == ClaimKind::Kong) {
-            return {Tile{}, aim.Distance(counts, melds), AcceptanceOf(view, counts, melds, aim)};
+            return {Tile{}, laid.Distance(counts, melds), AcceptanceOf(view, counts, melds, laid)};
         }
         // The discard is chosen with what the claim bars; the view is copied only where something is.
         if (view.rules.noKuikae) {
-            return BestDiscardRating(counts, melds, ViewAfterClaim(view, claim), values, false, aim);
+            return BestDiscardRating(counts, melds, ViewAfterClaim(view, claim), values, false, laid);
         }
-        return BestDiscardRating(counts, melds, view, values, false, aim);
+        return BestDiscardRating(counts, melds, view, values, false, laid);
     }
 
     bool IsBetterClaim(const RatedClaim& a, const RatedClaim& b) noexcept {

@@ -9,6 +9,7 @@
 #include <initializer_list>
 #include <tests/OwnDrawsTestSupport.h>
 #include <tests/RiichiTestSupport.h>
+#include <tests/ScoreTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
 /// The computer player under the draft preset `riichi`: what it measures a hand towards and what it does with it.
@@ -60,6 +61,49 @@ namespace BECore::Mahjong::Tests {
         LevelProfile NoYakuPlay(LevelProfile profile = kNormalProfile) {
             profile.yakuPlay = false;
             return profile;
+        }
+
+        /// Lays `meld` on the seat of `view`: its tiles are seen, and the listed discards are those of the hand left.
+        void Lay(TableView& view, const Meld& meld) {
+            view.own.melds.push_back(meld);
+            for (int part = 0; part < MeldTileCount(meld.kind); ++part) {
+                ++view.visible[MeldTileAt(meld, part).Id()];
+            }
+        }
+
+        /// East's turn under riichi with the open or concealed `melds` laid and the tiles `hand`, one of them to discard.
+        TableView OpenTurn(const char* hand, std::initializer_list<Meld> melds) {
+            TableView view = RiichiTurn(hand);
+            for (const Meld& meld : melds) {
+                Lay(view, meld);
+            }
+            ListDiscards(view);
+            eastl::erase_if(view.legal, [](const HandAction& action) { return action.declareCalling; });
+            return view;
+        }
+
+        /// East's answer under riichi to the discard `pending` of North with the closed hand `hand`: a pass or `claim`.
+        TableView Window(const char* hand, const char* pending, const HandAction& claim) {
+            TableView view = RiichiTurn(hand);
+            view.phase = Phase::Claim;
+            view.currentSeat = kSeat3;
+            view.pendingTile = T(pending);
+            ++view.visible[view.pendingTile.Id()];
+            view.legal = {HandAction::MakePass(), claim};
+            return view;
+        }
+
+        HandAction Decided(const TableView& view, const LevelProfile& profile = kNormalProfile) {
+            MahjongRng rng(1);
+            return view.phase == Phase::Claim ? ChooseClaimAction(view, rng, profile) : ChooseTurnAction(view, rng, profile);
+        }
+
+        int DistanceOf(const TableView& view) {
+            return HandAim(view, kNormalProfile).Distance(CountTiles(view.own.concealed), MeldCountOf(view));
+        }
+
+        Vector<int> ImprovingOf(const TableView& view) {
+            return IdsOf(HandAim(view, kNormalProfile).Improving(CountTiles(view.own.concealed), MeldCountOf(view)));
         }
 
         constexpr const char* kSixPairs = "1p 1p 3p 3p 5s 5s 7s 7s 9m 9m Ew Ew Gd";
@@ -200,6 +244,117 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(on.Scores(), off.Scores()) << preset.name.ToStringView().data() << " seed " << seed;
             }
         }
+    }
+
+    TEST(ComputerRiichiTest, AnOpenHandWithAValueSetIsMeasuredBySetsAlone) {
+        const char* rest = "1p 2p 3p 5s 6s 9m 9m 4m Ew Sw";
+        EXPECT_EQ(DistanceOf(OpenTurn(rest, {OpenPung(T("Rd"))})), Shanten(CountsOf(rest), 1));
+
+        const TableView concealed = OpenTurn("Gd Gd Gd 4m 5m 9s 9s 1s Sw 8p", {OpenChow(T("1p"))});
+        EXPECT_EQ(DistanceOf(concealed), Shanten(CountsOf("4m 5m 9s 9s 1s Sw 8p"), 2)) << "the triplet is the set";
+    }
+
+    TEST(ComputerRiichiTest, AValuePairIsARouteWhileItsThirdCopyIsUnseen) {
+        const char* hand = "Gd Gd 4m 5m 6m 9s 9s 2s 3s 8p";
+        TableView view = OpenTurn(hand, {OpenChow(T("1p"))});
+
+        EXPECT_EQ(DistanceOf(view), 1) << "ready but for the third dragon";
+        EXPECT_EQ(ImprovingOf(view), IdsOf("1s 4s Gd"));
+
+        view.visible[T("Gd").Id()] = kCopiesPerTile;
+        EXPECT_GT(DistanceOf(view), 1);
+    }
+
+    TEST(ComputerRiichiTest, SimplesAloneAreARouteCountedOverTheSimplesHeld) {
+        // Two sets and a pair of simples: the third set has to come whole, which the tiles left out do not start
+        const TableView view = OpenTurn("3s 4s 5s 6m 7m 8m 5p 5p 1s 9m", {OpenChow(T("2p"))});
+
+        EXPECT_EQ(DistanceOf(view), 2);
+        const Vector<int> improving = ImprovingOf(view);
+        EXPECT_EQ(improving.size(), static_cast<size_t>(kSuitCount * (kRanksPerSuit - 2))) << "every simple";
+        for (const int id : improving) {
+            EXPECT_TRUE(Tile{static_cast<uint8_t>(id)}.IsSimple()) << id;
+        }
+    }
+
+    TEST(ComputerRiichiTest, OneSuitWithHonoursIsARouteAndAHandMayHaveNone) {
+        const TableView suit = OpenTurn("4p 5p 6p 7p 8p 9p Sw Sw 5s 9m", {OpenChow(T("1p"))});
+        EXPECT_EQ(DistanceOf(suit), 2);
+        const Vector<int> improving = ImprovingOf(suit);
+        EXPECT_NE(eastl::find(improving.begin(), improving.end(), T("1p").Id()), improving.end());
+        EXPECT_EQ(eastl::find(improving.begin(), improving.end(), T("5s").Id()), improving.end());
+
+        const TableView none = OpenTurn("4m 5m 6m 9m Sw Sw 7p", {OpenChow(T("1p")), OpenChow(T("1s"))});
+        EXPECT_EQ(DistanceOf(none), kNoRouteDistance);
+        EXPECT_TRUE(ImprovingOf(none).empty());
+    }
+
+    TEST(ComputerRiichiTest, AChowThatLeavesNoYakuIsPassed) {
+        const HandAction chow = HandAction::MakeClaim(ClaimKind::Chow, T("1p"));
+        const TableView view = Window("1p 2p 4s 5s 6s 7s 3m 4m 9m 9m Sw Nw Wd", "3p", chow);
+
+        EXPECT_EQ(Decided(view), HandAction::MakePass());
+        EXPECT_EQ(Decided(view, NoYakuPlay()), chow) << "the chow brings the sets nearer";
+    }
+
+    TEST(ComputerRiichiTest, AValuePungIsTakenAtAnEqualDistance) {
+        const HandAction pung = HandAction::MakeClaim(ClaimKind::Pung);
+        const TableView view = Window("Rd Rd 1p 2p 4s 5s 8s 9s 3m 4m Sw Nw 7p", "Rd", pung);
+
+        ASSERT_EQ(DistanceOf(view), RateClaim(view, pung, ValueTilesOf(view), HandAim(view, kNormalProfile)).shanten);
+        EXPECT_EQ(Decided(view), pung);
+    }
+
+    TEST(ComputerRiichiTest, AChowThatKeepsTheRouteOfSimplesIsTakenBesideAPairOfTerminals) {
+        const HandAction chow = HandAction::MakeClaim(ClaimKind::Chow, T("3p"));
+        const TableView view = Window("3p 4p 5m 5m 1s 1s 7s 8s 2m 3m 6p 7p Sw", "5p", chow);
+
+        ASSERT_EQ(Decided(view), chow);
+        const TableView after = ViewAfterClaim(view, chow);
+        EXPECT_LT(DistanceOf(after), DistanceOf(view));
+        const Tile thrown = Decided(after).tile;
+        EXPECT_TRUE(thrown == T("1s") || thrown == T("Sw")) << thrown.Id();
+    }
+
+    TEST(ComputerRiichiTest, AnOpenHandOfOneSuitThrowsTheSetOutsideIt) {
+        const TableView view = OpenTurn("2p 3p 5p 6p 9p 9p Sw 5s 6s 7s Nw", {OpenChow(T("1p"))});
+
+        EXPECT_EQ(Decided(view).tile.Suit(), TileSuit::Bamboo);
+        EXPECT_FALSE(Decided(view, NoYakuPlay()).tile.IsSuit()) << "the sets alone keep the three of bamboo";
+    }
+
+    TEST(ComputerRiichiTest, AConcealedKongThatBreaksTheOnlyRouteIsNotMade) {
+        TableView view = OpenTurn("9m 9m 9m 9m 3s 4s 5s 6m 7m 6p 6p", {OpenChow(T("2p"))});
+        view.legal.push_back(HandAction::MakeConcealedKong(T("9m")));
+
+        EXPECT_EQ(Decided(view), HandAction::MakeDiscard(T("9m")));
+        EXPECT_EQ(Decided(view, NoYakuPlay()).kind, ActionKind::ConcealedKong);
+    }
+
+    TEST(ComputerRiichiTest, EveryClaimOfAComputerLeavesAHandWithARouteToAYaku) {
+        constexpr uint32_t kSeeds = 12;
+        int claims = 0;
+        for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
+            Match match;
+            ASSERT_TRUE(match.Start(RiichiSettings(), seed).has_value());
+            ComputerTable table(seed);
+            while (match.GetPhase() == MatchPhase::InHand) {
+                HandModel& hand = match.Hand();
+                while (hand.GetPhase() != Phase::Finished) {
+                    const Seat actor = ComputerTable::NextActor(hand);
+                    const StepResult step = table.Step(hand);
+                    ASSERT_TRUE(step.has_value()) << "seed " << seed;
+                    // A claim of the window is not taken while another seat may still outbid it, or once one has
+                    if (step->kind == ActionKind::Claim && step->claim != ClaimKind::Mahjong && hand.GetPhase() == Phase::Discard && hand.CurrentSeat() == actor) {
+                        ++claims;
+                        EXPECT_LT(DistanceOf(MakeTableView(hand, actor)), kNoRouteDistance) << "seed " << seed;
+                    }
+                }
+                ASSERT_TRUE(match.EndHand());
+                table.StartHand();
+            }
+        }
+        EXPECT_GT(claims, 0);
     }
 
 }  // namespace BECore::Mahjong::Tests

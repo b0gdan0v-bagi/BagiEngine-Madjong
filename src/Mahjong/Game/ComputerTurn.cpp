@@ -14,8 +14,8 @@ namespace BECore::Mahjong {
 
         /// Below every acceptance (an acceptance is a count of tiles), so the first discard examined is always better.
         constexpr int kNoAcceptance = -1;
-        /// Above every shanten a hand can have (the worst is `2 * kSetsInHand`, with no melds and no two tiles that belong together).
-        constexpr int kAboveWorstShanten = 2 * kSetsInHand + 1;
+        /// Above every distance a hand can have, that of an open hand with no route to a yaku included.
+        constexpr int kAboveWorstShanten = kNoRouteDistance + 1;
         /// The tiles a concealed kong takes out of the hand: all four copies (an upgraded kong takes the one fourth tile: the drawn one,
         /// or under `heldTileKongs` any held one).
         constexpr int kConcealedKongTiles = kCopiesPerTile;
@@ -479,7 +479,9 @@ namespace BECore::Mahjong {
         } else {
             --rest[action.tile.Id()];
         }
-        return {Tile{}, aim.Distance(rest, melds), AcceptanceOf(view, rest, melds, aim)};
+        // An upgrade adds to a pung the hand has laid already.
+        const HandAim laid = action.kind == ActionKind::ConcealedKong ? aim.With({.kind = MeldKind::Kong, .concealed = true, .first = action.tile.Plain()}) : aim;
+        return {Tile{}, laid.Distance(rest, melds), AcceptanceOf(view, rest, melds, laid)};
     }
 
     bool KongIsNoWorse(const TableView& view, const TileCounts& counts, const HandAction& action, const DiscardRating& current, const HandAim& aim) {
