@@ -228,6 +228,8 @@ namespace BECore::Mahjong {
         /// `handOverCoach` and its row, which shows while there is a text.
         void PublishTallyRow(const String& tally);
         void PublishWinningTiles(const Vector<Tile>& tiles);
+        /// The dora indicators of the plate for the shown winner `shown`, after `PublishWinningTiles`: the row of the tiles is up for them too.
+        void PublishIndicators(const HandModel& hand, Seat shown);
         void PublishMatchOver(const MahjongGame& game);
         /// @p buttons: whether `HandOverAction` is up with the plate.
         void ShowHandOver(bool shown, bool buttons);

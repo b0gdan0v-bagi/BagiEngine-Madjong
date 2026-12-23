@@ -145,6 +145,8 @@
         <string key="handover.col.change" text="Change"/>
         <string key="handover.col.total" text="Total"/>
         <string key="handover.more" text="+{n} more"/>
+        <string key="handover.dora" text="Dora"/>
+        <string key="handover.uraDora" text="Ura dora"/>
         <string key="handover.next" text="Next hand"/>
         <string key="handover.finish" text="Finish match"/>
         <string key="handover.nextWinner" text="Next winner"/>
@@ -864,6 +866,8 @@
         <string key="handover.col.change" text="Разница"/>
         <string key="handover.col.total" text="Итого"/>
         <string key="handover.more" text="ещё +{n}"/>
+        <string key="handover.dora" text="Дора"/>
+        <string key="handover.uraDora" text="Ура-дора"/>
         <string key="handover.next" text="Следующая раздача"/>
         <string key="handover.finish" text="Закончить матч"/>
         <string key="handover.nextWinner" text="Следующий победитель"/>

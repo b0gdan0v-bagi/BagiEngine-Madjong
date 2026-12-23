@@ -18,6 +18,8 @@
 #include <Mahjong/Components/MahjongTableComponent.h>
 #include <Mahjong/Components/MahjongTutorialComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
+#include <Mahjong/Game/RuleQuestions.h>
+#include <Mahjong/Game/Wall.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Rules/RulePresets.h>
@@ -61,6 +63,13 @@ namespace BECore::Mahjong {
             static constexpr auto OptionsPractice = "OptionsPractice"_intern;
             static constexpr auto HandOver = "HandOver"_intern;
             static constexpr auto WinTiles = "WinTiles"_intern;
+            static constexpr auto DoraLead = "DoraLead"_intern;
+            static constexpr auto DoraWord = "DoraWord"_intern;
+            static constexpr auto DoraCard = "DoraCard"_intern;
+            static constexpr auto UraLead = "UraLead"_intern;
+            static constexpr auto UraWord = "UraWord"_intern;
+            static constexpr auto CardUraLead = "CardUraLead"_intern;
+            static constexpr auto CardUraWord = "CardUraWord"_intern;
             static constexpr auto handOverHeadline = "handOverHeadline"_intern;
             static constexpr auto handOverSummary = "handOverSummary"_intern;
             static constexpr auto handOverRules = "handOverRules"_intern;
@@ -539,6 +548,43 @@ namespace BECore::Mahjong {
         UICanvasComponent::SetElementVisibleByName(scene, Ids::WinTiles, count > 0);
     }
 
+    void MahjongHudComponent::PublishIndicators(const HandModel& hand, Seat shown) {
+        Scene& scene = GetScene();
+        const IntrusivePtr<UICanvasComponent> canvas = FindCanvasOf(scene, Ids::HandOver);
+        ASSERT(canvas != nullptr, "PublishIndicators: the node HandOver has no canvas");
+        const bool doraWall = hand.GetSettings().rules.doraWall;
+        const DoraIndicators dora = doraWall ? hand.OpenDoraIndicators() : DoraIndicators{};
+        const DoraIndicators ura = IsSeat(shown) && hand.GetHand(shown).callingDeclared ? RevealedUraIndicators(hand) : DoraIndicators{};
+        const auto publishRow = [&scene, &canvas](const char* prefix, const DoraIndicators& row) {
+            for (int i = 0; i < static_cast<int>(kMostDoraIndicators); ++i) {
+                const bool has = i < static_cast<int>(row.size());
+                if (has) {
+                    UIElement* element = canvas ? canvas->GetRoot().FindByName(IndexedName(prefix, i)) : nullptr;
+                    UIImageComponent* image = element != nullptr ? element->GetComponent<UIImageComponent>() : nullptr;
+                    ASSERT(image != nullptr, "PublishIndicators: the scene file has no UIImageComponent on an indicator tile");
+                    if (image != nullptr) {
+                        image->sprite = PoolString::Intern(SpriteName(row[static_cast<size_t>(i)]));
+                    }
+                }
+                UICanvasComponent::SetElementVisibleByName(scene, IndexedName(prefix, i), has);
+            }
+        };
+        // The row of the winning tiles holds them in every view but the portrait one, whose card does; the variants of the node choose
+        publishRow("Dora", dora);
+        publishRow("Ura", ura);
+        publishRow("CardDora", dora);
+        publishRow("CardUra", ura);
+        for (const PoolString name : {PoolString(Ids::DoraLead), PoolString(Ids::DoraWord), PoolString(Ids::DoraCard)}) {
+            UICanvasComponent::SetElementVisibleByName(scene, name, doraWall);
+        }
+        for (const PoolString name : {PoolString(Ids::UraLead), PoolString(Ids::UraWord), PoolString(Ids::CardUraLead), PoolString(Ids::CardUraWord)}) {
+            UICanvasComponent::SetElementVisibleByName(scene, name, !ura.empty());
+        }
+        if (doraWall) {
+            UICanvasComponent::SetElementVisibleByName(scene, Ids::WinTiles, true);
+        }
+    }
+
     void MahjongHudComponent::PublishHandOver(const MahjongGame& game) {
         const Match& match = game.GetMatch();
         const TableSession& session = game.GetSession();
@@ -564,6 +610,7 @@ namespace BECore::Mahjong {
             UICanvasComponent::SetElementVisibleByName(GetScene(), IndexedName("WinnerRow", seat), seat == table.winner);
         }
         PublishWinningTiles(table.winningTiles);
+        PublishIndicators(match.Hand(), shown);
         for (int i = 0; i < kMaxScoreLines; ++i) {
             const bool has = i < static_cast<int>(table.lines.size());
             vars.Set(PoolString::Intern(Format("scoreLine{}", i)), has ? StringView(table.lines[i]) : StringView());

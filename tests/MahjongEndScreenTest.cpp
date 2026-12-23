@@ -97,7 +97,8 @@ namespace BECore::Mahjong::Tests {
         constexpr float kStandingsRulesHeight = 16.0f;
         constexpr int kHandLimit = 60;  // hands of a 4-hand match with replayed draws
 
-        /// The worst case of the score table's shape: sixteen lines, the tally row and the eighteen tiles of a hand of four kongs, all shown.
+        /// The worst case of the score table's shape: sixteen lines, the tally row, the eighteen tiles of a hand of four kongs and both rows of
+        /// five dora indicators (in the row of the tiles and in the portrait card; the variants of the node keep one of the two), all shown.
         void ShowTheWorstScoreTable(UICanvasComponent& canvas) {
             for (int i = 0; i < kMaxScoreLines; ++i) {
                 ASSERT_TRUE(canvas.SetElementVisible(PoolString::Intern(Format("ScoreLine{}", i)), true));
@@ -106,6 +107,14 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(canvas.SetElementVisible("WinTiles"_intern, true));
             for (int i = 0; i < kMaxWinningTiles; ++i) {
                 ASSERT_TRUE(canvas.SetElementVisible(PoolString::Intern(Format("WinTile{}", i)), true));
+            }
+            for (const char* name : {"DoraLead", "DoraWord", "UraLead", "UraWord", "DoraCard", "CardDoraWord", "CardUraLead", "CardUraWord"}) {
+                ASSERT_TRUE(canvas.SetElementVisible(PoolString::Intern(name), true)) << name;
+            }
+            for (const char* row : {"Dora", "Ura", "CardDora", "CardUra"}) {
+                for (int i = 0; i < static_cast<int>(kMostDoraIndicators); ++i) {
+                    ASSERT_TRUE(canvas.SetElementVisible(PoolString::Intern(Format("{}{}", row, i)), true)) << row << i;
+                }
             }
         }
 
@@ -355,6 +364,16 @@ namespace BECore::Mahjong::Tests {
                 const UIElement* tile = Element("HandOver", Format("WinTile{}", i).c_str());
                 ASSERT_NE(tile, nullptr) << i;
                 inside(tile->rect, Require(Element("HandOver", "WinTiles")).rect, Format("WinTile{}", i));
+            }
+            // The indicators: in the row of the tiles, or in the portrait view in the card
+            const bool inCard = OnScreen("HandOver", "DoraCard");
+            const UIElement& holder = Require(Element("HandOver", inCard ? "DoraCard" : "WinTiles"));
+            for (const char* row : {"Dora", "Ura"}) {
+                for (int i = 0; i < static_cast<int>(kMostDoraIndicators); ++i) {
+                    const String name = Format("{}{}{}", inCard ? "Card" : "", row, i);
+                    ASSERT_TRUE(OnScreen("HandOver", name.c_str())) << label << ": " << name.c_str();
+                    inside(Require(Element("HandOver", name.c_str())).rect, holder.rect, name);
+                }
             }
         }
 
@@ -1272,6 +1291,16 @@ namespace BECore::Mahjong::Tests {
             const bool phone = TableProfileOf(window).phone;
             for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
                 ExpectNoHandUnder(plateRect, MakeWorstCaseTableLayout(viewer, window), Format("{} viewer {}", window.label.c_str(), viewer).c_str(), phone);
+            }
+            const bool carded = OnScreen("HandOver", "DoraCard");
+            EXPECT_EQ(carded, ShapeOf(window) == TableShape::Portrait) << window.label.c_str();
+            if (carded) {
+                const Rect card = ToView(Require(Element("HandOver", "DoraCard")).rect, *canvas, window);
+                EXPECT_GE(card.y, bounds.y - 0.01f) << window.label.c_str();
+                EXPECT_LE(card.y + card.h + 0.01f, plateRect.y) << window.label.c_str() << ": the card lies above the plate";
+                for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
+                    ExpectNoHandUnder(card, MakeWorstCaseTableLayout(viewer, window), Format("{} card, viewer {}", window.label.c_str(), viewer).c_str());
+                }
             }
             ++windows;
             phoneWindows += phone ? 1 : 0;

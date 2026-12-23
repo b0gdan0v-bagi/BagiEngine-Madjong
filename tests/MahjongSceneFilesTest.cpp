@@ -66,6 +66,7 @@ namespace BECore::Mahjong::Tests {
         };
         constexpr UnanchoredElement kUnanchoredElements[] = {
             {"HandOver", "Plate", "the score table is a modal plate over the discards, the wall and the plates on purpose: it lies in percents of the whole view, clear of the hands at the edges"},
+            {"HandOver", "DoraCardArea", "the dora indicators of the portrait score table, in the free ground above its plate"},
         };
 
         bool IsListedUnanchored(const char* node, const char* element) {
