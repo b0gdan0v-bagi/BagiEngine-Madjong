@@ -36,6 +36,7 @@ A wait is judged as the discard leaves the hand (`WaitTerms`, `Game/WaitReach.h`
 - **Declaring** asks no `DeclarationPays` (the rows of this preset say a declaration is worth nothing there, yet it is the yaku that lets a closed hand win on a discard): the best listed declaring discard is taken when its wait has an unseen copy and the seat has a draw of its own ahead (`kSeatCount` live tiles). A skip knob still rolls.
 - **Which wait:** one with an unseen copy that is not in furiten above any other, then the most copies (`WaitRank`).
 - **A claim** is passed by any hand whose wait the rules accept, one on a yaku the routes do not know included, so no claim breaks it.
+- **A concealed or added kong** of a hand that waits is made only if the hand, with the kong laid, still waits on a tile with an unseen copy whose win the rules accept (`KongIsNoWorse`, so the advice and the coach say the same). The measure alone does not see it: the routes can call such a hand on another yaku no farther with the kong laid than without.
 - **The coach** never says a declaration was for nothing here.
 - **The card** says "no yaku" in place of the steps of an open hand with no route (a person's bad claim gets there), and compares
   the kong of a declared hand with the one discard the lock leaves (`RatingBesideKong`).

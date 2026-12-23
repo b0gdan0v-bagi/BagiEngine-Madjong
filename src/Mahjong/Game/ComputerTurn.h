@@ -161,6 +161,8 @@ namespace BECore::Mahjong {
 
     /// Step 3's test: whether the hand without the kong of `action` is no worse than `current`, the hand as it is: a lower shanten, or
     /// the same one (at shanten 0 only with no lower acceptance). The coach judges a person's kong by it.
+    /// With an aim that plays for a yaku it is also false for a kong that ends a wait: where a discard leaves a wait that has a tile
+    /// to come and whose win the rules accept, the hand with the kong laid has to have such a wait too.
     [[nodiscard]] bool KongIsNoWorse(const TableView& view, const TileCounts& counts, const HandAction& action, const DiscardRating& current, const HandAim& aim = {});
 
     /// Whether a seat that plays for a yaku, `distance` from a ready hand as its aim measures it, gives the hand up: it has not

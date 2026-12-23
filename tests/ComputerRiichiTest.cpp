@@ -375,6 +375,62 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Decided(view, NoYakuPlay()).kind, ActionKind::ConcealedKong);
     }
 
+    TEST(ComputerRiichiTest, AKongThatBreaksAWaitOnAYakuNoRouteAimsAtIsNotMade) {
+        // Three coloured chows, waiting on the 9p or the south wind: each kong takes a tile of the chow of characters. Two suits
+        // and terminals are laid before it, so the routes call the hand equally far with the kong and without
+        TableView concealed = OpenTurn("1m 1m 1m 1m 2m 3m 9p Sw", {OpenChow(T("1p")), OpenChow(T("1s"))});
+        concealed.legal.push_back(HandAction::MakeConcealedKong(T("1m")));
+        TableView added = OpenTurn("1s 2s 3s 1m 2m 3m 9p Sw", {OpenPung(T("1m")), OpenChow(T("1p"))});
+        added.legal.push_back(HandAction::MakeUpgradeKong(T("1m")));
+
+        for (const TableView& view : {concealed, added}) {
+            MahjongRng rng(1);
+            const TurnDecision decision = DecideTurn(view, rng);
+            EXPECT_EQ(decision.step, TurnStep::KeepWaiting);
+            EXPECT_TRUE(decision.action == HandAction::MakeDiscard(T("9p")) || decision.action == HandAction::MakeDiscard(T("Sw")));
+            EXPECT_EQ(Decided(view, NoYakuPlay()).kind, ActionKind::Discard) << "the sets alone never made it";
+            TableView classic = view;
+            classic.rules = RuleSet();
+            EXPECT_EQ(Decided(classic).kind, ActionKind::Discard);
+        }
+    }
+
+    TEST(ComputerRiichiTest, AKongThatKeepsALiveWaitIsMade) {
+        // Terminals in every set: the hand waits on the south wind with the four nines laid too
+        TableView apart = OpenTurn("1s 2s 3s 9m 9m 9m 9m Sw", {OpenPung(T("1m")), OpenChow(T("1p"))});
+        apart.legal.push_back(HandAction::MakeConcealedKong(T("9m")));
+        EXPECT_EQ(Decided(apart), HandAction::MakeConcealedKong(T("9m")));
+
+        // Without a 9m the hand waits on 7m and 8m, with the kong laid on 8m alone, and three coloured chows win on either
+        TableView narrowed = OpenTurn("1m 2m 3m 8m 9m 9m 9m 9m", {OpenChow(T("1p")), OpenChow(T("1s"))});
+        narrowed.legal.push_back(HandAction::MakeConcealedKong(T("9m")));
+        EXPECT_EQ(Decided(narrowed), HandAction::MakeConcealedKong(T("9m")));
+
+        narrowed.visible[T("8m").Id()] = kCopiesPerTile;
+        EXPECT_EQ(Decided(narrowed), HandAction::MakeDiscard(T("9m"))) << "no 8m is left to come";
+    }
+
+    TEST(ComputerRiichiTest, AKongThatLeavesAShapeWithNoYakuToWaitIsNotMade) {
+        // Terminals in every set wins on 7m; the 8m that waits after the kong would be a pair of simples
+        TableView view = OpenTurn("1s 2s 3s 8m 9m 9m 9m 9m", {OpenPung(T("1m")), OpenChow(T("1p"))});
+        view.legal.push_back(HandAction::MakeConcealedKong(T("9m")));
+
+        EXPECT_EQ(Decided(view), HandAction::MakeDiscard(T("9m")));
+    }
+
+    TEST(ComputerRiichiTest, TheCoachNotesAKongThatBreaksTheWait) {
+        TableView view = OpenTurn("1s 2s 3s 1m 2m 3m 9p Sw", {OpenPung(T("1m")), OpenChow(T("1p"))});
+        const HandAction kong = HandAction::MakeUpgradeKong(T("1m"));
+        view.legal.push_back(kong);
+        const HandAction advised = Require(ExplainAdvice(view)).Action();
+        ASSERT_EQ(advised.kind, ActionKind::Discard);
+
+        const CoachNote note = Require(JudgeMove(view, kong));
+
+        EXPECT_EQ(note.advised, advised);
+        EXPECT_FALSE(JudgeMove(view, advised).has_value());
+    }
+
     TEST(ComputerRiichiTest, EveryClaimOfAComputerLeavesAHandWithARouteToAYaku) {
         constexpr uint32_t kSeeds = 12;
         int claims = 0;

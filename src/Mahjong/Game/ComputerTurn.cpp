@@ -186,6 +186,34 @@ namespace BECore::Mahjong {
             return std::nullopt;
         }
 
+        /// Whether the seat's hand, with the kong of `action` laid, waits on a tile still to come whose win the rules accept.
+        bool WaitsAfterKong(const TableView& view, const HandAction& action) {
+            PlayerHand hand = view.own;
+            if (action.kind == ActionKind::ConcealedKong) {
+                eastl::erase_if(hand.concealed, [&action](Tile tile) { return SameKind(tile, action.tile); });
+                hand.melds.push_back({.kind = MeldKind::Kong, .concealed = true, .first = action.tile.Plain()});
+            } else {
+                hand.RemoveConcealed(action.tile);
+                for (Meld& meld : hand.melds) {
+                    if (meld.kind == MeldKind::Pung && SameKind(meld.first, action.tile)) {
+                        meld.kind = MeldKind::Kong;
+                    }
+                }
+            }
+            const Vector<Tile> waits = WinningTilesReaching(view, hand, {.yaku = true});
+            return eastl::any_of(waits.begin(), waits.end(), [&view](Tile tile) { return UnseenCopies(view, tile) > 0; });
+        }
+
+        /// Whether a seat that plays for a yaku loses its wait by the kong of `action`: it can discard into a wait that has a tile to
+        /// come and whose win the rules accept, and has none with the kong laid. Asked of the rules, since the aim does not know every yaku.
+        bool KongBreaksWait(const TableView& view, const HandAction& action) {
+            if (WaitsAfterKong(view, action)) {
+                return false;
+            }
+            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, false, false, true, true);
+            return eastl::any_of(waiting.begin(), waiting.end(), [](const WaitingDiscard& discard) { return discard.copies > 0; });
+        }
+
         /// The turn of a locked hand with no win listed: a kong that is no worse than discarding the drawn tile, else that discard,
         /// the one listed. Nothing is chosen from the tile counts (a sampled hand of a declared opponent need not wait), and nothing
         /// is drawn from the rng.
@@ -554,6 +582,9 @@ namespace BECore::Mahjong {
     }
 
     bool KongIsNoWorse(const TableView& view, const TileCounts& counts, const HandAction& action, const DiscardRating& current, const HandAim& aim) {
+        if (aim.PlaysForYaku() && KongBreaksWait(view, action)) {
+            return false;
+        }
         const DiscardRating after = RateKong(view, counts, action, aim);
         if (after.shanten != current.shanten) {
             return after.shanten < current.shanten;
