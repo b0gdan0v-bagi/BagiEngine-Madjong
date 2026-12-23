@@ -249,6 +249,16 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
+    MeldFaceList TableMeldFaces(const Meld& meld, Seat owner) noexcept {
+        MeldFaceList faces = MeldFaces(meld);
+        const int claimed = ClaimedPart(meld, owner);
+        // `MeldFaces` lays the red five of a pung or a kong last, and that of a chow by its rank, which is its claimed place already
+        if (claimed >= 0 && meld.kind != MeldKind::Chow && meld.claimed.IsRed()) {
+            eastl::swap(faces[static_cast<size_t>(claimed)], faces.back());
+        }
+        return faces;
+    }
+
     Rect UprightRect(const Rect& screenRect, float rotation) noexcept {
         constexpr float kFullTurn = 360.0f;
         constexpr float kQuarterTurn = 90.0f;

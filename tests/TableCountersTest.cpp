@@ -1,9 +1,12 @@
+#include <BECore/UI/UITextComponent.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Table/CenterPanel.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
+#include <tests/MahjongTouchTestSupport.h>
 #include <tests/RiichiTestSupport.h>
+#include <tests/StringsTestSupport.h>
 
 /// The riichi sticks on the ring, the words of the honba and the stakes, and the word that the person at the table is in furiten.
 namespace BECore::Mahjong::Tests {
@@ -140,6 +143,25 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Show(Riichi(), Begin(Riichi(), Spec(kTwoSided, kNoWait, "Rd"), 1, 2)));
         ASSERT_TRUE(OnScreen("Hud", "Counters"));
         EXPECT_EQ(DisplayText(Element("Hud", "CountersText")), "Honba 1, bets 2");
+    }
+
+    TEST_F(TableCountersSceneTest, TheCountersStayOnOneLineOnTheTwoNarrowTables) {
+        ASSERT_NO_FATAL_FAILURE(Show(Riichi(), Begin(Riichi(), Spec(kTwoSided, kNoWait, "Rd"), 12, 10)));
+        for (const TableShape shape : {TableShape::Portrait, TableShape::Narrow}) {
+            const MatrixWindow window = DesignWindowOf(shape);
+            ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
+                SCOPED_TRACE(Format("{} {}", window.label.c_str(), language.ToStringView().data()).c_str());
+                SetWindow(*_renderer, window);
+                Draw();
+                ASSERT_TRUE(OnScreen("Hud", "Counters"));
+                const UIElement& text = *Element("Hud", "CountersText");
+                const auto* label = text.GetComponent<UITextComponent>();
+                ASSERT_NE(label, nullptr);
+                const float scale = Canvas("Hud")->GetLayout().GetResolved().scale;
+                EXPECT_TRUE(text.CheckContent(text.rect.w, text.rect.h, scale).fits);
+                EXPECT_LT(label->MeasureText(text, text.rect.w, scale).y, 2.0f * text.active.fontSize) << "one line";
+            });
+        }
     }
 
     TEST_F(TableCountersSceneTest, TheStakesOfADrawnHandAreSaidInTheNextOne) {

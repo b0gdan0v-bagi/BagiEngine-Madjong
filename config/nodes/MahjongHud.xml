@@ -47,7 +47,7 @@
           <children>
             <element type="UIElement" name="CountersText" flex="1" fontSize="18">
               <components>
-                <component type="UITextComponent" text="{tableCounters}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
+                <component type="UITextComponent" text="{tableCounters}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
               </components>
             </element>
           </children>

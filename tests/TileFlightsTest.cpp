@@ -351,6 +351,45 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(five->source == Hand(0, 3));
     }
 
+    TEST(TileFlightsTest, AClaimedRedFiveLiesAtTheClaimedPlaceAndFliesThereFromThePile) {
+        for (const MeldKind kind : {MeldKind::Pung, MeldKind::Kong}) {
+            const int tiles = MeldTileCount(kind);
+            SCOPED_TRACE(tiles);
+            Scene before;
+            before.viewerHand = kind == MeldKind::Pung ? Tiles({"1p", "2p", "5p", "5p", "6s", "7s", "8s", "3m", "4m", "5m", "Ew", "Ew", "Rd"})
+                                                       : Tiles({"1p", "2p", "5p", "5p", "5p", "7s", "8s", "3m", "4m", "5m", "Ew", "Ew", "Rd"});
+            before.pile = {{3, T("0p")}};
+            Scene afterScene = before;
+            afterScene.viewerHand =
+                kind == MeldKind::Pung ? Tiles({"1p", "2p", "6s", "7s", "8s", "3m", "4m", "5m", "Ew", "Ew", "Rd"}) : Tiles({"1p", "2p", "7s", "8s", "3m", "4m", "5m", "Ew", "Ew", "Rd"});
+            afterScene.pile = {};
+            Meld meld = MakeMeld(kind, "5p", false, 3, "0p");
+            meld.red = true;
+            afterScene.melds[0] = {meld};
+            const TableSnapshot beforeSnapshot = Snapshot(before);
+            const TableSnapshot after = Snapshot(afterScene);
+            const auto flights = PlanFlights(beforeSnapshot, after, {});
+            ASSERT_EQ(flights.size(), static_cast<size_t>(tiles));
+            const int claimed = ClaimedPartOf(after, 0, 0);
+            ASSERT_GE(claimed, 0);
+            ASSERT_NE(claimed, tiles - 1) << "the last place is where `MeldFaces` lays the red one";
+            const MeldFaceList faces = TableMeldFaces(meld, 0);
+            int fromHand = 0;
+            for (int part = 0; part < tiles; ++part) {
+                SCOPED_TRACE(part);
+                EXPECT_EQ(faces[static_cast<size_t>(part)], T(part == claimed ? "0p" : "5p"));
+                const TileFlight* flight = FlightOf(flights, MeldPart(0, 0, part));
+                ASSERT_NE(flight, nullptr);
+                if (part == claimed) {
+                    EXPECT_TRUE(flight->source == Discard(3, 0));
+                } else {
+                    EXPECT_TRUE(flight->source == Hand(0, 2 + fromHand));
+                    ++fromHand;
+                }
+            }
+        }
+    }
+
     TEST(TileFlightsTest, TheViewersClaimTakesItsOtherTilesFromTheCopiesInItsHand) {
         Scene before;
         before.viewerHand = Tiles({"1p", "2p", "5p", "5p", "6s", "7s", "8s", "3m", "4m", "5m", "Ew", "Ew", "Rd"});

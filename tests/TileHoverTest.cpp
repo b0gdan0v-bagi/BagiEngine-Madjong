@@ -136,7 +136,7 @@ namespace BECore::Mahjong::Tests {
     TEST(TileHoverTest, AConcealedKongWithNoTileStaysFaceDown) {
         const Meld hidden = MakeHiddenKong();
         for (int part = 0; part < kTilesPerKong; ++part) {
-            EXPECT_FALSE(MeldFaceShown(hidden, part, kFaceDown, true).has_value()) << part;
+            EXPECT_FALSE(MeldFaceShown(hidden, kSeat0, part, kFaceDown, true).has_value()) << part;
         }
     }
 

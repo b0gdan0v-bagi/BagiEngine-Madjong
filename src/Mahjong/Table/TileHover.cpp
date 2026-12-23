@@ -14,8 +14,8 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    Optional<Tile> MeldFaceShown(const Meld& meld, int part, bool seatFaceUp, bool shownConcealedKong) noexcept {
-        const MeldFaceList faces = MeldFaces(meld);
+    Optional<Tile> MeldFaceShown(const Meld& meld, Seat owner, int part, bool seatFaceUp, bool shownConcealedKong) noexcept {
+        const MeldFaceList faces = TableMeldFaces(meld, owner);
         if (!InRange(part, faces.size())) {
             return std::nullopt;
         }
@@ -47,7 +47,7 @@ namespace BECore::Mahjong {
             case SlotRole::HandTile:
                 return seatFaceUp && InRange(slot.index, held.concealed.size()) ? Optional<Tile>(held.concealed[slot.index]) : std::nullopt;
             case SlotRole::MeldTile:
-                return InRange(slot.index, held.melds.size()) ? MeldFaceShown(held.melds[slot.index], slot.part, seatFaceUp, hand.GetSettings().rules.shownConcealedKong) : std::nullopt;
+                return InRange(slot.index, held.melds.size()) ? MeldFaceShown(held.melds[slot.index], slot.seat, slot.part, seatFaceUp, hand.GetSettings().rules.shownConcealedKong) : std::nullopt;
             case SlotRole::BonusTile:
                 return InRange(slot.index, held.bonus.size()) ? Optional<Tile>(held.bonus[slot.index]) : std::nullopt;
             default:

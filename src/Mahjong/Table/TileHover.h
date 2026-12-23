@@ -10,10 +10,10 @@ namespace BECore::Mahjong {
      * frame on the layout it has just built, so the answer never indexes a hand that changed after it.
      */
 
-    /// The face that part `part` of `meld` shows in a hand that is face up (`seatFaceUp`) or down, none for a back. An open meld is
-    /// face up. A concealed kong is as hidden as the hand it was made from, save that under `RuleSet::shownConcealedKong`
-    /// (`shownConcealedKong`) its two inner tiles show, the red five of a `Meld::red` one being one of them.
-    [[nodiscard]] Optional<Tile> MeldFaceShown(const Meld& meld, int part, bool seatFaceUp, bool shownConcealedKong) noexcept;
+    /// The face that part `part` of `meld` of the seat `owner` (`TableMeldFaces`) shows in a hand that is face up (`seatFaceUp`) or down,
+    /// none for a back. An open meld is face up. A concealed kong is as hidden as the hand it was made from, save that under
+    /// `RuleSet::shownConcealedKong` (`shownConcealedKong`) its two inner tiles show, the red five of a `Meld::red` one being one of them.
+    [[nodiscard]] Optional<Tile> MeldFaceShown(const Meld& meld, Seat owner, int part, bool seatFaceUp, bool shownConcealedKong) noexcept;
 
     /// The tile `slot` shows face up, none for a back, a wall stack and an index outside the model. It is the one face rule of the table
     /// (`seatFaceUp` is `Faces::Shows(seat)`, `Components/MahjongTableState.h`): the board's view and the hover both read it, so the hover cannot

@@ -415,6 +415,8 @@
         <string key="rules.han.kongs.dora" text="The tile after an indicator is a dora. One indicator is open at the deal and each kong opens one more: a concealed kong at once, others after the next discard."/>
         <string key="rules.han.kongs.shown" text="A concealed kong lies open for all to see; only the {orphans} orphans may take its tile with {mahjong}."/>
         <string key="rules.han.riichi.title" text="Riichi"/>
+        <string key="rules.han.riichi.declare" text="To declare riichi press {declare}, then click the tile to discard; the {dealt} tiles that stay must be waiting."/>
+        <string key="rules.han.riichi.marks" text="With the hints on, dangerous discards are marked against riichi hands only: an opponent who has not declared may be waiting too."/>
         <string key="rules.han.riichi.when" text="Only a waiting hand with no claimed set may declare (a concealed kong is fine), with a tile left in the wall and at least {bet} points."/>
         <string key="rules.han.riichi.bet" text="You bet {bet} points, paid when the hand ends unless somebody wins on your declaring discard. The winner of the hand takes the bets."/>
         <string key="rules.han.riichi.locked" text="The hand is then locked: discard what you draw, claim only to win, and make a concealed kong only of the drawn tile, if your waits stay the same."/>
@@ -1156,6 +1158,8 @@
         <string key="rules.han.kongs.dora" text="Кость, следующая за индикатором, это дора. Один индикатор открыт с раздачи, каждый конг открывает ещё один: тайный сразу, другие после следующего сброса."/>
         <string key="rules.han.kongs.shown" text="Тайный конг лежит открытым; взять из него кость словом {mahjong} может только рука из {orphans} сирот."/>
         <string key="rules.han.riichi.title" text="Риичи"/>
+        <string key="rules.han.riichi.declare" text="Чтобы объявить риичи, нажмите «{declare}», затем кость для сброса; оставшиеся {dealt} костей должны ждать."/>
+        <string key="rules.han.riichi.marks" text="Когда помощь включена, опасные сбросы отмечаются только против объявивших риичи: соперник без риичи тоже может ждать."/>
         <string key="rules.han.riichi.when" text="Риичи объявляет только ждущая рука без взятых наборов (тайный конг можно), пока в стене есть кость и у вас не меньше {bet} очков."/>
         <string key="rules.han.riichi.bet" text="Ставка {bet} очков платится в конце раздачи, если на сбросе, которым вы объявили риичи, никто не выиграл. Ставки берёт победитель раздачи."/>
         <string key="rules.han.riichi.locked" text="Затем рука заперта: сбрасывайте взятое, берите только ради победы, а тайный конг делайте лишь из взятой кости, если ожидание не меняется."/>

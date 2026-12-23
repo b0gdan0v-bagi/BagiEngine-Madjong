@@ -1,6 +1,7 @@
 #pragma once
 
 #include <EASTL/array.h>
+#include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/PlayerHand.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Game/Wall.h>
@@ -172,6 +173,10 @@ namespace BECore::Mahjong {
     [[nodiscard]] constexpr float RectCentreY(const Rect& rect) noexcept {
         return rect.y + rect.h / 2.0f;
     }
+
+    /// The faces of a meld of the seat `owner` in the order they lie on the table: `MeldFaces`, save that a red five claimed for a pung or a
+    /// kong lies at the claimed place (`claimEdge`), the one its tile flies to from the pile.
+    [[nodiscard]] MeldFaceList TableMeldFaces(const Meld& meld, Seat owner) noexcept;
 
     /// The widest hand tile the phone profile holds: the bottom plate (lifted to end where the tallest hand starts) and the rim decide it.
     inline constexpr float kPhoneHandTileMaxW = 78.0f;

@@ -200,6 +200,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Says(text, mahjong)) << mahjong.c_str();
     }
 
+    TEST(RulesTextRiichiTest, TheDeclarationAndItsMarksAreSaidInTheWordsOfRiichi) {
+        UIStrings& strings = OwnWords();
+        ForEachLanguage(strings, [&strings](PoolString language) {
+            SCOPED_TRACE(language.ToStringView().data());
+            const bool russian = language == "ru"_intern;
+            const Vector<String> declare = LinesUnder(strings, RiichiSettings(), {"rules.han.riichi.title"});
+            const Vector<String> furiten = LinesUnder(strings, RiichiSettings(), {"rules.han.furiten.title"});
+            ASSERT_GT(declare.size(), 1u);
+            ASSERT_FALSE(furiten.empty());
+            for (const String& line : {declare[1], furiten.back()}) {
+                EXPECT_TRUE(Says(line, russian ? "риичи" : "riichi")) << line.c_str();
+                EXPECT_FALSE(Says(line, russian ? "заяв" : "calling")) << line.c_str();
+            }
+        });
+    }
+
     TEST(RulesTextRiichiTest, TheYakuAreTheRowsOfTheTableWithTheHanOfAClosedAndOfAnOpenHand) {
         const UIStrings& strings = ShippedWords();
         const MahjongSettings riichi = RiichiSettings();
