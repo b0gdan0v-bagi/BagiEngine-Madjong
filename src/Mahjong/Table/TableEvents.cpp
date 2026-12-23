@@ -1,6 +1,7 @@
 #include "TableEvents.h"
 
 #include <EASTL/algorithm.h>
+#include <Mahjong/Game/RuleQuestions.h>
 
 namespace BECore::Mahjong {
 
@@ -80,8 +81,8 @@ namespace BECore::Mahjong {
                 _batch.events.push_back({.kind = TableEventKind::Kong, .seat = move.seat, .meld = move.meld, .dragon = DragonOf(move.tile)});
                 break;
             case MoveKind::ConcealedKong:
-                // Neither the move nor the meld is asked for the tile: it lies face down
-                _batch.events.push_back({.kind = TableEventKind::Kong, .seat = move.seat, .meld = move.meld});
+                // Invalid where the kong lies face down, so no dragon is told there
+                _batch.events.push_back({.kind = TableEventKind::Kong, .seat = move.seat, .meld = move.meld, .dragon = DragonOf(ShownKongTile(hand, move))});
                 break;
             case MoveKind::UpgradeKong:
                 _pending = PendingKong{move.seat, move.meld, move.tile};

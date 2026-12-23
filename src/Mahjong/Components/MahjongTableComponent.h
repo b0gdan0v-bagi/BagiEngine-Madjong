@@ -325,7 +325,7 @@ namespace BECore::Mahjong {
             Optional<int> selected;  // the tile raised
             bool faceUp = false;
         };
-        /// Reads the buttons of the last draw for the chow; `_keeps` and `_windDoubles` are made again only when their keys moved.
+        /// Reads the buttons of the last draw for the chow; `_keeps`, `_listed` and `_windDoubles` are made again only when their keys moved.
         [[nodiscard]] ViewerHandLook LookAtViewerHand(const MahjongGame& game);
         /// The hand of `look` as the board takes it
         [[nodiscard]] HandBoardInput BoardInputOf(const MahjongGame& game, const ViewerHandLook& look) const;
@@ -434,15 +434,17 @@ namespace BECore::Mahjong {
 
             bool operator==(const ButtonsKey&) const = default;
         };
-        Optional<ButtonsKey> _offeredKey;        // the key of `_offered`; none while no person acts
-        ActionButtons _offered;                  // `MakeActionButtons` of the person to act, made again only when the key moves
-        Array<bool, kTileIdCount> _declaring{};  // the tiles whose discard declares, made with `_offered`
-        Vector<HandAction> _legal;               // `LegalFor`, a member so that it keeps its capacity
-        Optional<ButtonsKey> _keepsKey;          // the key `_keeps` was made for; none while the keeps-waiting bars are not asked for
-        Array<bool, kTileIdCount> _keeps{};      // `KeepsWaitingDiscards` of the viewer's own turn
-        Optional<ButtonsKey> _windKey;           // the key `_windDoubles` was made for, the viewer in place of the actor
-        WindDoubles _windDoubles;                // what the rules make of the viewer's wind tiles
-        Optional<ButtonKind> _hoveredButton;     // the shown button of `Actions` under the pointer at the last publication
+        Optional<ButtonsKey> _offeredKey;               // the key of `_offered`; none while no person acts
+        ActionButtons _offered;                         // `MakeActionButtons` of the person to act, made again only when the key moves
+        Array<bool, kTileIdCount> _declaring{};         // the tiles whose discard declares, made with `_offered`
+        Vector<HandAction> _legal;                      // `LegalFor`, a member so that it keeps its capacity
+        Optional<ButtonsKey> _keepsKey;                 // the key `_keeps` was made for; none while the keeps-waiting bars are not asked for
+        Array<bool, kTileIdCount> _keeps{};             // `KeepsWaitingDiscards` of the viewer's own turn
+        Optional<ButtonsKey> _listedKey;                // the key `_listed` was made for; none while nothing is refused to the viewer
+        FixedVector<Tile, kMaxConcealedTiles> _listed;  // the faces the viewer may discard, under rules that refuse some
+        Optional<ButtonsKey> _windKey;                  // the key `_windDoubles` was made for, the viewer in place of the actor
+        WindDoubles _windDoubles;                       // what the rules make of the viewer's wind tiles
+        Optional<ButtonKind> _hoveredButton;            // the shown button of `Actions` under the pointer at the last publication
         ChowTakes _chowTakes;
         StringView _hintKey;               // the key of the sentence in `actionHint`: a literal of `HintKey`, which lives as long as the program
         uint64_t _hintStringsVersion = 0;  // the string table version that sentence was looked up at

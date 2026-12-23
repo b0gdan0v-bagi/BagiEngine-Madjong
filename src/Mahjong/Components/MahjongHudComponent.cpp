@@ -344,8 +344,11 @@ namespace BECore::Mahjong {
         }
         const bool roomLineUp = !lastMove.empty();
         if (lastMove.empty() && session.GetPhase() == SessionPhase::Playing && !hand.Moves().empty()) {
-            const HandMove& move = hand.Moves().back();
-            lastMove = MoveText(strings, move, hand.SeatWind(move.seat));
+            HandMove move = hand.Moves().back();
+            if (move.kind == MoveKind::ConcealedKong) {
+                move.tile = ShownKongTile(hand, move);
+            }
+            lastMove = MoveText(strings, move, hand.SeatWind(move.seat), hand.GetSettings().rules);
         }
         vars.Set(Ids::lastMove, StringView(lastMove));
         SetFacts(MakeHudFacts(match, session, roomLineUp));

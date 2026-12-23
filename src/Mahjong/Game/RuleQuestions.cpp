@@ -295,6 +295,14 @@ namespace BECore::Mahjong {
         return {};
     }
 
+    Tile ShownKongTile(const HandModel& hand, const HandMove& move) noexcept {
+        if (move.kind != MoveKind::ConcealedKong || !hand.GetSettings().rules.shownConcealedKong || !IsSeat(move.seat)) {
+            return {};
+        }
+        const Vector<Meld>& melds = hand.GetHand(move.seat).melds;
+        return move.meld >= 0 && move.meld < static_cast<int>(melds.size()) ? melds[static_cast<size_t>(move.meld)].first : Tile{};
+    }
+
     int LinePointsOf(const RuleSet& rules, ScoreKind kind) noexcept {
         const ScoreRuleTable* table = ScoreTableOf(rules);
         if (table == nullptr) {

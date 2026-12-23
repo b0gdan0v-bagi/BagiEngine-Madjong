@@ -629,6 +629,7 @@
         <string key="move.pung" text="{seat} claimed {tile} for a pung"/>
         <string key="move.kong" text="{seat} claimed {tile} for a kong"/>
         <string key="move.concealedKong" text="{seat} declared a concealed kong"/>
+        <string key="move.concealedKong.shown" text="{seat} declared a concealed kong of {tile}"/>
         <string key="move.upgradeKong" text="{seat} added {tile} to a pung to make a kong"/>
         <string key="online.error.unknownRoom" text="No room has this code. Check the code and try again."/>
         <string key="online.error.roomFull" text="This room is full."/>
@@ -1352,6 +1353,7 @@
         <string key="move.pung" text="{seat} взяло {tile} в пун"/>
         <string key="move.kong" text="{seat} взяло {tile} в конг"/>
         <string key="move.concealedKong" text="{seat} выложило скрытый конг"/>
+        <string key="move.concealedKong.shown" text="{seat} выложило скрытый конг: {tile}"/>
         <string key="move.upgradeKong" text="{seat} добавило {tile} к пуну, получился конг"/>
         <string key="online.error.unknownRoom" text="Комнаты с таким кодом нет. Проверьте код и попробуйте ещё раз."/>
         <string key="online.error.roomFull" text="В комнате нет свободных мест."/>

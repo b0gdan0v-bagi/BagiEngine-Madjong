@@ -27,6 +27,22 @@ namespace BECore::Mahjong {
         return nullptr;
     }
 
+    Optional<Tile> MeldFaceShown(const Meld& meld, int part, bool seatFaceUp, bool shownConcealedKong) noexcept {
+        const MeldFaceList faces = MeldFaces(meld);
+        if (!InRange(part, faces.size())) {
+            return std::nullopt;
+        }
+        if (!meld.concealed || seatFaceUp) {
+            return faces[static_cast<size_t>(part)];
+        }
+        // A display hand holds another seat's kong with no tile
+        if (!shownConcealedKong || !meld.first.IsPlayable() || part == 0 || part == kTilesPerKong - 1) {
+            return std::nullopt;
+        }
+        // `MeldFaces` lays the red five last, where this kong has a back
+        return part == kTilesPerKong - 2 ? faces.back() : faces[static_cast<size_t>(part)];
+    }
+
     Optional<Tile> TileOfSlot(const HandModel& hand, const TileSlot& slot, bool seatFaceUp) noexcept {
         if (slot.role == SlotRole::DiscardTile) {
             const Vector<DiscardEntry>& pile = hand.Discards();
@@ -43,14 +59,8 @@ namespace BECore::Mahjong {
         switch (slot.role) {
             case SlotRole::HandTile:
                 return seatFaceUp && InRange(slot.index, held.concealed.size()) ? Optional<Tile>(held.concealed[slot.index]) : std::nullopt;
-            case SlotRole::MeldTile: {
-                if (!InRange(slot.index, held.melds.size())) {
-                    return std::nullopt;
-                }
-                const Meld& meld = held.melds[slot.index];
-                const MeldFaceList faces = MeldFaces(meld);
-                return (!meld.concealed || seatFaceUp) && InRange(slot.part, faces.size()) ? Optional<Tile>(faces[static_cast<size_t>(slot.part)]) : std::nullopt;
-            }
+            case SlotRole::MeldTile:
+                return InRange(slot.index, held.melds.size()) ? MeldFaceShown(held.melds[slot.index], slot.part, seatFaceUp, hand.GetSettings().rules.shownConcealedKong) : std::nullopt;
             case SlotRole::BonusTile:
                 return InRange(slot.index, held.bonus.size()) ? Optional<Tile>(held.bonus[slot.index]) : std::nullopt;
             default:

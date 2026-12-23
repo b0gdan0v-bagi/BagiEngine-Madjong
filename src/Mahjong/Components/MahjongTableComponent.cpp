@@ -1130,6 +1130,25 @@ namespace BECore::Mahjong {
             _keepsKey.reset();
         }
 
+        // What the model would refuse is veiled: a locked declared hand discards only the tile it has drawn, and kuikae bars tiles after
+        // a claim. Asked only under the switches that refuse, since the list allocates
+        const RuleSet& rules = hand.GetSettings().rules;
+        if ((rules.lockedCalling || rules.noKuikae) && acts && hand.GetPhase() == Phase::Discard) {
+            const ButtonsKey key{&game, &session, session.Version(), session.StartCount(), bottom};
+            if (_listedKey != key) {
+                _listed.clear();
+                for (const HandAction& action : LegalFor(game, bottom)) {
+                    if (action.kind == ActionKind::Discard && eastl::find(_listed.begin(), _listed.end(), action.tile) == _listed.end()) {
+                        _listed.push_back(action.tile);
+                    }
+                }
+                _listedKey = key;
+            }
+        } else {
+            _listedKey.reset();
+            _listed.clear();
+        }
+
         // The wind marks follow the viewer: under the cover and for a spectator nothing marks them, and the winds are read only then
         const bool windMarks = session.GetPhase() == SessionPhase::Playing && own;
         if (windMarks) {
@@ -1149,10 +1168,13 @@ namespace BECore::Mahjong {
             const int index = static_cast<int>(i);
             marks.drawn = index == drawnIndex;
             marks.chow = index == chowIndex[0] || index == chowIndex[1];
-            marks.keepsWaiting = keepsWaiting[tile.Id()];
+            // Empty when no list was asked for, and in a room before the server's list: nothing is refused then
+            const bool refused = !_listed.empty() && eastl::find(_listed.begin(), _listed.end(), tile) == _listed.end();
+            // By face here: the bars go by kind, and a locked hand may throw the red five it drew but not its plain twin
+            marks.keepsWaiting = keepsWaiting[tile.Id()] && !refused;
             marks.wind = windMarks ? WindMarkOf(tile, _windDoubles) : WindMark::None;
             marks.advised = advised.IsValid() && tile == advised;
-            marks.veiled = _declareNext && bottom == session.Actor() && !_declaring[tile.Id()];
+            marks.veiled = refused || (_declareNext && bottom == session.Actor() && !_declaring[tile.Id()]);
             marks.raised = look.selected == index;
         }
         return look;
@@ -1792,9 +1814,7 @@ namespace BECore::Mahjong {
                     break;
                 case SlotRole::MeldTile: {
                     const Meld& meld = held.melds[slot.index];
-                    // An open set is public; a concealed kong is as hidden as the hand it was made from.
-                    const bool shown = !meld.concealed || faces.Shows(slot.seat);
-                    drawTile(rect, place, shown ? Optional<Tile>(MeldFaces(meld)[static_cast<size_t>(slot.part)]) : std::nullopt);
+                    drawTile(rect, place, MeldFaceShown(meld, slot.part, faces.Shows(slot.seat), hand.GetSettings().rules.shownConcealedKong));
                     if (slot.claimEdge != Edge::None) {
                         const Rect bar = EdgeBar(rect, slot.claimEdge, kClaimedEdgeWidth * unit);
                         renderer.DrawFilledRect(bar.x, bar.y, bar.w, bar.h, kClaimedEdge);

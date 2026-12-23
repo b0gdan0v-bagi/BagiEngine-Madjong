@@ -15,6 +15,11 @@ namespace BECore::Mahjong {
     /// slot, as in `HitHandTile`.
     [[nodiscard]] const TileSlot* SlotAt(const TableLayout& layout, float x, float y) noexcept;
 
+    /// The face that part `part` of `meld` shows in a hand that is face up (`seatFaceUp`) or down, none for a back. An open meld is
+    /// face up. A concealed kong is as hidden as the hand it was made from, save that under `RuleSet::shownConcealedKong`
+    /// (`shownConcealedKong`) its two inner tiles show, the red five of a `Meld::red` one being one of them.
+    [[nodiscard]] Optional<Tile> MeldFaceShown(const Meld& meld, int part, bool seatFaceUp, bool shownConcealedKong) noexcept;
+
     /// The tile `slot` shows face up, none for a back, a wall stack and an index outside the model. It is the draw's own rule
     /// (`drawSlot` of `MahjongTableComponent`; `seatFaceUp` is `Faces::Shows(seat)`), so the hover reads what the draw puts face up and
     /// nothing else: it cannot peek.

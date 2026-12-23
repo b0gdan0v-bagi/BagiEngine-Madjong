@@ -140,6 +140,22 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
+    TEST(CallingMarksTest, ALockedHandMarksOnlyWhatItMayDiscard) {
+        // Waits on the 5m; with an 8p drawn the 2p and the 5p would keep a wait too
+        PlayerHand hand;
+        for (const char* tile : {"1s", "1s", "1s", "2p", "3p", "4p", "5p", "6p", "7p", "8p", "7m", "8m", "9m", "5m"}) {
+            hand.AddConcealed(T(tile));
+        }
+        TableView view = TurnView(hand);
+        view.legal = {HandAction::MakeDiscard(T("8p"))};
+        const Set<int> unlocked = Marked(view);
+        EXPECT_TRUE(unlocked.contains(T("2p").Id()));
+        EXPECT_TRUE(unlocked.contains(T("8p").Id()));
+
+        view.rules.lockedCalling = true;
+        EXPECT_EQ(Marked(view), Set<int>{T("8p").Id()});
+    }
+
     TEST(CallingMarksTest, NothingIsMarkedBeforeTheDeclaration) {
         FixedWallSpec spec;
         spec.hands[kSeat0] = kWaitingHand0;

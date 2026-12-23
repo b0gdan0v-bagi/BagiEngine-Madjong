@@ -109,6 +109,54 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Snapshot(Hand()), before);
     }
 
+    // ----- what the model refuses -----
+
+    TEST_F(MahjongTableInputTest, ALockedHandVeilsAllButTheDrawnTile) {
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = "1s 1s 1s 2p 3p 4p 5p 6p 7p 7m 8m 9m 5m";
+        spec.hands[kSeat1] = "4m 6m 1p 3p 2s 8s 9s Ew Sw Ww Nw Rd Gd";
+        spec.hands[kSeat2] = "4m 6m 1p 3p 2s 8s 9s Ew Sw Ww Nw Rd Wd";
+        spec.hands[kSeat3] = "4m 6m 1p 3p 4s 8s 9s Ew Sw Ww Nw Gd Wd";
+        spec.live = "Rd Wd Gd 9p 8p";
+        for (const bool locked : {false, true}) {
+            SCOPED_TRACE(locked);
+            MahjongSettings settings;
+            settings.rules.lockedCalling = locked;
+            HandModel model;
+            ASSERT_TRUE(model.Begin(settings, MakeFixedWall(spec, false, kSeat0, WallShapeOf(settings.rules)), MakeSeatWinds(kSeat0), Wind::East).has_value());
+            ASSERT_TRUE(model.Discard(kSeat0, T("Rd"), true).has_value());
+            ASSERT_TRUE(Lap(model, "Wd Gd 9p", {}));
+            ASSERT_EQ(model.CurrentSeat(), kSeat0);
+
+            ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
+
+            EXPECT_EQ(RectsOf(kVeil).size(), locked ? model.GetHand(kSeat0).concealed.size() - 1 : 0u);
+        }
+    }
+
+    TEST_F(MahjongTableInputTest, AfterAChowTheBarredTilesAreVeiled) {
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = "1p 4p 7p 1s 4s 7s 2p 5p 8p Ww Nw Rd Gd";
+        spec.hands[kSeat1] = "3m 4m 4m 5m 5m 6m 6m 7m 1p 1p Ew Ew Sw";
+        spec.hands[kSeat2] = "3p 6p 9p 3s 6s 9s 2s 5s 8s Ww Nw Rd Wd";
+        spec.hands[kSeat3] = "3p 6p 9p 3s 6s 9s 2s 5s 8s Ww Nw Gd Wd";
+        spec.live = "4m";
+        for (const bool barred : {false, true}) {
+            SCOPED_TRACE(barred);
+            MahjongSettings settings;
+            settings.rules.noKuikae = barred;
+            HandModel model;
+            ASSERT_TRUE(model.Begin(settings, MakeFixedWall(spec, false, kSeat0, WallShapeOf(settings.rules)), MakeSeatWinds(kSeat0), Wind::East).has_value());
+            ASSERT_TRUE(model.Discard(kSeat0, T("4m")).has_value());
+            ASSERT_TRUE(model.Claim(kSeat1, ClaimKind::Chow, T("4m")).has_value());
+
+            ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, model));
+
+            // 5m and 6m went into the chow: the two 4m left and the 7m are barred
+            EXPECT_EQ(RectsOf(kVeil).size(), barred ? 3u : 0u);
+        }
+    }
+
     // ----- declaring the calling hand -----
 
     TEST_F(MahjongTableInputTest, DeclareThenATileThatLeavesAWaitingHandDeclaresWithTheDiscard) {

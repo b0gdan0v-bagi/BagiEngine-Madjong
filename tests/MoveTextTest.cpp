@@ -7,12 +7,19 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        String En(const HandMove& move, Wind wind) {
-            return MoveText(ShippedWords(), move, wind);
+        /// Rules under which a concealed kong lies open.
+        RuleSet OpenKongRules() {
+            RuleSet rules;
+            rules.shownConcealedKong = true;
+            return rules;
         }
 
-        String Ru(const HandMove& move, Wind wind) {
-            return MoveText(ShippedWords("ru"_intern), move, wind);
+        String En(const HandMove& move, Wind wind, const RuleSet& rules = {}) {
+            return MoveText(ShippedWords(), move, wind, rules);
+        }
+
+        String Ru(const HandMove& move, Wind wind, const RuleSet& rules = {}) {
+            return MoveText(ShippedWords("ru"_intern), move, wind, rules);
         }
 
         HandMove Discard(Seat seat, const char* tile, bool declaring = false) {
@@ -65,7 +72,7 @@ namespace BECore::Mahjong::Tests {
             const UIStrings& strings = ShippedWords(language);
             Set<String> sentences;
             for (const HandMove& move : EveryMove()) {
-                const String text = MoveText(strings, move, Wind::South);
+                const String text = MoveText(strings, move, Wind::South, {});
                 EXPECT_FALSE(text.empty());
                 EXPECT_EQ(text.find('{'), String::npos) << text;
                 EXPECT_EQ(text.find('}'), String::npos) << text;
@@ -80,15 +87,22 @@ namespace BECore::Mahjong::Tests {
     TEST(MoveTextTest, TheSentencesOfAClaimNameTheTileAndTheConcealedKongNamesNone) {
         for (const UIStrings* strings : {&ShippedWords(), &ShippedWords("ru"_intern)}) {
             const HandMove concealed = ConcealedKong(2);
-            const String kong = MoveText(*strings, concealed, Wind::West);
+            const String kong = MoveText(*strings, concealed, Wind::West, {});
             for (const char* word : {"Dots", "Bamboo", "Characters", "Dragon", "Wind", "Круги", "Бамбук", "Знаки", "дракон", "Ветер"}) {
                 EXPECT_EQ(kong.find(word), String::npos) << kong;
             }
             // A concealed kong carries a tile in no case: even a move that has one says none
             HandMove withTile = concealed;
             withTile.tile = T("5p");
-            EXPECT_EQ(MoveText(*strings, withTile, Wind::West), kong);
+            EXPECT_EQ(MoveText(*strings, withTile, Wind::West, {}), kong);
         }
+    }
+
+    TEST(MoveTextTest, AConcealedKongThatLiesOpenNamesItsTile) {
+        HandMove move = ConcealedKong(2);
+        move.tile = T("5p");
+        EXPECT_EQ(En(move, Wind::West, OpenKongRules()), "Seat 3 (West) declared a concealed kong of 5 Dots");
+        EXPECT_EQ(Ru(move, Wind::West, OpenKongRules()), "Место 3 (Запад) выложило скрытый конг: Круги 5");
     }
 
     TEST(MoveTextTest, TheRussianWordsKeepTheirOrderOfTheTranslation) {
@@ -105,9 +119,9 @@ namespace BECore::Mahjong::Tests {
     TEST(MoveTextTest, AMoveOfNoSeatSaysNothing) {
         HandMove none;
         none.seat = kNoSeat;
-        EXPECT_TRUE(MoveText(ShippedWords(), none, Wind::East).empty());
+        EXPECT_TRUE(MoveText(ShippedWords(), none, Wind::East, {}).empty());
         none.seat = kSeatCount;
-        EXPECT_TRUE(MoveText(ShippedWords("ru"_intern), none, Wind::East).empty());
+        EXPECT_TRUE(MoveText(ShippedWords("ru"_intern), none, Wind::East, {}).empty());
     }
 
     TEST(MoveTextTest, ADiscardOfNoTileStillSaysWhoDidIt) {

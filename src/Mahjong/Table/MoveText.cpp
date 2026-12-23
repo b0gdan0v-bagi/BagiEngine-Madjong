@@ -7,8 +7,13 @@ namespace BECore::Mahjong {
 
     namespace {
 
+        /// Whether the sentence of a concealed kong names the tile: it lies open and the caller knows it (`ShownKongTile`).
+        bool NamesKongTile(const HandMove& move, const RuleSet& rules) noexcept {
+            return rules.shownConcealedKong && move.tile.IsPlayable();
+        }
+
         /// The key of the sentence of a kind of move.
-        StringView KeyOf(const HandMove& move) noexcept {
+        StringView KeyOf(const HandMove& move, const RuleSet& rules) noexcept {
             switch (move.kind) {
                 case MoveKind::Discard:
                     return move.declaredCalling ? "move.discardCalling" : "move.discard";
@@ -19,7 +24,7 @@ namespace BECore::Mahjong {
                 case MoveKind::ClaimKong:
                     return "move.kong";
                 case MoveKind::ConcealedKong:
-                    return "move.concealedKong";
+                    return NamesKongTile(move, rules) ? "move.concealedKong.shown" : "move.concealedKong";
                 case MoveKind::UpgradeKong:
                     return "move.upgradeKong";
             }
@@ -28,15 +33,15 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    String MoveText(const UIStrings& strings, const HandMove& move, Wind seatWind) {
+    String MoveText(const UIStrings& strings, const HandMove& move, Wind seatWind, const RuleSet& rules) {
         if (!IsSeat(move.seat)) {
             return {};
         }
         const String seat = SeatName(strings, move.seat, seatWind);
-        if (move.kind == MoveKind::ConcealedKong) {
-            return Tr(strings, KeyOf(move), {{"seat", seat}});  // the tiles of a concealed kong are not public
+        if (move.kind == MoveKind::ConcealedKong && !NamesKongTile(move, rules)) {
+            return Tr(strings, KeyOf(move, rules), {{"seat", seat}});  // the tiles of a concealed kong that lies face down are not public
         }
-        return Tr(strings, KeyOf(move), {{"seat", seat}, {"tile", TileName(strings, move.tile)}});
+        return Tr(strings, KeyOf(move, rules), {{"seat", seat}, {"tile", TileName(strings, move.tile)}});
     }
 
 }  // namespace BECore::Mahjong
