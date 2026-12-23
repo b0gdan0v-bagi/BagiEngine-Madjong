@@ -141,7 +141,7 @@ namespace BECore::Mahjong {
                 Add("pass", WordOf(strings, ButtonKind::Pass));
                 Add("win", WordOf(strings, ButtonKind::Win));
                 Add("upgrade", WordOf(strings, ButtonKind::UpgradeKong));
-                Add("declare", WordOf(strings, ButtonKind::Declare));
+                Add("declare", WordOf(strings, ButtonKind::Declare, settings.rules));
                 Add("nextHand", Tr(strings, "handover.next"));
 
                 // Built after the last `Add`, so no growth of `_values` moves a string under a view.

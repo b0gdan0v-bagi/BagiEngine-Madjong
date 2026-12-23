@@ -197,7 +197,7 @@ As built; the switches: `src/Mahjong/Rules/CLAUDE.md`, "The match", and `Match::
 
 ## What the preset does not have yet
 
-Of the screens only the rules pages, the end of a hand and the faces of the red fives know riichi; the computer players do (`docs/bot-riichi.md`). The list below is what later work brings.
+Of the screens only the rules pages, the action buttons, the end of a hand and the faces of the red fives know riichi; the computer players do (`docs/bot-riichi.md`). The list below is what later work brings.
 
 - **The computer** aims at no yaku of all pungs, three suits, the straight or the outside hands, and weighs no han or fu against speed (`docs/bot-riichi.md`, "Not aimed at").
-- **Screens and online:** two buttons for one claim, the words of the table, the buttons of riichi and nine terminals, indicators, rooms and statistics.
+- **Screens and online:** the words of the table, indicators, rooms and statistics.

@@ -386,6 +386,8 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         }
+        // Every button at once is more than any window offers: narrowed, as the table draws a crowded one, their lines stay inside the view
+        MahjongTableComponent::NarrowActionButtons(Require(Canvas("Actions")), true);
 
         // The size matrix with the regions of the worst-case table of each case's view (`OutsideRegion`, `MissingRegion`, `OutsideCanvas` and the
         // overlaps of siblings), once per language; the touch size is the business of `MahjongTouchSizeTest`

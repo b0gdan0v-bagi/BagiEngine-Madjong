@@ -211,6 +211,17 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FLOAT_EQ(CompactRowHeight(1090.0f), kActionButtonHeight);
     }
 
+    TEST(TouchRegimeTest, AFullerWindowNarrowedKeepsTheLinesOfTheRowOfItsWidth) {
+        // A red five offers a claim in two ways: at most mahjong, kong, pung, five chows and pass, and the hint button
+        constexpr int kMostClaimButtons = 9;
+        for (int count = kFullWidthButtons + 1; count <= kMostClaimButtons; ++count) {
+            const Vector<float> narrowed(static_cast<size_t>(count + 1), kNarrowedButtonWidth);
+            for (float width = 254.0f; width <= 1400.0f; width += 0.25f) {
+                ASSERT_GE(CompactRowHeight(width), WrappedHeight(narrowed, kCompactSafeShare * width)) << count << " buttons in a canvas " << width << " wide";
+            }
+        }
+    }
+
     TEST(TouchRegimeTest, TheCompactScaleIsTheScaleWithScreenOfTheReferenceSizeWithAFloor) {
         EXPECT_FLOAT_EQ(CompactScale(1280.0f, 720.0f), 1.0f);
         EXPECT_FLOAT_EQ(CompactScale(2560.0f, 1440.0f), 2.0f);

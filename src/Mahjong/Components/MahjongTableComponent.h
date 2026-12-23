@@ -148,6 +148,10 @@ namespace BECore::Mahjong {
             return _chowTakes;
         }
 
+        /// Caps the buttons of a canvas of action buttons, `Declare` apart, at `kNarrowedButtonWidth` and closes up the pictures of the
+        /// chows, or gives both as the file has them back. The table narrows where more than `kFullWidthButtons` are offered.
+        static void NarrowActionButtons(UICanvasComponent& canvas, bool narrowed);
+
         /// Puts the viewer's hand on the item board, or takes it back, whatever `kBoardHandVariable` says; seen from the next update on.
         void UseBoardHand(bool use) noexcept {
             _useBoardHand = use;
@@ -442,6 +446,10 @@ namespace BECore::Mahjong {
         ChowTakes _chowTakes;
         StringView _hintKey;               // the key of the sentence in `actionHint`: a literal of `HintKey`, which lives as long as the program
         uint64_t _hintStringsVersion = 0;  // the string table version that sentence was looked up at
+        int _hintBet = 0;                  // the bet that sentence names
+        StringView _declareWordKey;        // the key of the word in `declareWord`: a literal of `WordKey`
+        uint64_t _declareWordVersion = 0;  // the string table version that word was looked up at
+        bool _narrowed = false;            // whether the action buttons are narrowed (`NarrowActionButtons`)
         bool _handoffShown = false;
         /// What the words of the cover (`handoffSeat`) were made from.
         struct HandoffKey {

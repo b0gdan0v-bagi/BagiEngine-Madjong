@@ -194,7 +194,7 @@ namespace BECore::Mahjong::Tests {
         for (const char* number : {"1111", "222", "666", "3333", "44444", "12 hands", "6 hands", "55555"}) {
             EXPECT_TRUE(Says(text, number)) << number;
         }
-        const String declare = WordOf(strings, ButtonKind::Declare);
+        const String declare = WordOf(strings, ButtonKind::Declare, RiichiSettings().rules);
         const String mahjong = WordOf(strings, ButtonKind::ClaimMahjong);
         EXPECT_TRUE(Says(text, declare)) << declare.c_str();
         EXPECT_TRUE(Says(text, mahjong)) << mahjong.c_str();

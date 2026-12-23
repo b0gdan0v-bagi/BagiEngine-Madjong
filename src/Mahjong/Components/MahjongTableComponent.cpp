@@ -56,6 +56,8 @@ namespace BECore::Mahjong {
             static constexpr auto TableLayout = "TableLayout"_intern;
             static constexpr auto declareNext = "declareNext"_intern;
             static constexpr auto actionHint = "actionHint"_intern;
+            static constexpr auto declareWord = "declareWord"_intern;
+            static constexpr auto HintButton = "HintButton"_intern;
             static constexpr auto Hint = "Hint"_intern;
             static constexpr auto handoffSeat = "handoffSeat"_intern;
             static constexpr auto Handoff = "Handoff"_intern;
@@ -595,6 +597,33 @@ namespace BECore::Mahjong {
         return std::unexpected(HandError::NotYourTurn);
     }
 
+    void MahjongTableComponent::NarrowActionButtons(UICanvasComponent& canvas, bool narrowed) {
+        const Optional<UILength> limit = narrowed ? Optional<UILength>(UILength::Px(kNarrowedButtonWidth)) : std::nullopt;
+        const auto narrow = [&](PoolString name) {
+            if (UIElement* button = canvas.GetRoot().FindByName(name)) {
+                button->style.rect.maxWidth = limit;
+            }
+        };
+        for (int i = 0; i < kButtonCount; ++i) {
+            // `Declare` is as wide as its switch needs, and no claim window holds it
+            if (static_cast<ButtonKind>(i) != ButtonKind::Declare) {
+                narrow(PoolString::Intern(SpecOf(static_cast<ButtonKind>(i)).element));
+            }
+        }
+        narrow(Ids::HintButton);
+        const float step = narrowed ? kNarrowedChowPictureStep : kChowPictureStep;
+        for (int i = 0; i < kChowButtons; ++i) {
+            const ButtonKind kind = static_cast<ButtonKind>(static_cast<int>(ButtonKind::ClaimChow0) + i);
+            // The middle picture stays; the two at its sides are one step from it
+            for (const int side : {-1, 1}) {
+                if (UIElement* picture = canvas.GetRoot().FindByName(PoolString::Intern(TileImageName(kind, 1 + side)))) {
+                    picture->style.rect.x = UILength::Px(step * static_cast<float>(side));
+                }
+            }
+        }
+        canvas.Invalidate();
+    }
+
     ActionButtons MahjongTableComponent::CurrentButtons(const MahjongGame& game) {
         ActionButtons buttons;
         const TableSession& session = game.GetSession();
@@ -674,15 +703,38 @@ namespace BECore::Mahjong {
         _published = buttons;
         vars.Set(Ids::declareNext, _declareNext ? kDeclareOn : kDeclareOff);
 
+        const bool narrowed = eastl::count_if(buttons.buttons.begin(), buttons.buttons.end(), [](const ButtonState& button) { return button.shown; }) > kFullWidthButtons;
+        if (narrowed != _narrowed) {
+            _narrowed = narrowed;
+            for (const IntrusivePtr<UICanvasComponent>& canvas : canvases) {
+                if (canvas) {
+                    NarrowActionButtons(*canvas, narrowed);
+                }
+            }
+        }
+
         // The label `Hint` shows exactly while a button is hovered; its sentence is looked up again when the language changes
         const UIStrings& strings = CoreManager::GetUIStrings();
         _hoveredButton = compact ? std::nullopt : HoveredButton(actionsCanvas, buttons);
         const StringView hintKey = _hoveredButton ? buttons[*_hoveredButton].hintKey : StringView{};
         const PoolString actionHint = Ids::actionHint;
-        if (hintKey != _hintKey || strings.GetVersion() != _hintStringsVersion || !vars.Has(actionHint)) {
+        const RuleSet* rules = game != nullptr ? &game->GetMatch().Hand().GetSettings().rules : nullptr;
+        // The sentence of riichi names the bet of the match
+        const int bet = rules != nullptr ? rules->callingStake : 0;
+        if (rules != nullptr) {
+            const StringView wordKey = WordKey(ButtonKind::Declare, *rules);
+            if (wordKey != _declareWordKey || strings.GetVersion() != _declareWordVersion || !vars.Has(Ids::declareWord)) {
+                _declareWordKey = wordKey;
+                _declareWordVersion = strings.GetVersion();
+                const String word = Tr(strings, wordKey);
+                vars.Set(Ids::declareWord, StringView(word));
+            }
+        }
+        if (hintKey != _hintKey || bet != _hintBet || strings.GetVersion() != _hintStringsVersion || !vars.Has(actionHint)) {
             _hintKey = hintKey;
+            _hintBet = bet;
             _hintStringsVersion = strings.GetVersion();
-            const String hint = hintKey.empty() ? String() : Tr(strings, hintKey);
+            const String hint = _hoveredButton && !hintKey.empty() && rules != nullptr ? HintOf(strings, *_hoveredButton, *rules) : String();
             vars.Set(actionHint, StringView(hint));
             UICanvasComponent::SetElementVisibleByName(scene, Ids::Hint, !hint.empty());
         }
@@ -1044,7 +1096,8 @@ namespace BECore::Mahjong {
             look.chowTakes = ChowTilesTaken(_published, hand.PendingTile(), _hoveredButton);
             for (int k = 0; k < look.chowTakes.count; ++k) {
                 for (size_t i = 0; i < concealed.size(); ++i) {
-                    if (SameKind(concealed[i], look.chowTakes.tiles[static_cast<size_t>(k)])) {
+                    // By face: of a red five and a plain one the chow takes the one its button shows
+                    if (concealed[i] == look.chowTakes.tiles[static_cast<size_t>(k)]) {
                         chowIndex[static_cast<size_t>(k)] = static_cast<int>(i);
                         break;  // one copy of each tile of the sequence
                     }

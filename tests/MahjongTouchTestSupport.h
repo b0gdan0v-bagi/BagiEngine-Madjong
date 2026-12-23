@@ -308,12 +308,18 @@ namespace BECore::Mahjong::Tests {
         return IsCompactWindow(window) || ActionsStaysSmall(window, 1.0f) || ActionsStaysSmall(window, 1.5f);
     }
 
-    /// The fullest turn (a win, a declaration, three kongs and the upgrade) and the fullest claim window (all claims, three chows,
-    /// pass): the buttons the action canvases have to hold at once.
+    /// The buttons the action canvases have to hold at once: the fullest turns (a win, a declaration and three kongs, concealed or
+    /// added; the nine terminals of a first turn) and the fullest claim windows. The second is the fullest at full width
+    /// (`kFullWidthButtons`); a red five adds the longer ones, which the table narrows.
     inline const Vector<Vector<ButtonKind>>& FullestButtonSets() {
         static const Vector<Vector<ButtonKind>> sets{
             {ButtonKind::Win, ButtonKind::Declare, ButtonKind::ConcealedKong0, ButtonKind::ConcealedKong1, ButtonKind::ConcealedKong2, ButtonKind::UpgradeKong},
-            {ButtonKind::ClaimMahjong, ButtonKind::ClaimKong, ButtonKind::ClaimPung, ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2, ButtonKind::Pass}};
+            {ButtonKind::ClaimMahjong, ButtonKind::ClaimKong, ButtonKind::ClaimPung, ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2, ButtonKind::Pass},
+            {ButtonKind::ClaimMahjong, ButtonKind::ClaimKong, ButtonKind::ClaimPung, ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2, ButtonKind::ClaimChow3,
+             ButtonKind::ClaimChow4, ButtonKind::Pass},
+            {ButtonKind::ClaimMahjong, ButtonKind::ClaimKong, ButtonKind::ClaimPung, ButtonKind::ClaimPung1, ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2, ButtonKind::Pass},
+            {ButtonKind::Win, ButtonKind::Declare, ButtonKind::UpgradeKong, ButtonKind::UpgradeKong1, ButtonKind::UpgradeKong2},
+            {ButtonKind::Win, ButtonKind::Declare, ButtonKind::ConcealedKong0, ButtonKind::AbortDraw}};
         return sets;
     }
 

@@ -13,7 +13,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - `MahjongStatsComponent` (node `Stats`): the screen `Statistics` (`../Table/StatsText.h`) behind a button of `Options` or of Home (`HomeStats`; not under the form). `StatsSource` switches this device's numbers and the online ones (their rating page is asked of a server). Erasing takes both and asks first; its `Back` and the HUD's Escape take the question down before they close the screen.
 - `MahjongSoundComponent` (node `Sound`): the cues of the table on screen, the click of every action and the player's level ("The sound" below).
 - `MahjongTutorialComponent` (node `TutorialScreen`): the host of the engine's tutorial runner ("The tutorial" below).
-- The node `BindingsHost` (the engine's `BindingsComponent`) runs `config/MahjongBindings.xml`: the close buttons are answered there, not by the HUD.
+- The node `BindingsHost` (the engine's `BindingsComponent`) runs `config/MahjongBindings.xml` (`config/CLAUDE.md`).
 
 ## Rules for every component
 
@@ -24,7 +24,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - `IsTablePaused()` stops everything on the table: clicks, action events, computer steps, the blink and flight clocks, the hints. A held tutorial table is not a pause: it draws and runs its clocks.
 - **Back is Escape:** both run `TakeEscape()` of the HUD or of the online component (a new screen goes there), which acts as the topmost screen's button. Each holds its Back handler only while such a screen is up. The lobby and the hot-seat cover take the press and stay. Exception (the owner's): on `Setup` or Home with `NothingToLose()` Back is left to the system (it quits). Escape on the form goes to Home, on Home it closes the menu.
 - Every component stays in the draw list (no `HasOnDraw()` false) and does its frame work in `OnDraw` / `OnTargetDraw` (bar `MahjongHomeStageComponent`, above); the table and the hints would also go deaf, since `PointerTargetComponent::OnDraw` stamps the draw pass the pointer test asks for.
-- **Colours are theme tokens.** The table rereads its `TablePalette` when the themes' version moved; the backs and wall stacks follow the theme (`BackSetOf`), the faces never do. A colour set in code is a token (`SetColorToken`); a mark colour is plain (`SetPlainColor`).
+- **Colours are theme tokens.** The table rereads its `TablePalette` and `BackSetOf` when the themes' version moved. A colour set in code is a token (`SetColorToken`); a mark colour is plain (`SetPlainColor`).
 
 ## The table (`MahjongTableComponent`)
 
@@ -52,7 +52,7 @@ The glue between the model and the engine's scene and UI. Pure logic lives in `.
 - *Frames:* the game runs on demand (`config/ApplicationConfig.xml`, `framePacing`). The table's clocks add up frame times, so `OnUpdate` asks for the next frame while one of them runs or a computer is to act (`ClockRuns`); a new clock joins it.
 - *Pace:* the player's speed scales the step, the flight and the claim marks. **A search seat thinks in the background** (`ComputerThinking`, `../CLAUDE.md`): the step begins at the start of the pause and is applied at its end, or when the answer arrives if later, never earlier; dropped when no computer acts any more, when the session, `Version()` or `StartCount()` moved, and with the component.
 
-**Action buttons:** two canvases hold the same buttons by name, and one is shown (`NeedsCompactActions`, which counts the bottom inset). `Actions` is a `SceneView` canvas in regions of the table; `ActionsCompact` is a `Screen` canvas with `minScale` on the bar under the table, plus a `HintButton` (`Actions` and `HintsButton` hide then). Why two: `config/CLAUDE.md`, "Touch size".
+**Action buttons:** two canvases hold the same buttons by name, and one is shown (`NeedsCompactActions`, which counts the bottom inset). `Actions` is a `SceneView` canvas in regions of the table; `ActionsCompact` is a `Screen` canvas with `minScale` on the bar under the table, plus a `HintButton` (`Actions` and `HintsButton` hide then). Why two: `config/CLAUDE.md`, "Touch size". Past `kFullWidthButtons` both narrow (`NarrowActionButtons`): a taller row fits no region. `Declare`'s word is a variable (`WordKey`).
 
 ## The bursts (`MahjongBurstsComponent`)
 

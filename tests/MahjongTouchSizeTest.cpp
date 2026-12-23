@@ -903,6 +903,7 @@ namespace BECore::Mahjong::Tests {
                     ASSERT_TRUE(compact.SetElementVisible(PoolString::Intern(TileImageName(static_cast<ButtonKind>(i), t)), shown));
                 }
             }
+            MahjongTableComponent::NarrowActionButtons(compact, kinds.size() > static_cast<size_t>(kFullWidthButtons));
         }
 
         /// `rect` (in the units of the canvas) lies inside the output of `window` once the canvas has been laid out in it.
