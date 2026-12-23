@@ -13,7 +13,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr uint32_t kSeeds = 6;
+        constexpr uint32_t kSeeds = 12;
 
         /// How often the hands of all the seeds did what the check is about.
         struct Seen {

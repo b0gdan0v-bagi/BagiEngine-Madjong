@@ -59,16 +59,18 @@ namespace BECore::Mahjong {
             note.stepsBefore = turn.shantenBefore;
             const TileCounts counts = CountTiles(before.own.concealed);
             const LevelProfile& profile = kNormalProfile;
+            const HandAim aim(before, profile);
             const auto rate = [&](Tile tile) -> Optional<DiscardOption> {
-                const Vector<DiscardOption> rated = RateDiscards(counts, MeldCountOf(before), before, profile.readDanger);
+                const Vector<DiscardOption> rated = RateDiscards(counts, MeldCountOf(before), before, profile.readDanger, aim);
                 const DiscardOption* option = FindOption(rated, tile);
                 return option != nullptr ? Optional<DiscardOption>(*option) : std::nullopt;
             };
             if (IsKong(taken)) {
-                note.takenSide = RatedSide(RateKong(before, counts, taken));
+                note.takenSide = RatedSide(RateKong(before, counts, taken, aim));
             }
             switch (turn.step) {
                 case TurnStep::DeclareWin:
+                case TurnStep::Abort:
                     note.takenSide = {};
                     return note;
                 case TurnStep::Declare:
@@ -91,7 +93,7 @@ namespace BECore::Mahjong {
                 case TurnStep::Kong: {
                     note.advisedSide = RatedSide(turn.kongShantenAfter, turn.kongAcceptanceAfter);
                     if (IsKong(taken)) {
-                        const bool noWorse = KongIsNoWorse(before, counts, taken, BestDiscardRating(counts, MeldCountOf(before), before));
+                        const bool noWorse = KongIsNoWorse(before, counts, taken, BestDiscardRating(counts, MeldCountOf(before), before, false, aim), aim);
                         return noWorse ? std::nullopt : Optional<CoachNote>(note);
                     }
                     if (const Optional<DiscardOption> option = taken.kind == ActionKind::Discard ? rate(taken.tile) : std::nullopt) {

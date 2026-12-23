@@ -4,6 +4,7 @@
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/ComputerSearch.h>
 #include <Mahjong/Game/ComputerView.h>
+#include <Mahjong/Game/HandAim.h>
 #include <Mahjong/Game/MahjongRng.h>
 #include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/Shanten.h>
@@ -16,6 +17,17 @@ namespace BECore::Mahjong {
     inline constexpr int kKeepSimple = 2;
     inline constexpr int kKeepValueTile = 3;  // a value tile
     static_assert(kKeepValueTile - kKeepWorthless == kKeepSpread, "the span of KeepValue that the weighted rating assumes");
+
+    /// The most kinds of terminals and honours a hand may hold for a seat that plays for a yaku to call the abort of nine terminals:
+    /// with one more it is near enough to thirteen orphans to play for them.
+    inline constexpr int kMaxAbortedOrphanKinds = 9;
+
+    /**
+     * @brief The knobs the choosers read at `view`: `profile`, but for a seat that plays for a yaku (`PlaysForYaku`) without what was
+     *        tuned on classic points: no whole-hand plan, plan search, weights, own-draws value, data orders or kong of a waiting
+     *        hand by points. The levels then differ by their skip knobs alone.
+     */
+    [[nodiscard]] LevelProfile ProfileUnderRules(const TableView& view, const LevelProfile& profile) noexcept;
 
     /// The copies of `tile` the seat cannot see (`kCopiesPerTile - view.visible`, never below 0); 0 for a tile that is not playable.
     [[nodiscard]] int UnseenCopies(const TableView& view, Tile tile) noexcept;
@@ -58,9 +70,11 @@ namespace BECore::Mahjong {
     /// first.
     [[nodiscard]] int KeepValue(Tile tile, const ValueTiles& values) noexcept;
 
-    /// The unseen copies of the kinds that lower `Shanten(counts, meldCount)` (`ImprovingTiles`) for a hand of `3n + 1` tiles. At
-    /// shanten 0 these are the unseen copies of the winning tiles of the four-sets-and-a-pair shape.
-    [[nodiscard]] int AcceptanceOf(const TableView& view, const TileCounts& counts, int meldCount);
+    /// The unseen copies of the kinds that lower `aim.Distance(counts, meldCount)` (`Improving`) for a hand of `3n + 1` tiles. At
+    /// distance 0 these are the unseen copies of the winning tiles of the shapes the aim looks at.
+    ///
+    /// Here and in the ratings below the distance a hand is rated by (`shanten`) is `aim`'s: `Shanten` for the default aim.
+    [[nodiscard]] int AcceptanceOf(const TableView& view, const TileCounts& counts, int meldCount, const HandAim& aim = {});
 
     /// The unseen copies of the tiles that complete a hand of `3n + 1` tiles (`WinningTiles`, so seven pairs and thirteen orphans
     /// count too); nullopt when no tile does. `meldTiles`: `CountMeldTiles` of the seat's melds.
@@ -107,27 +121,27 @@ namespace BECore::Mahjong {
      * among those the lowest danger (only with `readDanger`: `DiscardDanger.h`; a tie-break, so shanten and acceptance are never given up); among those the lowest `KeepValue`; the rest of the ties go
      * to `rng`. `view` gives the unseen copies and the winds. Used for the own turn and, with the hand after a claim (`readDanger` off), for the claims. An empty `counts` gives an invalid tile.
      */
-    [[nodiscard]] DiscardRating BestDiscard(const TileCounts& counts, int meldCount, const TableView& view, MahjongRng& rng, bool readDanger = false);
+    [[nodiscard]] DiscardRating BestDiscard(const TileCounts& counts, int meldCount, const TableView& view, MahjongRng& rng, bool readDanger = false, const HandAim& aim = {});
 
     /// The shanten and the acceptance `BestDiscard` finds, with no rng: `tile` is the first of the tied discards (the lowest danger when
     /// `readDanger`, then the lowest `KeepValue`, then the lowest id). For comparing hands.
-    [[nodiscard]] DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger = false);
-    [[nodiscard]] DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger = false);
+    [[nodiscard]] DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger = false, const HandAim& aim = {});
+    [[nodiscard]] DiscardRating BestDiscardRating(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger = false, const HandAim& aim = {});
 
     /// Every kind held and not barred (`view.barredDiscards`), rated as `BestDiscard` rates it and sorted in its order: the lowest shanten, the highest acceptance, the lowest
     /// danger (all 0 without `readDanger`), the lowest `KeepValue`, then the lowest tile id. The first entry is `BestDiscardRating`; the
     /// entries equal to it in all four numbers are the candidates `BestDiscard` picks from. Unlike `BestDiscard` it computes the
     /// acceptance of every kind.
-    [[nodiscard]] Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger = false);
-    [[nodiscard]] Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger = false);
+    [[nodiscard]] Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, bool readDanger = false, const HandAim& aim = {});
+    [[nodiscard]] Vector<DiscardOption> RateDiscards(const TileCounts& counts, int meldCount, const TableView& view, const ValueTiles& values, bool readDanger = false, const HandAim& aim = {});
 
     /// What `KongIsNoWorse` compares for a listed kong `action` (`ConcealedKong` or `UpgradeKong`) of the hand `counts`: the shanten and the
     /// acceptance of the hand without the kong (the four tiles, or the fourth one, out, a meld more); `tile` invalid.
-    [[nodiscard]] DiscardRating RateKong(const TableView& view, const TileCounts& counts, const HandAction& action);
+    [[nodiscard]] DiscardRating RateKong(const TableView& view, const TileCounts& counts, const HandAction& action, const HandAim& aim = {});
 
     /// Step 3's test: whether the hand without the kong of `action` is no worse than `current`, the hand as it is: a lower shanten, or
     /// the same one (at shanten 0 only with no lower acceptance). The coach judges a person's kong by it.
-    [[nodiscard]] bool KongIsNoWorse(const TableView& view, const TileCounts& counts, const HandAction& action, const DiscardRating& current);
+    [[nodiscard]] bool KongIsNoWorse(const TableView& view, const TileCounts& counts, const HandAction& action, const DiscardRating& current, const HandAim& aim = {});
 
     /// The rule of the turn that decided (the numbers of the list in `ChooseTurnAction`).
     CORE_ENUM(TurnStep, uint8_t,
@@ -135,7 +149,8 @@ namespace BECore::Mahjong {
               Declare,      // 2: the calling hand is declared with the discard
               Kong,         // 3
               KeepWaiting,  // 4: a hand that is declared, or wins without it, keeps its wait
-              Discard       // 5: `BestDiscard` (also what a handoff placeholder says)
+              Discard,      // 5: `BestDiscard` (also what a handoff placeholder says)
+              Abort         // after 1, a seat that plays for a yaku: the abort of nine terminals (`kMaxAbortedOrphanKinds`)
     )
 
     /// The chosen action and the rule that chose it.

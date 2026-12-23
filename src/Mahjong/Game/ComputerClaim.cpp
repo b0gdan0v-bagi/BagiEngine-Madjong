@@ -125,17 +125,17 @@ namespace BECore::Mahjong {
         return RateClaim(view, claim, ValueTilesOf(view));
     }
 
-    DiscardRating RateClaim(const TableView& view, const HandAction& claim, const ValueTiles& values) {
+    DiscardRating RateClaim(const TableView& view, const HandAction& claim, const ValueTiles& values, const HandAim& aim) {
         const TileCounts counts = ConcealedAfterClaim(view, claim);
         const int melds = MeldCountOf(view) + 1;
         if (claim.claim == ClaimKind::Kong) {
-            return {Tile{}, Shanten(counts, melds), AcceptanceOf(view, counts, melds)};
+            return {Tile{}, aim.Distance(counts, melds), AcceptanceOf(view, counts, melds, aim)};
         }
         // The discard is chosen with what the claim bars; the view is copied only where something is.
         if (view.rules.noKuikae) {
-            return BestDiscardRating(counts, melds, ViewAfterClaim(view, claim), values);
+            return BestDiscardRating(counts, melds, ViewAfterClaim(view, claim), values, false, aim);
         }
-        return BestDiscardRating(counts, melds, view, values);
+        return BestDiscardRating(counts, melds, view, values, false, aim);
     }
 
     bool IsBetterClaim(const RatedClaim& a, const RatedClaim& b) noexcept {
@@ -150,12 +150,13 @@ namespace BECore::Mahjong {
 
     Vector<RatedClaim> RateClaims(const TableView& view, int shantenBefore, const LevelProfile& profile) {
         const ValueTiles values = ValueTilesOf(view);
+        const HandAim aim(view, profile);
         Vector<RatedClaim> options;
         for (const HandAction& action : view.legal) {
             if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong || WastesRedFive(view, action)) {
                 continue;
             }
-            const DiscardRating after = RateClaim(view, action, values);
+            const DiscardRating after = RateClaim(view, action, values, aim);
             options.push_back({action, after, ClaimRank(action.claim), IsAcceptable(view, action, after, shantenBefore, profile, values)});
         }
         return options;
@@ -178,13 +179,14 @@ namespace BECore::Mahjong {
         return std::nullopt;
     }
 
-    ClaimDecision DecideClaim(const TableView& view, MahjongRng& rng, const LevelProfile& profile, SearchHandoff* handoff) {
+    ClaimDecision DecideClaim(const TableView& view, MahjongRng& rng, const LevelProfile& given, SearchHandoff* handoff) {
         BE_PROFILE_SCOPE("Computer::DecideClaim");
         if (const HandAction* mahjong = FindMahjong(view)) {
             return {*mahjong, ClaimStep::Mahjong};
         }
+        const LevelProfile profile = ProfileUnderRules(view, given);
         const int plan = ActiveHandPlan(view, profile);
-        const int shantenBefore = Shanten(CountTiles(view.own.concealed), MeldCountOf(view));
+        const int shantenBefore = HandAim(view, profile).Distance(CountTiles(view.own.concealed), MeldCountOf(view));
         if (shantenBefore <= kWaitingShanten && (!profile.waitsReachMinimum || HoldsLiveWait(view))) {
             if (profile.waitingKongByPoints && PlanAllowsClaim(view, plan)) {
                 if (const Optional<WaitingKong> kong = RateWaitingKong(view)) {

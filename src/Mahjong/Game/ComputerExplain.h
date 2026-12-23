@@ -43,7 +43,7 @@ namespace BECore::Mahjong {
      * - `Kong`: `shantenBefore` and `kongAcceptanceBefore` are those of the best discard of the hand as it is, `kongShantenAfter` and
      *   `kongAcceptanceAfter` those of the hand without the kong (`RateKong`); `chosen.tile` is the kong's tile, the other numbers of
      *   `chosen` and `alternatives` are not used.
-     * - `DeclareWin`: only the step.
+     * - `DeclareWin` / `Abort`: only the step.
      *
      * `declaredOpponents` counts the opponents whose calling hand is declared (0: the `danger` of every option is `Safe` and means nothing);
      * `readDanger` is the knob of the profile the advice was made with, so whether the danger was part of the order (`TurnOption::danger`

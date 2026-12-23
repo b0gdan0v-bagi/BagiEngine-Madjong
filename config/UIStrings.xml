@@ -166,6 +166,7 @@
         <string key="hints.advice.claimKong" text="Take the discard to make a kong of {tile}."/>
         <string key="hints.advice.claimChow" text="Take the discard to make the chow {first}, {second}, {third}."/>
         <string key="hints.advice.pass" text="Let the discard go."/>
+        <string key="hints.advice.abortDraw" text="Call a draw: too many ones, nines and honours."/>
         <string key="hints.why.tie.none" text="No other tile rates as well."/>
         <string key="hints.why.tie.keep" text="Rated the same: {n} more; drop {keep} first."/>
         <string key="hints.why.tie.chance" text="Rated the same: {n} more; any of them will do."/>
@@ -180,6 +181,7 @@
         <string key="hints.why.keep.value" text="a value tile"/>
         <string key="hints.why.kong.noWorse" text="The kong does not make the hand worse."/>
         <string key="hints.why.win" text="A complete hand: nothing beats a win."/>
+        <string key="hints.why.abortDraw" text="Too few kinds for thirteen orphans: a new deal is better."/>
         <string key="hints.why.claim.mahjong" text="Take it: a win ends the hand."/>
         <string key="hints.why.claim.value" text="A value tile: its set scores a double."/>
         <string key="hints.why.pass.waiting" text="Your hand waits: a claim would break it."/>
@@ -205,6 +207,7 @@
         <string key="hints.card.pass" text="Pass"/>
         <string key="hints.card.mahjong" text="Mahjong"/>
         <string key="hints.card.noKong" text="No kong"/>
+        <string key="hints.card.abortDraw" text="Redraw"/>
         <string key="coach.would" text="Computer: {advice}"/>
         <string key="coach.complete" text="Your hand was complete: nothing beats a win."/>
         <string key="coach.undeclared" text="Your discard did not declare the ready hand."/>
@@ -769,6 +772,7 @@
         <string key="hints.advice.claimKong" text="Возьмите сброс и составьте конг: {tile}."/>
         <string key="hints.advice.claimChow" text="Возьмите сброс и составьте чи: {first}, {second}, {third}."/>
         <string key="hints.advice.pass" text="Пропустите сброс."/>
+        <string key="hints.advice.abortDraw" text="Объявите ничью: слишком много крайних и почётных."/>
         <string key="hints.why.tie.none" text="Другой сброс не лучше."/>
         <string key="hints.why.tie.keep" text="Так же хороши ещё: {n}; первой сбросьте: {keep}."/>
         <string key="hints.why.tie.chance" text="Так же хороши ещё: {n}; подойдёт любая."/>
@@ -783,6 +787,7 @@
         <string key="hints.why.keep.value" text="ценная"/>
         <string key="hints.why.kong.noWorse" text="Конг не ухудшает руку."/>
         <string key="hints.why.win" text="Рука собрана: лучше победы нет."/>
+        <string key="hints.why.abortDraw" text="Для тринадцати сирот видов мало: новая сдача лучше."/>
         <string key="hints.why.claim.mahjong" text="Берите: победа завершает раздачу."/>
         <string key="hints.why.claim.value" text="Ценная кость: набор даёт удвоение."/>
         <string key="hints.why.pass.waiting" text="Рука уже ждёт: взяв сброс, вы её сломаете."/>
@@ -808,6 +813,7 @@
         <string key="hints.card.pass" text="Пас"/>
         <string key="hints.card.mahjong" text="Маджонг"/>
         <string key="hints.card.noKong" text="Без конга"/>
+        <string key="hints.card.abortDraw" text="Пересдача"/>
         <string key="coach.would" text="Компьютер: {advice}"/>
         <string key="coach.complete" text="Ваша рука была собрана: лучше победы нет."/>
         <string key="coach.undeclared" text="Ваш сброс не объявил заявку."/>

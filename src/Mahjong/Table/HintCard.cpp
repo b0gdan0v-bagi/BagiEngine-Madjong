@@ -86,8 +86,9 @@ namespace BECore::Mahjong {
                     return Tr(strings, "hints.card.mahjong");
                 case ActionKind::DeclareWin:
                     return Tr(strings, "hints.card.mahjong");
-                case ActionKind::Pass:
                 case ActionKind::AbortDraw:
+                    return Tr(strings, "hints.card.abortDraw");
+                case ActionKind::Pass:
                     break;
             }
             return Tr(strings, "hints.card.pass");
@@ -217,6 +218,9 @@ namespace BECore::Mahjong {
             switch (turn.step) {
                 case TurnStep::DeclareWin:
                     footer.Add(Tr(strings, "hints.why.win"));
+                    return;
+                case TurnStep::Abort:
+                    footer.Add(Tr(strings, "hints.why.abortDraw"));
                     return;
                 case TurnStep::Kong: {
                     CardRow kong = RowOf(strings, CardRowKind::Best, turn.action, Tile{});
@@ -367,6 +371,8 @@ namespace BECore::Mahjong {
             footer.Add(Tr(strings, note.byPoints ? "hints.why.pass.points" : (note.handWaits ? "hints.why.pass.waiting" : "hints.why.pass.noGain")));
         } else if (note.byPoints) {
             footer.Add(Tr(strings, "hints.why.kong.points"));
+        } else if (note.advised.kind == ActionKind::AbortDraw) {
+            footer.Add(Tr(strings, "hints.why.abortDraw"));
         } else if (note.advised.declareCalling && note.taken.kind == ActionKind::Discard && !note.taken.declareCalling) {
             footer.Add(Tr(strings, "coach.undeclared"));
         } else if (note.declaredForNothing) {

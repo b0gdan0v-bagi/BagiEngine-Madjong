@@ -51,7 +51,7 @@ namespace BECore::Mahjong {
      * tiles, `tile` invalid). So the shanten of the result is comparable with the shanten of the hand before the claim.
      */
     [[nodiscard]] DiscardRating RateClaim(const TableView& view, const HandAction& claim);
-    [[nodiscard]] DiscardRating RateClaim(const TableView& view, const HandAction& claim, const ValueTiles& values);
+    [[nodiscard]] DiscardRating RateClaim(const TableView& view, const HandAction& claim, const ValueTiles& values, const HandAim& aim = {});
 
     /// A listed pung, kong or chow as `ChooseClaimAction` sees it: the action, the rating of the hand after it, its tie-break rank
     /// (`ClaimRank`) and whether it is acceptable (`s1 < s0`, or equal for a value pung/kong when the profile takes those).

@@ -110,17 +110,19 @@ namespace BECore::Mahjong {
             const TileCounts counts = CountTiles(view.own.concealed);
             const int melds = MeldCountOf(view);
             const DangerTable dangers = DiscardDangers(view);
-            explanation.shantenBefore = Shanten(counts, melds);
+            const HandAim aim(view, profile);
+            explanation.shantenBefore = aim.Distance(counts, melds);
             explanation.readDanger = profile.readDanger;
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 explanation.declaredOpponents += seat != view.seat && view.seats[seat].callingDeclared ? 1 : 0;
             }
             switch (decision.step) {
                 case TurnStep::DeclareWin:
+                case TurnStep::Abort:
                     break;
                 case TurnStep::Kong: {
-                    const DiscardRating current = BestDiscardRating(counts, melds, view);
-                    const DiscardRating after = RateKong(view, counts, decision.action);
+                    const DiscardRating current = BestDiscardRating(counts, melds, view, false, aim);
+                    const DiscardRating after = RateKong(view, counts, decision.action, aim);
                     explanation.shantenBefore = current.shanten;
                     explanation.kongAcceptanceBefore = current.acceptance;
                     explanation.kongShantenAfter = after.shanten;
@@ -130,10 +132,10 @@ namespace BECore::Mahjong {
                 }
                 case TurnStep::Declare:
                 case TurnStep::KeepWaiting:
-                    ExplainWaitingDiscard(view, counts, RateDiscards(counts, melds, view, profile.readDanger), dangers, profile, explanation);
+                    ExplainWaitingDiscard(view, counts, RateDiscards(counts, melds, view, profile.readDanger, aim), dangers, profile, explanation);
                     break;
                 case TurnStep::Discard:
-                    ExplainDiscard(view, counts, RateDiscards(counts, melds, view, profile.readDanger), dangers, profile, explanation);
+                    ExplainDiscard(view, counts, RateDiscards(counts, melds, view, profile.readDanger, aim), dangers, profile, explanation);
                     break;
             }
             return explanation;
@@ -162,7 +164,7 @@ namespace BECore::Mahjong {
             ClaimExplanation explanation;
             explanation.action = decision.action;
             explanation.step = decision.step;
-            explanation.shantenBefore = Shanten(CountTiles(view.own.concealed), MeldCountOf(view));
+            explanation.shantenBefore = HandAim(view, profile).Distance(CountTiles(view.own.concealed), MeldCountOf(view));
             switch (decision.step) {
                 case ClaimStep::Mahjong:
                     break;

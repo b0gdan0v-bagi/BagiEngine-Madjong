@@ -515,7 +515,8 @@ namespace BECore::Mahjong::Tests {
                                        "hints.card.mahjong",     "hints.card.noKong",        "hints.why.kong.noWorse",
                                        "hints.why.win",          "hints.why.claim.mahjong",  "hints.why.claim.value",
                                        "hints.why.pass.waiting", "hints.why.pass.noGain",    "hints.why.pass.points",
-                                       "hints.why.kong.points"};
+                                       "hints.why.kong.points",  "hints.advice.abortDraw",   "hints.why.abortDraw",
+                                       "hints.card.abortDraw"};
 
         ForEachLanguage(strings, [&](PoolString language) {
             for (const char* key : keys) {
