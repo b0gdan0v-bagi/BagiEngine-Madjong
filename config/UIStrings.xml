@@ -200,6 +200,7 @@
         <string key="hints.card.close" text="× Close"/>
         <string key="hints.card.useful" text="Useful"/>
         <string key="hints.card.ready" text="ready"/>
+        <string key="hints.card.noYaku" text="no yaku"/>
         <string key="hints.card.best" text="Best"/>
         <string key="hints.card.yours" text="Yours"/>
         <string key="hints.card.declare" text="declare"/>
@@ -809,6 +810,7 @@
         <string key="hints.card.close" text="× Закрыть"/>
         <string key="hints.card.useful" text="Полезных"/>
         <string key="hints.card.ready" text="готова"/>
+        <string key="hints.card.noYaku" text="нет яку"/>
         <string key="hints.card.best" text="Лучше"/>
         <string key="hints.card.yours" text="Ваш"/>
         <string key="hints.card.declare" text="заявка"/>

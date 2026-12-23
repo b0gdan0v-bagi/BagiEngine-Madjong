@@ -1,6 +1,7 @@
 #include "HintCard.h"
 
 #include <Mahjong/Game/ComputerTurn.h>
+#include <Mahjong/Game/HandAim.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Table/ScoreText.h>
@@ -14,6 +15,10 @@ namespace BECore::Mahjong {
         }
 
         String StepsText(const UIStrings& strings, int steps) {
+            // An open hand that no route leads to a yaku from has no number of steps.
+            if (steps >= kNoRouteDistance) {
+                return Tr(strings, "hints.card.noYaku");
+            }
             return steps <= 0 ? Tr(strings, "hints.card.ready") : Num(steps);
         }
 

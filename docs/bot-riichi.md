@@ -37,6 +37,8 @@ A wait is judged as the discard leaves the hand (`WaitTerms`, `Game/WaitReach.h`
 - **Which wait:** one with an unseen copy that is not in furiten above any other, then the most copies (`WaitRank`).
 - **A claim** is passed by any hand whose wait the rules accept, one on a yaku the routes do not know included, so no claim breaks it.
 - **The coach** never says a declaration was for nothing here.
+- **The card** says "no yaku" in place of the steps of an open hand with no route (a person's bad claim gets there), and compares
+  the kong of a declared hand with the one discard the lock leaves (`RatingBesideKong`).
 - **Dora and red fives** are kept as value tiles, among discards that rate the same otherwise.
 
 ## Defence

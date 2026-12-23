@@ -10,6 +10,7 @@
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/HandTestSupport.h>
 #include <tests/RiichiTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
@@ -317,6 +318,27 @@ namespace BECore::Mahjong::Analyzer {
         ASSERT_EQ(meld.code, kExitOk) << meld.err.c_str();
         EXPECT_TRUE(Has(meld.out, "pung 5m from seat 1 red")) << meld.out.c_str();
         EXPECT_TRUE(Has(meld.out, "discard 0p")) << meld.out.c_str();
+    }
+
+    TEST(AnalyzerRulesTest, ARiichiPositionAgainstADeclarationPlaysEveryWorldAndNormalDeclares) {
+        const std::expected<TableView, String> view = ParsePosition("seat 0\n"
+                                                                    "hand 1p 2p 3p 4p 5p 6p 7s 8s 9s 2m 3m 9m 9m Ew\n"
+                                                                    "calling 1\n"
+                                                                    "discards 1 Nw 5m\n"
+                                                                    "meld 2 ckong 5s\n"
+                                                                    "dora 1m\n",
+                                                                    Mahjong::Tests::RiichiSettings());
+        ASSERT_TRUE(view.has_value()) << view.error().c_str();
+        ASSERT_TRUE(view->seats[1].callingDeclared);
+        ASSERT_EQ(view->seats[2].shownKongs.size(), 1U);
+
+        const std::expected<PositionAnalysis, String> analysis = AnalyzePosition(*view, AnalyzerConfig{.worlds = 8}, Tools::SerialWorldLoop);
+        ASSERT_TRUE(analysis.has_value()) << analysis.error().c_str();
+
+        EXPECT_EQ(analysis->worldsPlayed, 8);
+        EXPECT_EQ(analysis->worldsDropped, 0);
+        EXPECT_EQ(analysis->normalChoice, HandAction::MakeDiscard(Mahjong::Tests::T("Ew"), true));
+        EXPECT_EQ(analysis->rows.size(), view->legal.size());
     }
 
     TEST(AnalyzerRulesTest, TheReportNamesTheConcealedKongOfAnotherSeatWhereTheRulesShowIt) {

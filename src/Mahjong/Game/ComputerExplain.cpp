@@ -128,7 +128,7 @@ namespace BECore::Mahjong {
                 case TurnStep::Abort:
                     break;
                 case TurnStep::Kong: {
-                    const DiscardRating current = BestDiscardRating(counts, melds, view, false, aim);
+                    const DiscardRating current = RatingBesideKong(view, counts, aim);
                     const DiscardRating after = RateKong(view, counts, decision.action, aim);
                     explanation.shantenBefore = current.shanten;
                     explanation.kongAcceptanceBefore = current.acceptance;

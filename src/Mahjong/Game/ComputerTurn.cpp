@@ -177,7 +177,7 @@ namespace BECore::Mahjong {
                     continue;
                 }
                 if (!current.has_value()) {
-                    current = BestDiscardRating(counts, MeldCountOf(view), view, false, aim);
+                    current = RatingBesideKong(view, counts, aim);
                 }
                 if (KongIsNoWorse(view, counts, action, *current, aim)) {
                     return action;
@@ -193,9 +193,7 @@ namespace BECore::Mahjong {
             const HandAction* discard = FindAction(view, ActionKind::Discard);
             ASSERT(discard != nullptr, "DecideLockedTurn: a locked seat always has its drawn tile to discard");
             const TileCounts counts = CountTiles(view.own.concealed);
-            TileCounts held = counts;
-            --held[discard->tile.Id()];
-            const DiscardRating current{Tile{}, aim.Distance(held, MeldCountOf(view)), AcceptanceOf(view, held, MeldCountOf(view), aim)};
+            const DiscardRating current = RatingBesideKong(view, counts, aim);
             for (const HandAction& action : view.legal) {
                 if (action.kind == ActionKind::ConcealedKong && KongIsNoWorse(view, counts, action, current, aim)) {
                     return {action, TurnStep::Kong};
@@ -543,6 +541,16 @@ namespace BECore::Mahjong {
         // An upgrade adds to a pung the hand has laid already.
         const HandAim laid = action.kind == ActionKind::ConcealedKong ? aim.With({.kind = MeldKind::Kong, .concealed = true, .first = action.tile.Plain()}) : aim;
         return {Tile{}, laid.Distance(rest, melds), AcceptanceOf(view, rest, melds, laid)};
+    }
+
+    DiscardRating RatingBesideKong(const TableView& view, const TileCounts& counts, const HandAim& aim) {
+        const HandAction* drawn = IsHandLocked(view) ? FindAction(view, ActionKind::Discard) : nullptr;
+        if (drawn == nullptr) {
+            return BestDiscardRating(counts, MeldCountOf(view), view, false, aim);
+        }
+        TileCounts held = counts;
+        --held[drawn->tile.Id()];
+        return {drawn->tile, aim.Distance(held, MeldCountOf(view)), AcceptanceOf(view, held, MeldCountOf(view), aim)};
     }
 
     bool KongIsNoWorse(const TableView& view, const TileCounts& counts, const HandAction& action, const DiscardRating& current, const HandAim& aim) {

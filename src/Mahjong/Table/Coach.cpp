@@ -96,7 +96,7 @@ namespace BECore::Mahjong {
                 case TurnStep::Kong: {
                     note.advisedSide = RatedSide(turn.kongShantenAfter, turn.kongAcceptanceAfter);
                     if (IsKong(taken)) {
-                        const bool noWorse = KongIsNoWorse(before, counts, taken, BestDiscardRating(counts, MeldCountOf(before), before, false, aim), aim);
+                        const bool noWorse = KongIsNoWorse(before, counts, taken, RatingBesideKong(before, counts, aim), aim);
                         return noWorse ? std::nullopt : Optional<CoachNote>(note);
                     }
                     if (const Optional<DiscardOption> option = taken.kind == ActionKind::Discard ? rate(taken.tile) : std::nullopt) {
