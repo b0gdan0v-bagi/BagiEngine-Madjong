@@ -1,6 +1,7 @@
 #include "MahjongStateJson.h"
 
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/RuleQuestions.h>
 
 namespace BECore::Mahjong {
 
@@ -26,6 +27,14 @@ namespace BECore::Mahjong {
         void WriteMeldTiles(JsonWriter& writer, const Meld& meld) {
             writer.BeginArray();
             for (const Tile tile : MeldFaces(meld)) {
+                WriteTile(writer, tile);
+            }
+            writer.EndArray();
+        }
+
+        void WriteIndicators(JsonWriter& writer, const DoraIndicators& indicators) {
+            writer.BeginArray();
+            for (const Tile tile : indicators) {
                 WriteTile(writer, tile);
             }
             writer.EndArray();
@@ -103,6 +112,10 @@ namespace BECore::Mahjong {
         } else {
             writer.Null();
         }
+        if (const DoraIndicators ura = RevealedUraIndicators(hand); !ura.empty()) {
+            writer.Key("uraIndicators");
+            WriteIndicators(writer, ura);
+        }
         writer.Key("winner");
         WriteSeatOrNull(writer, settlement.winner);
         writer.Key("winningTile");
@@ -142,6 +155,10 @@ namespace BECore::Mahjong {
         writer.Key("melds");
         WriteMelds(writer, seat == context.viewSeat ? view.own.melds : open.openMelds);
         writer.Member("score", context.match.Scores()[static_cast<size_t>(seat)]);
+        if (view.rules.shownConcealedKong) {
+            writer.Key("shownKongs");
+            WriteMelds(writer, open.shownKongs);
+        }
         writer.Member("wind", EnumUtils<Wind>::ToString(hand.SeatWind(seat)));
         writer.EndObject();
     }
@@ -161,6 +178,10 @@ namespace BECore::Mahjong {
             writer.EndObject();
         }
         writer.EndArray();
+        if (view.rules.doraWall) {
+            writer.Key("doraIndicators");
+            WriteIndicators(writer, view.doraIndicators);
+        }
         writer.Member("east", hand.East());
         if (context.online != nullptr) {
             writer.Member("format", context.online->format);
@@ -176,6 +197,9 @@ namespace BECore::Mahjong {
         writer.Member("handsTotal", context.match.HandsTotal());
         if (context.online != nullptr) {
             writer.Member("hintsAllowed", context.online->hintsAllowed);
+        }
+        if (view.rules.honbaPayment > 0) {
+            writer.Member("honba", view.honba);
         }
         if (context.levels != nullptr) {
             constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
@@ -217,6 +241,9 @@ namespace BECore::Mahjong {
             WriteSeat(writer, context, view, other);
         }
         writer.EndArray();
+        if (view.rules.callingStake > 0) {
+            writer.Member("tableStakes", view.tableStakes);
+        }
         if (!context.theme.empty()) {
             writer.Member("theme", context.theme);
         }

@@ -283,6 +283,37 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Session().Seed(), 11u);
     }
 
+    TEST_F(MahjongEditorCheatsTest, ADealUnderRiichiHasItsSetItsWallAndKeepsHonbaAndStakes) {
+        const String deal = FixedDealText(MakeSamplePosition(kSeat0, 0).deal);
+        const String request = JsonWith(R"({"seats": "PPPP", "honba": 2, "tableStakes": 1, "settings": {"rules": "riichi"}})", "/deal", deal);
+        ASSERT_TRUE(SetStateText(*control, request).has_value());
+        ASSERT_NO_FATAL_FAILURE(Cheat("deal", "{\"hand\": \"1p 1p 1p 2p 3p 4p 0p 6p 7p 8p 9p 9p 9p\"}"));
+
+        const HandState state = Captured();
+        EXPECT_EQ(state.loose.size(), kDoraWallShape.reserve);
+        EXPECT_EQ(state.dead.size(), kDoraWallShape.dead);
+        EXPECT_EQ(DealtTileIds(state), SortedTileIds(BuildTileSet(false, true)));
+        EXPECT_EQ(LocalMatch().Honba(), 2);
+        EXPECT_EQ(LocalMatch().TableStakes(), 1);
+        // The indicators are shuffled with the wall, not the last tiles of the set in its order
+        const Vector<Tile> firstDead = state.dead;
+        ASSERT_NO_FATAL_FAILURE(Cheat("deal", DealArguments(", \"seed\": 5")));
+        EXPECT_NE(Captured().dead, firstDead);
+        ExpectRecordingReplays();
+    }
+
+    TEST_F(MahjongEditorCheatsTest, AHandOfTheExtraWindIsReachedAndDealtAgain) {
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 7, "seats": "PPPP", "rules": "riichi"})"));
+        ASSERT_EQ(LocalMatch().HandsTotal(), 8);
+        ASSERT_NO_FATAL_FAILURE(Cheat("hand", "{\"number\": 11}"));
+
+        EXPECT_EQ(LocalMatch().HandsPlayed(), 10);
+        EXPECT_EQ(LocalMatch().RoundWind(), Wind::West);
+        ASSERT_NO_FATAL_FAILURE(Cheat("deal", DealArguments()));
+        EXPECT_EQ(LocalMatch().HandsPlayed(), 10);
+        ExpectRefused("hand", "{\"number\": 13}", "invalid_params");
+    }
+
     TEST_F(MahjongEditorCheatsTest, FinishHandPlaysEverySeatAndTheRecordingReplays) {
         ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 7, "seats": "PCPC", "hands": 8})"));
         ASSERT_NO_FATAL_FAILURE(Cheat("finish_hand"));

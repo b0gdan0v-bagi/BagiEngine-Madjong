@@ -144,8 +144,8 @@ namespace BECore::Mahjong {
         _view.version = session.Version();
         _view.seed = session.Seed();
         _view.phase = String(PhaseName(session.GetPhase()));
-        // A finished match has counted every hand and shows its last one
-        _view.hand = Format("{} of {}", eastl::min(match.HandsPlayed() + 1, match.HandsTotal()), match.HandsTotal());
+        // Past the total in an extra wind
+        _view.hand = Format("{} of {}", match.HandsBeforeTableHand() + 1, match.HandsTotal());
         const Seat actor = session.Actor();
         _view.actor = IsSeat(actor) ? Format("seat {} ({})", actor, kindOf(actor)) : String("nobody");
 

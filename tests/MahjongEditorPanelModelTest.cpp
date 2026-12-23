@@ -61,7 +61,7 @@ namespace BECore::Mahjong::Tests {
                 ASSERT_TRUE(View().available);
                 EXPECT_EQ(View().version, Session().Version());
                 EXPECT_EQ(View().seed, Session().Seed());
-                EXPECT_EQ(View().hand, Format("{} of {}", eastl::min(match.HandsPlayed() + 1, match.HandsTotal()), match.HandsTotal()));
+                EXPECT_EQ(View().hand, Format("{} of {}", match.HandsBeforeTableHand() + 1, match.HandsTotal()));
                 ASSERT_EQ(View().seats.size(), static_cast<size_t>(kSeatCount));
                 for (Seat seat = 0; seat < kSeatCount; ++seat) {
                     const MahjongDebugSeatRow& row = View().seats[static_cast<size_t>(seat)];
@@ -163,6 +163,14 @@ namespace BECore::Mahjong::Tests {
         ClickDone(MahjongDebugCommands::kDeal);
         EXPECT_EQ(game->GetLocalMatch().East(), kSeat0);
         EXPECT_EQ(Session().Seed(), 10u);
+    }
+
+    TEST_F(MahjongEditorPanelModelTest, AHandOfTheExtraWindIsCountedPastTheTotal) {
+        ASSERT_NO_FATAL_FAILURE(Reset(R"({"seed": 7, "seats": "PPPP", "rules": "riichi"})"));
+        View().handNumber = 11;
+        ClickDone(MahjongDebugCommands::kHand);
+
+        EXPECT_EQ(View().hand, "11 of 8");
     }
 
     TEST_F(MahjongEditorPanelModelTest, ARefusalIsToldAndChangesNothing) {

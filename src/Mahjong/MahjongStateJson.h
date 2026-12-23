@@ -90,7 +90,8 @@ namespace BECore::Mahjong {
     /// The open melds of a seat as the state lists them.
     void WriteMelds(JsonWriter& writer, const Vector<Meld>& melds);
 
-    /// What a finished hand came to, all four hands open: the `result` of the state.
+    /// What a finished hand came to, all four hands open: the `result` of the state; `uraIndicators` only while
+    /// `RevealedUraIndicators` names some.
     void WriteResult(JsonWriter& writer, const HandModel& hand);
 
     /// The settlement `next_hand` answers: the outcome and the money, not the breakdowns (they are in `result`).
@@ -101,7 +102,8 @@ namespace BECore::Mahjong {
     void WriteSeat(JsonWriter& writer, const StateJsonContext& context, const TableView& view, Seat seat);
 
     /// The whole state object from `view`; `kind`, `level`, `levels`, `theme` and the online part only when the context has them,
-    /// `result` when `context.phase` is not `Playing`.
+    /// `result` when `context.phase` is not `Playing`, and `doraIndicators`, `honba`, `tableStakes` and `shownKongs` of a seat only
+    /// under rules that have them, so that the bytes of other rules stay.
     void WriteTableState(JsonWriter& writer, const StateJsonContext& context, const TableView& view);
 
 }  // namespace BECore::Mahjong
