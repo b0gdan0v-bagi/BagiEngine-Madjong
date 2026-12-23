@@ -270,9 +270,9 @@ namespace BECore::Mahjong {
         uint64_t _endScreenStrings = 0;
         bool _endScreenCoach = false;  // the mode the tally line was published for
         bool _endScreenPublished = false;
-        size_t _winnerPage = 0;  // of the hand the two below name; `Version()` never goes back, so a later hand is never taken for it
+        size_t _winnerPage = 0;  // of the hand the two below name: not by `Version()`, which a room's view moves while the same hand is up
         const TableSession* _winnerPageOf = nullptr;
-        uint64_t _winnerPageVersion = 0;
+        MoveContext _winnerPageHand;
         const TableSession* _roomTallyOf = nullptr;  // the display session and the versions the tally row of a room shows
         uint64_t _roomTallyVersion = 0;
         uint64_t _roomTallyStrings = 0;

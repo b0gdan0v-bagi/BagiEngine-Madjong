@@ -574,7 +574,7 @@ namespace BECore::Mahjong {
         // The plate has one tally row. In a room it is the ready check (`PublishRoomTally`), so the hand's coach tally is not shown here (the
         // match-over screen shows the match tally in a room too)
         if (room != nullptr) {
-            SetNextHandDisabled(!CanSendNextHand(*room));
+            SetNextHandDisabled(page + 1 >= winners.size() && !CanSendNextHand(*room));  // a winner left is turned to with no server
         } else {
             const CoachLedger& coach = game.GetCoach();
             const MoveContext context = game.CoachContext();
@@ -977,7 +977,10 @@ namespace BECore::Mahjong {
     }
 
     size_t MahjongHudComponent::WinnerPageOf(const TableSession& session) const {
-        return _winnerPageOf == &session && _winnerPageVersion == session.Version() ? _winnerPage : 0;
+        const MoveContext hand = session.Context();
+        const bool sameHand =
+            _winnerPageOf == &session && _winnerPageHand.startCount == hand.startCount && _winnerPageHand.handsPlayed == hand.handsPlayed && _winnerPageHand.historySize == hand.historySize;
+        return sameHand ? _winnerPage : 0;
     }
 
     bool MahjongHudComponent::ShowNextWinner(const MahjongGame& game) {
@@ -991,7 +994,7 @@ namespace BECore::Mahjong {
         }
         _winnerPage = next;
         _winnerPageOf = &session;
-        _winnerPageVersion = session.Version();
+        _winnerPageHand = session.Context();
         _endScreenPublished = false;  // the score table is written again
         return true;
     }

@@ -106,6 +106,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(FivePinsShown(), 3) << "the two East holds and the one it won on";
         EXPECT_EQ(Var("handOverHeadline"), headline);
 
+        MarkChangedAndDraw();  // as a room's view does when another player is ready
+        ExpectPlateOf(kSeat0, "Next hand");
+
         const HandSettlement settlement = SettleHand(Hand());
         const SeatScores totals = _game->GetMatch().ScoresOnceSettled(settlement);
         SettleTransitions();
