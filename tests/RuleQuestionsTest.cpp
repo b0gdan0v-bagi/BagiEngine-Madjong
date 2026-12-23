@@ -131,6 +131,10 @@ namespace BECore::Mahjong::Tests {
     TEST(RuleQuestionsTest, EveryShippedPresetsRowsAnswerWhatItsValuesSay) {
         for (const RulePreset& preset : ShippedRulePresets()) {
             SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
+            // A table in han has rows of its own: its values do not say which of them there are.
+            if (ScoreUnitOf(preset.rules) == ScoreUnit::Han) {
+                continue;
+            }
             ExpectTheRowAnswersOfTheValues(preset.rules);
         }
     }
@@ -473,6 +477,10 @@ namespace BECore::Mahjong::Tests {
                 for (const int minPermille : {0, 1000, 1001, 1500, 100000}) {
                     EXPECT_FALSE(OneSuitPaysAtLeast(preset.rules, minPermille)) << minPermille;
                 }
+            } else if (ScoreUnitOf(preset.rules) == ScoreUnit::Han) {
+                // The line is several han of its own, far more than the classic's one doubling.
+                EXPECT_TRUE(payoffs.withLineWins);
+                EXPECT_TRUE(OneSuitPaysAtLeast(preset.rules, 1700));
             } else if (preset.name.ToStringView() == "hong-kong") {
                 // 4 fan (the mixed suit's 3 and no bonus tile) against 1: the line is what lifts the hand to the minimum of 3 fan.
                 EXPECT_TRUE(payoffs.withLineWins);

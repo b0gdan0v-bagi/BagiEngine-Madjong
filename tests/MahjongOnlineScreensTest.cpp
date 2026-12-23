@@ -924,6 +924,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(screens.Options().rules.Empty()) << "a picked classic is a pick too";
     }
 
+    TEST(MahjongOnlineScreens, ThePresetNoRoomPlaysIsNoneOfTheHostFormAndItsDefaultIsTheClassic) {
+        MahjongHubWorld world;
+        Person host(world);
+        OnlineScreens& screens = host.screens;
+        screens.SetDefaultRules("no-calling");
+        screens.SetDefaultRules("riichi");
+        EXPECT_TRUE(screens.Options().rules.Empty()) << "what Setup shows is played in no room: the classic";
+
+        screens.Open(host.Client());
+        ASSERT_TRUE(screens.ShowHost());
+        EXPECT_FALSE(screens.SetRules("riichi"));
+        EXPECT_TRUE(screens.Options().rules.Empty());
+        screens.SetDefaultRules("hong-kong");
+        EXPECT_EQ(screens.Options().rules, "hong-kong"_intern) << "a refused pick is no pick";
+    }
+
     TEST(MahjongOnlineScreens, CreateSendsTheRulesOfTheForm) {
         MahjongHubWorld world;
         Person host(world);

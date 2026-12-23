@@ -104,12 +104,13 @@ namespace BECore::Mahjong {
         return set.backCell == kBackCell ? String(kStackSpriteName) : Format("{}_{}", kStackSpriteName, set.theme);
     }
 
-    /// The name of the sprite of a tile in TextureLibrary.xml (an invalid tile has none: the back's name).
+    /// The name of the sprite of a tile in TextureLibrary.xml (an invalid tile has none: the back's name). The atlas has no art for a red
+    /// five, which is shown as its plain five (`SourceRect` does the same).
     [[nodiscard]] inline String SpriteName(Tile tile) {
         if (!tile.IsValid()) {
             return kBackSpriteName;
         }
-        return Format("{}{}", kSpritePrefix, ToString(tile));
+        return Format("{}{}", kSpritePrefix, ToString(tile.Plain()));
     }
 
 }  // namespace BECore::Mahjong

@@ -64,7 +64,7 @@ namespace BECore::Mahjong {
         const bool levelOk = options.level >= kMinLevel && options.level <= kMaxLevel;
         const StringView rulesName = options.rules.Empty() ? kClassicRulesName : options.rules.ToStringView();
         const Optional<int> rulesCode = RulesCodeOf(rulesName);
-        const bool rulesOk = rulesCode && FindRulePreset(rulesName) != nullptr;
+        const bool rulesOk = rulesCode && FindRulePreset(rulesName) != nullptr && IsPlayedInRooms(rulesName);
         const bool turnLimitOk = IsTurnLimitChoice(options.turnLimitSeconds);
         if (!handsOk || !levelOk || !rulesOk || !turnLimitOk) {
             SetNoticeForCode(ControlErrors::kInvalidParams);

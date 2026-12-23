@@ -1,6 +1,6 @@
 # The computer player under riichi
 
-What the computer of `src/Mahjong/Game/` does differently under the draft preset `riichi` (`docs/rules-riichi.md`). Every other preset plays as before, byte for byte.
+What the computer of `src/Mahjong/Game/` does differently under the preset `riichi` (`docs/rules-riichi.md`). Every other preset plays as before, byte for byte.
 
 ## The gate
 
@@ -59,7 +59,7 @@ All pungs, three suits, the straight and the outside hands are yaku the routes d
 
 ## What it measures
 
-Points a hand under `--rules=tools/rules/MahjongRulesRiichi.xml`, paired over the same seeds: `BagiMahjongArena` in the Release build with `--seeds=4000 --jobs=0`. A row is what the second player of `--focus` scores over the first one; a plain `normal` folds from a distance of 1, every hand that does not wait.
+Points a hand under `--rules=riichi`, paired over the same seeds: `BagiMahjongArena` in the Release build with `--seeds=4000 --jobs=0`. A row is what the second player of `--focus` scores over the first one; a plain `normal` folds from a distance of 1, every hand that does not wait.
 
 | `--focus` | `--others` | points a hand | what it shows |
 |-----------|------------|---------------|---------------|

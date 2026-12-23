@@ -22,7 +22,7 @@ namespace BECore::Mahjong {
     }
 
     /// `PointRatingMatch::unit` under the preset of `rulesCode` (its index in `kRulesByCode`): the points a hand that are worth one level.
-    /// None for a code that is none. Allocates nothing
+    /// None for a code that is none and for a preset that is unrated. Allocates nothing
     [[nodiscard]] Optional<double> RatingUnitOf(int rulesCode) noexcept;
 
 }  // namespace BECore::Mahjong

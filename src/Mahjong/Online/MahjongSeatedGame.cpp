@@ -102,6 +102,9 @@ namespace BECore::Mahjong {
         if (const std::expected<void, ControlError> read = ReadRulesOption(options, kRulesOptionKey, kRulesOptionKey, settings); !read) {
             return read;
         }
+        if (!IsPlayedInRooms(RulesNameOf(settings))) {
+            return InvalidParams(Format("'{}': a room does not play the rules preset '{}'", kRulesOptionKey, RulesNameOf(settings)));
+        }
         // The lobby has shown this number to everyone as the rules of the room: one that names other rules must not be played
         if (FindParam(options, kRulesCodeKey)) {
             const Optional<int64_t> code = GetParamInt(options, kRulesCodeKey);

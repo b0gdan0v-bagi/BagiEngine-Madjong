@@ -48,7 +48,7 @@ namespace BECore::Mahjong {
     void OnlineScreens::SetDefaultRules(StringView preset) {
         const RulePreset* found = FindRulePreset(preset);
         if (!_rulesOwn && found != nullptr) {
-            Assign(_options.rules, RulesOptionOf(*found));
+            Assign(_options.rules, IsPlayedInRooms(preset) ? RulesOptionOf(*found) : PoolString{});
         }
     }
 
@@ -206,7 +206,7 @@ namespace BECore::Mahjong {
 
     bool OnlineScreens::SetRules(StringView preset) {
         const RulePreset* found = FindRulePreset(preset);
-        if (_page != OnlinePage::Host || found == nullptr) {
+        if (_page != OnlinePage::Host || found == nullptr || !IsPlayedInRooms(preset)) {
             return false;
         }
         _rulesOwn = true;

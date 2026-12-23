@@ -52,7 +52,7 @@ namespace BECore::Mahjong::Tests {
         }
 
         /// Public options from which a client learns no rules.
-        constexpr StringView kOptionsThatSayNoRules[] = {"", R"({"hands":8})", R"({"rulesCode":-1})", R"({"rulesCode":6})", R"({"rulesCode":4294967298})", R"({"rulesCode":true})"};
+        constexpr StringView kOptionsThatSayNoRules[] = {"", R"({"hands":8})", R"({"rulesCode":-1})", R"({"rulesCode":7})", R"({"rulesCode":4294967298})", R"({"rulesCode":true})"};
 
         String LobbyText(int hostSeat, const Vector<LobbySeat>& seats, RoomPhase phase = RoomPhase::Lobby, StringView options = {}, milliseconds turnLimit = {}) {
             LobbySnapshot lobby;
@@ -265,12 +265,14 @@ namespace BECore::Mahjong::Tests {
 
         _client->Disconnect();
         MakeClient();
-        OnlineRoomOptions unknown{8, 1};
-        unknown.rules = "my-house"_intern;
         const size_t links = _transports.Count();
-        EXPECT_FALSE(_client->Host(kUrl, "Ann", unknown));
-        EXPECT_EQ(_transports.Count(), links);
-        EXPECT_STREQ(KeyOf(*_client), "online.error.server");
+        for (const PoolString refused : {PoolString("my-house"_intern), PoolString("riichi"_intern)}) {  // no preset, and one no room plays
+            OnlineRoomOptions options{8, 1};
+            options.rules = refused;
+            EXPECT_FALSE(_client->Host(kUrl, "Ann", options)) << refused.CStr();
+            EXPECT_EQ(_transports.Count(), links) << refused.CStr();
+            EXPECT_STREQ(KeyOf(*_client), "online.error.server");
+        }
     }
 
     TEST_F(MahjongOnlineClientTest, TheLobbyNamesTheRulesOfItsCodeAndSaysNothingOfAnythingElse) {

@@ -492,6 +492,8 @@
         <string key="preset.noEastFactor.line" text="East pays and gets as the others"/>
         <string key="preset.noCalling.name" text="No calling"/>
         <string key="preset.noCalling.line" text="A win needs no declared ready hand"/>
+        <string key="preset.riichi.name" text="Riichi"/>
+        <string key="preset.riichi.line" text="Han and fu, a yaku to win"/>
         <string key="setup.rules" text="Rules"/>
         <string key="setup.rulesRead" text="Read these rules"/>
         <string key="setup.rulesMark" text="?"/>
@@ -1182,6 +1184,8 @@
         <string key="preset.noEastFactor.line" text="Восток платит и получает как все"/>
         <string key="preset.noCalling.name" text="Без заявки"/>
         <string key="preset.noCalling.line" text="Выигрыш без объявленной заявки"/>
+        <string key="preset.riichi.name" text="Риичи"/>
+        <string key="preset.riichi.line" text="Счёт в хан и фу, нужен яку"/>
         <string key="setup.rules" text="Правила"/>
         <string key="setup.rulesRead" text="Прочитать эти правила"/>
         <string key="setup.rulesMark" text="?"/>

@@ -54,11 +54,22 @@ namespace BECore::Mahjong::Tests {
             return name;
         }
 
+        /// The presets the `Host` form offers: the offered ones that rooms play, in their order.
+        Vector<RulePresetWords> PresetsOfRooms() {
+            Vector<RulePresetWords> presets;
+            for (const RulePresetWords& words : OfferedRulePresets()) {
+                if (IsPlayedInRooms(words.preset)) {
+                    presets.push_back(words);
+                }
+            }
+            return presets;
+        }
+
         /// The offered preset whose name is the longest in the language of @p strings.
         StringView PresetOfTheLongestName(const UIStrings& strings) {
             StringView preset;
             size_t most = 0;
-            for (const RulePresetWords& words : OfferedRulePresets()) {
+            for (const RulePresetWords& words : PresetsOfRooms()) {
                 const size_t length = Utf8::CountCodePoints(RulePresetName(strings, words.preset));
                 if (length > most) {
                     most = length;
@@ -302,7 +313,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(rules, nullptr);
         ASSERT_NE(rules->Cast<UIDropdown>(), nullptr);
         EXPECT_EQ(rules->Cast<UIDropdown>()->action, "MahjongOnlineRules"_intern);
-        const Span<const RulePresetWords> offered = OfferedRulePresets();
+        const Vector<RulePresetWords> offered = PresetsOfRooms();
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ASSERT_TRUE(_game->SetLanguage(language));
@@ -328,7 +339,7 @@ namespace BECore::Mahjong::Tests {
             ExpectPassesTheMatrix(kOnline, EngineTouchMinimum());
         });
         Require(Canvas(kOnline)).UpdateLayout(kViewWidth, kViewHeight);
-        for (size_t index = 0; index < OfferedRulePresets().size(); ++index) {
+        for (size_t index = 0; index < PresetsOfRooms().size(); ++index) {
             EXPECT_GE(Require(Element(kOnline, Format("OnlineRules{}", index).c_str())).rect.h, kMinControlHeight) << index << " at the design size";
         }
         dropdown.Close();

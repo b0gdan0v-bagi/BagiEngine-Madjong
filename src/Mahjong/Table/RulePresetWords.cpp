@@ -14,6 +14,7 @@ namespace BECore::Mahjong {
             {"no-one-suit", "preset.noOneSuit.name", "preset.noOneSuit.line"},
             {"no-east-factor", "preset.noEastFactor.name", "preset.noEastFactor.line"},
             {"no-calling", "preset.noCalling.name", "preset.noCalling.line"},
+            {"riichi", "preset.riichi.name", "preset.riichi.line"},
         };
 
     }  // namespace

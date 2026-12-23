@@ -178,6 +178,10 @@ namespace BECore::Mahjong::Tests {
         const UIStrings& strings = ShippedWords();
         for (const RulePreset& preset : ShippedRulePresets()) {
             SCOPED_TRACE(String(preset.name.ToStringView()).c_str());
+            // A table in han plays by another procedure, with a page list of its own (`RulesTextRiichiTest`).
+            if (ScoreUnitOf(preset.rules) == ScoreUnit::Han) {
+                continue;
+            }
             // The sentences and the lists of the pages describe the classic score table; a table in fan has the pages of its own.
             if (ScoreUnitOf(preset.rules) == ScoreUnit::Fan) {
                 MahjongSettings own;

@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 #include <tests/RiichiTestSupport.h>
 
-/// The yakuman of the draft preset `riichi`: which hands are one, how they add up and what they are paid.
+/// The yakuman of the preset `riichi`: which hands are one, how they add up and what they are paid.
 namespace BECore::Mahjong::Tests {
 
     namespace {

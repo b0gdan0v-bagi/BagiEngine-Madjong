@@ -11,9 +11,9 @@
   segments of a person's seat keep the whole row. The row stays 64 high: the dropdown is in it, the plate does not grow. The open list of
   eight levels is a popup in the safe area with no scrolling, so its options are as high as the canvas allows: 56 in a canvas of more than
   601 units high, then 52, 40, 28, 24 and 20 by the height variants. Under HandsRow the row
-  RulesRow chooses the rule preset: the dropdown SetupRules (action MahjongSetRules, variable setupRules; its six options SetupRules0..5
+  RulesRow chooses the rule preset: the dropdown SetupRules (action MahjongSetRules, variable setupRules; its seven options SetupRules0..6
   are the preset names in the order of Table/RulePresetWords.h) and the round button SetupRulesRead (MahjongSetupRules: the rules screen
-  of the chosen preset over this panel); RulesLine under it says what differs (setupRulesLine). The six options are 56 high, then 44,
+  of the chosen preset over this panel); RulesLine under it says what differs (setupRulesLine). The seven options are 56 high, then 44,
   32, 24 and 20 by the height variants. The variables seatKindN,
   seatLevelN and handsChoice are set by the component, which also begins the match on MahjongStart. What a player sets once (language,
   hints, speed) is not here but on the page Options (MahjongOptions.xml), which the Options button of HudMenu opens over the table.
@@ -509,6 +509,12 @@
                             <component type="UIInputClicker" value="no-calling"/>
                           </components>
                         </element>
+                        <element type="UIElement" name="SetupRules6" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                          <components>
+                            <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#preset.riichi.name}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UIInputClicker" value="riichi"/>
+                          </components>
+                        </element>
                       </children>
                     </element>
                     <element type="UIElement" name="SetupRulesRead" width="56" height="56" fontSize="28" color="@neutral" cornerRadius="28" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
@@ -662,6 +668,7 @@
             <set element="SetupRules3" height="44" />
             <set element="SetupRules4" height="44" />
             <set element="SetupRules5" height="44" />
+            <set element="SetupRules6" height="44" />
           </overrides>
         </variant>
         <variant when="maxHeight:343">
@@ -704,6 +711,7 @@
             <set element="SetupRules3" height="32" />
             <set element="SetupRules4" height="32" />
             <set element="SetupRules5" height="32" />
+            <set element="SetupRules6" height="32" />
           </overrides>
         </variant>
         <variant when="maxHeight:257">
@@ -746,6 +754,7 @@
             <set element="SetupRules3" height="24" />
             <set element="SetupRules4" height="24" />
             <set element="SetupRules5" height="24" />
+            <set element="SetupRules6" height="24" />
           </overrides>
         </variant>
         <variant when="maxHeight:214">
@@ -788,6 +797,7 @@
             <set element="SetupRules3" height="20" />
             <set element="SetupRules4" height="20" />
             <set element="SetupRules5" height="20" />
+            <set element="SetupRules6" height="20" />
           </overrides>
         </variant>
       </variants>

@@ -770,7 +770,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
         Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
-        EXPECT_NEAR(Require(Element("Setup", "SetupRules5")).rect.h, kSetupControlHeight, 0.01f) << "the options are the full touch size in the design window";
+        EXPECT_NEAR(Require(Element("Setup", "SetupRules6")).rect.h, kSetupControlHeight, 0.01f) << "the options are the full touch size in the design window";
     }
 
     TEST_F(MahjongHudTest, TheSeatChoiceFollowsTheModalAnatomyAndTheGridGaps) {

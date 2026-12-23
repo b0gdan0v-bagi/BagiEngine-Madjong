@@ -4,7 +4,7 @@
 #include <gtest/gtest.h>
 #include <tests/RiichiTestSupport.h>
 
-/// The draft preset `riichi`: yaku, fu, the limit tiers and the payments.
+/// The preset `riichi`: yaku, fu, the limit tiers and the payments.
 namespace BECore::Mahjong::Tests {
 
     namespace {

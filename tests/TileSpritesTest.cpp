@@ -142,6 +142,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(SpriteName(*TryParse("F1")), String("Tile_F1"));
         EXPECT_EQ(SpriteName(*TryParse("T4")), String("Tile_T4"));
         EXPECT_EQ(SpriteName(Tile{}), String(kBackSpriteName));
+        // The library has no red five: a table that holds one names the plain five's sprite, never a missing one.
+        EXPECT_EQ(SpriteName(Tile::RedFive(TileSuit::Dots)), String("Tile_5p"));
         for (size_t first = 0; first < _sprites.size(); ++first) {
             for (size_t second = first + 1; second < _sprites.size(); ++second) {
                 EXPECT_NE(_sprites[first].name, _sprites[second].name);

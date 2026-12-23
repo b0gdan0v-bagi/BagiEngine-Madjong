@@ -6,7 +6,7 @@
 #include <tests/HandTestSupport.h>
 #include <tests/RiichiTestSupport.h>
 
-/// The hand under the draft preset `riichi`: the model lists and accepts a win exactly when it has a yaku or a yakuman and, on another
+/// The hand under the preset `riichi`: the model lists and accepts a win exactly when it has a yaku or a yakuman and, on another
 /// seat's tile, the seat is not in furiten; its wall, kongs, indicators and declared hands stay sound.
 namespace BECore::Mahjong::Tests {
 

@@ -1,36 +1,27 @@
 #pragma once
 
-#include <BECore/File/File.h>
 #include <BECore/File/Path.h>
 #include <Mahjong/Game/Score.h>
 #include <Mahjong/Rules/RulePresets.h>
 #include <gtest/gtest.h>
 #include <tests/ScoreTestSupport.h>
 
-// The draft preset `riichi` is no shipped one, so its file is read from the source tree.
 namespace BECore::Mahjong::Tests {
 
+    /// The file of the shipped preset `riichi` in the source tree, for a tool that is given a path.
     inline Path RiichiPresetPath() {
-        return Path(__FILE__).Parent().Parent() / "tools" / "rules" / "MahjongRulesRiichi.xml";
+        return Path(__FILE__).Parent().Parent() / "config" / "rules" / "MahjongRulesRiichi.xml";
     }
 
-    /// The preset of the file over the shipped ones, read at the first call; the classic's values with a failed expectation when it
-    /// does not read.
+    /// The shipped preset `riichi`; the classic's values with a failed expectation when it is not there.
     inline const RulePreset& RiichiPreset() {
-        static const RulePreset preset = [] {
-            const auto text = ReadTextFile(RiichiPresetPath().View());
-            if (!text) {
-                ADD_FAILURE() << text.error().c_str();
-                return RulePreset{};
-            }
-            const auto parsed = ParseRulePreset(*text, ShippedRulePresets());
-            if (!parsed) {
-                ADD_FAILURE() << parsed.error().c_str();
-                return RulePreset{};
-            }
-            return *parsed;
-        }();
-        return preset;
+        const RulePreset* preset = FindRulePreset("riichi");
+        if (preset == nullptr) {
+            ADD_FAILURE() << "no shipped preset riichi";
+            static const RulePreset none;
+            return none;
+        }
+        return *preset;
     }
 
     inline MahjongSettings RiichiSettings() {

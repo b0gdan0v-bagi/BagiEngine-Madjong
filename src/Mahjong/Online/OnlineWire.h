@@ -44,7 +44,7 @@ namespace BECore::Mahjong {
     inline constexpr StringView kRulesCodeKey = "rulesCode";
 
     /// The preset of each code, the index being the code. The codes are the wire's: append only.
-    inline constexpr StringView kRulesByCode[] = {kClassicRulesName, "classic-flowers", "hong-kong", "no-one-suit", "no-east-factor", "no-calling"};
+    inline constexpr StringView kRulesByCode[] = {kClassicRulesName, "classic-flowers", "hong-kong", "no-one-suit", "no-east-factor", "no-calling", "riichi"};
 
     /// The code of that preset; none for a name that has none.
     [[nodiscard]] inline Optional<int> RulesCodeOf(StringView preset) noexcept {
@@ -54,6 +54,12 @@ namespace BECore::Mahjong {
             }
         }
         return std::nullopt;
+    }
+
+    /// Whether a room plays that preset. One with a code that no room plays is known to a log and a lobby line and is refused at `Start`:
+    /// riichi, whose table the view and the screens of a room do not carry yet. The one place of this question
+    [[nodiscard]] constexpr bool IsPlayedInRooms(StringView preset) noexcept {
+        return preset != StringView("riichi");
     }
 
     /// The preset of that code, a static text; empty for a number that is no code. Any number a client sent may be asked.

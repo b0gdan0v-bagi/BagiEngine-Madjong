@@ -8,7 +8,7 @@
 #include <tests/RiichiTestSupport.h>
 #include <tests/SessionTestSupport.h>
 
-/// Whole matches under the draft preset `riichi`: how they end, what the hands leave on the table, and their log.
+/// Whole matches under the preset `riichi`: how they end, what the hands leave on the table, and their log.
 namespace BECore::Mahjong::Tests {
 
     namespace {

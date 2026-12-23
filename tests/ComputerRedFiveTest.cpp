@@ -12,7 +12,7 @@
 #include <tests/HandTestSupport.h>
 #include <tests/RiichiTestSupport.h>
 
-/// The computer player and the sampled worlds under the draft preset `riichi`, which plays with red fives.
+/// The computer player and the sampled worlds under the preset `riichi`, which plays with red fives.
 namespace BECore::Mahjong::Tests {
 
     namespace {

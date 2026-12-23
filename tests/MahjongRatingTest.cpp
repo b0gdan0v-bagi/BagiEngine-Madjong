@@ -30,8 +30,10 @@ namespace BECore::Mahjong::Tests {
     TEST(MahjongRatingTest, EveryPresetOfARoomHasAnUnitAboveZeroAndTheClassicsIsTheNamedOne) {
         for (int code = 0; code < static_cast<int>(std::size(kRulesByCode)); ++code) {
             const Optional<double> unit = RatingUnitOf(code);
-            ASSERT_TRUE(unit.has_value()) << "code " << code;
-            EXPECT_GT(*unit, 0.0) << ToStd(kRulesByCode[code]);
+            ASSERT_EQ(unit.has_value(), IsPlayedInRooms(kRulesByCode[code])) << "code " << code;
+            if (unit) {
+                EXPECT_GT(*unit, 0.0) << ToStd(kRulesByCode[code]);
+            }
         }
         EXPECT_EQ(RatingUnitOf(*RulesCodeOf(kClassicRulesName)), kClassicRatingUnit);
     }

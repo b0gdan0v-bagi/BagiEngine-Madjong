@@ -1,8 +1,8 @@
-# The preset `riichi` (draft)
+# The preset `riichi`
 
-Japanese riichi, built over the classic: a hand scores **fu** and **han**, needs a **yaku** to win and is paid to the winner alone. The scoring is the file `tools/rules/MahjongRulesRiichi.xml` and no C++ holds a number of it. How a preset file reads and what a formula may ask: `src/Mahjong/Rules/CLAUDE.md`, `docs/rules-in-data.md`.
+Japanese riichi, built over the classic: a hand scores **fu** and **han**, needs a **yaku** to win and is paid to the winner alone. The scoring is the file `config/rules/MahjongRulesRiichi.xml` and no C++ holds a number of it. How a preset file reads and what a formula may ask: `src/Mahjong/Rules/CLAUDE.md`, `docs/rules-in-data.md`.
 
-The preset is a draft. It stands outside `config/rules/`, so the game, the rooms and the statistics do not know it: a tool plays it with `--rules=tools/rules/MahjongRulesRiichi.xml` and the tests read the file. It moves to `config/rules/` when the game gets its screens and words.
+The preset is in the game: `Setup` offers it, the control `reset` and `set_state` take its name and a tool `--rules=riichi`. Rooms do not play it yet (`IsPlayedInRooms`), so it has no rating. The table does not show what is new here (dora, honba and the bets, furiten, an open concealed kong, the red fives): a red five looks like a five.
 
 ## Sources
 

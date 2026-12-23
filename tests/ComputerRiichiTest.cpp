@@ -12,7 +12,7 @@
 #include <tests/ScoreTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
-/// The computer player under the draft preset `riichi`: what it measures a hand towards and what it does with it.
+/// The computer player under the preset `riichi`: what it measures a hand towards and what it does with it.
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -156,6 +156,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(PlaysForYaku(RiichiTurn(kThirteenKinds), NoYakuPlay()));
         TableView other = MakeView(kThirteenKinds);
         for (const RulePreset& preset : ShippedRulePresets()) {
+            if (preset.name == RiichiPreset().name) {
+                continue;  // the one preset the gate is for
+            }
             other.rules = preset.rules;
             EXPECT_FALSE(PlaysForYaku(other, kNormalProfile)) << preset.name.ToStringView().data();
         }
@@ -259,6 +262,9 @@ namespace BECore::Mahjong::Tests {
         constexpr uint32_t kSeeds = 2;
         constexpr int kHands = 2;
         for (const RulePreset& preset : ShippedRulePresets()) {
+            if (preset.name == RiichiPreset().name) {
+                continue;  // there the knob is what changes the play
+            }
             MahjongSettings settings;
             ApplyPreset(settings, preset);
             for (uint32_t seed = 1; seed <= kSeeds; ++seed) {

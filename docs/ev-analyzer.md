@@ -167,7 +167,7 @@ single legal action as `{"skipped": "single legal action", ...}`. A reader (a ch
 ## The approximations
 
 - The opponents are Normal players (the pinned profile, no level) and the seat itself plays Normal after the chosen action, its later plays included: the value
-  of "discard 5p" is the value of discarding 5p **and then playing like Normal**. Under the draft preset `riichi` that Normal
+  of "discard 5p" is the value of discarding 5p **and then playing like Normal**. Under the preset `riichi` that Normal
   plays for a yaku, declares riichi and defends against a declaration (`docs/bot-riichi.md`), in every seat.
 - The hidden tiles are sampled uniformly (the approximations of `ComputerWorld.h`: the opponents' hands are not conditioned on what
   their discards say beyond what the world sampler keeps).

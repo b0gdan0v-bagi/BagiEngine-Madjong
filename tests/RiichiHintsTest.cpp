@@ -14,7 +14,7 @@
 #include <tests/RiichiTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
-/// The hints and the coach under the draft preset `riichi`: the advice, the numbers it names and the words of its card.
+/// The hints and the coach under the preset `riichi`: the advice, the numbers it names and the words of its card.
 namespace BECore::Mahjong::Tests {
 
     namespace {

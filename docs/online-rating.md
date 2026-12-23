@@ -71,8 +71,9 @@ A computer seat of a room is an opponent with a fixed rating: **1300 + 100 (N - 
 | no-one-suit | 5.42 (+-0.10) | |
 | no-east-factor | 4.77 (+-0.08) | |
 | no-calling | 6.08 (+-0.13) | |
+| riichi | none | rooms do not play it, so no match of it is rated |
 
-`U = |x(1)| / 7`, `x(1)` being the mean margin a hand of the new level 1 against three level-8 computers under that preset: level 1 is 1300 and level 8 is 2000, so seven levels are 700 rating. The classic's is 1.2 percent under the 8.0 of the first measurement. **A change of how any level plays, of a rule preset, or a new preset or level means measuring `U` again** (`RatingUnitOf` does not compile without a row per preset):
+`U = |x(1)| / 7`, `x(1)` being the mean margin a hand of the new level 1 against three level-8 computers under that preset: level 1 is 1300 and level 8 is 2000, so seven levels are 700 rating. The classic's is 1.2 percent under the 8.0 of the first measurement. **A change of how any level plays, of a rule preset, or a new preset or level means measuring `U` again** (`RatingUnitOf` does not compile without a row per preset; a preset no room plays has a row with no unit):
 
 ```bash
 cmake --preset macos-release                    # windows-clang-release on Windows

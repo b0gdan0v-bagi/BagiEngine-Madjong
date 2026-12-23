@@ -5,7 +5,7 @@
 #include <tests/ArenaTestSupport.h>
 #include <tests/RiichiTestSupport.h>
 
-/// The arena under the draft preset `riichi`.
+/// The arena under the preset `riichi`.
 namespace BECore::Mahjong::Arena {
 
     namespace {

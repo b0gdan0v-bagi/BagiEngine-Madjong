@@ -1,7 +1,6 @@
 # tools/
 
 - `arena/main.cpp`, `charts/main.cpp`, `analyzer/main.cpp` — thin `main`s of `BagiMahjongArena`, `BagiMahjongCharts` and `BagiMahjongAnalyzer`; the logic and contract are in `src/Mahjong/Arena/CLAUDE.md`, `src/Mahjong/Analyzer/CLAUDE.md` and `docs/bot-arena.md`, `docs/charts-claims.md`, `docs/charts-discards.md`, `docs/ev-analyzer.md`.
-- `rules/` — draft rule presets that only the tools (`--rules=<file>`) and the tests (`tests/RiichiTestSupport.h`) read: everything under `config/` is checked as a shipped file. `MahjongRulesRiichi.xml` (`docs/rules-riichi.md`).
 - `server/` — `main.cpp` of `BagiMahjongServer` (`src/Mahjong/Online/CLAUDE.md`) and the Railway IaC partial of the room service (`package-lock.json` is a copy of `web/`'s, only the name differs). Deploy: `docs/web.md`.
 - `ui_shots.py` — the UI scenes from `BagiMahjong --headless --control --manual-clock`, each as `<NN>-<scene>-<W>x<H>.png` plus a copy scaled to 640 on its longer side; options in `--help`.
   - `--out` must be outside any git work tree (the tool refuses one inside); pictures are never committed.
