@@ -90,20 +90,16 @@ namespace BECore::Mahjong {
             return HasLine(breakdown, ScoreKind::BigFourWinds) ? FeederOfSet(melds, &Tile::IsWind, kWindSets) : kNoSeat;
         }
 
-        /// Who owes a stake and what lies on the table. A declaration whose own discard is won on, also by the three wins that abort
-        /// the hand, is void: its seat owes nothing.
+        /// Who owes a stake and what lies on the table.
         TableMoney MakeTableMoney(const HandModel& model, Seat liable) {
             TableMoney money;
             money.liable = liable;
             money.tableStakes = model.TableStakes();
             money.honba = model.Honba();
             const Optional<HandResult>& result = model.Result();
-            const bool onDiscard = result.has_value() && (result->kind == ResultKind::Win || result->draw == DrawnKind::ThreeWins) && result->source == WinSource::Discard;
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                const PlayerHand& hand = model.GetHand(seat);
-                const bool voided = onDiscard && result->from == seat && hand.discardCount == hand.callingAtDiscardCount + 1;
                 // A hand that is not finished moves nothing.
-                money.paysStake[seat] = result.has_value() && hand.callingDeclared && !voided;
+                money.paysStake[seat] = result.has_value() && model.GetHand(seat).callingDeclared && !IsStakeVoided(model, seat);
             }
             return money;
         }
@@ -157,6 +153,13 @@ namespace BECore::Mahjong {
             }
         }
         return copies;
+    }
+
+    bool IsStakeVoided(const HandModel& model, Seat seat) noexcept {
+        const Optional<HandResult>& result = model.Result();
+        const bool onDiscard = result.has_value() && (result->kind == ResultKind::Win || result->draw == DrawnKind::ThreeWins) && result->source == WinSource::Discard;
+        const PlayerHand& hand = model.GetHand(seat);
+        return onDiscard && result->from == seat && hand.discardCount == hand.callingAtDiscardCount + 1;
     }
 
     ScoreInput MakeWinInput(const HandModel& model, const HandResult& win) {

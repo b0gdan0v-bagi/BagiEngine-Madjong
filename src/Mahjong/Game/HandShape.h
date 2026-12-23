@@ -137,8 +137,8 @@ namespace BECore::Mahjong {
     [[nodiscard]] bool WaitsOnAny(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, const TileCounts& kinds, bool anySuits = false);
 
     /// Whether `hand` may win on no tile another seat gives (`RuleSet::furiten`): it let a winning tile go by (`passedWin`), or it
-    /// waits on a kind it has discarded. No allocation.
-    [[nodiscard]] bool IsFuriten(const PlayerHand& hand, bool anySuits = false);
+    /// waits on a kind it has discarded. `drawn`, a tile drawn this turn, is no part of the waiting hand. No allocation.
+    [[nodiscard]] bool IsFuriten(const PlayerHand& hand, bool anySuits = false, Tile drawn = Tile{});
 
     /**
      * @brief Whether a concealed kong of `drawn`, the fourth copy just drawn, leaves what a waiting hand waits on: `held` is the

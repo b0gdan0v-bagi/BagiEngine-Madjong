@@ -46,4 +46,20 @@ namespace BECore::Mahjong {
     /// of the cell.
     [[nodiscard]] Rect PanelDealerMark(const Rect& panel, int position, float thickness);
 
+    /// Whether `seat` has a riichi stick on the table: under a stake, a declared seat whose declaration is not void (`IsStakeVoided`).
+    [[nodiscard]] bool HasRiichiStick(const HandModel& hand, Seat seat);
+
+    /// The stick of the seat at the screen `position`: a bar `length` long and `thickness` thick along its side, in the middle of the band
+    /// of the wall ring `wall` outside `panel`, so it lies between that seat's discards and the panel.
+    [[nodiscard]] Rect PanelRiichiStick(const Rect& panel, const Rect& wall, int position, float length, float thickness);
+
+    /// The honba and the stakes that earlier hands left ("Honba 1, bets 2"; the stakes of this hand lie on the table as sticks). Empty
+    /// while both are zero and under rules that pay neither.
+    [[nodiscard]] String TableCountersText(const UIStrings& strings, const HandModel& hand);
+
+    /// Whether the table tells the person who looks at it that they are in furiten: under `RuleSet::furiten`, while the hand runs and
+    /// their tiles are face up (not under the cover, not for a spectator). Only that seat's hand is read; a display hand of a room holds
+    /// no record of furiten.
+    [[nodiscard]] bool ShowsFuriten(const TableSession& session, const HandModel& hand);
+
 }  // namespace BECore::Mahjong

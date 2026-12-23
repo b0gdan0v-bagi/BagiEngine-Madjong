@@ -66,12 +66,12 @@ The emitters are the child nodes of its node (`config/nodes/MahjongBursts.xml`);
 
 ## The HUD (`MahjongHudComponent`)
 
-- **Words:** no turn word: the turn is the gold of a seat plate and the light of the centre panel. The table paints the seat plates and the centre panel; the HUD's labels carry words only. Plates are public: shown under the cover too.
+- **Words:** no turn word: the seat plate and the centre panel show the turn. The table paints the seat plates and the centre panel; the HUD's labels carry words only (`Counters`, `Furiten`: when they have any). Plates are public: shown under the cover too.
 - **Data fields:** `MoveLine` and `MatchOver` are shown by the machines of `config/MahjongBindings.xml` over the source `hudFacts` (`HudFacts`, public), which the HUD registers; it emits `HudFactsChangedEvent` from its draw. With no document both stay hidden. No computed visibility in C++.
 - **In a room** (`IsOnlineTable()`): plates and sentences name the players (`SeatWho`); `newGameWord` reads `Leave room` and calls `OnlineClient::Leave()` once; the table's end opens Home. `HandOverAction` sends the server's listed `next_hand`, disabled while none is listed and no winner is left; the score table is the server's settlement. **The own turn time** (`Online/CLAUDE.md`, "The turn limit") has no region: its countdown and the word that a computer moved are on `MoveLine` and in the ready check's row.
 - **In the tutorial:** `HudMenu` and `HandOverAction` hide (the score table is only read) and their actions are ignored, so nothing leads around the script; Escape and Back skip it, and the offer over Home, by `MahjongTutorialComponent::RequestSkip`.
-- **`HudMenu`** names no table region, so `table.moveLine` ends left of it also where a phone's insets move it (`MahjongHudMenuTest`).
-- **Save:** the HUD calls `FlushSave()` each frame (`../Save/CLAUDE.md`).
+- **`HudMenu`** names no table region, so `table.moveLine` ends left of it also where a phone's insets move it.
+- **Save:** `FlushSave()` each frame (`../Save/CLAUDE.md`).
 - **`Home`** (when it shows and which button leads: `config/CLAUDE.md`): `Play` is a quick start on the kept seats, levels, hands and chosen rules, never the form's pending choices; `Set up match` opens the form; `New game` opens it too, with no `Continue`.
 - **`Setup`:** the component keeps the pending choices (taken from the game when the form opens; a person's seat keeps its level) and applies them only on `Start`; `SetupClose` applies nothing. The rules are a preset put into the settings whole (`ApplyPreset`, so `flowers` follows) and kept as the choice (`ChooseRules`) once the match began. While `Continue` is offered the panel shows the saved match's rules; `Continue` changes no choice. The button beside the dropdown previews the pending preset.
 - **`Options`:** its actions apply at once and only while it is open; an unknown theme id changes nothing. `Practice` hides in a room.

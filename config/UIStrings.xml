@@ -257,6 +257,8 @@
         <string key="coach.card.tally.match" text="Like the computer: {agreed} of {moves} in the match"/>
         <string key="cover.text" text="Pass the screen to {handoffSeat}"/>
         <string key="cover.show" text="Show"/>
+        <string key="hud.counters" text="Honba {honba}, bets {bets}"/>
+        <string key="hud.furiten" text="Furiten"/>
         <string key="panel.round" text="{wind} {n}"/>
         <string key="panel.wall" text="Wall {wall}"/>
         <string key="table.selectedTile" text="Selected: {tile}"/>
@@ -978,6 +980,8 @@
         <string key="coach.card.tally.match" text="Как компьютер: {agreed} из {moves} в матче"/>
         <string key="cover.text" text="Передайте экран: {handoffSeat}"/>
         <string key="cover.show" text="Показать"/>
+        <string key="hud.counters" text="Хонба {honba}, ставки {bets}"/>
+        <string key="hud.furiten" text="Фуритэн"/>
         <string key="panel.round" text="{wind} {n}"/>
         <string key="panel.wall" text="Стена {wall}"/>
         <string key="table.selectedTile" text="Выбрано: {tile}"/>

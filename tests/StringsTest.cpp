@@ -225,6 +225,8 @@ namespace BECore::Mahjong::Tests {
             {"table.waiting", false, "a region name"},
             {"table.hintButton", false, "a region name"},
             {"table.advice", false, "a region name"},
+            {"table.counters", false, "a region name"},
+            {"table.furiten", false, "a region name"},
             {"upload.txt", false, "the file name of the tester's choice (UploadPrefs.h)"},
         };
 

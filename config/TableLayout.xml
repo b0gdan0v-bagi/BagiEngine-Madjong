@@ -93,6 +93,8 @@
     <Free name="table.waiting" x="0.075" y="0.01111111" w="0.2625" h="0.11111111"/>  <!-- 96 8 336x80; right of the left melds column (ends x 91), left of the top hand (starts x 444) -->
     <Free name="table.hintButton" x="0.075" y="0.12777778" w="0.09375" h="0.07777778"/>  <!-- 96 92 120x56; under waiting, left of the top plate (starts x 400) -->
     <Free name="table.advice" x="0.171875" y="0.12777778" w="0.134375" h="0.07777778"/>  <!-- 220 92 172x56; right of hintButton, 8 left of the top plate -->
+    <Free name="table.counters" x="0.24375" y="0.52777778" w="0.1125" h="0.05555556"/>  <!-- 312 380 144x40; under the indicators (end y 374), left of the wall ring -->
+    <Free name="table.furiten" x="0.075" y="0.66666667" w="0.11875" h="0.05555556"/>  <!-- 96 480 152x40; above the viewer's plate (y 532, 528 in the phone profile), under the left discards -->
 
     <!--
       The phone profile: the viewer's side when the window is so small that the desktop hand tile would be under the touch size
@@ -164,6 +166,8 @@
     <Free name="table.waiting" x="0.01666667" y="0.653125" w="0.46666667" h="0.0625"/>  <!-- 12 836 336x80; left of hintButton, left of the viewer's discards -->
     <Free name="table.hintButton" x="0.5" y="0.653125" w="0.16666667" h="0.053125"/>  <!-- 360 836 120x68; between waiting and advice -->
     <Free name="table.advice" x="0.68333333" y="0.653125" w="0.3" h="0.04375"/>  <!-- 492 836 216x56; right of hintButton, 12 in from the edge -->
+    <Free name="table.counters" x="0.17777778" y="0.540625" w="0.16666667" h="0.04375"/>  <!-- 128 692 120x56; under the indicators, right of the column of HudMenu -->
+    <Free name="table.furiten" x="0.01666667" y="0.778125" w="0.21111111" h="0.021875"/>  <!-- 12 996 152x28; between table.actions (ends y 992) and the viewer's plate (y 1028) -->
   </Shape>
 
   <!-- Narrow: 1080 x 768 (4:3, 3:2, 5:4). The landscape table with the viewer's side as the phone profile lays it out: the Hand one row resting
@@ -205,8 +209,8 @@
       <Plate x="0.11111111" y="0.234375" w="0.14074074" h="0.10416667"/>  <!-- 120 180 152x80 -->
     </Seat>
     <Wall x="0.3314815" y="0.3489583" w="0.337037" h="0.21875"/>  <!-- 358 268 364x168 -->
-    <!-- Under the left discards (end y 436), above the viewer's plate (y 532), left of table.hint (x 260). -->
-    <Indicators x="0.1037037" y="0.58333333" w="0.12962963" h="0.09635417"/>  <!-- 112 448 140x74 -->
+    <!-- Under the left discards (end y 436), above table.counters and the viewer's plate (y 532), left of table.hint (x 260). -->
+    <Indicators x="0.1037037" y="0.57291667" w="0.11111111" h="0.08333333"/>  <!-- 112 440 120x64 -->
     <!-- Free ground, as in Landscape. -->
     <Free name="table.moveLine" x="0.58518519" y="0.11979167" w="0.40740741" h="0.10416667"/>  <!-- 632 92 440x80; right of the top discards (end x 618), above the right seat's rows (start y 180) -->
     <Free name="table.selectedTile" x="0.22962963" y="0.74479167" w="0.17407407" h="0.0625"/>  <!-- 248 572 188x48; between the bottom plate (ends x 240) and the bottom discards (start x 444), under the wall ring, over the bonus and meld row (y 636) -->
@@ -215,6 +219,8 @@
     <Free name="table.waiting" x="0.00740741" y="0.01041667" w="0.2962963" h="0.10416667"/>  <!-- 8 8 320x80; left of the top hand (starts x 340) -->
     <Free name="table.hintButton" x="0.00740741" y="0.11979167" w="0.11111111" h="0.07291667"/>  <!-- 8 92 120x56; under waiting, left of the top plate (starts x 300) -->
     <Free name="table.advice" x="0.12592593" y="0.11979167" w="0.14444444" h="0.07291667"/>  <!-- 136 92 156x56; right of hintButton, 8 left of the top plate -->
+    <Free name="table.counters" x="0.1037037" y="0.65625" w="0.12962963" h="0.03125"/>  <!-- 112 504 140x24; under the indicators, 4 above the viewer's plate -->
+    <Free name="table.furiten" x="0.08148148" y="0.80729167" w="0.1037037" h="0.04166667"/>  <!-- 88 620 112x32; under the viewer's plate (ends y 612), left of the bonus row and the hand -->
   </Shape>
 
   <!-- Wide: the landscape table in a view 1560 wide, a wing of 140 units (140 / 1560) on each side; the table is as high as before. -->

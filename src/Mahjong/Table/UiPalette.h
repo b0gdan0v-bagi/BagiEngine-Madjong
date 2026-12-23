@@ -98,6 +98,11 @@ namespace BECore::Mahjong {
     inline constexpr Color kPanelTurnLight{255, 214, 80, 250};
     inline constexpr float kPanelTurnLightWidth = 4.0f;
     inline constexpr Color kPanelDealerMark{200, 70, 60, 250};
+    /// The riichi stick of a declared seat: an ivory bar with a red dot, on the wall ring.
+    inline constexpr Color kRiichiStick{240, 236, 222, 254};
+    inline constexpr Color kRiichiStickDot{200, 70, 60, 254};
+    inline constexpr float kRiichiStickLength = 80.0f;
+    inline constexpr float kRiichiStickThickness = 8.0f;
 
     /// The HUD and the seat plates keep this far clear of a discard block and of the wall ring, in view units.
     inline constexpr float kPlatePadding = 4.0f;

@@ -1847,6 +1847,16 @@ namespace BECore::Mahjong {
             }
             drawSlot(slot, slot.rect, PlacementOf(slot.rect, slot.rotation));
         }
+        // Over the wall stacks of the ring; the atlas's white keeps the batch
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            if (!HasRiichiStick(hand, seat)) {
+                continue;
+            }
+            const Rect stick = PanelRiichiStick(layout.zones.centerPanel, layout.zones.wall, SeatPosition(bottom, seat), kRiichiStickLength * unit, kRiichiStickThickness * unit);
+            const float dot = eastl::min(stick.w, stick.h) * 0.5f;
+            drawShadowLayer(stick, kRiichiStick);
+            drawShadowLayer(Rect(stick.x + (stick.w - dot) * 0.5f, stick.y + (stick.h - dot) * 0.5f, dot, dot), kRiichiStickDot);
+        }
         if (raised != nullptr) {
             const Rect lifted = RaisedRect(raised->rect);
             drawSlot(*raised, lifted, PlacementOf(lifted, raised->rotation));

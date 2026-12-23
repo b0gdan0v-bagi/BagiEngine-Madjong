@@ -53,6 +53,10 @@ namespace BECore::Mahjong {
      */
     [[nodiscard]] ScoreInput MakeWinInput(const HandModel& model, const HandResult& win);
 
+    /// Whether the declaration of `seat` is void, so it pays no stake: the discard it was declared with is the one the hand is won on, or
+    /// the one of the three wins that abort it.
+    [[nodiscard]] bool IsStakeVoided(const HandModel& model, Seat seat) noexcept;
+
     /**
      * @brief Scores the four seats of a finished hand and settles the payments.
      *

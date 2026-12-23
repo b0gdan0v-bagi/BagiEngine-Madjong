@@ -316,8 +316,12 @@ namespace BECore::Mahjong {
         return VisitWinningKinds(counts, meldCount, meldTiles, anySuits, [&kinds](Tile tile) { return kinds[tile.Id()] > 0; });
     }
 
-    bool IsFuriten(const PlayerHand& hand, bool anySuits) {
-        return hand.passedWin || WaitsOnAny(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), hand.discardedKinds, anySuits);
+    bool IsFuriten(const PlayerHand& hand, bool anySuits, Tile drawn) {
+        TileCounts held = CountTiles(hand.concealed);
+        if (drawn.IsPlayable() && held[drawn.Id()] > 0) {
+            --held[drawn.Id()];
+        }
+        return hand.passedWin || WaitsOnAny(held, static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), hand.discardedKinds, anySuits);
     }
 
     bool KongKeepsWait(const TileCounts& held, Tile drawn, int meldCount, const TileCounts& meldTiles, bool anySuits) {

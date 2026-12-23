@@ -44,6 +44,9 @@ namespace BECore::Mahjong {
             static constexpr auto lastMove = "lastMove"_intern;
             static constexpr auto panelRound = "panelRound"_intern;
             static constexpr auto panelWall = "panelWall"_intern;
+            static constexpr auto tableCounters = "tableCounters"_intern;
+            static constexpr auto Counters = "Counters"_intern;
+            static constexpr auto Furiten = "Furiten"_intern;
             static constexpr auto handsChoice = "handsChoice"_intern;
             static constexpr auto setupHandsFull = "setupHandsFull"_intern;
             static constexpr auto setupHandsShort = "setupHandsShort"_intern;
@@ -351,6 +354,10 @@ namespace BECore::Mahjong {
         const CenterPanelText panel = MakeCenterPanel(strings, session, match);
         vars.Set(Ids::panelRound, StringView(panel.round));
         vars.Set(Ids::panelWall, StringView(panel.wallText));
+        const String counters = TableCountersText(strings, hand);
+        vars.Set(Ids::tableCounters, StringView(counters));
+        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::Counters, !counters.empty());
+        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::Furiten, ShowsFuriten(session, hand));
         for (int position = 0; position < kSeatCount; ++position) {
             const CenterPanelSeat& side = panel.seats[position];
             vars.Set(IndexedName("plateName", position), StringView(plates[position].name));
