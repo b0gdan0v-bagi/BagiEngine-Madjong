@@ -13,6 +13,8 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
+        /// Few matches go on past the last scheduled deal, so the window is one that holds some.
+        constexpr uint32_t kFirstSeed = 41;
         constexpr uint32_t kSeeds = 24;
 
         /// How often the hands of all the seeds did what the check is about.
@@ -24,7 +26,7 @@ namespace BECore::Mahjong::Tests {
             int extraWinds = 0;
         };
 
-        /// A computer declares nothing of its own under riichi, so it is made to whenever it may; a win comes first.
+        /// Declares whenever it may, on the waits a computer would let pass too, so that stakes lie on the table; a win comes first.
         class DeclareWheneverListed final : public IComputerScript {
         public:
             bool toldHonba = false;
@@ -108,7 +110,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RiichiMatchTest, WholeMatchesKeepThePointsAndReplayFromTheirLog) {
         Seen seen;
-        for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
+        for (uint32_t seed = kFirstSeed; seed < kFirstSeed + kSeeds; ++seed) {
             ASSERT_NO_FATAL_FAILURE(PlayMatch(seed, seen));
         }
         EXPECT_GT(seen.paidDraws, 0) << "no drawn hand paid anything";

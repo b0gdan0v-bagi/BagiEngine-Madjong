@@ -12,6 +12,14 @@ namespace BECore::Mahjong::Arena {
             return Format("seed {} seat {}", seed, static_cast<int>(seat));
         }
 
+        void AddKinds(const ScoreBreakdown& breakdown, Vector<ScoreKind>& kinds) {
+            for (const ScoreLine& line : breakdown.lines) {
+                if (eastl::find(kinds.begin(), kinds.end(), line.kind) == kinds.end()) {
+                    kinds.push_back(line.kind);
+                }
+            }
+        }
+
         void FillResult(const HandModel& hand, const HandSettlement& settlement, HandRecord& record) {
             record.kind = settlement.kind;
             record.east = settlement.east;
@@ -22,14 +30,14 @@ namespace BECore::Mahjong::Arena {
             record.winner = settlement.winner;
             record.scores = settlement.scores;
             record.deltas = settlement.deltas;
+            record.alsoWon = settlement.alsoWon;
             if (IsSeat(settlement.winner)) {
-                for (const ScoreLine& line : settlement.breakdowns[settlement.winner].lines) {
-                    if (eastl::find(record.winKinds.begin(), record.winKinds.end(), line.kind) == record.winKinds.end()) {
-                        record.winKinds.push_back(line.kind);
-                    }
-                }
+                AddKinds(settlement.breakdowns[settlement.winner], record.winKinds);
             }
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (settlement.alsoWon[seat]) {
+                    AddKinds(settlement.breakdowns[seat], record.alsoWonKinds[seat]);
+                }
                 record.declared[seat] = hand.GetHand(seat).callingDeclared;
             }
         }

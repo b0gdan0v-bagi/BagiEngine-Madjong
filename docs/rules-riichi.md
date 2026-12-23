@@ -197,7 +197,7 @@ As built; the switches: `src/Mahjong/Rules/CLAUDE.md`, "The match", and `Match::
 
 ## What the preset does not have yet
 
-The computer and the screens do not know riichi. The list below is what later work brings.
+The screens do not know riichi; the computer players do (`docs/bot-riichi.md`). The list below is what later work brings.
 
-- **The computer** does not know the yaku or the dora, and does not value a red five: it claims hands into positions with none, declares no riichi and calls no nine terminals, and so wins few hands.
+- **The computer** aims at no yaku of all pungs, three suits, the straight or the outside hands, and weighs no han or fu against speed (`docs/bot-riichi.md`, "Not aimed at").
 - **Screens and online:** the art and the name of a red five, two buttons for one claim, words, pages of the rules, the buttons of riichi and nine terminals, indicators, the end of a hand with several winners or an abortive draw, rooms and statistics.

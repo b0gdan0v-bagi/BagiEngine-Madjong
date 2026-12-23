@@ -56,3 +56,22 @@ Where the abort is listed, a seat with at most `kMaxAbortedOrphanKinds` differen
 ## Not aimed at
 
 All pungs, three suits, the straight and the outside hands are yaku the routes do not know, so such a hand is opened only towards one of the three above. Nor are limit hands other than thirteen orphans, and the hand's value: dora, han and fu are not weighed against speed.
+
+## What it measures
+
+Points a hand under `--rules=tools/rules/MahjongRulesRiichi.xml`, paired over the same seeds: `BagiMahjongArena` in the Release build with `--seeds=4000 --jobs=0`. A row is what the second player of `--focus` scores over the first one; a plain `normal` folds from a distance of 1, every hand that does not wait.
+
+| `--focus` | `--others` | points a hand | what it shows |
+|-----------|------------|---------------|---------------|
+| `normal:yakuPlay=0,normal` | `normal:yakuPlay=0` | +903.65 +- 58.08 | the riichi player at a table of the old one |
+| `normal:yakuPlay=0,normal` | `normal` | +828.74 +- 56.89 | the old one loses at a table of the new |
+| `normal:foldShanten=0,normal` | `normal` | +83.18 +- 44.89 | folding over never folding |
+| `normal,normal:foldShanten=2` | `normal` | -15.96 +- 39.38 | pushing a hand one tile off gains nothing clear |
+| `normal,normal:foldShanten=3` | `normal` | -69.89 +- 44.30 | pushing two tiles off loses |
+| `normal,normal:skipClaimPercent=100` | `normal` | -129.79 +- 42.97 | the claims that keep a yaku earn |
+| `normal,normal:skipDeclarationPercent=100` | `normal` | -400.06 +- 36.38 | the declaration earns |
+| `3,8` | `normal` | +201.46 +- 52.87 | the skip knobs of a low level still cost points |
+
+`foldShanten=1` against 2 is close, so it was also measured on more seeds (`--first=100000 --seeds=16000`, `--focus=normal:foldShanten=2,normal:foldShanten=1`): +63.06 +- 17.42 at a table that folds from 2 (`--others=normal:foldShanten=2`), +14.18 +- 20.71 at one that folds from 1. Folding from 1 wins fewer hands, gives away fewer and leaves more of them drawn.
+
+**What the arena leaves out.** Each hand is played alone: no honba, no bets carried from an earlier hand, no repeat of the dealer and no places at the end of a match, and the bet of a declared seat in a drawn hand is lost, so the points of a table do not add up to zero. A second winner of a tile is counted as a winner in the arena's main report only (`docs/bot-arena.md`, "Rules").

@@ -9,9 +9,14 @@ namespace BECore::Mahjong::Arena {
 
     namespace {
 
+        /// Other seats won and the seat is none of them.
+        bool IsLost(const HandRecord& record, Seat seat) {
+            return IsSeat(record.winner) && !record.HasWon(seat);
+        }
+
         /// Another seat won on the seat's discard or by robbing its kong.
         bool IsGaveWin(const HandRecord& record, Seat seat) {
-            return IsSeat(record.winner) && record.winner != seat && record.source != WinSource::SelfDraw && record.from == seat;
+            return IsLost(record, seat) && record.source != WinSource::SelfDraw && record.from == seat;
         }
 
         void AddSeat(ArenaTally& tally, const HandRecord& record, Seat seat) {
@@ -22,14 +27,14 @@ namespace BECore::Mahjong::Arena {
             tally.decisions += record.decisions[seat];
             tally.nanoseconds += record.nanoseconds[seat];
             tally.slowestNanoseconds = eastl::max(tally.slowestNanoseconds, record.slowestNanoseconds[seat]);
-            if (record.winner == seat) {
+            if (record.HasWon(seat)) {
                 ++tally.wins;
                 tally.winScore += record.scores[seat];
-                for (const ScoreKind kind : record.winKinds) {
+                for (const ScoreKind kind : record.winner == seat ? record.winKinds : record.alsoWonKinds[seat]) {
                     ++tally.winsByKind[static_cast<size_t>(kind)];
                 }
                 tally.selfDraws += record.source == WinSource::SelfDraw ? 1 : 0;
-            } else if (IsSeat(record.winner)) {
+            } else if (IsLost(record, seat)) {
                 ++tally.lost;
                 tally.lostPoints += record.deltas[seat];
                 tally.standingScore += record.scores[seat];
@@ -89,13 +94,13 @@ namespace BECore::Mahjong::Arena {
                             AddSeat(play.others, *record, seat);
                         }
                     }
-                    const bool won = record->winner == focusSeat;
+                    const bool won = record->HasWon(focusSeat);
                     play.row.pointsOfFocus += record->deltas[focusSeat];
                     play.row.winsOfFocus += won ? 1 : 0;
                     play.row.drawn += record->kind == ResultKind::Drawn ? 1 : 0;
                     play.row.declared += record->declared[focusSeat] ? 1 : 0;
                     play.row.winScore += won ? record->scores[focusSeat] : 0;
-                    const bool lost = IsSeat(record->winner) && !won;
+                    const bool lost = IsLost(*record, focusSeat);
                     play.row.lostHands += lost ? 1 : 0;
                     play.row.standingScore += lost ? record->scores[focusSeat] : 0;
                     play.row.gaveWin += IsGaveWin(*record, focusSeat) ? 1 : 0;

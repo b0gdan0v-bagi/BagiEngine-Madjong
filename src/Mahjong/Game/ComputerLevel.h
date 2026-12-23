@@ -184,12 +184,13 @@ namespace BECore::Mahjong {
     /// The base of a percentage: a roll is one `MahjongRng::Below(kPercentBase)` against the percent.
     inline constexpr int kPercentBase = 100;
 
-    /// The search knobs of `LevelProfile` (`ComputerSearch.h`; **no level turns the search on**): the default candidate count (neutral
-    /// while `searchWorlds` is 0) and the largest value of each knob, which the arena accepts from the command line.
-    /// The distance from a ready hand from which a seat that plays for a yaku gives way to a declaration.
-    inline constexpr int kFoldShanten = 2;
+    /// The distance from a ready hand from which a seat that plays for a yaku gives way to a declaration, the best measured
+    /// (`docs/bot-riichi.md`, "What it measures").
+    inline constexpr int kFoldShanten = 1;
     /// No hand is farther from a ready one (`kNoRouteDistance`), so a larger `foldShanten` is the same as this.
     inline constexpr int kFoldShantenMax = 14;
+    /// The search knobs of `LevelProfile` (`ComputerSearch.h`; **no level turns the search on**): the default candidate count (neutral
+    /// while `searchWorlds` is 0) and the largest value of each knob, which the arena accepts from the command line.
     inline constexpr int kSearchDefaultCandidates = 4;
     inline constexpr int kSearchMaxWorlds = 4096;
     inline constexpr int kSearchMaxCandidates = 12;

@@ -187,8 +187,8 @@
         <string key="hints.why.pass.waiting" text="Your hand waits: a claim would break it."/>
         <string key="hints.why.pass.noGain" text="No claim brings the hand closer to ready."/>
         <string key="hints.why.pass.points" text="The kong keeps your wait, but the concealed hand is worth more."/>
-        <string key="hints.why.fold" text="A ready hand is out and yours is far: defend."/>
-        <string key="hints.why.pass.fold" text="A ready hand is out and yours is far: claim nothing."/>
+        <string key="hints.why.fold" text="A ready hand is out and yours is not ready: defend."/>
+        <string key="hints.why.pass.fold" text="A ready hand is out and yours is not ready: claim nothing."/>
         <string key="hints.why.kong.points" text="The kong keeps your wait and is worth more than the concealed hand."/>
         <string key="hints.why.minimum" text="A win needs at least {minimumFan} fan; only the tiles that give it are counted."/>
         <string key="hints.card.title.chow" text="Take the discard to make a chow."/>
@@ -797,8 +797,8 @@
         <string key="hints.why.pass.waiting" text="Рука уже ждёт: взяв сброс, вы её сломаете."/>
         <string key="hints.why.pass.noGain" text="Взятие сброса не приближает руку к готовности."/>
         <string key="hints.why.pass.points" text="Конг сохранит ожидание, но закрытая рука стоит больше."/>
-        <string key="hints.why.fold" text="У другого ждущая рука, ваша далеко: защищайтесь."/>
-        <string key="hints.why.pass.fold" text="У другого ждущая рука, ваша далеко: не берите."/>
+        <string key="hints.why.fold" text="У другого ждущая рука, ваша не ждёт: защищайтесь."/>
+        <string key="hints.why.pass.fold" text="У другого ждущая рука, ваша не ждёт: не берите."/>
         <string key="hints.why.kong.points" text="Конг сохраняет ожидание и стоит больше закрытой руки."/>
         <string key="hints.why.minimum" text="Для победы нужно не меньше {minimumFan} фан; считаются только кости, которые это дают."/>
         <string key="hints.card.title.chow" text="Возьмите сброс и составьте чи."/>
