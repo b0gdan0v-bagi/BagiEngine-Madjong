@@ -1414,7 +1414,7 @@ namespace BECore::Mahjong {
         const PoolString dangerName = Ids::tileHoverDanger;
         const bool dangerMoved = danger != _hoverDanger;
         if (dangerMoved || wordsChanged || !vars.Has(dangerName)) {
-            const String text = danger != DangerMark::None ? Tr(strings, DangerHoverKey(danger)) : String();
+            const String text = danger != DangerMark::None ? Tr(strings, DangerHoverKey(danger, CallingNameOf(game->GetMatch().Hand().GetSettings().rules))) : String();
             vars.Set(dangerName, StringView(text));
         }
         if (tile.IsValid()) {

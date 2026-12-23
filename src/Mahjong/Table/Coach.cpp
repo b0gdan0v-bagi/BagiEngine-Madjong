@@ -30,6 +30,7 @@ namespace BECore::Mahjong {
             note.advised = advised;
             note.taken = taken;
             note.pending = before.pendingTile;
+            note.calling = CallingNameOf(before.rules);
             return note;
         }
 

@@ -192,6 +192,7 @@
         <string key="hints.adviseButton" text="Hint"/>
         <string key="hints.advice.discard" text="Discard {tile}."/>
         <string key="hints.advice.discardCalling" text="Discard {tile} and declare the ready hand."/>
+        <string key="hints.advice.discardCalling.riichi" text="Discard {tile} and declare riichi."/>
         <string key="hints.advice.win" text="Your hand is complete: declare mahjong."/>
         <string key="hints.advice.concealedKong" text="Make a kong of {tile}."/>
         <string key="hints.advice.upgradeKong" text="Add {tile} to your pung to make a kong."/>
@@ -206,9 +207,13 @@
         <string key="hints.why.tie.chance" text="Rated the same: {n} more; any of them will do."/>
         <string key="hints.why.tie.danger" text="Rated the same: {n} more; this one is the safest."/>
         <string key="hints.why.danger.safe" text="Safe against the ready hand."/>
+        <string key="hints.why.danger.safe.riichi" text="Safe against the riichi."/>
         <string key="hints.why.danger.low" text="Low danger from the ready hand."/>
+        <string key="hints.why.danger.low.riichi" text="Low danger from the riichi."/>
         <string key="hints.why.danger.medium" text="Risky against the ready hand."/>
+        <string key="hints.why.danger.medium.riichi" text="Risky against the riichi."/>
         <string key="hints.why.danger.high" text="Dangerous against the ready hand."/>
+        <string key="hints.why.danger.high.riichi" text="Dangerous against the riichi."/>
         <string key="hints.why.keep.worthless" text="a useless honour"/>
         <string key="hints.why.keep.terminal" text="a terminal"/>
         <string key="hints.why.keep.simple" text="a simple tile"/>
@@ -218,19 +223,24 @@
         <string key="hints.why.abortDraw" text="Too few kinds for thirteen orphans: a new deal is better."/>
         <string key="hints.why.claim.mahjong" text="Take it: a win ends the hand."/>
         <string key="hints.why.claim.value" text="A value tile: its set scores a double."/>
+        <string key="hints.why.claim.value.han" text="A value tile: its set is a yaku."/>
         <string key="hints.why.pass.waiting" text="Your hand waits: a claim would break it."/>
         <string key="hints.why.pass.noGain" text="No claim brings the hand closer to ready."/>
         <string key="hints.why.pass.points" text="The kong keeps your wait, but the concealed hand is worth more."/>
         <string key="hints.why.fold" text="A ready hand is out and yours is not ready: defend."/>
+        <string key="hints.why.fold.riichi" text="A riichi is out and your hand is not ready: defend."/>
         <string key="hints.why.pass.fold" text="A ready hand is out and yours is not ready: claim nothing."/>
+        <string key="hints.why.pass.fold.riichi" text="A riichi is out and your hand is not ready: claim nothing."/>
         <string key="hints.why.kong.points" text="The kong keeps your wait and is worth more than the concealed hand."/>
         <string key="hints.why.minimum" text="A win needs at least {minimumFan} fan; only the tiles that give it are counted."/>
+        <string key="hints.why.minimum.han" text="A win needs a yaku; only the tiles that give it are counted."/>
         <string key="hints.card.title.chow" text="Take the discard to make a chow."/>
         <string key="hints.card.now" text="Steps to ready now: {now}"/>
         <string key="hints.card.steps" text="Steps"/>
         <string key="hints.hover.safe" text="Green bar: a safe discard"/>
         <string key="hints.hover.risky" text="Amber bar: a risky discard"/>
         <string key="hints.hover.dangerous" text="Red bar: a dangerous discard, an opponent is ready"/>
+        <string key="hints.hover.dangerous.riichi" text="Red bar: a dangerous discard, an opponent is in riichi"/>
         <string key="hints.card.close" text="× Close"/>
         <string key="hints.card.useful" text="Useful"/>
         <string key="hints.card.ready" text="ready"/>
@@ -238,6 +248,7 @@
         <string key="hints.card.best" text="Best"/>
         <string key="hints.card.yours" text="Yours"/>
         <string key="hints.card.declare" text="declare"/>
+        <string key="hints.card.declare.riichi" text="riichi"/>
         <string key="hints.card.kong" text="Kong"/>
         <string key="hints.card.pung" text="Pung"/>
         <string key="hints.card.chow" text="Chow"/>
@@ -249,7 +260,9 @@
         <string key="coach.complete" text="Your hand was complete: nothing beats a win."/>
         <string key="coach.fold" text="The computer would defend here."/>
         <string key="coach.undeclared" text="Your discard did not declare the ready hand."/>
+        <string key="coach.undeclared.riichi" text="Your discard did not declare riichi."/>
         <string key="coach.declaredForNothing" text="Declaring adds nothing here: it only shows that you wait."/>
+        <string key="coach.declaredForNothing.riichi" text="Riichi adds nothing here: it only shows that you wait."/>
         <string key="coach.tally.hand" text="Moves like the computer's: {agreed} of {moves} this hand, {matchAgreed} of {matchMoves} in the match"/>
         <string key="coach.tally.match" text="Moves like the computer's: {agreed} of {moves} in the match"/>
         <string key="coach.tally.short" text="Coach: {agreed} of {moves}"/>
@@ -625,6 +638,7 @@
         <string key="stats.confirm.cancel" text="Cancel"/>
         <string key="move.discard" text="{seat} discarded {tile}"/>
         <string key="move.discardCalling" text="{seat} discarded {tile} and declared a ready hand"/>
+        <string key="move.discardCalling.riichi" text="{seat} discarded {tile} and declared riichi"/>
         <string key="move.chow" text="{seat} claimed {tile} for a chow"/>
         <string key="move.pung" text="{seat} claimed {tile} for a pung"/>
         <string key="move.kong" text="{seat} claimed {tile} for a kong"/>
@@ -916,6 +930,7 @@
         <string key="hints.adviseButton" text="Подсказка"/>
         <string key="hints.advice.discard" text="Сбросьте: {tile}."/>
         <string key="hints.advice.discardCalling" text="Сбросьте {tile} и объявите заявку."/>
+        <string key="hints.advice.discardCalling.riichi" text="Сбросьте {tile} и объявите риичи."/>
         <string key="hints.advice.win" text="Рука собрана: объявите победу."/>
         <string key="hints.advice.concealedKong" text="Составьте конг: {tile}."/>
         <string key="hints.advice.upgradeKong" text="Добавьте к пуну {tile}: получится конг."/>
@@ -930,9 +945,13 @@
         <string key="hints.why.tie.chance" text="Так же хороши ещё: {n}; подойдёт любая."/>
         <string key="hints.why.tie.danger" text="Так же хороши ещё: {n}; эта самая безопасная."/>
         <string key="hints.why.danger.safe" text="Безопасно против готовой руки."/>
+        <string key="hints.why.danger.safe.riichi" text="Безопасно против риичи."/>
         <string key="hints.why.danger.low" text="Малая опасность от готовой руки."/>
+        <string key="hints.why.danger.low.riichi" text="Малая опасность от риичи."/>
         <string key="hints.why.danger.medium" text="Рискованно против готовой руки."/>
+        <string key="hints.why.danger.medium.riichi" text="Рискованно против риичи."/>
         <string key="hints.why.danger.high" text="Опасно против готовой руки."/>
+        <string key="hints.why.danger.high.riichi" text="Опасно против риичи."/>
         <string key="hints.why.keep.worthless" text="почётная без ценности"/>
         <string key="hints.why.keep.terminal" text="крайняя"/>
         <string key="hints.why.keep.simple" text="простая"/>
@@ -942,19 +961,24 @@
         <string key="hints.why.abortDraw" text="Для тринадцати сирот видов мало: новая сдача лучше."/>
         <string key="hints.why.claim.mahjong" text="Берите: победа завершает раздачу."/>
         <string key="hints.why.claim.value" text="Ценная кость: набор даёт удвоение."/>
+        <string key="hints.why.claim.value.han" text="Ценная кость: набор из неё даёт яку."/>
         <string key="hints.why.pass.waiting" text="Рука уже ждёт: взяв сброс, вы её сломаете."/>
         <string key="hints.why.pass.noGain" text="Взятие сброса не приближает руку к готовности."/>
         <string key="hints.why.pass.points" text="Конг сохранит ожидание, но закрытая рука стоит больше."/>
         <string key="hints.why.fold" text="У другого ждущая рука, ваша не ждёт: защищайтесь."/>
+        <string key="hints.why.fold.riichi" text="У другого риичи, ваша рука не ждёт: защищайтесь."/>
         <string key="hints.why.pass.fold" text="У другого ждущая рука, ваша не ждёт: не берите."/>
+        <string key="hints.why.pass.fold.riichi" text="У другого риичи, ваша рука не ждёт: не берите."/>
         <string key="hints.why.kong.points" text="Конг сохраняет ожидание и стоит больше закрытой руки."/>
         <string key="hints.why.minimum" text="Для победы нужно не меньше {minimumFan} фан; считаются только кости, которые это дают."/>
+        <string key="hints.why.minimum.han" text="Для победы нужен яку; считаются только кости, которые это дают."/>
         <string key="hints.card.title.chow" text="Возьмите сброс и составьте чи."/>
         <string key="hints.card.now" text="Шагов до готовности сейчас: {now}"/>
         <string key="hints.card.steps" text="Шагов"/>
         <string key="hints.hover.safe" text="Зелёная полоса: безопасный сброс"/>
         <string key="hints.hover.risky" text="Оранжевая полоса: рискованный сброс"/>
         <string key="hints.hover.dangerous" text="Красная полоса: опасный сброс, соперник готов"/>
+        <string key="hints.hover.dangerous.riichi" text="Красная полоса: опасный сброс, у соперника риичи"/>
         <string key="hints.card.close" text="× Закрыть"/>
         <string key="hints.card.useful" text="Полезных"/>
         <string key="hints.card.ready" text="готова"/>
@@ -962,6 +986,7 @@
         <string key="hints.card.best" text="Лучше"/>
         <string key="hints.card.yours" text="Ваш"/>
         <string key="hints.card.declare" text="заявка"/>
+        <string key="hints.card.declare.riichi" text="риичи"/>
         <string key="hints.card.kong" text="Конг"/>
         <string key="hints.card.pung" text="Пун"/>
         <string key="hints.card.chow" text="Чи"/>
@@ -973,7 +998,9 @@
         <string key="coach.complete" text="Ваша рука была собрана: лучше победы нет."/>
         <string key="coach.fold" text="Компьютер здесь ушёл бы в защиту."/>
         <string key="coach.undeclared" text="Ваш сброс не объявил заявку."/>
+        <string key="coach.undeclared.riichi" text="Ваш сброс не объявил риичи."/>
         <string key="coach.declaredForNothing" text="Заявка здесь ничего не даёт: она лишь покажет, что вы ждёте."/>
+        <string key="coach.declaredForNothing.riichi" text="Риичи здесь ничего не даёт: оно лишь покажет, что вы ждёте."/>
         <string key="coach.tally.hand" text="Ходы как у компьютера: {agreed} из {moves} в раздаче, {matchAgreed} из {matchMoves} в матче"/>
         <string key="coach.tally.match" text="Ходы как у компьютера: {agreed} из {moves} в матче"/>
         <string key="coach.tally.short" text="Тренер: {agreed} из {moves}"/>
@@ -1349,6 +1376,7 @@
         <string key="stats.confirm.cancel" text="Отмена"/>
         <string key="move.discard" text="{seat} сбросило {tile}"/>
         <string key="move.discardCalling" text="{seat} сбросило {tile} и объявило заявку"/>
+        <string key="move.discardCalling.riichi" text="{seat} сбросило {tile} и объявило риичи"/>
         <string key="move.chow" text="{seat} взяло {tile} в чи"/>
         <string key="move.pung" text="{seat} взяло {tile} в пун"/>
         <string key="move.kong" text="{seat} взяло {tile} в конг"/>

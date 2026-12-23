@@ -146,6 +146,12 @@ namespace BECore::Mahjong {
     /// The multiples the payments of `rules` come to, none where they are not whole multiples or the table is no table in fan.
     [[nodiscard]] Optional<PaymentMultiples> PaymentMultiplesOf(const RuleSet& rules, int limit = kDefaultLimit);
 
+    /// What the screen calls the declaration of a calling hand, and with it a declared hand.
+    CORE_ENUM(CallingName, uint8_t, ReadyHand, Riichi)
+
+    /// Riichi where a declaration is paid with a stake (`RuleSet::callingStake`), else a ready hand.
+    [[nodiscard]] CallingName CallingNameOf(const RuleSet& rules) noexcept;
+
     /// Whether a seat that has not declared its calling hand may win by every source, so no win asks for the declaration.
     [[nodiscard]] bool IsCallingOptional(const RuleSet& rules) noexcept;
 

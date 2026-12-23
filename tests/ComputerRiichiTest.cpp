@@ -553,7 +553,7 @@ namespace BECore::Mahjong::Tests {
         const UIStrings& strings = ShippedWords();
         const HintCard card = MakeAdviceCard(strings, view, Require(ExplainAdvice(view)), {});
         ASSERT_FALSE(card.footer.empty());
-        EXPECT_EQ(card.footer.front(), Tr(strings, "hints.why.pass.fold"));
+        EXPECT_EQ(card.footer.front(), Tr(strings, "hints.why.pass.fold.riichi"));
         const CoachNote note = Require(JudgeMove(view, pung));
         EXPECT_TRUE(note.defends);
         EXPECT_EQ(MakeNoteCard(strings, note, {}).footer.front(), Tr(strings, "coach.fold"));
@@ -581,7 +581,7 @@ namespace BECore::Mahjong::Tests {
         const UIStrings& strings = ShippedWords();
         const HintCard card = MakeAdviceCard(strings, view, explained, {});
         ASSERT_EQ(card.footer.size(), kMaxCardFooter);
-        EXPECT_EQ(card.footer.front(), Tr(strings, "hints.why.fold"));
+        EXPECT_EQ(card.footer.front(), Tr(strings, "hints.why.fold.riichi"));
         EXPECT_EQ(MakeNoteCard(strings, note, {}).footer.front(), Tr(strings, "coach.fold"));
     }
 

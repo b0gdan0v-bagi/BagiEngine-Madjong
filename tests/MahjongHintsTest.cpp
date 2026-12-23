@@ -16,6 +16,7 @@
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/RectTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 #include <tests/ShippedTableLayout.h>
 #include <tests/UiStyleTestSupport.h>
 
@@ -136,7 +137,7 @@ namespace BECore::Mahjong::Tests {
         String SentenceFor(Seat seat) const {
             const TableView view = ViewOf(seat);
             const Optional<HandAction> advice = AdviceFor(view);
-            const String text = advice ? AdviceText(CoreManager::GetUIStrings(), view.pendingTile, *advice) : String();
+            const String text = advice ? AdviceText(CoreManager::GetUIStrings(), view.pendingTile, *advice, CallingName::ReadyHand) : String();
             return String(text.data(), text.size());
         }
 
@@ -1334,7 +1335,7 @@ namespace BECore::Mahjong::Tests {
             Vector<String> sentences;
             TableView view;
             view.pendingTile = T("5p");
-            const auto add = [&](const HandAction& action) { sentences.push_back(AdviceText(strings, view.pendingTile, action)); };
+            const auto add = [&](const HandAction& action) { sentences.push_back(AdviceText(strings, view.pendingTile, action, CallingName::ReadyHand)); };
             for (int id = 0; id < kTileIdCount; ++id) {
                 const Tile tile = Tile(static_cast<uint8_t>(id));
                 add(HandAction::MakeDiscard(tile, true));
@@ -1407,7 +1408,7 @@ namespace BECore::Mahjong::Tests {
     namespace {
 
         /// The cards of every kind of advice over every tile and big numbers, in the language of `strings`, with the longest tally and
-        /// every sentence of an advice as a title: the texts the card may have to hold.
+        /// every sentence of an advice as a title, under the classic and under riichi, whose words differ: the texts the card may have to hold.
         Vector<HintCard> EveryCard(const UIStrings& strings) {
             constexpr int kBig = 99;
             constexpr int kKeepClasses[] = {kKeepWorthless, kKeepTerminal, kKeepSimple, kKeepValueTile};
@@ -1417,58 +1418,69 @@ namespace BECore::Mahjong::Tests {
             const auto say = [&](const Explanation& explained) { cards.push_back(MakeAdviceCard(strings, view, explained, tally)); };
             const auto title = [&](const HandAction& action) {
                 HintCard card;
-                card.title = AdviceText(strings, view.pendingTile, action);
+                card.title = AdviceText(strings, view.pendingTile, action, CallingNameOf(view.rules));
                 cards.push_back(card);
             };
-            for (int id = 0; id < kTileIdCount; ++id) {
-                const Tile tile = Tile(static_cast<uint8_t>(id));
-                view.pendingTile = tile;
-                title(HandAction::MakeDiscard(tile, true));
-                title(HandAction::MakeConcealedKong(tile));
-                title(HandAction::MakeUpgradeKong(tile));
-                for (const ClaimKind kind : {ClaimKind::Pung, ClaimKind::Kong}) {
-                    title(HandAction::MakeClaim(kind));
-                }
-                if (tile.IsSuit() && tile.Rank() <= 7) {
-                    title(HandAction::MakeClaim(ClaimKind::Chow, tile));
-                }
-                for (const TurnStep step : {TurnStep::Discard, TurnStep::Declare, TurnStep::KeepWaiting, TurnStep::Kong, TurnStep::DeclareWin}) {
-                    for (const int keep : kKeepClasses) {
-                        TurnExplanation turn;
-                        turn.step = step;
-                        turn.action = step == TurnStep::Kong ? HandAction::MakeUpgradeKong(tile) : HandAction::MakeDiscard(tile, step == TurnStep::Declare);
-                        turn.shantenBefore = 8;
-                        turn.kongShantenAfter = 8;
-                        turn.kongAcceptanceBefore = kBig;
-                        turn.kongAcceptanceAfter = kBig;
-                        turn.chosen = TurnOption{tile, 8, kBig, keep, 13, kBig};
-                        turn.equalChoices = 13;
-                        turn.declaredOpponents = 1;
-                        turn.alternatives = {TurnOption{tile, 8, kBig, keep, 13, kBig}, TurnOption{tile, 8, kBig, keep + 1, 13, kBig}};
-                        Explanation explained;
-                        explained.turn = turn;
-                        say(explained);
+            for (const RuleSet& rules : {RuleSet{}, RiichiSettings().rules}) {
+                view.rules = rules;
+                for (int id = 0; id < kTileIdCount; ++id) {
+                    const Tile tile = Tile(static_cast<uint8_t>(id));
+                    view.pendingTile = tile;
+                    title(HandAction::MakeDiscard(tile, true));
+                    title(HandAction::MakeConcealedKong(tile));
+                    title(HandAction::MakeUpgradeKong(tile));
+                    for (const ClaimKind kind : {ClaimKind::Pung, ClaimKind::Kong}) {
+                        title(HandAction::MakeClaim(kind));
+                    }
+                    if (tile.IsSuit() && tile.Rank() <= 7) {
+                        title(HandAction::MakeClaim(ClaimKind::Chow, tile));
+                    }
+                    for (const TurnStep step : {TurnStep::Discard, TurnStep::Declare, TurnStep::KeepWaiting, TurnStep::Fold, TurnStep::Kong, TurnStep::DeclareWin}) {
+                        for (const int keep : kKeepClasses) {
+                            TurnExplanation turn;
+                            turn.step = step;
+                            turn.action = step == TurnStep::Kong ? HandAction::MakeUpgradeKong(tile) : HandAction::MakeDiscard(tile, step == TurnStep::Declare);
+                            turn.shantenBefore = 8;
+                            turn.kongShantenAfter = 8;
+                            turn.kongAcceptanceBefore = kBig;
+                            turn.kongAcceptanceAfter = kBig;
+                            turn.chosen = TurnOption{tile, 8, kBig, keep, 13, kBig};
+                            turn.equalChoices = 13;
+                            turn.declaredOpponents = 1;
+                            turn.alternatives = {TurnOption{tile, 8, kBig, keep, 13, kBig}, TurnOption{tile, 8, kBig, keep + 1, 13, kBig}};
+                            Explanation explained;
+                            explained.turn = turn;
+                            say(explained);
+                        }
+                    }
+                    for (const ClaimStep step : {ClaimStep::Mahjong, ClaimStep::WaitingHand, ClaimStep::Claim, ClaimStep::NoGain, ClaimStep::Fold}) {
+                        ClaimExplanation claim;
+                        claim.step = step;
+                        claim.action = HandAction::MakePass();
+                        claim.shantenBefore = 8;
+                        claim.waits.assign(13, TileCopies{tile, kBig});
+                        claim.chosen = RatedClaim{HandAction::MakeClaim(ClaimKind::Pung), DiscardRating{tile, 8, kBig}, 0, true};
+                        for (const ClaimKind kind : {ClaimKind::Pung, ClaimKind::Kong, ClaimKind::Chow}) {
+                            const HandAction action = kind == ClaimKind::Chow ? HandAction::MakeClaim(kind, tile) : HandAction::MakeClaim(kind);
+                            claim.alternatives = {RatedClaim{action, DiscardRating{tile, 8, kBig}, 0, true}, RatedClaim{action, DiscardRating{tile, 8, kBig}, 0, false}};
+                            Explanation explained;
+                            explained.claim = claim;
+                            say(explained);
+                        }
                     }
                 }
-                for (const ClaimStep step : {ClaimStep::Mahjong, ClaimStep::WaitingHand, ClaimStep::Claim, ClaimStep::NoGain}) {
-                    ClaimExplanation claim;
-                    claim.step = step;
-                    claim.action = HandAction::MakePass();
-                    claim.shantenBefore = 8;
-                    claim.waits.assign(13, TileCopies{tile, kBig});
-                    claim.chosen = RatedClaim{HandAction::MakeClaim(ClaimKind::Pung), DiscardRating{tile, 8, kBig}, 0, true};
-                    for (const ClaimKind kind : {ClaimKind::Pung, ClaimKind::Kong, ClaimKind::Chow}) {
-                        const HandAction action = kind == ClaimKind::Chow ? HandAction::MakeClaim(kind, tile) : HandAction::MakeClaim(kind);
-                        claim.alternatives = {RatedClaim{action, DiscardRating{tile, 8, kBig}, 0, true}, RatedClaim{action, DiscardRating{tile, 8, kBig}, 0, false}};
-                        Explanation explained;
-                        explained.claim = claim;
-                        say(explained);
-                    }
+                title(HandAction::MakePass());
+                title(HandAction::MakeDeclareWin());
+                title(HandAction::MakeClaim(ClaimKind::Mahjong));
+                for (const bool forNothing : {false, true}) {
+                    CoachNote note;
+                    note.advised = HandAction::MakeDiscard(Tile::RedFive(TileSuit::Characters), !forNothing);
+                    note.taken = HandAction::MakeDiscard(Tile::RedFive(TileSuit::Characters), forNothing);
+                    note.declaredForNothing = forNothing;
+                    note.calling = CallingNameOf(view.rules);
+                    cards.push_back(MakeNoteCard(strings, note, tally));
                 }
             }
-            title(HandAction::MakePass());
-            title(HandAction::MakeDeclareWin());
-            title(HandAction::MakeClaim(ClaimKind::Mahjong));
             return cards;
         }
 

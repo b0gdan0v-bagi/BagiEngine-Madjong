@@ -393,6 +393,10 @@ namespace BECore::Mahjong {
         return CapFanOf(rules, limit);
     }
 
+    CallingName CallingNameOf(const RuleSet& rules) noexcept {
+        return rules.callingStake > 0 ? CallingName::Riichi : CallingName::ReadyHand;
+    }
+
     bool IsCallingOptional(const RuleSet& rules) noexcept {
         for (const WinSource source : EnumUtils<WinSource>::Values()) {
             if (!MaySeatWin(rules, false, source)) {

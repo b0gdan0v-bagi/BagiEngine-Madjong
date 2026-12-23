@@ -73,6 +73,8 @@ namespace BECore::Mahjong {
         bool byPoints = false;
         bool declaredForNothing = false;
         bool defends = false;
+        /// Of the table's rules (`CallingNameOf`), for the words of the note's card.
+        CallingName calling = CallingName::ReadyHand;
         CoachSide advisedSide;
         CoachSide takenSide;
 

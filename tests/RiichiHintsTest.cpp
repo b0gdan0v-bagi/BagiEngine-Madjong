@@ -6,10 +6,13 @@
 #include <Mahjong/Game/HandAim.h>
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Table/Coach.h>
+#include <Mahjong/Table/DangerMarks.h>
 #include <Mahjong/Table/HintCard.h>
 #include <Mahjong/Table/Hints.h>
+#include <Mahjong/Table/MoveText.h>
 #include <gtest/gtest.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/HandTestSupport.h>
 #include <tests/OwnDrawsTestSupport.h>
 #include <tests/RiichiTestSupport.h>
 #include <tests/StringsTestSupport.h>
@@ -37,6 +40,11 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_NE(row.steps, noRoute) << where.c_str();
             }
             texts.insert(texts.end(), card.footer.begin(), card.footer.end());
+            for (const StringView other : {StringView("ready hand"), StringView("заявк")}) {
+                for (const String& text : texts) {
+                    EXPECT_EQ(text.find(other.data(), 0, other.size()), String::npos) << where.c_str() << ": " << text.c_str();
+                }
+            }
             EXPECT_NE(card.now, Tr(strings, "hints.card.now", {{"now", noRoute}})) << where.c_str();
             for (const String& text : texts) {
                 for (const StringView bad : {StringView("hints."), StringView("coach."), StringView("{")}) {
@@ -188,6 +196,72 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(claims.contains(step)) << ToStd(EnumUtils<ClaimStep>::ToString(step));
         }
         EXPECT_GT(noRoute, 0) << "the eager seat reaches a hand with no route";
+    }
+
+    TEST(RiichiHintsTest, TheDeclarationIsSaidAsRiichiInEverySentence) {
+        const HandAction declaring = HandAction::MakeDiscard(T("5p"), true);
+        const HandMove move{.kind = MoveKind::Discard, .seat = 1, .tile = T("5p"), .declaredCalling = true};
+        const RuleSet riichi = RiichiPreset().rules;
+        ASSERT_EQ(CallingNameOf(riichi), CallingName::Riichi);
+        EXPECT_EQ(CallingNameOf(RuleSet{}), CallingName::ReadyHand);
+
+        const UIStrings& en = WordsOf("en");
+        EXPECT_EQ(AdviceText(en, Tile{}, declaring, CallingName::Riichi), "Discard 5 Dots and declare riichi.");
+        EXPECT_EQ(AdviceText(en, Tile{}, declaring, CallingName::ReadyHand), "Discard 5 Dots and declare the ready hand.");
+        EXPECT_EQ(Tr(en, DangerHoverKey(DangerMark::Dangerous, CallingName::Riichi)), "Red bar: a dangerous discard, an opponent is in riichi");
+        EXPECT_EQ(MoveText(en, move, Wind::South, riichi), "Seat 2 (South) discarded 5 Dots and declared riichi");
+
+        const UIStrings& ru = WordsOf("ru");
+        EXPECT_EQ(AdviceText(ru, Tile{}, declaring, CallingName::Riichi), "Сбросьте Круги 5 и объявите риичи.");
+        EXPECT_EQ(Tr(ru, DangerHoverKey(DangerMark::Dangerous, CallingName::Riichi)), "Красная полоса: опасный сброс, у соперника риичи");
+        EXPECT_EQ(MoveText(ru, move, Wind::South, riichi), "Место 2 (Юг) сбросило Круги 5 и объявило риичи");
+    }
+
+    TEST(RiichiHintsTest, TheCardAndTheNoteSayRiichiAndAYakuWhereTheClassicSaysAReadyHandAndADouble) {
+        TableView view = RiichiView("2m 2m 2m 2m 3m 5m 7p 8p 9p 7s 8s 9s 5s 5s");
+        TurnExplanation turn;
+        turn.step = TurnStep::Declare;
+        turn.action = HandAction::MakeDiscard(T("5m"), true);
+        turn.chosen = TurnOption{.tile = T("5m")};
+        Explanation discard;
+        discard.turn = turn;
+        turn.declaredOpponents = 1;
+        turn.chosen.danger = Danger::Low;
+        Explanation against;
+        against.turn = turn;
+        ClaimExplanation claim;
+        claim.step = ClaimStep::Claim;
+        claim.action = HandAction::MakeClaim(ClaimKind::Pung);
+        claim.chosen = RatedClaim{claim.action, DiscardRating{T("Rd"), 1, 4}, 0, true};
+        Explanation pung;
+        pung.claim = claim;
+        CoachNote note;
+        note.advised = turn.action;
+        note.taken = HandAction::MakeDiscard(T("5m"));
+        note.calling = CallingName::Riichi;
+
+        for (const char* language : kLanguages) {
+            SCOPED_TRACE(language);
+            const UIStrings& strings = WordsOf(language);
+            const HintCard card = MakeAdviceCard(strings, view, discard, {});
+            ASSERT_FALSE(card.rows.empty());
+            EXPECT_EQ(card.rows.front().move, Tr(strings, "hints.card.declare.riichi"));
+            ASSERT_FALSE(card.footer.empty());
+            EXPECT_EQ(card.footer.front(), Tr(strings, "hints.why.minimum.han"));
+            const HintCard danger = MakeAdviceCard(strings, view, against, {});
+            ASSERT_FALSE(danger.footer.empty());
+            EXPECT_EQ(danger.footer.front(), Tr(strings, "hints.why.danger.low.riichi"));
+            const HintCard value = MakeAdviceCard(strings, view, pung, {});
+            ASSERT_FALSE(value.footer.empty());
+            EXPECT_EQ(value.footer.front(), Tr(strings, "hints.why.claim.value.han"));
+            const HintCard noted = MakeNoteCard(strings, note, {});
+            ASSERT_FALSE(noted.footer.empty());
+            EXPECT_EQ(noted.footer.front(), Tr(strings, "coach.undeclared.riichi"));
+            ExpectWords(strings, card, "declare");
+            ExpectWords(strings, danger, "danger");
+            ExpectWords(strings, value, "value");
+            ExpectWords(strings, noted, "note");
+        }
     }
 
     TEST(RiichiHintsTest, AHandWithNoRouteSaysSoInsteadOfACountOfSteps) {

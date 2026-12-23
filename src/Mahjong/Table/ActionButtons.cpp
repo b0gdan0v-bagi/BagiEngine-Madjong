@@ -87,7 +87,7 @@ namespace BECore::Mahjong {
     }
 
     StringView WordKey(ButtonKind kind, const RuleSet& rules) noexcept {
-        if (kind == ButtonKind::Declare && rules.callingStake > 0) {
+        if (kind == ButtonKind::Declare && CallingNameOf(rules) == CallingName::Riichi) {
             return "button.Declare.riichi";
         }
         return SpecOf(kind).wordKey;
@@ -95,7 +95,7 @@ namespace BECore::Mahjong {
 
     StringView HintKey(ButtonKind kind, const RuleSet& rules) noexcept {
         if (kind == ButtonKind::Declare) {
-            if (rules.callingStake > 0) {
+            if (CallingNameOf(rules) == CallingName::Riichi) {
                 return "hint.Declare.riichi";
             }
             if (IsCallingOptional(rules)) {

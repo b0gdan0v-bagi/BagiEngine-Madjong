@@ -1,5 +1,6 @@
 #include "MoveText.h"
 
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
 
@@ -16,7 +17,10 @@ namespace BECore::Mahjong {
         StringView KeyOf(const HandMove& move, const RuleSet& rules) noexcept {
             switch (move.kind) {
                 case MoveKind::Discard:
-                    return move.declaredCalling ? "move.discardCalling" : "move.discard";
+                    if (!move.declaredCalling) {
+                        return "move.discard";
+                    }
+                    return CallingNameOf(rules) == CallingName::Riichi ? "move.discardCalling.riichi" : "move.discardCalling";
                 case MoveKind::ClaimChow:
                     return "move.chow";
                 case MoveKind::ClaimPung:
