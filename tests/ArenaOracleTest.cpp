@@ -329,6 +329,25 @@ namespace BECore::Mahjong::Arena {
         EXPECT_EQ(reordered, static_cast<int>(positions.size())) << "two rngs gave one order of the wall";
     }
 
+    TEST(ArenaOracleTest, TheWorldsOfTheHandsOracleKeepTheOpenDoraIndicators) {
+        MahjongSettings settings;
+        settings.rules.doraWall = true;
+        MahjongRng deal(1);
+        HandModel real;
+        ASSERT_TRUE(real.Begin(settings, MakeWall(deal, settings, kSeat0), MakeSeatWinds(kSeat0), Wind::East).has_value());
+        const WorldSource source = MakeTrueWorlds(real, false);
+        const Vector<Tile>& dead = real.GetWall().DeadWall();
+        bool hiddenMoved = false;
+        for (uint32_t seed = 0; seed < 4; ++seed) {
+            MahjongRng rng(seed);
+            const Optional<HandModel> world = source(MakeTableView(real, kSeat0), rng);
+            ASSERT_TRUE(world.has_value());
+            EXPECT_EQ(world->OpenDoraIndicators(), real.OpenDoraIndicators());
+            hiddenMoved = hiddenMoved || world->GetWall().DeadWall() != dead;
+        }
+        EXPECT_TRUE(hiddenMoved) << "the rest of the dead wall is shuffled with the wall";
+    }
+
     TEST(ArenaOracleTest, TheWorldsOfTheWholeHandOracleAreTheRealTable) {
         Vector<Position> positions = Positions(kStateSeedCount, kStateStride);
         positions.push_back({RobKongModel(), kSeat2, 1});

@@ -26,7 +26,7 @@ namespace BECore::Mahjong {
                     char* name = text[id];
                     if (tile.IsSuit()) {
                         name[0] = static_cast<char>('0' + tile.Rank());
-                        name[1] = kSuitLetters[static_cast<int>(tile.Suit()) - 1];
+                        name[1] = kSuitLetters[SuitIndex(tile.Suit())];
                     } else if (tile.IsWind()) {
                         name[0] = kWindNames[id - kFirstWindId];
                         name[1] = kWindLetter;
@@ -46,11 +46,17 @@ namespace BECore::Mahjong {
 
         constexpr NameTable kNames;
 
+        /// Indexed by suit: dots, bamboo, characters.
+        constexpr char kRedNames[kSuitCount][kTokenLength + 1] = {"0p", "0s", "0m"};
+
     }  // namespace
 
     StringView ToString(Tile tile) noexcept {
         if (!tile.IsValid()) {
             return kInvalidName;
+        }
+        if (tile.IsRed()) {
+            return StringView(kRedNames[SuitIndex(tile.Suit())], kTokenLength);
         }
         return StringView(kNames.text[tile.Id()], kTokenLength);
     }
@@ -62,6 +68,11 @@ namespace BECore::Mahjong {
         for (uint8_t id = 0; id < kTileIdCount; ++id) {
             if (text == StringView(kNames.text[id], kTokenLength)) {
                 return Tile{id};
+            }
+        }
+        for (const TileSuit suit : {TileSuit::Dots, TileSuit::Bamboo, TileSuit::Characters}) {
+            if (text == StringView(kRedNames[SuitIndex(suit)], kTokenLength)) {
+                return Tile::RedFive(suit);
             }
         }
         return std::nullopt;

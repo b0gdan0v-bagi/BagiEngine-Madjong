@@ -9,6 +9,7 @@
 #include <Mahjong/Table/SeatPlates.h>
 #include <Mahjong/Table/TableBursts.h>
 #include <Mahjong/Table/TileAtlas.h>
+#include <Mahjong/Table/TileHover.h>
 #include <Mahjong/Table/WindMarks.h>
 
 namespace BECore::Mahjong {
@@ -95,6 +96,7 @@ namespace BECore::Mahjong {
                 input.discardSeats.push_back(entry.seat);
             }
             input.wallRemaining = static_cast<int>(hand.GetWall().Remaining());
+            input.indicatorRows = IndicatorRowsOf(hand);
         }
 
         /// `snapshot` emptied for the next table with the capacity of its lists kept.
@@ -216,6 +218,7 @@ namespace BECore::Mahjong {
             look.chowTakes = ChowTilesTaken(choices.buttons, hand.PendingTile(), choices.hoveredButton);
             for (int k = 0; k < look.chowTakes.count; ++k) {
                 for (size_t i = 0; i < concealed.size(); ++i) {
+                    // By face: of a red five and a plain one the chow takes the one its button shows
                     if (concealed[i] == look.chowTakes.tiles[static_cast<size_t>(k)]) {
                         chowIndex[static_cast<size_t>(k)] = static_cast<int>(i);
                         break;  // one copy of each tile of the sequence
@@ -267,10 +270,12 @@ namespace BECore::Mahjong {
             const int index = static_cast<int>(i);
             marks.drawn = index == drawnIndex;
             marks.chow = index == chowIndex[0] || index == chowIndex[1];
-            marks.keepsWaiting = keepsWaiting[tile.Id()];
+            const bool refused = acts && !choices.listed.empty() && eastl::find(choices.listed.begin(), choices.listed.end(), tile) == choices.listed.end();
+            // By face here: the bars go by kind, and a locked hand may throw the red five it drew but not its plain twin
+            marks.keepsWaiting = keepsWaiting[tile.Id()] && !refused;
             marks.wind = windMarks ? WindMarkOf(tile, _windDoubles) : WindMark::None;
             marks.advised = advised.IsValid() && tile == advised;
-            marks.veiled = choices.declareNext && bottom == session.Actor() && !choices.declaring[tile.Id()];
+            marks.veiled = refused || (choices.declareNext && bottom == session.Actor() && !choices.declaring[tile.Id()]);
             marks.raised = look.selected == index;
         }
         return look;

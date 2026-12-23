@@ -14,12 +14,14 @@ namespace BECore::Mahjong {
         const int meldCount = static_cast<int>(view.own.melds.size());
         const TileCounts meldTiles = CountMeldTiles(view.own.melds);
         for (int id = 0; id < kKindCount; ++id) {
-            if (counts[id] == 0) {
+            // A locked hand discards the tile it has drawn alone, though another would keep the wait too
+            if (counts[id] == 0 ||
+                (IsHandLocked(view) && eastl::none_of(view.legal.begin(), view.legal.end(), [id](const HandAction& action) { return action.kind == ActionKind::Discard && action.tile.Id() == id; }))) {
                 continue;
             }
             --counts[id];
             // Where no minimum is asked the cheap shape test says it all; under one a tile whose win scores too little is no wait.
-            keeps[id] = AsksMinimum(view.rules) ? !WinningTilesReaching(view, counts, meldCount, meldTiles).empty() : IsWaiting(counts, meldCount, meldTiles);
+            keeps[id] = AsksMinimum(view.rules) ? !WinningTilesReaching(view, counts, meldCount, meldTiles).empty() : IsWaiting(counts, meldCount, meldTiles, view.rules.sevenPairsAnySuits);
             ++counts[id];
         }
         return keeps;

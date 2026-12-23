@@ -453,6 +453,77 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Mentions(error, "claim")) << error.c_str();
     }
 
+    TEST(AnalyzerPositionTest, OwnDiscardsAndTheOnesTakenByOthersForbidTheRonUnderFuriten) {
+        MahjongSettings settings;
+        settings.rules.play.callingRequired = false;
+        // Waits on the 5s, which is pending, and on the 6s.
+        const String position = "hand 2p 3p 4p 5p 6p 7p 7m 8m 9m 5s 5s 6s 6s\nphase claim\npending 5s from 1\n";
+        for (const char* gone : {"discards 0 6s\n", "meld 1 chow 6s from 0\n"}) {
+            for (const bool furiten : {false, true}) {
+                settings.rules.furiten = furiten;
+                const std::expected<TableView, String> view = Analyzer::ParsePosition(position + gone, settings);
+                ASSERT_TRUE(view.has_value()) << view.error().c_str();
+                EXPECT_EQ(Has(view->legal, HandAction::MakeClaim(ClaimKind::Mahjong)), !furiten) << gone;
+                EXPECT_EQ(view->seats[kSeat0].discardedKinds[T("6s").Id()], furiten ? 1 : 0) << gone;
+                EXPECT_EQ(view->seats[kSeat1].discardedKinds[T("5s").Id()], furiten ? 1 : 0) << "the pending tile is a discard of its seat";
+            }
+        }
+    }
+
+    TEST(AnalyzerPositionTest, ADiscardAfterAChowBarsItsTilesUnderKuikae) {
+        MahjongSettings settings;
+        // Seat 0 has just taken the 4m from seat 3 and still holds the 4m and the 7m.
+        const String position = "hand 4m 7m 1p 2p 3p 4s 5s 6s Ew Ew 9s\nmeld 0 chow 4m from 3\ndrew none\n";
+        for (const bool noKuikae : {false, true}) {
+            settings.rules.noKuikae = noKuikae;
+            const std::expected<TableView, String> view = Analyzer::ParsePosition(position, settings);
+            ASSERT_TRUE(view.has_value()) << view.error().c_str();
+            EXPECT_EQ(Has(view->legal, HandAction::MakeDiscard(T("4m"))), !noKuikae);
+            EXPECT_EQ(Has(view->legal, HandAction::MakeDiscard(T("7m"))), !noKuikae);
+            EXPECT_TRUE(Has(view->legal, HandAction::MakeDiscard(T("9s"))));
+            EXPECT_EQ(view->barredDiscards, noKuikae ? (BarredTiles{T("4m"), T("7m")}) : BarredTiles{});
+            MahjongRng rng(kRngSeed);
+            EXPECT_TRUE(SampleWorld(*view, rng).has_value());
+        }
+    }
+
+    TEST(AnalyzerPositionTest, TheDoraLineIsRequiredAndReadUnderRulesWithIndicatorsAndRefusedElsewhere) {
+        MahjongSettings settings;
+        settings.rules.doraWall = true;
+        const auto parse = [&settings](const String& text) { return Analyzer::ParsePosition(text, settings); };
+        const auto refusal = [&parse](const String& text) {
+            const std::expected<TableView, String> view = parse(text);
+            EXPECT_FALSE(view.has_value()) << "the position should have been refused";
+            return view.has_value() ? String() : view.error();
+        };
+
+        const std::expected<TableView, String> view = parse(Format("{}dora 9s\n", kTablePosition));
+        ASSERT_TRUE(view.has_value()) << view.error().c_str();
+        ASSERT_EQ(view->doraIndicators.size(), 1U);
+        EXPECT_EQ(view->doraIndicators[0], T("9s"));
+        EXPECT_EQ(view->visible[T("9s").Id()], 2) << "the pile's and the indicator";
+        // 118 tiles are unseen, the other hands take 39 and the hidden dead wall 9: 70 are left, 4 of them the reserve.
+        EXPECT_EQ(view->liveCount, 66);
+        EXPECT_TRUE(parse(Format("{}dora 9s\nwall 70\n", kTablePosition)).has_value());
+        MahjongRng rng(kRngSeed);
+        EXPECT_TRUE(SampleWorld(*view, rng).has_value());
+
+        // A kong on the table: one indicator more may be named; a second one that is not named still waits.
+        const String kong = Format("{}meld 2 ckong 2s\n", kTablePosition);
+        for (const char* dora : {"dora 9s 1m\n", "dora 9s\n"}) {
+            const std::expected<TableView, String> withKong = parse(Format("{}{}", kong, dora));
+            ASSERT_TRUE(withKong.has_value()) << withKong.error().c_str();
+            EXPECT_TRUE(SampleWorld(*withKong, rng).has_value()) << dora;
+        }
+
+        EXPECT_TRUE(Mentions(refusal(kTablePosition), "dora"));
+        const String tooMany = refusal(Format("{}dora 9s 1m\n", kTablePosition));
+        EXPECT_TRUE(Mentions(tooMany, "line 10")) << tooMany.c_str();
+        EXPECT_TRUE(Mentions(refusal(Format("{}dora 9s\nbonus 0 F1\n", kTablePosition)), "bonus"));
+        const String classic = ParseError(Format("{}dora 9s\n", kTablePosition));
+        EXPECT_TRUE(Mentions(classic, "line 10")) << classic.c_str();
+    }
+
     namespace {
 
         constexpr SeatSetup kTwoPersons{SeatKind::Person, SeatKind::Computer, SeatKind::Person, SeatKind::Computer};

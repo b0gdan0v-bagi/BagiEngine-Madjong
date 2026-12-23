@@ -5,6 +5,7 @@
 #include <tests/MahjongButtonSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
 
@@ -29,6 +30,33 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(model.CurrentSeat(), kSeat0);
             return model;
         }
+
+        /// A hand under riichi with its red fives on the wall of `spec`, East to draw.
+        HandModel RiichiModel(const FixedWallSpec& spec) {
+            const MahjongSettings settings = RiichiSettings();
+            HandModel model;
+            EXPECT_TRUE(model.Begin(settings, MakeFixedWall(spec, false, kSeat0, WallShapeOf(settings.rules), true), MakeSeatWinds(kSeat0), Wind::East).has_value());
+            return model;
+        }
+
+        /// East has discarded `tile`, which seat 1 holding `south` may claim.
+        HandModel RiichiClaimModel(const char* tile, const char* south) {
+            FixedWallSpec spec;
+            spec.hands[kSeat0] = Format("{} 1p 2p 9p 9m 9s Rd 3m 3m 6m 3s 6s 8s", tile);
+            spec.hands[kSeat1] = south;
+            spec.hands[kSeat2] = "2m 5m 8m 2p 8p 2s 5s Sw Ww Nw Gd Wd Rd";
+            spec.hands[kSeat3] = "1m 4m 7m 1s 4s 7s 8m Ew Sw Ww Nw Gd Wd";
+            spec.live = "2s";
+            HandModel model = RiichiModel(spec);
+            EXPECT_TRUE(model.Discard(kSeat0, T(tile)).has_value());
+            EXPECT_EQ(model.GetPhase(), Phase::Claim);
+            return model;
+        }
+
+        /// A claim of a 4p as a pung or as one of five chows, where 3p or 6p go with a plain or a red five.
+        constexpr const char* kFiveChows = "2p 3p 4p 4p 5p 0p 6p 1s 4s 7s 1m 4m 7m";
+        /// The same and a third 4p, so that a kong is offered too.
+        constexpr const char* kFiveChowsAndAKong = "2p 3p 4p 4p 4p 5p 0p 6p 1s 4s 7s 1m 4m";
 
     }  // namespace
 
@@ -815,6 +843,103 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(HoverOver("Chow0"));
         Draw();
         EXPECT_EQ(FramedForChow(), (Vector<Tile>{T("4p"), T("6p")}));
+    }
+
+    TEST_F(MahjongTableActionsTest, AClaimOfferedWithAndWithoutTheRedFiveIsTwoNarrowedButtonsToldApartByTheirPicturesAndFrames) {
+        _game->SetSettings(RiichiSettings());
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, RiichiClaimModel("4p", kFiveChows)));
+
+        EXPECT_EQ(OnScreenButtons(), (Vector<ButtonKind>{ButtonKind::ClaimPung, ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2, ButtonKind::ClaimChow3, ButtonKind::ClaimChow4,
+                                                         ButtonKind::Pass}));
+        EXPECT_EQ(PicturesOf(ButtonKind::ClaimChow1), (Vector<String>{"Tile_3p", "Tile_4p", "Tile_0p"}));
+        EXPECT_EQ(PicturesOf(ButtonKind::ClaimChow2), (Vector<String>{"Tile_3p", "Tile_4p", "Tile_5p"}));
+        EXPECT_EQ(PicturesOf(ButtonKind::ClaimChow3), (Vector<String>{"Tile_4p", "Tile_0p", "Tile_6p"}));
+        EXPECT_EQ(PicturesOf(ButtonKind::ClaimChow4), (Vector<String>{"Tile_4p", "Tile_5p", "Tile_6p"}));
+        // Seven buttons are the most shown at full width
+        const float fullWidth = Require(Element("Actions", "Pung")).rect.w;
+        EXPECT_GT(fullWidth, kNarrowedButtonWidth);
+
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow3"));
+        Draw();
+        EXPECT_EQ(FramedForChow(), (Vector<Tile>{Tile::RedFive(TileSuit::Dots), T("6p")}));
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Chow4"));
+        Draw();
+        EXPECT_EQ(FramedForChow(), (Vector<Tile>{T("5p"), T("6p")}));
+
+        EXPECT_TRUE(ClickElement("Actions", "Chow3"));
+        ASSERT_EQ(Hand().GetHand(kSeat1).melds.size(), 1u);
+        EXPECT_EQ(Hand().GetHand(kSeat1).CountConcealed(Tile::RedFive(TileSuit::Dots)), 0) << "the chow took the red five its button showed";
+        EXPECT_EQ(Hand().GetHand(kSeat1).CountConcealed(T("5p")), 1);
+    }
+
+    TEST_F(MahjongTableActionsTest, AFiveIsTakenWithTheRedOneOrWithoutItByTwoPungsToldApartByTheirPictures) {
+        _game->SetSettings(RiichiSettings());
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, RiichiClaimModel("5p", "5p 5p 0p 3p 4p 6p 7p 1s 4s 7s 1m 4m 7m")));
+        EXPECT_EQ(PicturesOf(ButtonKind::ClaimPung), (Vector<String>{"Tile_0p"}));
+        EXPECT_EQ(PicturesOf(ButtonKind::ClaimPung1), (Vector<String>{"Tile_5p"}));
+
+        EXPECT_TRUE(ClickElement("Actions", "Pung1"));
+
+        ASSERT_EQ(Hand().GetHand(kSeat1).melds.size(), 1u);
+        EXPECT_EQ(Hand().GetHand(kSeat1).CountConcealed(Tile::RedFive(TileSuit::Dots)), 1) << "the pung without the red five keeps it";
+    }
+
+    TEST_F(MahjongTableActionsTest, AWindowOfMoreThanSevenButtonsNarrowsThemAndTheNextOneHasThemBack) {
+        _game->SetSettings(RiichiSettings());
+        ASSERT_NO_FATAL_FAILURE(StartWith(kPersonAtSeat1, RiichiClaimModel("4p", kFiveChowsAndAKong)));
+
+        ASSERT_EQ(OnScreenButtons().size(), static_cast<size_t>(kFullWidthButtons + 1));
+        const UIElement& row = Require(Element("Actions", "ActionRow"));
+        for (const ButtonKind kind : OnScreenButtons()) {
+            const Rect& button = Require(Element("Actions", SpecOf(kind).element)).rect;
+            EXPECT_FLOAT_EQ(button.w, kNarrowedButtonWidth) << SpecOf(kind).element;
+            EXPECT_LE(button.y + button.h, row.rect.y + row.rect.h) << SpecOf(kind).element << " lies inside the lines of the row";
+        }
+        const Rect& chow = Require(Element("Actions", "Chow0")).rect;
+        EXPECT_GE(Require(Element("Actions", "Chow0Tile0")).rect.x, chow.x);
+        const Rect& last = Require(Element("Actions", "Chow0Tile2")).rect;
+        EXPECT_LE(last.x + last.w, chow.x + chow.w);
+
+        Lay(ClaimWindowModel());
+        Draw();
+        EXPECT_GT(Require(Element("Actions", "Pass")).rect.w, kNarrowedButtonWidth);
+    }
+
+    TEST_F(MahjongTableActionsTest, DeclareSaysRiichiAndItsSentenceTheBetWhereTheRulesAskOne) {
+        const FixedWallSpec spec = SpecOf("1p 2p 3p 4s 5s 6s 7m 8m 9m Ew Ew Ew Rd", "9p");
+        const MahjongSettings riichi = RiichiSettings();
+        _game->SetSettings(riichi);
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, RiichiModel(spec)));
+        ASSERT_TRUE(_table->GetButtons()[ButtonKind::Declare].shown);
+        EXPECT_EQ(Var("declareWord"), "Riichi");
+
+        ASSERT_NO_FATAL_FAILURE(HoverOver("Declare"));
+        Draw();
+        EXPECT_EQ(HintOnScreen(), "Declare riichi: a bet of 1000, then click the tile to discard.");
+
+        Lay(MakeModel(spec));
+        Draw();
+        EXPECT_EQ(Var("declareWord"), "Ready hand");
+    }
+
+    TEST_F(MahjongTableActionsTest, TheAbortButtonCallsTheDrawOfNineTerminals) {
+        const FixedWallSpec spec = [] {
+            FixedWallSpec made;
+            made.hands[kSeat0] = "1p 9p 1s 9s 1m 9m Ew Sw Ww 2p 3p 4p 5s";
+            made.hands[kSeat1] = "1m 4m 7m 1s 4s 7s 8m Ew Sw Ww Nw Gd Wd";
+            made.hands[kSeat2] = "2m 5m 8m 2p 8p 2s 5s Sw Ww Nw Gd Wd Rd";
+            made.hands[kSeat3] = "3m 3m 6m 6m 3s 3s 6s 6s 8s 8s 7p 7p 8m";
+            made.live = "Nw";
+            return made;
+        }();
+        _game->SetSettings(RiichiSettings());
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, RiichiModel(spec)));
+        ASSERT_TRUE(_table->GetButtons()[ButtonKind::AbortDraw].shown);
+
+        EXPECT_TRUE(ClickElement("Actions", "AbortDraw"));
+
+        ASSERT_TRUE(Hand().Result().has_value());
+        EXPECT_EQ(Hand().Result()->draw, DrawnKind::NineTerminals);
     }
 
 }  // namespace BECore::Mahjong::Tests

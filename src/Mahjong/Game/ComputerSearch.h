@@ -3,6 +3,7 @@
 #include <Mahjong/Game/ComputerLevel.h>
 #include <Mahjong/Game/ComputerNet.h>
 #include <Mahjong/Game/ComputerView.h>
+#include <Mahjong/Game/HandAim.h>
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/MahjongRng.h>
 
@@ -26,20 +27,22 @@ namespace BECore::Mahjong {
 
     /**
      * @brief The candidates of a search on the own turn (`Phase::Discard`): `baseline` (the Normal choice) first, then at most
-     *        `maxCount - 1` others, all elements of `view.legal`, no two equal.
+     *        `maxCount - 1` others, all elements of `view.legal`, no two equal and none added that `WastesRedFive` names.
      *
      * When Normal declares the calling hand the others are the other declaring discards, by the unseen copies they wait on (a
      * declaration is never worse, and a win needs it); when the hand is declared, the other discards that keep it waiting. Otherwise
      * the listed concealed and upgraded kongs, then the discards (not the declaring ones) that leave a shanten at most
-     * `kSearchShantenSlack` above the best, best first (the shanten, the acceptance, the lowest `KeepValue`, the lowest id).
+     * `kSearchShantenSlack` above the best, best first (the shanten, the acceptance, the lowest `KeepValue`, the lowest id). The
+     * shanten and the acceptance are `aim`'s, here and in `ClaimCandidates`.
      */
-    [[nodiscard]] Vector<HandAction> TurnCandidates(const TableView& view, const HandAction& baseline, int maxCount);
+    [[nodiscard]] Vector<HandAction> TurnCandidates(const TableView& view, const HandAction& baseline, int maxCount, const HandAim& aim = {});
 
     /**
      * @brief The candidates of a search in a claim window: `baseline` first, then `Pass` and every listed pung, kong and chow, the
-     *        claims by `RateClaim` (the lowest shanten, the highest acceptance, `ClaimRank`), at most `maxCount` in all, no two equal.
+     *        claims by `RateClaim` (the lowest shanten, the highest acceptance, `ClaimRank`), at most `maxCount` in all, no two equal;
+     *        no claim `WastesRedFive` names.
      */
-    [[nodiscard]] Vector<HandAction> ClaimCandidates(const TableView& view, const HandAction& baseline, int maxCount);
+    [[nodiscard]] Vector<HandAction> ClaimCandidates(const TableView& view, const HandAction& baseline, int maxCount, const HandAim& aim = {});
 
     /// One world of a search played through: `values[c]` is the points of candidate `c` in it. `played` is false for a world that
     /// cannot be sampled, or whose rollout the model refuses: the worlds `Step()` drops.

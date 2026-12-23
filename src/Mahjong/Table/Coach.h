@@ -60,7 +60,8 @@ namespace BECore::Mahjong {
      * tiles in a turn). `handWaits`: the advice is to pass a claim because the hand waits (not for lack of gain). `byPoints`: the advice
      * of a waiting hand offered a kong that keeps its wait was decided by points (`RateWaitingKong`). The pass of a waiting hand has the
      * numbers of the wait (`Waiting`), so it compares with a claim's row. `declaredForNothing`: the person declared where the advice
-     * keeps the wait undeclared (the rules need no declaration and it would add no double).
+     * keeps the wait undeclared (the rules need no declaration and it would add no double; never for a seat that plays for a
+     * yaku). `defends`: the computer would give the hand up to a declaration (`TurnStep::Fold`, `ClaimStep::Fold`).
      */
     struct CoachNote {
         Seat seat = kNoSeat;
@@ -71,6 +72,9 @@ namespace BECore::Mahjong {
         bool handWaits = false;
         bool byPoints = false;
         bool declaredForNothing = false;
+        bool defends = false;
+        /// Of the table's rules (`CallingNameOf`), for the words of the note's card.
+        CallingName calling = CallingName::ReadyHand;
         CoachSide advisedSide;
         CoachSide takenSide;
 
@@ -86,7 +90,8 @@ namespace BECore::Mahjong {
      * The advice is `AdviceFor(before)` with the numbers of `ExplainAdvice`. A move agrees when it is the advice or has the same
      * numbers, rated by the chooser's own pieces (no second rule): a discard with the shanten and the acceptance of the advised kind;
      * for a declaring or keeping-waiting turn the waiting copies, and a declaring advice with the same tile not declared differs; a
-     * claim with the shanten and acceptance after the advised claim; a pass when the advice is a pass; a kong when the advice is a kong
+     * claim with the shanten and acceptance after the advised claim; a pass when the advice is a pass; where the advice gives the hand
+     * up, a discard that does not declare and is of the danger grade of the advised one; a kong when the advice is a kong
      * and the hand without it is no worse (`KongIsNoWorse`). The advice of a complete hand (`DeclareWin`, a mahjong claim) differs from
      * anything else. nullopt when it agrees and when there is nothing to judge (`CanJudge` false).
      */

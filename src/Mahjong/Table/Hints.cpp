@@ -13,10 +13,13 @@ namespace BECore::Mahjong {
         /// A hand that waits holds sets and one tile over (3n + 1 concealed tiles); with the tile to discard (3n + 2) it does not wait yet.
         constexpr size_t kWaitingRemainder = 1;
 
-        const char* AdviceKey(const HandAction& advice) noexcept {
+        const char* AdviceKey(const HandAction& advice, CallingName calling) noexcept {
             switch (advice.kind) {
                 case ActionKind::Discard:
-                    return advice.declareCalling ? "hints.advice.discardCalling" : "hints.advice.discard";
+                    if (!advice.declareCalling) {
+                        return "hints.advice.discard";
+                    }
+                    return calling == CallingName::Riichi ? "hints.advice.discardCalling.riichi" : "hints.advice.discardCalling";
                 case ActionKind::DeclareWin:
                     return "hints.advice.win";
                 case ActionKind::ConcealedKong:
@@ -35,6 +38,8 @@ namespace BECore::Mahjong {
                             return "hints.advice.claimMahjong";
                     }
                     break;
+                case ActionKind::AbortDraw:
+                    return "hints.advice.abortDraw";
                 case ActionKind::Pass:
                     break;
             }
@@ -48,7 +53,7 @@ namespace BECore::Mahjong {
         if (view.own.concealed.size() % kTilesPerSet != kWaitingRemainder) {
             return entries;
         }
-        for (const Tile tile : WinningTilesReaching(view, view.own)) {
+        for (const Tile tile : WinningTilesReaching(view, view.own, {.yaku = PlaysForYaku(view, kNormalProfile)})) {
             entries.push_back({tile, UnseenCopies(view, tile)});
         }
         return entries;
@@ -80,8 +85,8 @@ namespace BECore::Mahjong {
         return copies;
     }
 
-    String AdviceText(const UIStrings& strings, Tile pending, const HandAction& advice) {
-        const char* key = AdviceKey(advice);
+    String AdviceText(const UIStrings& strings, Tile pending, const HandAction& advice, CallingName calling) {
+        const char* key = AdviceKey(advice, calling);
         switch (advice.kind) {
             case ActionKind::Discard:
             case ActionKind::ConcealedKong:
@@ -99,6 +104,7 @@ namespace BECore::Mahjong {
                 return Tr(strings, key);
             case ActionKind::DeclareWin:
             case ActionKind::Pass:
+            case ActionKind::AbortDraw:
                 break;
         }
         return Tr(strings, key);

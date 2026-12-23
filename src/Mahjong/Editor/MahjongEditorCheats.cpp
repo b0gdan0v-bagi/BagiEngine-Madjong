@@ -57,11 +57,12 @@ namespace BECore::Mahjong {
 
         /**
          * `chosen` (13 tiles, or none) for East, `draws` at the front of the live wall, and every other hand, the loose tiles and the rest
-         * of the live wall from the unused tiles of the set in the order of `seed`; the dead wall is left to the wall's own padding. A tile
-         * the set does not have that often stays in the deal, for `TryBuildFixedWall` to refuse.
+         * of the live wall from the unused tiles of the set in the order of `seed`, the indicators of a wall that has them too; the rest
+         * of the dead wall is left to the wall's own padding. A tile the set does not have that often stays in the deal, for
+         * `TryBuildFixedWall` to refuse.
          */
-        FixedDeal MakeCheatDeal(Seat east, const Vector<Tile>& chosen, const Vector<Tile>& draws, bool flowers, uint32_t seed) {
-            Vector<Tile> unused = BuildTileSet(flowers);
+        FixedDeal MakeCheatDeal(Seat east, const Vector<Tile>& chosen, const Vector<Tile>& draws, const MahjongSettings& settings, uint32_t seed) {
+            Vector<Tile> unused = BuildTileSet(settings.flowers, settings.rules.redFives);
             for (const Vector<Tile>* named : {&chosen, &draws}) {
                 for (const Tile tile : *named) {
                     if (const auto found = eastl::find(unused.begin(), unused.end(), tile); found != unused.end()) {
@@ -84,14 +85,23 @@ namespace BECore::Mahjong {
             for (Vector<Tile>& hand : deal.hands) {
                 fill(hand, static_cast<size_t>(kDealtTiles));
             }
-            fill(deal.loose, kLooseTiles);
+            const WallShape shape = WallShapeOf(settings.rules);
+            fill(deal.loose, shape.reserve);
             deal.live = draws;
-            fill(deal.live, static_cast<size_t>(RingSize(StacksPerSide(flowers)) - kSeatCount * kDealtTiles) - kLooseTiles - kDeadWallTiles);
+            fill(deal.live, static_cast<size_t>(RingSize(StacksPerSide(settings.flowers)) - kSeatCount * kDealtTiles) - shape.reserve - shape.dead);
+            if (shape == kDoraWallShape) {
+                fill(deal.dora, kMostDoraIndicators);
+                fill(deal.ura, kMostDoraIndicators);
+            }
             return deal;
         }
 
-        /// The match goes on from `start`, with its own settings and the session's seats and levels.
+        /// The match goes on from `start`, with its own settings, scores, honba and stakes and the session's seats and levels.
         std::expected<void, ControlError> StartPosition(MahjongGame& game, FixedStart start, uint32_t seed) {
+            const Match& match = game.GetLocalMatch();
+            start.scores = match.Scores();
+            start.honba = match.Honba();
+            start.tableStakes = match.TableStakes();
             SetStateDeal request;
             request.start = std::move(start);
             request.seed = seed;
@@ -147,15 +157,14 @@ namespace BECore::Mahjong {
         if (eastl::any_of(deal.hand.begin(), deal.hand.end(), [](Tile tile) { return tile.IsBonus(); })) {
             return InvalidParams("'hand' cannot hold a bonus tile: the deal lays it open and replaces it");
         }
-        const bool flowers = match.GetSettings().flowers;
+        const MahjongSettings& settings = match.GetSettings();
         const uint32_t seed = deal.seed.value_or(game.GetLocalSession().Seed());
 
         FixedStart start;
-        start.deal = MakeCheatDeal(seat, deal.hand, deal.draws, flowers, seed);
-        // A finished match has counted every hand: its last one is dealt again
-        start.handsPlayed = eastl::min(match.HandsPlayed(), match.HandsTotal() - 1);
-        start.scores = match.Scores();
-        if (const std::expected<Wall, String> wall = TryBuildFixedWall(start.deal, flowers); !wall) {
+        start.deal = MakeCheatDeal(seat, deal.hand, deal.draws, settings, seed);
+        // Of a finished match the last hand is dealt again
+        start.handsPlayed = match.HandsBeforeTableHand();
+        if (const std::expected<Wall, String> wall = TryBuildFixedWall(start.deal, settings.flowers, WallShapeOf(settings.rules), settings.rules.redFives); !wall) {
             return InvalidParams(Format("'hand' and 'draws' cannot be dealt: {}", wall.error()));
         }
         return StartPosition(game, std::move(start), seed);
@@ -166,14 +175,15 @@ namespace BECore::Mahjong {
             return ready;
         }
         const Match& match = game.GetLocalMatch();
-        if (number < 1 || number > match.HandsTotal()) {
-            return InvalidParams(Format("'number' has to be a hand of the match, from 1 to {}", match.HandsTotal()));
+        // The hands of an extra wind are hands of the match too
+        const int hands = MaxHandsPlayed(match.GetSettings());
+        if (number < 1 || number > hands) {
+            return InvalidParams(Format("'number' has to be a hand of the match, from 1 to {}", hands));
         }
         const uint32_t used = seed.value_or(game.GetLocalSession().Seed());
         FixedStart start;
-        start.deal = MakeCheatDeal(match.East(), {}, {}, match.GetSettings().flowers, used);
+        start.deal = MakeCheatDeal(match.East(), {}, {}, match.GetSettings(), used);
         start.handsPlayed = number - 1;
-        start.scores = match.Scores();
         return StartPosition(game, std::move(start), used);
     }
 

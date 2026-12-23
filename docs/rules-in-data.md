@@ -45,7 +45,7 @@ and the defaults in arguments. What stays C++: "What stays C++".
 | A win needs the declaration | `Game/HandModel.cpp` (`MayWin`) | switch `play.callingRequired` | `LegalActions`, claims, `DeclarationPays`, `KeepsItsWait`, `ValueLater`, button texts, rules page |
 | Minimum score | `Game/HandModel.cpp` (`ReachesMinimum`) | `play.minimumScore` | `LegalActions`, claims, `OwnDraws`, `ComputerWorld`, `AssumedLimit`, `Match` bounds, rules page |
 | Chow; robbing a kong | `Game/HandModel.cpp` (`ClaimOptionsFor`, `UpgradeKong`, `Restore`) | `play.chowAllowed`, `play.robbingKongAllowed` | claims, rules page |
-| Winning shapes: four sets and a pair, seven pairs (one suit or all honours), thirteen orphans | `Game/HandShape.cpp` (`IsWinningShape`, `IsSevenPairs`, `IsThirteenOrphans`, `Decompose`) | C++ | model, shanten, waits, `FindLimitHand` |
+| Winning shapes: four sets and a pair, seven pairs (one suit or all honours; any under `sevenPairsAnySuits`), thirteen orphans | `Game/HandShape.cpp` (`IsWinningShape`, `IsSevenPairs`, `IsThirteenOrphans`, `Decompose`) | C++ | model, shanten, waits, `FindLimitHand` |
 | Claim priority (mahjong, pung or kong, chow; the farther of two mahjongs), chow from the previous seat only, kong upgrade with the drawn tile only | `Game/HandModel.cpp` (`ClaimPriority`, `BestClaimant`, `ClaimOptionsFor`, `UpgradeKong`) | C++ | claim window |
 | Flower and season tiles | `Game/Wall.cpp`, `HandModel::Receive` | `flowers` of a preset and of the settings | wall, options, log, sampled worlds, rules page |
 | The kongs that double, bounds of every number | `Game/RuleSet.{h,cpp}` (`IsPlayable`, `kMaxSeveralKongsCount`, `kMaxRule*`) | `severalKongsCount`: value; bounds: C++ | preset reader, `Match::Start` |
@@ -67,7 +67,7 @@ and the defaults in arguments. What stays C++: "What stays C++".
 
 ### What each preset changes
 
-Every shipped preset but `hong-kong` is a change of values only; none of them changes a pattern, a condition or a formula.
+Every shipped preset but `hong-kong` and `riichi` is a change of values only; none of them changes a pattern, a condition or a formula.
 
 | Preset | Changes against the classic | Hash |
 |--------|-----------------------------|------|
@@ -136,7 +136,7 @@ a program in the rules data over the facts of a hand.
 |------|---------|--------|
 | Phases, draws, the claim window and its priority, kongs, replacement tiles | skeleton | the owner's skeleton; a change is new procedure |
 | What a set is, how a hand splits into sets and a pair, which set a claimed tile opens | skeleton (the readings) | shapes and readings are what formulas read |
-| Winning shapes, the suit rule of seven pairs included | skeleton | asked in shanten and wait searches that take no rules and allocate nothing; another shape is new code (or a new `RuleSet` switch, left out of the hash at today's value) |
+| Winning shapes, the suit rule of seven pairs included | skeleton | asked in shanten and wait searches that take no rules but a switch and allocate nothing; another shape is new code (or a new `RuleSet` switch, as `sevenPairsAnySuits`, left out of the hash at today's value) |
 | The best reading, the first on a tie; a standing hand's pair is the one the pair rows give the most points, first on a tie, none at 0 | skeleton, calling the pair formulas | the choice is part of reading; the worth of a pair is data |
 | The families of lines and their order (winner points, set points, pair, bonus, set doubles, suit, bonus doubles, shape doubles, circumstances) and the loop over sets or bonus tiles | skeleton; **row order inside a family is data** | a formula yields one value, so the skeleton loops the scope; the order is visible in the score table and the log |
 | "A line worth nothing is not written"; a limit hand's one line always is | skeleton | part of the log's bytes |
@@ -180,12 +180,12 @@ scope has not is a load error ("unknown level"), never a null read.
 | Level | Fields | Declared in |
 |-------|--------|-------------|
 | `rules` | the reflected `RuleSet` (`rules.points.win`, `rules.doubles.*`, `rules.limitHands.*`, `rules.play.*`, `rules.rounding`, `rules.obviousCopies`, ...) | every scope |
-| `hand` | `won`, `source`, `loose`, `lastLiveTile`, `winning` (a tile), `seatWindTile`, `roundWindTile`, `seatWindNumber`, `roundWindNumber`, `callingDeclared`, `callingAtDiscardCount`, `onlyWinningTile`, `visibleWinningCopies`, `suits` (how many), `honours`, `sevenPairs`, `thirteenOrphans`, `openMelds` (melds made by a claim: a concealed kong is none, nor is a set a winning discard completes), `flowers`, `seasons` (the seat's bonus tiles of each sort), `held` (tiles, melds included), `readings` (list of readings, for limit rows) | line and limit scopes |
+| `hand` | `won`, `source`, `loose`, `lastLiveTile`, `winning` (a tile), `seatWindTile`, `roundWindTile`, `seatWindNumber`, `roundWindNumber`, `callingDeclared`, `callingAtDiscardCount`, `onlyWinningTile`, `visibleWinningCopies`, `suits` (how many), `honours`, `sevenPairs`, `thirteenOrphans`, `openMelds` (melds made by a claim: a concealed kong is none, nor is a set a winning discard completes), `flowers`, `seasons` (the seat's bonus tiles of each sort), `dora`, `uraDora` (held tiles the indicators point at, per indicator), `redDora` (the red fives held, melds included; one that is an indicator's dora counts in both), `ippatsu`, `doubleCalling`, `firstTurn`, `lastDiscard` (what the moves before the win say), `held` (tiles, melds included), `readings` (list of readings, for limit rows) | line and limit scopes |
 | `lines` | `points`: the sum of the point lines written before this row | line scopes |
 | `set` | `kind`, `concealed`, `first` (a tile) | set rows |
 | `tile` | the pair or the bonus tile | pair and bonus rows |
-| `reading` | `sets`, `pair` (a tile), `complete` (four sets and a pair) | shape rows |
-| `total` | `points`, `doubles`, `limit`, `raw`, `cap` | totals, limit rows |
+| `reading` | `sets`, `pair` (a tile), `complete` (four sets and a pair), `wait` (`None` unless `rules.waitShapes`) | shape rows |
+| `total` | `points`, `doubles`, `dora` (those of the doubles that dora lines gave), `limit`, `raw`, `cap` | totals, limit rows |
 | `pay` | `payerScore`, `payeeScore`, `payerEast`, `payeeEast`, `payerWins`, `payeeWins`, `payerGaveWin`, `selfDraw` | payment |
 | `call` | `callingDeclared`, `source` | may-win |
 | `scored` | `points`, `doubles`, `score` of the win asked about | the minimum |
@@ -381,7 +381,7 @@ into the programs like the rest of the file. `&&` and `<` are XML-escaped in an 
     <limits>
       <limit kind="ThirteenOrphans" when="rules.limitHands.thirteenOrphans &amp;&amp; hand.thirteenOrphans" score="total.cap" />
     </limits>
-    <totals raw="..." cap="..." score="..." unit="points|fan" />
+    <totals raw="..." cap="..." score="..." unit="points|fan|han" />
     <payment amount="..." />
     <win may="..." minimumAsked="..." minimumMet="..." />
     <claim chow="..." robKong="..." />
@@ -425,7 +425,7 @@ own, which a test per shipped preset holds it to.
 
 `RulesHash` is the walk over the names and values of `RuleSet`, then, **only when the table is not the one the shipped hashes were
 made with** (the digest of its canonical text against one pinned in C++), mixes in that text: group, kind, tile and the printed form
-of each formula in row order, the limit rows, the totals (and their `unit` when it is `fan`: a table in `points` writes no line for it), the formulas of the payment, the win and the claims. So the
+of each formula in row order, the limit rows (and `stack` when on), the totals (and their `unit` when it is not `points`), the formulas of the payment, the win and the claims. So the
 hashes above of the presets on the classic's table stay, a comment or a changed layout moves nothing, a changed formula or row order is another identity, and
 an edit of the classic table moves every hash, which the pinning test refuses, as a changed value does. The digest is an identity,
 not a rule. **No change of the log, save or wire format**: they carry the name and the hash; a log older than the preset member

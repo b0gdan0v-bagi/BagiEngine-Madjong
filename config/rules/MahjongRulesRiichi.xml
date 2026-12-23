@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Japanese riichi over the classic: a hand scores fu and han, needs a yaku to win, and is paid to the winner by the giver of the
+  tile or by every seat after a self-draw. The score of a hand is its base points; each payment is what is rounded up to 100.
+  The rules, what later work adds and what is unverified: docs/rules-riichi.md.
+-->
+<rules name="riichi" base="classic" rounding="1" eastPaymentFactor="1" flowers="false" limit="64000" sevenPairsAnySuits="true" waitShapes="true" doraWall="true" heldTileKongs="true" orphansRobConcealedKong="true" quietLastTile="true" closedCalling="true" callingStake="1000" lockedCalling="true" furiten="true" noKuikae="true" allRonWin="true" abortiveDraws="true" drawPool="3000" honbaPayment="100" nagashiScore="2000" liability="true" startingScore="25000" handsPerMatch="8" dealerRepeats="true" targetScore="30000" bankruptEnds="true" dealerFirstEnds="true" redFives="true" shownConcealedKong="true">
+  <!-- The points are fu. -->
+  <points win="20" winTileFromWall="2" onlyWinningTile="0" openSimplePung="2" pair="2" bonus="0" />
+  <!-- The doubles are han; of the suit lines these are the han of a concealed hand. -->
+  <doubles dragonSet="1" ownWindSet="1" roundWindSet="1" oneSuitWithHonours="3" oneSuitNoHonours="6" ownBonus="0" roundBonus="0" onlyPungs="2" looseTile="1" lastTile="1" robbedKong="1" littleThreeDragons="2" />
+  <!-- A switch is on for each of the classic limit hands that is a yakuman here too. -->
+  <limitHands concealedPungsOneSuit="false" honoursOnly="true" terminalsOnly="true" allGreen="true" sevenPairsHonours="false" sevenPairsOneSuit="false" bigThreeDragons="true" bigFourWinds="true" fourKongs="true" thirteenOrphans="true" lastTileOneDot="false" looseTileFiveDots="false" />
+  <play callingRequired="false" minimumScore="1" />
+  <table>
+    <winner>
+      <!-- Seven pairs has its fu as a whole (the row SevenPairs), unless the hand is read as sets too. -->
+      <line kind="Win" when="!hand.sevenPairs || any(hand.readings, r, r.complete)" />
+      <line kind="WinTileFromWall" off="true" />
+      <line kind="OnlyWinningTile" off="true" />
+      <line kind="ClosedRon" when="hand.source != SelfDraw &amp;&amp; hand.openMelds == 0 &amp;&amp; (!hand.sevenPairs || any(hand.readings, r, r.complete))" points="10" />
+    </winner>
+    <suits>
+      <line kind="OneSuitWithHonours" doubles="select(hand.openMelds == 0, rules.doubles.oneSuitWithHonours, rules.doubles.oneSuitWithHonours - 1)" />
+      <line kind="OneSuitNoHonours" doubles="select(hand.openMelds == 0, rules.doubles.oneSuitNoHonours, rules.doubles.oneSuitNoHonours - 1)" />
+    </suits>
+    <shape>
+      <!-- Fu that depend on the reading. A self-draw of a pinfu hand (the row Pinfu has the same condition) has none for the draw. -->
+      <line kind="WinTileFromWall" before="OnlyPungs" tile="winning" when="hand.source == SelfDraw &amp;&amp; reading.complete &amp;&amp; !(hand.openMelds == 0 &amp;&amp; reading.wait == Ryanmen &amp;&amp; count(reading.sets, s, s.kind == Chow) == 4 &amp;&amp; !reading.pair.dragon &amp;&amp; reading.pair.notation != hand.seatWindTile &amp;&amp; reading.pair.notation != hand.roundWindTile)" points="rules.points.winTileFromWall" />
+      <line kind="WaitFu" before="OnlyPungs" tile="winning" when="reading.wait == Kanchan || reading.wait == Penchan || reading.wait == Tanki" points="2" />
+      <line kind="SevenPairs" before="OnlyPungs" when="!reading.complete &amp;&amp; hand.sevenPairs" points="25" doubles="2" />
+      <!-- The last of the point rows: an open hand that has nothing but the fu of winning counts 30. -->
+      <line kind="OpenNoFu" before="OnlyPungs" when="reading.complete &amp;&amp; hand.openMelds > 0 &amp;&amp; lines.points == rules.points.win" points="10" />
+
+      <line kind="NoPoints" off="true" />
+      <line kind="LittleFourWinds" off="true" />
+      <line kind="TerminalsOrHonoursEverywhere" off="true" />
+      <line kind="FullyConcealed" off="true" />
+      <line kind="SeveralKongs" off="true" />
+
+      <line kind="Pinfu" when="reading.complete &amp;&amp; hand.openMelds == 0 &amp;&amp; reading.wait == Ryanmen &amp;&amp; count(reading.sets, s, s.kind == Chow) == 4 &amp;&amp; !reading.pair.dragon &amp;&amp; reading.pair.notation != hand.seatWindTile &amp;&amp; reading.pair.notation != hand.roundWindTile" doubles="1" />
+      <line kind="AllSimples" when="(reading.complete || hand.sevenPairs) &amp;&amp; all(hand.held, t, t.simple)" doubles="1" />
+      <!-- The count is of the chows that have a twin: 2 or 3 of them make one pair of chows, 4 make two. -->
+      <line kind="TwinChows" when="reading.complete &amp;&amp; hand.openMelds == 0 &amp;&amp; count(reading.sets, s, s.kind == Chow &amp;&amp; count(reading.sets, t, t.kind == Chow &amp;&amp; t.first.notation == s.first.notation) > 1) / 2 == 1" doubles="1" />
+      <line kind="DoubleTwinChows" when="reading.complete &amp;&amp; hand.openMelds == 0 &amp;&amp; count(reading.sets, s, s.kind == Chow &amp;&amp; count(reading.sets, t, t.kind == Chow &amp;&amp; t.first.notation == s.first.notation) > 1) == 4" doubles="3" />
+      <line kind="ThreeSuitChows" when="reading.complete &amp;&amp; any(reading.sets, s, s.kind == Chow &amp;&amp; s.first.suit == Dots &amp;&amp; any(reading.sets, t, t.kind == Chow &amp;&amp; t.first.suit == Bamboo &amp;&amp; t.first.rank == s.first.rank) &amp;&amp; any(reading.sets, t, t.kind == Chow &amp;&amp; t.first.suit == Characters &amp;&amp; t.first.rank == s.first.rank))" doubles="select(hand.openMelds == 0, 2, 1)" />
+      <line kind="ThreeSuitPungs" when="reading.complete &amp;&amp; any(reading.sets, s, s.kind != Chow &amp;&amp; s.first.suit == Dots &amp;&amp; any(reading.sets, t, t.kind != Chow &amp;&amp; t.first.suit == Bamboo &amp;&amp; t.first.rank == s.first.rank) &amp;&amp; any(reading.sets, t, t.kind != Chow &amp;&amp; t.first.suit == Characters &amp;&amp; t.first.rank == s.first.rank))" doubles="2" />
+      <line kind="FullStraight" when="reading.complete &amp;&amp; any(reading.sets, s, s.kind == Chow &amp;&amp; s.first.rank == 1 &amp;&amp; any(reading.sets, t, t.kind == Chow &amp;&amp; t.first.suit == s.first.suit &amp;&amp; t.first.rank == 4) &amp;&amp; any(reading.sets, t, t.kind == Chow &amp;&amp; t.first.suit == s.first.suit &amp;&amp; t.first.rank == 7))" doubles="select(hand.openMelds == 0, 2, 1)" />
+      <!-- A terminal or an honour in every set and in the pair, with a chow (without one the hand is all terminals and honours). -->
+      <line kind="OutsideHand" when="reading.complete &amp;&amp; hand.honours &amp;&amp; any(reading.sets, s, s.kind == Chow) &amp;&amp; all(reading.sets, s, select(s.kind == Chow, s.first.rank == 1 || s.first.rank == 7, s.first.terminal || s.first.honour)) &amp;&amp; (reading.pair.terminal || reading.pair.honour)" doubles="select(hand.openMelds == 0, 2, 1)" />
+      <line kind="TerminalOutsideHand" when="reading.complete &amp;&amp; !hand.honours &amp;&amp; any(reading.sets, s, s.kind == Chow) &amp;&amp; all(reading.sets, s, select(s.kind == Chow, s.first.rank == 1 || s.first.rank == 7, s.first.terminal)) &amp;&amp; reading.pair.terminal" doubles="select(hand.openMelds == 0, 3, 2)" />
+      <line kind="ThreeConcealedPungs" when="reading.complete &amp;&amp; count(reading.sets, s, s.kind != Chow &amp;&amp; s.concealed) == 3" doubles="2" />
+      <line kind="ThreeKongs" when="reading.complete &amp;&amp; count(reading.sets, s, s.kind == Kong) == 3" doubles="2" />
+      <line kind="MixedOrphans" when="(reading.complete || hand.sevenPairs) &amp;&amp; all(hand.held, t, t.terminal || t.honour)" doubles="2" />
+    </shape>
+    <circumstances>
+      <line kind="Riichi" before="LooseTile" when="hand.callingDeclared &amp;&amp; hand.openMelds == 0 &amp;&amp; !hand.doubleCalling" doubles="1" />
+      <line kind="DoubleRiichi" before="LooseTile" when="hand.callingDeclared &amp;&amp; hand.openMelds == 0 &amp;&amp; hand.doubleCalling" doubles="2" />
+      <line kind="Ippatsu" before="LooseTile" when="hand.callingDeclared &amp;&amp; hand.openMelds == 0 &amp;&amp; hand.ippatsu" doubles="1" />
+      <line kind="ConcealedSelfDraw" before="LooseTile" when="hand.source == SelfDraw &amp;&amp; hand.openMelds == 0" doubles="1" />
+      <line kind="LastDiscard" before="RobbedKong" tile="winning" when="hand.lastDiscard" doubles="1" />
+      <line kind="ObviouslyLast" off="true" />
+      <line kind="CallingFirstHand" off="true" />
+      <!-- The dora lines are no yaku: the totals give a hand that has nothing else no score. -->
+      <line kind="Dora" doubles="hand.dora" />
+      <line kind="RedDora" doubles="hand.redDora" />
+      <line kind="UraDora" when="hand.callingDeclared &amp;&amp; hand.openMelds == 0" doubles="hand.uraDora" />
+    </circumstances>
+    <!--
+      The yakuman: each row that holds scores one of its own and they add up. No reading is scored then, so no dora adds to them.
+    -->
+    <limits stack="true">
+      <limit kind="SevenPairsHonours" off="true" />
+      <limit kind="SevenPairsOneSuit" off="true" />
+      <limit kind="ConcealedPungsOneSuit" off="true" />
+      <limit kind="LastTileOneDot" off="true" />
+      <limit kind="LooseTileFiveDots" off="true" />
+      <limit kind="HonoursOnly" when="rules.limitHands.honoursOnly &amp;&amp; all(hand.held, t, t.honour) &amp;&amp; (hand.sevenPairs || any(hand.readings, r, r.complete))" score="min(total.cap, 8000)" />
+      <limit kind="TerminalsOnly" score="min(total.cap, 8000)" />
+      <limit kind="AllGreen" when="rules.limitHands.allGreen &amp;&amp; all(hand.held, t, t.green) &amp;&amp; any(hand.readings, r, r.complete)" score="min(total.cap, 8000)" />
+      <limit kind="BigThreeDragons" when="rules.limitHands.bigThreeDragons &amp;&amp; any(hand.readings, r, r.complete &amp;&amp; count(r.sets, s, s.kind != Chow &amp;&amp; s.first.dragon) == 3)" score="min(total.cap, 8000)" />
+      <limit kind="BigFourWinds" score="min(total.cap, 8000)" />
+      <limit kind="FourKongs" score="min(total.cap, 8000)" />
+      <limit kind="ThirteenOrphans" score="min(total.cap, 8000)" />
+      <limit kind="LittleFourWinds" when="any(hand.readings, r, r.complete &amp;&amp; count(r.sets, s, s.kind != Chow &amp;&amp; s.first.wind) == 3 &amp;&amp; r.pair.wind)" score="min(total.cap, 8000)" />
+      <!-- A pung that a discard finished is open. -->
+      <limit kind="FourConcealedPungs" when="any(hand.readings, r, r.complete &amp;&amp; all(r.sets, s, s.kind != Chow &amp;&amp; s.concealed))" score="min(total.cap, 8000)" />
+      <!-- 1112345678999 of one suit and any tile of it, with no meld. -->
+      <limit kind="NineGates" when="any(hand.readings, r, r.complete) &amp;&amp; hand.openMelds == 0 &amp;&amp; hand.suits == 1 &amp;&amp; !hand.honours &amp;&amp; count(hand.held, t, t.valid) == 14 &amp;&amp; count(hand.held, t, t.rank == 1) &gt;= 3 &amp;&amp; count(hand.held, t, t.rank == 9) &gt;= 3 &amp;&amp; count(hand.held, t, t.rank == 2) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 3) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 4) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 5) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 6) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 7) &gt;= 1 &amp;&amp; count(hand.held, t, t.rank == 8) &gt;= 1" score="min(total.cap, 8000)" />
+      <!-- The first turn of a seat with no claim or kong made: East wins the hand it was dealt, another seat its first draw. -->
+      <limit kind="HeavenlyHand" when="hand.firstTurn &amp;&amp; hand.seatWindNumber == 0" score="min(total.cap, 8000)" />
+      <limit kind="EarthlyHand" when="hand.firstTurn &amp;&amp; hand.seatWindNumber != 0" score="min(total.cap, 8000)" />
+    </limits>
+    <!--
+      Base points. Without a yaku they are 0, and so no win. From 5 han the han alone pick the tier; below, fu times 2 to the power of
+      2 plus the han, up to the first tier. Fu round up to 10, those of seven pairs stay.
+    -->
+    <totals unit="han" raw="select(total.doubles == total.dora, 0, select(total.doubles >= 5, at(total.doubles, 0, 0, 0, 0, 0, 2000, 3000, 3000, 4000, 4000, 4000, 6000, 6000, 8000), min(select(total.points == 25, 25, (total.points + 9) / 10 * 10) * at(total.doubles, 4, 8, 16, 32, 64), 2000)))" />
+    <!-- The winner alone is paid. East pays and receives twice on a self-draw; a giver pays for the whole table, East's hand 6 times. -->
+    <payment amount="select(pay.payeeWins, select(pay.selfDraw, (pay.payeeScore * select(pay.payeeEast || pay.payerEast, 2, 1) + 99) / 100 * 100, select(pay.payerGaveWin, (pay.payeeScore * select(pay.payeeEast, 6, 4) + 99) / 100 * 100, 0)), 0)" />
+  </table>
+</rules>

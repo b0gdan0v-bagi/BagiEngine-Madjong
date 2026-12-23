@@ -61,6 +61,40 @@ namespace BECore::Mahjong {
             return false;
         }
 
+        /// Calls `report(group, row, context)` for each row of the groups in their order, the context made of `hand` and otherwise of
+        /// the default facts.
+        template <typename TReport>
+        void ForEachRow(const RuleSet& rules, const ScoreRuleTable& table, const ScoreHandFacts& hand, const TReport& report) {
+            const ScoreLinesFacts lines;
+            const ScoreSetFacts set;
+            const ScoreReadingFacts reading;
+            const ScoreTileFacts& tile = ScoreTileFactsOf(Tile{});
+            const auto contextOf = [&](ScoreGroup group) {
+                switch (ScoreScopeOf(group)) {
+                    case ScoreScope::Set:
+                        return MakeScoreSetContext(rules, hand, lines, set);
+                    case ScoreScope::Pair:
+                        return MakeScorePairContext(rules, hand, tile);
+                    case ScoreScope::Bonus:
+                        return MakeScoreBonusContext(rules, hand, lines, tile);
+                    case ScoreScope::Shape:
+                        return MakeScoreShapeContext(rules, hand, lines, reading);
+                    default:
+                        return MakeScoreHandContext(rules, hand, lines);
+                }
+            };
+            for (const ScoreGroup group : EnumUtils<ScoreGroup>::Values()) {
+                const Context context = contextOf(group);
+                for (const ScoreLineRow& row : table.Rows(group)) {
+                    report(group, row, context);
+                }
+            }
+        }
+
+        int DoublesOfRow(const ScoreLineRow& row, const Context& context) noexcept {
+            return eastl::clamp(row.doubles.value.Evaluate(context), 0, kMaxRuleDoubles);
+        }
+
         bool IsOneSuitLine(const ScoreLine& line) noexcept {
             return line.kind == ScoreKind::OneSuitWithHonours || line.kind == ScoreKind::OneSuitNoHonours;
         }
@@ -181,32 +215,12 @@ namespace BECore::Mahjong {
             return rows;
         }
         const ScoreHandFacts hand;
+        ForEachRow(rules, *table, hand, [&rows](ScoreGroup group, const ScoreLineRow& row, const Context& context) {
+            if (const int fan = DoublesOfRow(row, context); fan > 0) {
+                rows.push_back({group, row.kind, false, fan});
+            }
+        });
         const ScoreLinesFacts lines;
-        const ScoreSetFacts set;
-        const ScoreReadingFacts reading;
-        const ScoreTileFacts& tile = ScoreTileFactsOf(Tile{});
-        const auto contextOf = [&](ScoreGroup group) {
-            switch (ScoreScopeOf(group)) {
-                case ScoreScope::Set:
-                    return MakeScoreSetContext(rules, hand, lines, set);
-                case ScoreScope::Pair:
-                    return MakeScorePairContext(rules, hand, tile);
-                case ScoreScope::Bonus:
-                    return MakeScoreBonusContext(rules, hand, lines, tile);
-                case ScoreScope::Shape:
-                    return MakeScoreShapeContext(rules, hand, lines, reading);
-                default:
-                    return MakeScoreHandContext(rules, hand, lines);
-            }
-        };
-        for (const ScoreGroup group : EnumUtils<ScoreGroup>::Values()) {
-            const Context context = contextOf(group);
-            for (const ScoreLineRow& row : table->Rows(group)) {
-                if (const int fan = eastl::clamp(row.doubles.value.Evaluate(context), 0, kMaxRuleDoubles); fan > 0) {
-                    rows.push_back({group, row.kind, false, fan});
-                }
-            }
-        }
         // The limit rows read the cap of the totals the way `ScoreSeat` does.
         ScoreTotalFacts total;
         total.limit = limit;
@@ -220,6 +234,104 @@ namespace BECore::Mahjong {
             }
         }
         return rows;
+    }
+
+    Vector<YakuRow> YakuOf(const RuleSet& rules) {
+        Vector<YakuRow> yaku;
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        if (table == nullptr) {
+            return yaku;
+        }
+        const ScoreHandFacts closed;
+        ForEachRow(rules, *table, closed, [&yaku](ScoreGroup, const ScoreLineRow& row, const Context& context) { yaku.push_back({row.kind, DoublesOfRow(row, context), 0}); });
+        ScoreHandFacts open;
+        open.openMelds = 1;
+        size_t next = 0;
+        ForEachRow(rules, *table, open, [&yaku, &next](ScoreGroup, const ScoreLineRow& row, const Context& context) { yaku[next++].open = DoublesOfRow(row, context); });
+        yaku.erase(eastl::remove_if(yaku.begin(), yaku.end(), [](const YakuRow& row) { return row.closed == 0; }), yaku.end());
+        return yaku;
+    }
+
+    Vector<ScoreKind> LimitRowsOf(const RuleSet& rules) {
+        Vector<ScoreKind> kinds;
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        if (table == nullptr) {
+            return kinds;
+        }
+        for (const ScoreLimitRow& row : table->limits) {
+            const bool switched = row.kind >= ScoreKind::ConcealedPungsOneSuit && row.kind <= ScoreKind::LooseTileFiveDots;
+            if (!switched || IsLimitHandOn(rules.limitHands, row.kind)) {
+                kinds.push_back(row.kind);
+            }
+        }
+        return kinds;
+    }
+
+    bool CountsUraDora(const RuleSet& rules) noexcept {
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        if (table == nullptr) {
+            return false;
+        }
+        ScoreHandFacts hand;
+        hand.won = true;
+        hand.callingDeclared = true;
+        hand.uraDora = 1;
+        bool counts = false;
+        ForEachRow(rules, *table, hand,
+                   [&counts](ScoreGroup, const ScoreLineRow& row, const Context& context) { counts = counts || (row.kind == ScoreKind::UraDora && DoublesOfRow(row, context) > 0); });
+        return counts;
+    }
+
+    DoraIndicators RevealedUraIndicators(const HandModel& hand) noexcept {
+        const Optional<HandResult>& result = hand.Result();
+        if (hand.GetPhase() != Phase::Finished || !result || result->kind != ResultKind::Win) {
+            return {};
+        }
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            if ((result->winner == seat || result->alsoWon[seat]) && hand.GetHand(seat).callingDeclared) {
+                return CountsUraDora(hand.GetSettings().rules) ? hand.UraIndicators() : DoraIndicators{};
+            }
+        }
+        return {};
+    }
+
+    Tile ShownKongTile(const HandModel& hand, const HandMove& move) noexcept {
+        if (move.kind != MoveKind::ConcealedKong || !hand.GetSettings().rules.shownConcealedKong || !IsSeat(move.seat)) {
+            return {};
+        }
+        const Vector<Meld>& melds = hand.GetHand(move.seat).melds;
+        return move.meld >= 0 && move.meld < static_cast<int>(melds.size()) ? melds[static_cast<size_t>(move.meld)].first : Tile{};
+    }
+
+    int LinePointsOf(const RuleSet& rules, ScoreKind kind) noexcept {
+        const ScoreRuleTable* table = ScoreTableOf(rules);
+        if (table == nullptr) {
+            return 0;
+        }
+        int points = 0;
+        const ScoreHandFacts hand;
+        ForEachRow(rules, *table, hand, [kind, &points](ScoreGroup, const ScoreLineRow& row, const Context& context) {
+            if (row.kind == kind && points == 0) {
+                points = ClampLinePoints(row.points.value.Evaluate(context));
+            }
+        });
+        return points;
+    }
+
+    Vector<LimitTier> LimitTiersOf(const RuleSet& rules, int limit) {
+        Vector<LimitTier> tiers;
+        // More fu than any hand has: the limits start where this many and the fewest come to the same
+        constexpr int kManyFu = kMaxRulePoints;
+        for (int han = 1; han <= kMostFan; ++han) {
+            const int base = TotalsOf(rules.points.win, han, limit, rules).score;
+            if (tiers.empty() && (base == 0 || base != TotalsOf(kManyFu, han, limit, rules).score)) {
+                continue;
+            }
+            if (tiers.empty() || base != tiers.back().base) {
+                tiers.push_back({han, base});
+            }
+        }
+        return tiers;
     }
 
     int MinimumFanOf(const RuleSet& rules, int limit) noexcept {
@@ -279,6 +391,10 @@ namespace BECore::Mahjong {
             }
         }
         return CapFanOf(rules, limit);
+    }
+
+    CallingName CallingNameOf(const RuleSet& rules) noexcept {
+        return rules.callingStake > 0 ? CallingName::Riichi : CallingName::ReadyHand;
     }
 
     bool IsCallingOptional(const RuleSet& rules) noexcept {

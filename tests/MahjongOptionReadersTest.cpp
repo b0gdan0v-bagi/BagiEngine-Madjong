@@ -2,6 +2,7 @@
 #include <Mahjong/MahjongOptions.h>
 #include <gtest/gtest.h>
 #include <tests/MahjongJsonTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 
 /** The readers of the options of `reset`, `set_state` and the room's `Start` (`MahjongOptions.h`), each alone. */
 namespace BECore::Mahjong::Tests {
@@ -96,16 +97,25 @@ namespace BECore::Mahjong::Tests {
 
     TEST(MahjongOptionReadersTest, HandsAreEightOrSixteenUnderTheKeyOfTheCaller) {
         int hands = kFullMatchHands;
-        EXPECT_TRUE(ReadHandsOption(Parse("{}"), "hands", "hands", hands));
+        EXPECT_TRUE(ReadHandsOption(Parse("{}"), "hands", "hands", RuleSet{}, hands));
         EXPECT_EQ(hands, kFullMatchHands);
-        EXPECT_TRUE(ReadHandsOption(Parse("{\"hands\":8}"), "hands", "hands", hands));
+        EXPECT_TRUE(ReadHandsOption(Parse("{\"hands\":8}"), "hands", "hands", RuleSet{}, hands));
         EXPECT_EQ(hands, kShortMatchHands);
-        EXPECT_TRUE(ReadHandsOption(Parse("{\"handsPerMatch\":16}"), "handsPerMatch", "settings.handsPerMatch", hands));
+        EXPECT_TRUE(ReadHandsOption(Parse("{\"handsPerMatch\":16}"), "handsPerMatch", "settings.handsPerMatch", RuleSet{}, hands));
         EXPECT_EQ(hands, kFullMatchHands);
-        ExpectRefused(ReadHandsOption(Parse("{\"hands\":12}"), "hands", "hands", hands), "'hands' has to be 8 or 16");
-        ExpectRefused(ReadHandsOption(Parse("{\"handsPerMatch\":\"8\"}"), "handsPerMatch", "settings.handsPerMatch", hands), "'settings.handsPerMatch' has to be 8 or 16");
-        ExpectRefused(ReadHandsOption(Parse("{\"hands\":9223372036854775808}"), "hands", "hands", hands), "'hands' has to be 8 or 16");
+        ExpectRefused(ReadHandsOption(Parse("{\"hands\":12}"), "hands", "hands", RuleSet{}, hands), "'hands' has to be 8 or 16");
+        ExpectRefused(ReadHandsOption(Parse("{\"handsPerMatch\":\"8\"}"), "handsPerMatch", "settings.handsPerMatch", RuleSet{}, hands), "'settings.handsPerMatch' has to be 8 or 16");
+        ExpectRefused(ReadHandsOption(Parse("{\"hands\":9223372036854775808}"), "hands", "hands", RuleSet{}, hands), "'hands' has to be 8 or 16");
         EXPECT_EQ(hands, kFullMatchHands);
+    }
+
+    TEST(MahjongOptionReadersTest, HandsAreThoseOfTheRules) {
+        const RuleSet& riichi = RiichiPreset().rules;
+        int hands = kFullMatchHands;
+        EXPECT_TRUE(ReadHandsOption(Parse("{\"hands\":4}"), "hands", "hands", riichi, hands));
+        EXPECT_EQ(hands, 4);
+        ExpectRefused(ReadHandsOption(Parse("{\"hands\":16}"), "hands", "hands", riichi, hands), "'hands' has to be 4 or 8");
+        EXPECT_EQ(hands, 4);
     }
 
     TEST(MahjongOptionReadersTest, ABooleanRuleIsTrueOrFalse) {
@@ -133,7 +143,7 @@ namespace BECore::Mahjong::Tests {
         ExpectRefused(ReadLevelOption(Parse("{\"level\":null}"), level), Format("'level' has to be {}", LevelRangeText().c_str()).c_str());
         ExpectRefused(ReadLevelOptions(Parse("{\"level\":null}"), levels), Format("'level' has to be {}", LevelRangeText().c_str()).c_str());
         ExpectRefused(ReadLevelOptions(Parse("{\"levels\":null}"), levels), Format("'levels' has to be an array of {} integers, each {}", kSeatCount, LevelRangeText().c_str()).c_str());
-        ExpectRefused(ReadHandsOption(Parse("{\"hands\":null}"), "hands", "hands", hands), "'hands' has to be 8 or 16");
+        ExpectRefused(ReadHandsOption(Parse("{\"hands\":null}"), "hands", "hands", RuleSet{}, hands), "'hands' has to be 8 or 16");
         ExpectRefused(ReadBoolOption(Parse("{\"flowers\":null}"), "flowers", "flowers", flowers), "'flowers' has to be true or false");
         EXPECT_EQ(seats, kDefaultSeatSetup);
         EXPECT_EQ(levels, UniformLevels(kDefaultLevel));

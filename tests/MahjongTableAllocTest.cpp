@@ -645,7 +645,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
         _game->OpenRules();
         const MahjongHudComponent& hud = Require(MahjongHudComponent::GetActive());
-        for (int page = 0; page < RulesPageCount(); ++page) {
+        for (int page = 0; page < RulesPageCount(_game->GetMatch().GetSettings()); ++page) {
             SCOPED_TRACE(page);
             Draw();  // the screen takes the actions of its pager once it is published
             ASSERT_EQ(hud.CurrentRulesPage(), page);

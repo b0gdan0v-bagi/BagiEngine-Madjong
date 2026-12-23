@@ -37,13 +37,15 @@ namespace BECore::Mahjong {
      *
      * - `Discard`: `chosen` is the advised kind, `equalChoices` the number of other kinds with its shanten and acceptance (the keep
      *   value, and then chance, settles those), `alternatives` the next entries of `RateDiscards` that are not the advised kind.
-     * - `Declare` / `KeepWaiting`: the options are the discards `WaitingDiscards` lists, best first (the most unseen winning copies, then
-     *   the lowest keep value); `equalChoices` counts the others with the same copies; `waits` are the winning tiles of the 13 that stay.
+     * - `Declare` / `KeepWaiting`: the options are the discards `WaitingDiscards` lists, best first (the highest `WaitRank`, then the
+     *   lowest keep value); `equalChoices` counts the others of the same rank; `waits` are the winning tiles of the 13 that stay.
      *   A winning tile and its copies are counted as the profile's `waitsReachMinimum` says (`WaitReach.h`), in every option.
      * - `Kong`: `shantenBefore` and `kongAcceptanceBefore` are those of the best discard of the hand as it is, `kongShantenAfter` and
      *   `kongAcceptanceAfter` those of the hand without the kong (`RateKong`); `chosen.tile` is the kong's tile, the other numbers of
      *   `chosen` and `alternatives` are not used.
-     * - `DeclareWin`: only the step.
+     * - `Fold`: as `Discard`, the options in the order of `RateFoldDiscards`; `equalChoices` counts the others of the same danger,
+     *   shanten and acceptance.
+     * - `DeclareWin` / `Abort`: only the step.
      *
      * `declaredOpponents` counts the opponents whose calling hand is declared (0: the `danger` of every option is `Safe` and means nothing);
      * `readDanger` is the knob of the profile the advice was made with, so whether the danger was part of the order (`TurnOption::danger`
@@ -70,6 +72,7 @@ namespace BECore::Mahjong {
      * - `Claim`: `chosen` is the advised claim; `alternatives` the other listed claims, the acceptable ones first (best first by
      *   `IsBetterClaim`), then the unacceptable ones, at most `kExplainAlternatives`.
      * - `NoGain`: `chosen` is empty (the advice is `Pass`); `alternatives` the best listed claims, all unacceptable.
+     * - `Fold`: `chosen` is empty (the advice is `Pass`); `alternatives` the listed claims as `Claim` orders them.
      * - `WaitingHand`: `waits` are the winning tiles of the held tiles.
      * - `WaitingKong` / `WaitingPass`: `waits` as for `WaitingHand`, `waitingKong` the two values; the kong is `chosen` (taken) or the
      *   one alternative (passed).

@@ -24,7 +24,8 @@ namespace BECore::Mahjong {
             return table.phase != SessionPhase::Playing && table.result.has_value();
         }
 
-        /// After the hand all four seats' melds are public; while it is played another seat's concealed kongs are hidden.
+        /// After the hand all four seats' melds are public; while it is played another seat's concealed kongs are face down unless the
+        /// rules lay them open.
         void MeldsOf(const OnlineTable& table, Seat seat, Vector<Meld>& out) {
             out.clear();
             const size_t index = static_cast<size_t>(seat);
@@ -38,11 +39,53 @@ namespace BECore::Mahjong {
             for (const Meld& meld : shown.melds) {
                 out.push_back(Normalized(meld));
             }
-            if (seat != table.seat) {
-                for (int kong = 0; kong < Bounded(shown.concealedKongs, kViewMaxMelds); ++kong) {
-                    out.push_back(MakeHiddenKong());
+            if (seat == table.seat) {
+                return;
+            }
+            // After the open melds either way, so that a `HandMove::meld` of a kong stays where the tracker says.
+            if (!shown.shownKongs.empty()) {
+                for (const Meld& meld : shown.shownKongs) {
+                    out.push_back(Normalized(meld));
+                }
+                return;
+            }
+            for (int kong = 0; kong < Bounded(shown.concealedKongs, kViewMaxMelds); ++kong) {
+                out.push_back(MakeHiddenKong());
+            }
+        }
+
+        /// What `PlayerHand::discardedKinds` holds under furiten, from public data: the pile and the discards that open melds claimed.
+        void FillDiscardedKinds(HandState& hand) {
+            for (PlayerHand& tiles : hand.hands) {
+                tiles.discardedKinds = {};
+            }
+            if (!hand.settings.rules.furiten) {
+                return;
+            }
+            const auto count = [&hand](Seat seat, Tile tile) {
+                if (IsSeat(seat) && tile.IsPlayable()) {
+                    ++hand.hands[static_cast<size_t>(seat)].discardedKinds[tile.Id()];
+                }
+            };
+            for (const DiscardEntry& entry : hand.discards) {
+                count(entry.seat, entry.tile);
+            }
+            for (const PlayerHand& tiles : hand.hands) {
+                for (const Meld& meld : tiles.melds) {
+                    if (meld.fromDiscard) {
+                        count(meld.from, meld.claimed);
+                    }
                 }
             }
+        }
+
+        /// How the finished hand of `result` ended, as much of the settlement as the match moves on by.
+        void FillOutcome(const OnlineResult& result, HandSettlement& out) {
+            out.kind = result.kind;
+            out.winner = result.winner;
+            out.alsoWon = result.alsoWon;
+            out.draw = result.draw;
+            out.waiting = result.waiting;
         }
 
         int TilesOutsideTheWall(const DisplayState& state, const OnlineTable& table) {
@@ -123,10 +166,19 @@ namespace BECore::Mahjong {
             MeldsOf(table, seat, tiles.melds);
             tiles.callingDeclared = shown.calling;
             tiles.discardCount = Bounded(shown.discardCount, kViewMaxPile);
-            tiles.callingAtDiscardCount = tiles.discardCount;
+            // A void declaration reads as one made with the last discard (`IsStakeVoided`), so it has no stick.
+            const bool voided = over && table.result->voidedStake == seat;
+            tiles.callingAtDiscardCount = voided ? eastl::max(0, tiles.discardCount - 1) : tiles.discardCount;
+            // All the viewer is told of furiten; with it `IsFuriten` says what the server does, also without the drawn tile.
+            tiles.passedWin = seat == table.seat && table.furiten;
+            const int stake = hand.settings.rules.callingStake;
+            hand.shortOfStake[index] = stake > 0 && shown.score < stake;
         }
+        hand.honba = table.honba;
+        hand.tableStakes = table.tableStakes;
 
         hand.discards.assign(table.discards.begin(), table.discards.end());
+        FillDiscardedKinds(hand);
         hand.phase = over || table.phase != SessionPhase::Playing ? Phase::Finished : table.turn.phase;
         hand.current = hand.phase == Phase::Finished ? table.east : table.turn.current;
         hand.drawnTile = Tile{};
@@ -152,18 +204,36 @@ namespace BECore::Mahjong {
         hand.lastWindow.reset();
         hand.windowSerial = 0;
 
+        const WallShape shape = WallShapeOf(hand.settings.rules);
         const int live = Bounded(table.wall, kViewMaxPile);
         const int setSize = static_cast<int>(hand.settings.flowers ? kTileSetSizeWithBonus : kTileSetSize);
-        const int reserve = eastl::clamp(setSize - TilesOutsideTheWall(out, table) - live - static_cast<int>(kDeadWallTiles), 0, static_cast<int>(kLooseTiles));
+        const int reserve = eastl::clamp(setSize - TilesOutsideTheWall(out, table) - live - static_cast<int>(shape.dead), 0, static_cast<int>(shape.reserve));
         hand.live.assign(static_cast<size_t>(live), Tile{});
         hand.loose.assign(static_cast<size_t>(reserve), Tile{});
-        hand.dead.assign(kDeadWallTiles, Tile{});
+        hand.dead.assign(shape.dead, Tile{});
+        // The dead wall of the rules with indicators holds them first and the ura under them (`kDoraWallShape`).
+        hand.openIndicators = static_cast<int>(table.doraIndicators.size());
+        hand.pendingIndicators = 0;
+        const auto lay = [&hand](const DoraIndicators& indicators, size_t first) {
+            for (size_t i = 0; i < indicators.size() && first + i < hand.dead.size(); ++i) {
+                hand.dead[first + i] = indicators[i];
+            }
+        };
+        lay(table.doraIndicators, 0);
+        if (over) {
+            lay(table.result->uraIndicators, kMostDoraIndicators);
+        }
 
         out.settings = hand.settings;
         out.matchOver = table.phase == SessionPhase::MatchOver;
         out.handsPlayed = table.handsPlayed;
         // After the last hand `Match::East()` is the dealer of the hand that would come next, the view's `east` the last hand's.
-        out.east = out.matchOver && over ? NextProgress(MatchProgress{table.handsPlayed, table.east}, table.result->kind, table.result->winner, hand.settings).east : table.east;
+        out.east = table.east;
+        if (out.matchOver && over) {
+            HandSettlement last;
+            FillOutcome(*table.result, last);
+            out.east = NextProgress(MatchProgress{table.handsPlayed, table.east}, last, hand.settings).east;
+        }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const size_t index = static_cast<size_t>(seat);
             const OnlineLobbySeat& lobbySeat = lobby.seats[index];
@@ -185,6 +255,11 @@ namespace BECore::Mahjong {
     void SettlementOf(const OnlineTable& table, HandSettlement& out) {
         out.kind = ResultKind::Drawn;
         out.winner = kNoSeat;
+        out.alsoWon = {};
+        out.draw = DrawnKind::Exhaustive;
+        out.waiting = {};
+        out.nagashi = {};
+        out.stakesLeft = 0;
         out.east = table.east;
         out.roundWind = table.roundWind;
         out.scores = {};
@@ -196,14 +271,13 @@ namespace BECore::Mahjong {
             return;
         }
         const OnlineResult& result = *table.result;
-        out.kind = result.kind;
-        out.winner = result.winner;
+        FillOutcome(result, out);
+        out.nagashi = result.nagashi;
+        out.stakesLeft = result.stakesLeft;
         out.scores = result.scores;
         out.deltas = result.deltas;
-        if (result.kind == ResultKind::Win && IsSeat(result.winner)) {
-            ScoreBreakdown& winner = out.breakdowns[static_cast<size_t>(result.winner)];
-            winner = result.breakdown;
-        }
+        // The reader leaves the other seats' empty.
+        out.breakdowns = result.breakdowns;
     }
 
     HandSettlement SettlementOf(const OnlineTable& table) {
@@ -218,7 +292,7 @@ namespace BECore::Mahjong {
     }
 
     TableKey KeyOf(const OnlineTable& table) {
-        return TableKey{true, table.handsPlayed, table.east, table.seat, table.version, table.phase, table.wall};
+        return TableKey{true, table.handsPlayed, table.east, table.seat, table.version, table.phase, table.wall, table.honba};
     }
 
     bool IsAnotherTable(const TableKey& before, const TableKey& now) {
@@ -227,7 +301,9 @@ namespace BECore::Mahjong {
         }
         // The settlement of the last hand counts it (`handsPlayed` moves) and leaves the same hand on show.
         const bool matchEnded = before.phase == SessionPhase::HandOver && now.phase == SessionPhase::MatchOver && before.handsPlayed + 1 == now.handsPlayed;
-        if ((before.handsPlayed != now.handsPlayed && !matchEnded) || before.east != now.east || before.seat != now.seat || now.version < before.version || now.wall > before.wall) {
+        // A dealer that repeats keeps the count and the seat of East; under honba its next hand has one more, or none again.
+        if ((before.handsPlayed != now.handsPlayed && !matchEnded) || before.east != now.east || before.honba != now.honba || before.seat != now.seat || now.version < before.version ||
+            now.wall > before.wall) {
             return true;
         }
         return before.phase != SessionPhase::Playing && now.phase == SessionPhase::Playing;
@@ -361,10 +437,11 @@ namespace BECore::Mahjong {
             const size_t index = static_cast<size_t>(seat);
             SeatChange& change = changes[index];
             for (const size_t meld : change.upgraded) {
+                const Meld& grown = now.open[index][meld];
                 HandMove move;
                 move.kind = MoveKind::UpgradeKong;
                 move.seat = seat;
-                move.tile = now.open[index][meld].first;
+                move.tile = grown.red && !before.open[index][meld].red ? Tile::RedFive(grown.first.Suit()) : grown.first;
                 move.meld = indexOf(openAt[index], meld);
                 _step.push_back(move);
             }

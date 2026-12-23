@@ -74,7 +74,7 @@ namespace BECore::Mahjong {
         facts.terminal = tile.IsTerminal();
         facts.simple = tile.IsSimple();
         facts.valueTile = values.Contains(tile);
-        facts.held = view.own.CountConcealed(tile);
+        facts.held = view.own.CountKind(tile);
         facts.unseen = UnseenCopies(view, tile);
         for (const PublicSeat& seat : view.seats) {
             facts.discarded += seat.discardedKinds[tile.Id()];

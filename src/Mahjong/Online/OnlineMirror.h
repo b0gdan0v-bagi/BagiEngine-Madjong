@@ -36,15 +36,18 @@ namespace BECore::Mahjong {
      * @brief Turns the table of a view and the lobby into the arguments of the display copies, written over @p out. A display model
      *        is read, never played or scored (`src/Mahjong/Online/CLAUDE.md`, "The display copy").
      *
-     * - **Real:** the own tiles and melds, the open melds, bonus tiles, the pile, winds, scores, the turn, and once the hand is over
-     *   the four hands of `result` and the result.
-     * - **Invalid tiles:** the concealed tiles of the other seats, their concealed kongs (a `Kong` meld, `concealed`, after the open
-     *   melds), the live wall, the loose reserve and the dead wall. The reserve is derived from the tile count, so
-     *   `GetWall().Remaining()` equals the real model's.
+     * - **Real:** the own tiles and melds, the open melds, bonus tiles, the pile, winds, scores, the turn, the dora indicators,
+     *   honba and stakes, the concealed kongs that lie open, and once the hand is over the four hands of `result`, the ura
+     *   indicators it names and the result.
+     * - **Derived:** under furiten, what each seat discarded (the pile and the claimed tiles) and the viewer's `passedWin` from the
+     *   view's `furiten`; who is short of the stake, from the scores.
+     * - **Invalid tiles:** the concealed tiles of the other seats, their concealed kongs that lie face down (a `Kong` meld,
+     *   `concealed`, after the open melds), the live wall, the loose reserve and the rest of the dead wall. The reserve is derived from
+     *   the tile count and the wall has the shape of the rules (`WallShapeOf`), so `GetWall().Remaining()` equals the real model's.
      * - **Claim window:** the own seat is `Waiting` when it has a claim or a pass among `actions`, else `Passed`; the other seats are
      *   `Passed` (a view does not say what they decided).
      * - **Not in the view, left empty:** the drawn tile, the levels, the win's breakdown (`SettlementOf` has the server's), and
-     *   `callingAtDiscardCount` (set to `discardCount`, never "the first hand").
+     *   `callingAtDiscardCount` (set to `discardCount`; one less for a void declaration).
      * - **Seats:** a lobby seat of a person (also one that is away) is a `Person`, the others are computers. The actor is the viewer
      *   when it has actions, else the seat the hand waits for.
      */
@@ -54,11 +57,12 @@ namespace BECore::Mahjong {
     [[nodiscard]] DisplayState MakeDisplayState(const OnlineTable& table, const OnlineLobby& lobby);
 
     /**
-     * @brief The settlement of the finished hand of @p table as the server scored it, written over @p out: the kind, winner, dealer, round
-     *        wind, `scores`, `deltas` and the winner's breakdown. The other seats' breakdowns are empty (the score table reads the winner's).
+     * @brief The settlement of the finished hand of @p table as the server scored it, written over @p out: the kind, winners, dealer,
+     *        round wind, `scores`, `deltas`, what a drawn hand tells, the stakes left and the winners' breakdowns. The other seats'
+     *        breakdowns are empty (the score table reads the winners').
      *
      * A display hand cannot be scored (it lacks the other hands and what the room's rules read), so the screen of a room takes this
-     * instead of `SettleHand` (`src/Mahjong/Online/CLAUDE.md`). A table with no result gives a drawn hand with no payments. The winner's
+     * instead of `SettleHand` (`src/Mahjong/Online/CLAUDE.md`). A table with no result gives a drawn hand with no payments. The winners'
      * lines are assigned into the list @p out already has, so a caller that keeps @p out allocates nothing once it has grown.
      */
     void SettlementOf(const OnlineTable& table, HandSettlement& out);
@@ -83,6 +87,7 @@ namespace BECore::Mahjong {
         SessionPhase phase = SessionPhase::Playing;
         /// The live wall only shrinks inside a hand: a bigger one is another hand (a replayed drawn hand keeps `handsPlayed`).
         int wall = 0;
+        int honba = 0;
     };
 
     [[nodiscard]] TableKey KeyOf(const OnlineTable& table);

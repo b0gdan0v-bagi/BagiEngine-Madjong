@@ -126,7 +126,8 @@ namespace BECore::Mahjong::Arena {
             text.append(Format("Rule effects: seeds {} .. {} ({} seeds, one hand a seed under each of the rules), {} on all four seats\n", result.first, last, result.count, result.player));
             text.append(Format("A {}\n", Tools::RulesReportLine(result.a.settings)));
             text.append(Format("B {}\n", Tools::RulesReportLine(result.b.settings)));
-            text.append(result.paired ? "same walls: paired\n" : "different tile sets: unpaired\n");
+            const bool sameTiles = result.a.settings.flowers == result.b.settings.flowers;
+            text.append(result.paired ? "same walls: paired\n" : sameTiles ? "different walls: unpaired\n" : "different tile sets: unpaired\n");
             if (result.count < static_cast<int>(kMinSeedsForInterval)) {
                 text.append(Format("{} seed: no interval (it needs at least {} seeds)\n", result.count, kMinSeedsForInterval));
             } else {

@@ -50,14 +50,14 @@ namespace BECore::Mahjong {
         return kDangerMark;
     }
 
-    StringView DangerHoverKey(DangerMark mark) noexcept {
+    StringView DangerHoverKey(DangerMark mark, CallingName calling) noexcept {
         switch (mark) {
             case DangerMark::Safe:
                 return "hints.hover.safe";
             case DangerMark::Risky:
                 return "hints.hover.risky";
             case DangerMark::Dangerous:
-                return "hints.hover.dangerous";
+                return calling == CallingName::Riichi ? "hints.hover.dangerous.riichi" : "hints.hover.dangerous";
             case DangerMark::None:
                 break;
         }

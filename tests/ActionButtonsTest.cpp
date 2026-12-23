@@ -54,7 +54,8 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(found.has_value()) << spec.element;
             EXPECT_EQ(*found, kind) << spec.element;
         }
-        EXPECT_FALSE(ButtonOf("MahjongClaimChow", "3").has_value());
+        EXPECT_FALSE(ButtonOf("MahjongClaimChow", "5").has_value());
+        EXPECT_FALSE(ButtonOf("MahjongClaimPung", "0").has_value());
         EXPECT_FALSE(ButtonOf("MahjongClaimChow", "").has_value());
         EXPECT_FALSE(ButtonOf("MahjongWin", "1").has_value());
         EXPECT_FALSE(ButtonOf("Match3Reset", "").has_value());
@@ -87,8 +88,8 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_EQ(hint.find('{'), String::npos) << where << ": a hint has no placeholder";
             });
         }
-        // The three chows explain themselves alike and so do the three concealed kongs; every other sentence is its own
-        EXPECT_EQ(hintKeys.size(), static_cast<size_t>(kButtonCount - (kChowButtons - 1) - (kConcealedKongButtons - 1)));
+        // The buttons of one sort explain themselves alike; every other sentence is its own
+        EXPECT_EQ(hintKeys.size(), static_cast<size_t>(kButtonCount - (kPungButtons - 1) - (kChowButtons - 1) - (kConcealedKongButtons - 1) - (kUpgradeKongButtons - 1)));
         EXPECT_EQ(HintKey(ButtonKind::ClaimChow0, RuleSet{}), HintKey(ButtonKind::ClaimChow2, RuleSet{}));
         EXPECT_EQ(HintKey(ButtonKind::ConcealedKong0, RuleSet{}), HintKey(ButtonKind::ConcealedKong2, RuleSet{}));
         EXPECT_NE(HintKey(ButtonKind::Win, RuleSet{}), HintKey(ButtonKind::ClaimMahjong, RuleSet{}));
@@ -299,18 +300,78 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow2), (Vector<String>{"7s", "8s", "9s"}));
     }
 
-    TEST(ActionButtonsTest, AFourthChowIsDroppedAndAFourthConcealedKongToo) {
-        // The rules never list more (a tile has three sequences, fourteen tiles hold three fours); a longer list must not write outside
-        // the table
-        const ActionButtons chows =
-            MakeActionButtons(Claims({{ClaimKind::Chow, T("1p")}, {ClaimKind::Chow, T("2p")}, {ClaimKind::Chow, T("3p")}, {ClaimKind::Chow, T("4p")}}), std::nullopt, RuleSet{});
-        EXPECT_EQ(Pictured(chows, ButtonKind::ClaimChow2), (Vector<String>{"3p", "4p", "5p"}));
-        EXPECT_EQ(Shown(chows), (Vector<ButtonKind>{ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2, ButtonKind::Pass}));
+    TEST(ActionButtonsTest, AChowOrAKongPastTheButtonsOfItsSortIsDropped) {
+        // The rules never list more (`kChowButtons`, fourteen tiles hold three fours); a longer list must not write outside the table
+        const ActionButtons chows = MakeActionButtons(
+            Claims({{ClaimKind::Chow, T("1p")}, {ClaimKind::Chow, T("2p")}, {ClaimKind::Chow, T("3p")}, {ClaimKind::Chow, T("4p")}, {ClaimKind::Chow, T("5p")}, {ClaimKind::Chow, T("6p")}}),
+            std::nullopt, RuleSet{});
+        EXPECT_EQ(Pictured(chows, ButtonKind::ClaimChow4), (Vector<String>{"5p", "6p", "7p"}));
+        EXPECT_EQ(Shown(chows), (Vector<ButtonKind>{ButtonKind::ClaimChow0, ButtonKind::ClaimChow1, ButtonKind::ClaimChow2, ButtonKind::ClaimChow3, ButtonKind::ClaimChow4, ButtonKind::Pass}));
 
         const ActionButtons kongs = MakeActionButtons(
             {HandAction::MakeConcealedKong(T("1p")), HandAction::MakeConcealedKong(T("2p")), HandAction::MakeConcealedKong(T("3p")), HandAction::MakeConcealedKong(T("4p"))}, std::nullopt, RuleSet{});
         EXPECT_EQ(Pictured(kongs, ButtonKind::ConcealedKong2), Vector<String>{"3p"});
         EXPECT_EQ(Shown(kongs), (Vector<ButtonKind>{ButtonKind::ConcealedKong0, ButtonKind::ConcealedKong1, ButtonKind::ConcealedKong2}));
+    }
+
+    TEST(ActionButtonsTest, TwoAndThreeAddedKongsAreAsManyButtonsEachPerformingItsOwn) {
+        const Vector<HandAction> list{HandAction::MakeUpgradeKong(T("Ew")), HandAction::MakeUpgradeKong(Tile::RedFive(TileSuit::Dots)), HandAction::MakeUpgradeKong(T("9m")),
+                                      HandAction::MakeUpgradeKong(T("1s"))};
+
+        const ActionButtons buttons = MakeActionButtons(list, std::nullopt, RuleSet{});
+
+        EXPECT_EQ(Shown(buttons), (Vector<ButtonKind>{ButtonKind::UpgradeKong, ButtonKind::UpgradeKong1, ButtonKind::UpgradeKong2}));
+        EXPECT_EQ(buttons[ButtonKind::UpgradeKong].action, list[0]);
+        EXPECT_EQ(buttons[ButtonKind::UpgradeKong1].action, list[1]);
+        EXPECT_EQ(buttons[ButtonKind::UpgradeKong2].action, list[2]);
+        EXPECT_EQ(Pictured(buttons, ButtonKind::UpgradeKong1), Vector<String>{"0p"});
+    }
+
+    TEST(ActionButtonsTest, AClaimThatTakesTheRedFivePicturesItAndSoDoesARedDiscard) {
+        const Vector<HandAction> takes{HandAction::MakeClaim(ClaimKind::Kong, Tile{}, true),  HandAction::MakeClaim(ClaimKind::Pung, Tile{}, true), HandAction::MakeClaim(ClaimKind::Pung),
+                                       HandAction::MakeClaim(ClaimKind::Chow, T("4p"), true), HandAction::MakeClaim(ClaimKind::Chow, T("4p")),      HandAction::MakePass()};
+
+        const ActionButtons buttons = MakeActionButtons(takes, T("6p"), RuleSet{});
+
+        EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow0), (Vector<String>{"4p", "0p", "6p"}));
+        EXPECT_EQ(Pictured(buttons, ButtonKind::ClaimChow1), (Vector<String>{"4p", "5p", "6p"}));
+        const ChowTakes red = ChowTilesTaken(buttons, T("6p"), ButtonKind::ClaimChow0);
+        ASSERT_EQ(red.count, 2);
+        EXPECT_EQ(red.tiles[1], Tile::RedFive(TileSuit::Dots));
+
+        const ActionButtons pung = MakeActionButtons(takes, T("5p"), RuleSet{});
+        EXPECT_EQ(Pictured(pung, ButtonKind::ClaimPung), Vector<String>{"0p"});
+        EXPECT_EQ(Pictured(pung, ButtonKind::ClaimPung1), Vector<String>{"5p"});
+        EXPECT_EQ(Pictured(pung, ButtonKind::ClaimKong), Vector<String>{"0p"});
+
+        // A red discard shows in the sequence it completes
+        const ActionButtons discard = MakeActionButtons(Claims({{ClaimKind::Chow, T("4p")}}), Tile::RedFive(TileSuit::Dots), RuleSet{});
+        EXPECT_EQ(Pictured(discard, ButtonKind::ClaimChow0), (Vector<String>{"4p", "0p", "6p"}));
+    }
+
+    TEST(ActionButtonsTest, DeclareIsRiichiWhereItCostsABet) {
+        RuleSet riichi;
+        riichi.callingStake = 1000;
+        EXPECT_EQ(WordKey(ButtonKind::Declare, RuleSet{}), StringView(SpecOf(ButtonKind::Declare).wordKey));
+        for (int i = 0; i < kButtonCount; ++i) {
+            const ButtonKind kind = static_cast<ButtonKind>(i);
+            EXPECT_EQ(WordKey(kind, riichi) != WordKey(kind, RuleSet{}), kind == ButtonKind::Declare) << SpecOf(kind).element;
+            EXPECT_EQ(HintKey(kind, riichi) != HintKey(kind, RuleSet{}), kind == ButtonKind::Declare) << SpecOf(kind).element;
+        }
+
+        UIStrings strings;
+        ASSERT_TRUE(LoadShippedStrings(strings).empty());
+        ForEachLanguage(strings, [&](PoolString language) {
+            const String hint = HintOf(strings, ButtonKind::Declare, riichi);
+            EXPECT_NE(hint.find("1000"), String::npos) << language.ToStringView().data() << ": the sentence says the bet";
+            EXPECT_EQ(hint.find('{'), String::npos) << language.ToStringView().data();
+            EXPECT_LE(Utf8::CountCodePoints(hint), kMaxHintLength) << language.ToStringView().data();
+            EXPECT_NE(WordOf(strings, ButtonKind::Declare, riichi), WordOf(strings, ButtonKind::Declare)) << language.ToStringView().data();
+        });
+        ASSERT_TRUE(strings.SetLanguage("en"_intern));
+        EXPECT_EQ(WordOf(strings, ButtonKind::Declare, riichi), String("Riichi"));
+        ASSERT_TRUE(strings.SetLanguage("ru"_intern));
+        EXPECT_EQ(WordOf(strings, ButtonKind::Declare, riichi), String("Риичи"));
     }
 
     TEST(ActionButtonsTest, TheButtonsOfARealClaimWindowAreItsLegalClaimsAndPass) {

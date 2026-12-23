@@ -188,6 +188,12 @@ namespace BECore::Mahjong::Tests {
                 keys.insert(Format("button.{}", EnumUtils<ButtonKind>::ToString(kind)));
                 keys.insert(String(HintKey(kind, RuleSet{}).data(), HintKey(kind, RuleSet{}).size()));
             }
+            // The abortive draws; a drawn wall is the key `handover.drawn` itself
+            for (const DrawnKind kind : EnumUtils<DrawnKind>::Values()) {
+                if (kind != DrawnKind::Exhaustive) {
+                    keys.insert(Format("handover.drawn.{}", EnumUtils<DrawnKind>::ToString(kind)));
+                }
+            }
             return keys;
         }
 
@@ -219,6 +225,8 @@ namespace BECore::Mahjong::Tests {
             {"table.waiting", false, "a region name"},
             {"table.hintButton", false, "a region name"},
             {"table.advice", false, "a region name"},
+            {"table.counters", false, "a region name"},
+            {"table.furiten", false, "a region name"},
             {"upload.txt", false, "the file name of the tester's choice (UploadPrefs.h)"},
             {"ground.", true, "the region names of the marks under the tiles (MahjongTableGroundComponent.cpp)"},
         };

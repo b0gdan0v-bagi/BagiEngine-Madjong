@@ -198,11 +198,13 @@ namespace BECore::Mahjong {
             return hand;
         }
         const HandResult& result = *finished.Result();
-        if (settlement.winner == person) {
+        const bool further = settlement.alsoWon[person];
+        if (settlement.winner == person || further) {
             hand.kind = StatsHandKind::Won;
-            hand.score = settlement.scores[person];
+            hand.score = HandScoreOf(settlement.scores, settlement.east, result, person, finished.GetSettings().rules);
             hand.doubles = settlement.breakdowns[person].doubles;
-            hand.tiles = WinningTilesOf(result, &finished.GetHand(person));
+            // The winning tile went into the first winner's hand alone
+            hand.tiles = WinningTilesOf(result, &finished.GetHand(person), !further);
         } else if (result.from == person && result.source != WinSource::SelfDraw) {
             hand.kind = StatsHandKind::GivenAway;
         }

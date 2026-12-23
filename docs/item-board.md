@@ -11,6 +11,8 @@ Every tile of the table, at rest or in the air, is an item of the engine's item 
 | discard piles | a grid each, 6 columns | `MahjongTile` |
 | melds and bonus tiles | a one-row grid per meld and per bonus row | `MahjongTile` |
 | the wall's stacks | two rows and two one-column grids | `MahjongStack` |
+| the dora indicators (rules with a dora wall), the ura under them | one grid of 5 columns | `MahjongTile` |
+| the riichi sticks (rules with a stake), over the wall ring | a one-item grid per screen position, turned at the side seats | `MahjongRiichiStick` |
 
 ## What the table is made of
 

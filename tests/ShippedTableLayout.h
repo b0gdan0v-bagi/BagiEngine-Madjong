@@ -76,7 +76,7 @@ namespace BECore::Mahjong::Tests {
         landscape.freeRegions.push_back(FreeRegion{"test.first", ZoneRect{0.01f, 0.01f, 0.2f, 0.1f}});
         landscape.freeRegions.push_back(FreeRegion{"test.second", ZoneRect{0.25f, 0.01f, 0.05f, 0.05f}});
         ShapeSpec& portrait = spec.Shape(TableShape::Portrait);
-        portrait.freeRegions.push_back(FreeRegion{"test.first", ZoneRect{0.02f, 0.5f, 0.2f, 0.1f}});
+        portrait.freeRegions.push_back(FreeRegion{"test.first", ZoneRect{0.02f, 0.575f, 0.2f, 0.07f}});
         portrait.freeRegions.push_back(FreeRegion{"test.second", ZoneRect{0.7f, 0.5f, 0.2f, 0.1f}});
         ShapeSpec& narrow = spec.Shape(TableShape::Narrow);
         narrow.freeRegions.push_back(FreeRegion{"test.first", ZoneRect{0.01f, 0.01f, 0.1f, 0.08f}});

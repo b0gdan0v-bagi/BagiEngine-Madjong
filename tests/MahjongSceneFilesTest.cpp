@@ -28,7 +28,7 @@ namespace BECore::Mahjong::Tests {
         };
 
         /// The node files of `config/nodes/` that are no node of the scene: the prefabs of the item board's items
-        constexpr const char* kItemPrefabs[] = {"MahjongHandTile", "MahjongTile", "MahjongStack"};
+        constexpr const char* kItemPrefabs[] = {"MahjongHandTile", "MahjongTile", "MahjongStack", "MahjongRiichiStick"};
 
         String NodeFileStem(const char* name) {
             return Format("Mahjong{}", name);
@@ -66,6 +66,7 @@ namespace BECore::Mahjong::Tests {
         };
         constexpr UnanchoredElement kUnanchoredElements[] = {
             {"HandOver", "Plate", "the score table is a modal plate over the discards, the wall and the plates on purpose: it lies in percents of the whole view, clear of the hands at the edges"},
+            {"HandOver", "DoraCardArea", "the dora indicators of the portrait score table, in the free ground above its plate"},
         };
 
         bool IsListedUnanchored(const char* node, const char* element) {
@@ -386,6 +387,8 @@ namespace BECore::Mahjong::Tests {
                 }
             }
         }
+        // Every button at once is more than any window offers: narrowed, as the table draws a crowded one, their lines stay inside the view
+        MahjongTableComponent::NarrowActionButtons(Require(Canvas("Actions")), true);
 
         // The size matrix with the regions of the worst-case table of each case's view (`OutsideRegion`, `MissingRegion`, `OutsideCanvas` and the
         // overlaps of siblings), once per language; the touch size is the business of `MahjongTouchSizeTest`

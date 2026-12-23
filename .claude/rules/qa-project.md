@@ -128,9 +128,9 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 
 | Node | Scenes |
 |------|--------|
-| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all eighteen (the table is under every screen) |
-| `Actions`, `ActionsCompact` | `claim-window` |
-| `HandOver`, `HandOverAction` | `score-table`, `burst-salute` |
+| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all twenty-three (the table is under every screen) |
+| `Actions`, `ActionsCompact` | `claim-window`, `riichi-claim` |
+| `HandOver`, `HandOverAction` | `score-table`, `burst-salute`, `riichi-score`, `riichi-draw` |
 | `MatchOver` | `standings`, `burst-confetti` |
 | `Bursts` | `burst-win`, `burst-dragon`, `burst-kong`, `burst-salute`, `burst-confetti` |
 | `Home` | `home`, and `setup`, `setup-rules`, `online`, `online-host` (the backdrop behind their dim) |
@@ -171,7 +171,12 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
     "burst-dragon": "the sparks on the kong of a red dragon a person has just claimed",
     "burst-kong": "the small sparks on a concealed kong the person has just declared",
     "burst-confetti": "the confetti over the standings after a person won the last hand of the match",
-    "burst-salute": "the salute over the score table of a limit hand a person has just won"
+    "burst-salute": "the salute over the score table of a limit hand a person has just won",
+    "riichi-table": "the table after the deal of a riichi match, the person's seat at the bottom",
+    "riichi-score": "the score table of a declared riichi hand won on a discard: yaku lines in han, then han, fu and points",
+    "riichi-draw": "the screen after a drawn hand under riichi, waiting seats marked and paid",
+    "riichi-claim": "the person may claim a discard under riichi: a pung with the red five and one without it, told apart by their pictures",
+    "riichi-marks": "mid hand under riichi: two dora indicators, the left seat's concealed kong and riichi stick, the honba and bets words, the viewer in furiten"
   },
   "sizes": ["1920x1080", "720x1280"],
   "defaultSize": "1920x1080"

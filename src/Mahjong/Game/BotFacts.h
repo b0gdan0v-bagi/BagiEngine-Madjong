@@ -53,7 +53,7 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int32_t held = 0;
         /// `UnseenCopies`.
         BE_REFLECT_FIELD int32_t unseen = 0;
-        /// The copies all four seats have discarded in this hand (`PublicSeat::discardedKinds`: 0 in a view of a sampled world).
+        /// The copies all four seats have discarded in this hand (`PublicSeat::discardedKinds`: 0 in a view of a sampled world without `furiten`).
         BE_REFLECT_FIELD int32_t discarded = 0;
         /// `Shanten` of the tiles left after the discard.
         BE_REFLECT_FIELD int32_t shanten = 0;

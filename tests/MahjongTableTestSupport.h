@@ -188,6 +188,7 @@ namespace BECore::Mahjong::Tests {
             worst.discardSeats.push_back(i % kSeatCount);
         }
         worst.wallRemaining = 2 * kWallRingCells;
+        worst.indicatorRows = kIndicatorRows;
         return worst;
     }
 
@@ -1264,6 +1265,10 @@ namespace BECore::Mahjong::Tests {
                     return At(held.bonus, slot.index);
                 case SlotRole::DiscardTile:
                     return At(Hand().Discards(), slot.index).tile;
+                case SlotRole::Indicator: {
+                    const DoraIndicators indicators = slot.part == 0 ? Hand().OpenDoraIndicators() : RevealedUraIndicators(Hand());
+                    return slot.index < static_cast<int>(indicators.size()) ? Optional<Tile>(indicators[slot.index]) : std::nullopt;
+                }
                 case SlotRole::WallStack:
                     break;
             }

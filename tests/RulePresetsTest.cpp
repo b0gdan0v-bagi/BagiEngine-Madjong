@@ -14,7 +14,7 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        constexpr const char* kShippedNames[] = {"classic", "no-one-suit", "no-east-factor", "no-calling", "classic-flowers", "hong-kong"};
+        constexpr const char* kShippedNames[] = {"classic", "no-one-suit", "no-east-factor", "no-calling", "classic-flowers", "hong-kong", "riichi"};
 
         const RulePreset* Shipped(const char* name) {
             const RulePreset* preset = FindRulePreset(name);
@@ -261,7 +261,7 @@ namespace BECore::Mahjong::Tests {
 
     /// Logs and rooms keep these numbers: one that moves here means that logs written before no longer read.
     TEST(RulePresetsTest, TheHashesOfTheShippedPresetsDoNotMove) {
-        const uint64_t expected[] = {0xc54865f1b66b5faf, 0x697c832cdc19083b, 0xc544ddf1b66842c0, 0x43d44c2b963a62c8, 0xa976d7f89641ae6c, 0x18c75ac933e7d05e};
+        const uint64_t expected[] = {0xc54865f1b66b5faf, 0x697c832cdc19083b, 0xc544ddf1b66842c0, 0x43d44c2b963a62c8, 0xa976d7f89641ae6c, 0x18c75ac933e7d05e, 0x2cc70b7a84a3ecac};
         static_assert(std::size(expected) == std::size(kShippedNames));
         for (size_t index = 0; index < std::size(kShippedNames); ++index) {
             const RulePreset* preset = Shipped(kShippedNames[index]);
@@ -273,7 +273,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulePresetsTest, AChangedValueOfAnyPartMovesTheHash) {
         const uint64_t classic = RulesHash(RuleSet{});
-        Vector<RuleSet> changed(7);
+        Vector<RuleSet> changed(8);
         changed[0].points.bonus += 1;
         changed[1].doubles.callingFirstHand = 0;
         changed[2].limitHands.looseTileFiveDots = false;
@@ -281,6 +281,7 @@ namespace BECore::Mahjong::Tests {
         changed[4].rounding = 5;
         changed[5].eastPaymentFactor = 3;
         changed[6].flowers = true;
+        changed[7].shownConcealedKong = true;
         Vector<uint64_t> seen{classic};
         for (const RuleSet& rules : changed) {
             const uint64_t hash = RulesHash(rules);
@@ -306,8 +307,8 @@ namespace BECore::Mahjong::Tests {
     TEST(RulePresetsTest, TheShippedPresetsAndDefaultRulesHaveTheClassicTable) {
         EXPECT_EQ(ScoreTableOf(RuleSet{}), ClassicScoreTable());
         for (const char* name : kShippedNames) {
-            if (StringView(name) == "hong-kong") {
-                continue;  // the one preset with a table of its own
+            if (StringView(name) == "hong-kong" || StringView(name) == "riichi") {
+                continue;  // the presets with a table of their own
             }
             const RulePreset* preset = Shipped(name);
             ASSERT_NE(preset, nullptr);

@@ -72,15 +72,26 @@ namespace BECore::Mahjong {
         return bar > 0.0f ? bar : 0.0f;
     }
 
+    /// The most buttons of the table shown at their full width: the fullest claim window of rules without red fives (and no turn offers
+    /// more). A fuller one, a claim offered with the red five and without it, narrows the buttons, so the row keeps the lines it has: a
+    /// taller row would not fit the regions of `Actions`, and `kCompactRowVariants` would move every window's buttons.
+    inline constexpr int kFullWidthButtons = 7;
+    /// The width of a narrowed button, in the units of either canvas: the narrowest region of `Actions` then holds five in a line.
+    inline constexpr float kNarrowedButtonWidth = 64.0f;
+    /// From the middle of one tile picture of a chow button to the next: as the node files have it, and in a narrowed button, where the
+    /// pictures close up so that the three stay inside it.
+    inline constexpr float kChowPictureStep = 23.0f;
+    inline constexpr float kNarrowedChowPictureStep = 21.0f;
+
     /// The numbers of the row of `ActionsCompact`, which `config/nodes/MahjongActionsCompact.xml` repeats (`MahjongTableScreenTest`):
-    /// the width of a button, the spacing and the buttons of the fullest claim window (the hint button included). The fullest turn never
-    /// needs more lines than the claim window, because `Declare` ends a line. `kCompactSafeShare` is the least part of the canvas that
+    /// the width of a button, the spacing and the buttons of the fullest claim window shown at full width (the hint button included).
+    /// The fullest turn never needs more lines than that window, because `Declare` ends a line. `kCompactSafeShare` is the least part of the canvas that
     /// the safe area leaves, which a canvas variant cannot see: it sees the whole canvas.
     inline constexpr float kCompactButtonWidth = 100.0f;
     inline constexpr float kCompactSpacing = 8.0f;
     /// The `Declare` switch of the fullest turn, which its caption and switch need wider than the other buttons.
     inline constexpr float kCompactDeclareWidth = 180.0f;
-    inline constexpr int kCompactButtonCount = 8;
+    inline constexpr int kCompactButtonCount = kFullWidthButtons + 1;
     inline constexpr float kCompactSafeShare = 0.82f;
 
     /// A height variant of the stack `ActionRow`: a canvas up to `maxWidth` units wide gives the row `height` units (the later, narrower

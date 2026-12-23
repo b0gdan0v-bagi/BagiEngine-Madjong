@@ -37,6 +37,8 @@ namespace BECore::Mahjong {
         Vector<Tile> bonus;
         int discardCount = 0;
         bool calling = false;
+        /// The concealed kongs by their tiles under `RuleSet::shownConcealedKong`, `concealedKongs` of them; empty under other rules.
+        Vector<Meld> shownKongs;
     };
 
     /// The turn of the table, as in `TableView`.
@@ -56,8 +58,12 @@ namespace BECore::Mahjong {
         Vector<Tile> bonus;
     };
 
-    /// What a finished hand came to as the server sent it. `breakdown` is the winner's, read from `result.seats[winner].breakdown` (the
-    /// screen reads the lines of the winner only); empty in a drawn hand.
+    /**
+     * @brief What a finished hand came to as the server sent it. `breakdowns` holds the lines of the winners alone (`winner` and
+     *        `alsoWon`; the screen reads no others), read from `result.seats[w].breakdown`; all empty in a drawn hand.
+     *
+     * The members from `alsoWon` on are those of `HandSettlement` that only some rules have, and keep their default under other rules.
+     */
     struct OnlineResult {
         ResultKind kind = ResultKind::Drawn;
         Seat winner = kNoSeat;
@@ -70,7 +76,16 @@ namespace BECore::Mahjong {
         Array<OnlineResultSeat, kSeatCount> seats;
         SeatScores scores{};
         SeatScores deltas{};
-        ScoreBreakdown breakdown;
+        Array<ScoreBreakdown, kSeatCount> breakdowns;
+        Array<bool, kSeatCount> alsoWon{};
+        DrawnKind draw = DrawnKind::Exhaustive;
+        Array<bool, kSeatCount> waiting{};
+        Array<bool, kSeatCount> nagashi{};
+        int stakesLeft = 0;
+        /// The seat that keeps its stake since its declaration never stood (`IsStakeVoided`); `kNoSeat` for none.
+        Seat voidedStake = kNoSeat;
+        /// Empty unless a winner had declared.
+        DoraIndicators uraIndicators;
     };
 
     /// The result as a hand of the model keeps it: how it ended, without the seats' tiles and the settlement.
@@ -102,6 +117,12 @@ namespace BECore::Mahjong {
         int wall = 0;
         int handsPlayed = 0;
         int handsTotal = 0;
+        /// The open indicators, honba and stakes of earlier hands: the default under rules that have none.
+        DoraIndicators doraIndicators;
+        int honba = 0;
+        int tableStakes = 0;
+        /// Whether the viewer is in furiten, told while the hand is played under `RuleSet::furiten`.
+        bool furiten = false;
         uint64_t version = 0;
         /// Who sent `next_hand` in the finished hand.
         Array<bool, kSeatCount> ready{};

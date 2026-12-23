@@ -29,6 +29,7 @@ namespace BECore::Mahjong {
         PoolString hand;
         PoolString discards;
         PoolString bonus;
+        PoolString stick;                    ///< the riichi stick, over the ring
         Array<PoolString, kMaxMelds> melds;  ///< by the index of the meld
     };
 
@@ -42,6 +43,8 @@ namespace BECore::Mahjong {
         static constexpr auto wallLeft = "WallLeft"_intern;
         /// The viewer's hand and its margin (`HandStripOf`): no item is ever in it, it is where the board takes a tap
         static constexpr auto handStrip = "HandStrip"_intern;
+        /// The dora indicators: a row and under it the ura, the index of a slot counted row by row
+        static constexpr auto indicators = "Indicators"_intern;
 
         /// The zones at a screen position (`SeatPosition`)
         [[nodiscard]] static const TableBoardSideZones& Side(int position);
@@ -84,10 +87,13 @@ namespace BECore::Mahjong {
      * allocates nothing
      *
      * A slot shows the face `TileOfSlot` gives, as an item of `nodes/MahjongTile`; a wall stack is one of
-     * `nodes/MahjongStack` and the viewer's hand has the board's own prefab. A face-up tile is named by its tile and which copy of it this is:
+     * `nodes/MahjongStack` and the viewer's hand has the board's own prefab. A face-up tile is named by its face (a red five is one of its own) and which copy of it this is:
      * it keeps the key while it keeps its slot and face, and a face that comes up in another slot takes the key of the same face that
-     * left, which the board moves. So @p view has to be the one written last. A face-down tile and a wall stack are named by their place,
-     * in ranges of their own, so hidden tiles are named by nothing.
+     * left, which the board moves. So @p view has to be the one written last. A face-down tile, a wall stack and a
+     * stick are named by their place, in ranges of their own, so hidden tiles are named by nothing.
+     *
+     * An indicator never moves, so it is keyed by its place whatever it shows: it turns where it lies. A seat with a riichi stick
+     * (`HasRiichiStick`) has one more item, of `nodes/MahjongRiichiStick` with no face, in the stick zone of its screen position.
      *
      * A slot a flight is bound for has an item that names the flight's source slot in `from` and `fromIndex`, where the board starts an item of
      * a key new to it. Its key is taken after those of the tiles no flight is bound for, so a tile that only shifts keeps its own. Every other

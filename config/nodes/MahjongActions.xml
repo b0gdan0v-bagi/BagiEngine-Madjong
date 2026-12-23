@@ -4,18 +4,21 @@
   stack ActionRow fills the region table.actions, the label Hint the region table.hint. The regions are clear of every tile and plate
   (TableLayoutSpecTest, MahjongTableScreenTest) and win over the safe area: the table is a fixed design. The buttons start hidden; the
   component shows the ones the person to act can press. They wrap inside the stack, so the region's width decides the lines. A button
-  says what it does in a word (Table/ActionButtons.h: the keys button.<Kind>) and, where it concerns tiles, shows them as UIImage
+  says what it does in a word (Table/ActionButtons.h: the keys button.<Kind>; Declare's is {declareWord}, riichi where the
+  declaration is a bet) and, where it concerns tiles, shows them as UIImage
   children NameTile0..2 that take no input, so a click on a picture is a click on the button. The label Hint shows the sentence of the
   button under the pointer ({actionHint}); it takes no input.
   Each button has the skin of its role (config/CLAUDE.md, "UI style": gradient to the <role>Deep, border, shadow, bold text); ActionsCompact the same.
   The variants are sizes of the buttons (a size class, not a place): portrait and narrow tables. The heights are kActionButtonHeight and
-  kPortraitActionButtonHeight (Table/TouchRegime.h), which MahjongTableScreenTest holds this file to.
+  kPortraitActionButtonHeight (Table/TouchRegime.h), which MahjongTableScreenTest holds this file to. More than kFullWidthButtons
+  at once (a claim offered with the red five and without it) are narrowed by the component, and their words shrink (AutoFit): the
+  regions hold no further line. The same in ActionsCompact.
 
   Two canvases of the same buttons, Actions (this) and ActionsCompact, and the component shows one (NeedsCompactActions, which counts the
   bottom inset). Why two: a SceneView canvas is scaled by the table's fit, has no minimum scale, and a variant sees view units, never
   output pixels, so no variant of this canvas can make a button bigger in a small window. ActionsCompact is a Screen canvas with
   minScale and serves the windows where these buttons are under 32 px and the bar under the table holds its row above the safe area.
-  Both hold the same 16 elements, equal by name, action, value, word and picture (MahjongTableScreenTest compares them).
+  Both hold the same elements, equal by name, action, value, word and picture (MahjongTableScreenTest compares them).
   PracticeNext, PracticeSource and PracticeClose are the buttons of the practice mode, no kinds of ActionButtons: MahjongPracticeComponent
   shows them by element name (both canvases follow) while the practice is open, when the table shows no other button. PracticeSource says
   the source it switches to ({practiceSourceWord}) and is wider, for the longer of its two words.
@@ -54,13 +57,13 @@
           </element>
           <element type="UIElement" name="Win" visible="false" width="104" height="56" fontSize="22" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.Win}" align="Center" verticalAlign="Center" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.Win}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongWin"/>
             </components>
           </element>
           <element type="UIElement" name="Mahjong" visible="false" width="104" height="56" fontSize="18" color="@primary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimMahjong}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimMahjong}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongClaimMahjong"/>
             </components>
             <children>
@@ -73,7 +76,7 @@
           </element>
           <element type="UIElement" name="Pung" visible="false" width="104" height="56" fontSize="18" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimPung}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimPung}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongClaimPung"/>
             </components>
             <children>
@@ -84,9 +87,22 @@
               </element>
             </children>
           </element>
+          <element type="UIElement" name="Pung1" visible="false" width="104" height="56" fontSize="18" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimPung1}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongClaimPung" value="1"/>
+            </components>
+            <children>
+              <element type="UIElement" name="Pung1Tile0" visible="false" anchor="Bottom" y="-3" width="21" height="28">
+                <components>
+                  <component type="UIImageComponent" hoverTint="255,255,255,255" pressedTint="255,255,255,255" disabledTint="255,255,255,255"/>
+                </components>
+              </element>
+            </children>
+          </element>
           <element type="UIElement" name="Kong" visible="false" width="104" height="56" fontSize="18" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimKong}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimKong}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongClaimKong"/>
             </components>
             <children>
@@ -99,7 +115,7 @@
           </element>
           <element type="UIElement" name="Chow0" visible="false" width="104" height="56" fontSize="18" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimChow0}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimChow0}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongClaimChow" value="0"/>
             </components>
             <children>
@@ -122,7 +138,7 @@
           </element>
           <element type="UIElement" name="Chow1" visible="false" width="104" height="56" fontSize="18" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimChow1}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimChow1}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongClaimChow" value="1"/>
             </components>
             <children>
@@ -145,7 +161,7 @@
           </element>
           <element type="UIElement" name="Chow2" visible="false" width="104" height="56" fontSize="18" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimChow2}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimChow2}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongClaimChow" value="2"/>
             </components>
             <children>
@@ -166,9 +182,55 @@
               </element>
             </children>
           </element>
+          <element type="UIElement" name="Chow3" visible="false" width="104" height="56" fontSize="18" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimChow3}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongClaimChow" value="3"/>
+            </components>
+            <children>
+              <element type="UIElement" name="Chow3Tile0" visible="false" anchor="Bottom" x="-23" y="-3" width="21" height="28">
+                <components>
+                  <component type="UIImageComponent" hoverTint="255,255,255,255" pressedTint="255,255,255,255" disabledTint="255,255,255,255"/>
+                </components>
+              </element>
+              <element type="UIElement" name="Chow3Tile1" visible="false" anchor="Bottom" y="-3" width="21" height="28">
+                <components>
+                  <component type="UIImageComponent" hoverTint="255,255,255,255" pressedTint="255,255,255,255" disabledTint="255,255,255,255"/>
+                </components>
+              </element>
+              <element type="UIElement" name="Chow3Tile2" visible="false" anchor="Bottom" x="23" y="-3" width="21" height="28">
+                <components>
+                  <component type="UIImageComponent" hoverTint="255,255,255,255" pressedTint="255,255,255,255" disabledTint="255,255,255,255"/>
+                </components>
+              </element>
+            </children>
+          </element>
+          <element type="UIElement" name="Chow4" visible="false" width="104" height="56" fontSize="18" color="@secondary" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@secondaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ClaimChow4}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongClaimChow" value="4"/>
+            </components>
+            <children>
+              <element type="UIElement" name="Chow4Tile0" visible="false" anchor="Bottom" x="-23" y="-3" width="21" height="28">
+                <components>
+                  <component type="UIImageComponent" hoverTint="255,255,255,255" pressedTint="255,255,255,255" disabledTint="255,255,255,255"/>
+                </components>
+              </element>
+              <element type="UIElement" name="Chow4Tile1" visible="false" anchor="Bottom" y="-3" width="21" height="28">
+                <components>
+                  <component type="UIImageComponent" hoverTint="255,255,255,255" pressedTint="255,255,255,255" disabledTint="255,255,255,255"/>
+                </components>
+              </element>
+              <element type="UIElement" name="Chow4Tile2" visible="false" anchor="Bottom" x="23" y="-3" width="21" height="28">
+                <components>
+                  <component type="UIImageComponent" hoverTint="255,255,255,255" pressedTint="255,255,255,255" disabledTint="255,255,255,255"/>
+                </components>
+              </element>
+            </children>
+          </element>
           <element type="UIElement" name="ConcealedKong0" visible="false" width="104" height="56" fontSize="18" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ConcealedKong0}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ConcealedKong0}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongConcealedKong" value="0"/>
             </components>
             <children>
@@ -181,7 +243,7 @@
           </element>
           <element type="UIElement" name="ConcealedKong1" visible="false" width="104" height="56" fontSize="18" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ConcealedKong1}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ConcealedKong1}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongConcealedKong" value="1"/>
             </components>
             <children>
@@ -194,7 +256,7 @@
           </element>
           <element type="UIElement" name="ConcealedKong2" visible="false" width="104" height="56" fontSize="18" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ConcealedKong2}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.ConcealedKong2}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongConcealedKong" value="2"/>
             </components>
             <children>
@@ -207,7 +269,7 @@
           </element>
           <element type="UIElement" name="UpgradeKong" visible="false" width="104" height="56" fontSize="18" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.UpgradeKong}" align="Center" verticalAlign="Top" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.UpgradeKong}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongUpgradeKong"/>
             </components>
             <children>
@@ -218,9 +280,41 @@
               </element>
             </children>
           </element>
+          <element type="UIElement" name="UpgradeKong1" visible="false" width="104" height="56" fontSize="18" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.UpgradeKong1}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongUpgradeKong" value="1"/>
+            </components>
+            <children>
+              <element type="UIElement" name="UpgradeKong1Tile0" visible="false" anchor="Bottom" y="-3" width="21" height="28">
+                <components>
+                  <component type="UIImageComponent" hoverTint="255,255,255,255" pressedTint="255,255,255,255" disabledTint="255,255,255,255"/>
+                </components>
+              </element>
+            </children>
+          </element>
+          <element type="UIElement" name="UpgradeKong2" visible="false" width="104" height="56" fontSize="18" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.UpgradeKong2}" align="Center" verticalAlign="Top" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongUpgradeKong" value="2"/>
+            </components>
+            <children>
+              <element type="UIElement" name="UpgradeKong2Tile0" visible="false" anchor="Bottom" y="-3" width="21" height="28">
+                <components>
+                  <component type="UIImageComponent" hoverTint="255,255,255,255" pressedTint="255,255,255,255" disabledTint="255,255,255,255"/>
+                </components>
+              </element>
+            </children>
+          </element>
+          <element type="UIElement" name="AbortDraw" visible="false" width="104" height="56" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+            <components>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.AbortDraw}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              <component type="UIInputClicker" action="MahjongAbortDraw"/>
+            </components>
+          </element>
           <element type="UIElement" name="Pass" visible="false" width="104" height="56" fontSize="22" color="@danger" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@dangerDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
             <components>
-              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.Pass}" align="Center" verticalAlign="Center" wrap="false"/>
+              <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.Pass}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
               <component type="UIInputClicker" action="MahjongPass"/>
             </components>
           </element>
@@ -232,7 +326,7 @@
             <children>
               <element type="UIElement" name="DeclareCaption" anchor="Top" y="4" width="92%" height="24" fontSize="18">
                 <components>
-                  <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#button.Declare}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12" fadeWhenDisabled="true"/>
+                  <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{declareWord}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12" fadeWhenDisabled="true"/>
                 </components>
               </element>
               <element type="UIElement" name="DeclareSwitch" anchor="Bottom" width="36" height="36">
@@ -254,14 +348,20 @@
             <set element="Win" width="92" height="68" />
             <set element="Mahjong" width="92" height="68" />
             <set element="Pung" width="92" height="68" />
+            <set element="Pung1" width="92" height="68" />
             <set element="Kong" width="92" height="68" />
             <set element="Chow0" width="92" height="68" />
             <set element="Chow1" width="92" height="68" />
             <set element="Chow2" width="92" height="68" />
+            <set element="Chow3" width="92" height="68" />
+            <set element="Chow4" width="92" height="68" />
             <set element="ConcealedKong0" width="92" height="68" />
             <set element="ConcealedKong1" width="92" height="68" />
             <set element="ConcealedKong2" width="92" height="68" />
             <set element="UpgradeKong" width="92" height="68" />
+            <set element="UpgradeKong1" width="92" height="68" />
+            <set element="UpgradeKong2" width="92" height="68" />
+            <set element="AbortDraw" width="92" height="68" />
             <set element="Pass" width="92" height="68" />
             <set element="Declare" width="124" height="68" />
           </overrides>
@@ -273,14 +373,20 @@
             <set element="Win" width="84" fontSize="18" />
             <set element="Mahjong" width="84" />
             <set element="Pung" width="84" />
+            <set element="Pung1" width="84" />
             <set element="Kong" width="84" />
             <set element="Chow0" width="84" />
             <set element="Chow1" width="84" />
             <set element="Chow2" width="84" />
+            <set element="Chow3" width="84" />
+            <set element="Chow4" width="84" />
             <set element="ConcealedKong0" width="84" />
             <set element="ConcealedKong1" width="84" />
             <set element="ConcealedKong2" width="84" />
             <set element="UpgradeKong" width="104" />
+            <set element="UpgradeKong1" width="104" />
+            <set element="UpgradeKong2" width="104" />
+            <set element="AbortDraw" width="104" />
             <set element="Pass" width="84" />
             <set element="Declare" width="84" />
           </overrides>

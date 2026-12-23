@@ -2,6 +2,7 @@
 
 #include <BECore/File/File.h>
 #include <EASTL/sort.h>
+#include <Mahjong/Game/ComputerTurn.h>
 
 namespace BECore::Mahjong {
 
@@ -281,6 +282,10 @@ namespace BECore::Mahjong {
         const HandAction* best = nullptr;
         int32_t most = 0;
         for (const HandAction& action : view.legal) {
+            // A computer never aborts the hand; a discard is always listed beside it.
+            if (action.kind == ActionKind::AbortDraw || WastesRedFive(view, action)) {
+                continue;
+            }
             const int32_t value = output[static_cast<size_t>(NetActionIndex(view, action))];
             if (best == nullptr || value > most) {
                 best = &action;
@@ -303,7 +308,9 @@ namespace BECore::Mahjong {
         Vector<Ranked> ranked;
         ranked.reserve(view.legal.size());
         for (size_t i = 0; i < view.legal.size(); ++i) {
-            ranked.push_back({output[static_cast<size_t>(NetActionIndex(view, view.legal[i]))], i});
+            if (!WastesRedFive(view, view.legal[i])) {
+                ranked.push_back({output[static_cast<size_t>(NetActionIndex(view, view.legal[i]))], i});
+            }
         }
         eastl::sort(ranked.begin(), ranked.end(), [](const Ranked& a, const Ranked& b) { return a.value != b.value ? a.value > b.value : a.listed < b.listed; });
         Vector<HandAction> actions;

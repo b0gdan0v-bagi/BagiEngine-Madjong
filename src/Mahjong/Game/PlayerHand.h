@@ -10,7 +10,8 @@ namespace BECore::Mahjong {
     /**
      * @brief A set laid beside the hand: a chow, a pung or a kong.
      *
-     * `first` is the lowest tile of a chow and the tile of a pung or kong. A kong declared from four tiles of the hand is `concealed`
+     * `first` is the lowest tile of a chow and the tile of a pung or kong, always the plain tile: `red` tells that one of the meld's
+     * tiles is the red five of that rank (`MeldFaces`, `HandShape.h`). `claimed` is the face taken from the discarder. A kong declared from four tiles of the hand is `concealed`
      * (`fromDiscard` false); every other meld is open. `from` and `claimed` are the discarder and the tile of an open meld, unused for
      * a concealed kong. An upgraded kong is the pung's own meld turned into a `Kong`: `from` and `claimed` stay those of the pung.
      */
@@ -21,6 +22,7 @@ namespace BECore::Mahjong {
         Seat from = 0;
         bool fromDiscard = false;
         Tile claimed;
+        bool red = false;
 
         bool operator==(const Meld&) const = default;
     };
@@ -46,6 +48,11 @@ namespace BECore::Mahjong {
         bool callingDeclared = false;
         int callingAtDiscardCount = 0;
         int discardCount = 0;
+        /// Per kind, the copies the seat has discarded in this hand, the claimed ones too. With `passedWin` the record of furiten
+        /// (`IsFuriten`): both are kept under `RuleSet::furiten` alone and stay empty without it.
+        TileCounts discardedKinds{};
+        /// A tile that completes the hand has gone by without the seat winning it.
+        bool passedWin = false;
 
         bool operator==(const PlayerHand&) const = default;
 
@@ -65,8 +72,13 @@ namespace BECore::Mahjong {
             return true;
         }
 
+        /// The copies of this face: a red five and a plain one are counted apart.
         [[nodiscard]] int CountConcealed(Tile tile) const noexcept {
             return static_cast<int>(eastl::count(concealed.begin(), concealed.end(), tile));
+        }
+        /// The copies of this kind, whatever their face.
+        [[nodiscard]] int CountKind(Tile tile) const noexcept {
+            return static_cast<int>(eastl::count_if(concealed.begin(), concealed.end(), [tile](Tile held) { return SameKind(held, tile); }));
         }
     };
 

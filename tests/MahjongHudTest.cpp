@@ -19,6 +19,7 @@
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 /**
@@ -185,7 +186,7 @@ namespace BECore::Mahjong::Tests {
                 return {};
             }
             const HandMove& move = Hand().Moves().back();
-            const String text = MoveText(CoreManager::GetUIStrings(), move, Hand().SeatWind(move.seat));
+            const String text = MoveText(CoreManager::GetUIStrings(), move, Hand().SeatWind(move.seat), Hand().GetSettings().rules);
             return String(text.data(), text.size());
         }
 
@@ -217,12 +218,15 @@ namespace BECore::Mahjong::Tests {
             const UIStrings& strings = CoreManager::GetUIStrings();
             Vector<String> candidates;
             const Tile tiles[] = {T("9m"), T("Ew"), T("Rd"), T("Wd"), T("Gd"), T("F1"), T("T4"), T("5s")};
+            const RuleSet shipped[] = {{}, RiichiSettings().rules};
             for (int wind = 0; wind < kSeatCount; ++wind) {
                 for (Seat seat = 0; seat < kSeatCount; ++seat) {
                     for (const MoveKind kind : {MoveKind::Discard, MoveKind::ClaimChow, MoveKind::ClaimPung, MoveKind::ClaimKong, MoveKind::ConcealedKong, MoveKind::UpgradeKong}) {
                         for (const Tile tile : tiles) {
                             for (const bool declaring : {false, true}) {
-                                candidates.push_back(MoveText(strings, HandMove{.kind = kind, .seat = seat, .tile = tile, .declaredCalling = declaring}, static_cast<Wind>(wind)));
+                                for (const RuleSet& rules : shipped) {
+                                    candidates.push_back(MoveText(strings, HandMove{.kind = kind, .seat = seat, .tile = tile, .declaredCalling = declaring}, static_cast<Wind>(wind), rules));
+                                }
                             }
                         }
                     }
@@ -770,7 +774,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_TRUE(cut.empty()) << cut.size() << " controls cut their text, the first: " << (cut.empty() ? "" : cut.front());
         });
         Require(Canvas("Setup")).UpdateLayout(kViewWidth, kViewHeight);
-        EXPECT_NEAR(Require(Element("Setup", "SetupRules5")).rect.h, kSetupControlHeight, 0.01f) << "the options are the full touch size in the design window";
+        EXPECT_NEAR(Require(Element("Setup", "SetupRules6")).rect.h, kSetupControlHeight, 0.01f) << "the options are the full touch size in the design window";
     }
 
     TEST_F(MahjongHudTest, TheSeatChoiceFollowsTheModalAnatomyAndTheGridGaps) {

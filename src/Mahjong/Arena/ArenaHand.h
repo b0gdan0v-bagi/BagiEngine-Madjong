@@ -37,9 +37,11 @@ namespace BECore::Mahjong::Arena {
         ResultKind kind = ResultKind::Drawn;
         /// `kNoSeat` for a drawn hand.
         Seat winner = kNoSeat;
+        /// The further winners of the same tile (`HandSettlement::alsoWon`); `source` and `from` are theirs too.
+        Array<bool, kSeatCount> alsoWon{};
         /// The rounded score of each seat (`HandSettlement::scores`).
         SeatScores scores{};
-        /// The change of each seat's points (`HandSettlement::deltas`; zeros for a drawn hand).
+        /// The change of each seat's points (`HandSettlement::deltas`).
         SeatScores deltas{};
         Seat east = 0;
         /// How the hand was won (meaningful when `winner` is a seat).
@@ -50,6 +52,8 @@ namespace BECore::Mahjong::Arena {
         /// The kinds of the lines of the winner's breakdown, each once, in the order of the breakdown (empty for a drawn hand; a limit
         /// hand is its one line).
         Vector<ScoreKind> winKinds;
+        /// `winKinds` of each seat of `alsoWon`, empty for every other seat.
+        Array<Vector<ScoreKind>, kSeatCount> alsoWonKinds{};
         /// Whether the seat declared the calling hand in this hand.
         Array<bool, kSeatCount> declared{};
         /// The actions each seat chose.
@@ -60,6 +64,10 @@ namespace BECore::Mahjong::Arena {
         Array<int64_t, kSeatCount> nanoseconds{};
         /// The slowest single decision of each seat, measured the same way (0 without timing).
         Array<int64_t, kSeatCount> slowestNanoseconds{};
+
+        [[nodiscard]] bool HasWon(Seat seat) const {
+            return winner == seat || alsoWon[seat];
+        }
     };
 
     /// What the hand of a seed starts from: its wall, before the deal, and its East.

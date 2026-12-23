@@ -2,19 +2,24 @@
 
 #include <EASTL/algorithm.h>
 #include <EASTL/array.h>
+#include <Mahjong/Table/CenterPanel.h>
 #include <Mahjong/Table/TileHover.h>
 
 namespace BECore::Mahjong {
 
     namespace {
 
+        /// The faces of a set: the tile ids, then the red fives by suit
+        constexpr uint32_t kFaceCount = kTileIdCount + kSuitCount;
         /// The keys of face-up tiles are 1 .. kFaceUpKeys
-        constexpr uint32_t kFaceUpKeys = kTileIdCount * kCopiesPerTile;
+        constexpr uint32_t kFaceUpKeys = kFaceCount * kCopiesPerTile;
         constexpr uint32_t kTilesPerMeldPlace = 4;
         /// The keys of what is named by its place, a range of its own for each kind of place
         constexpr uint32_t kHandBackKeys = 1 + kFaceUpKeys;
         constexpr uint32_t kMeldBackKeys = kHandBackKeys + kSeatCount * kMaxConcealedTiles;
         constexpr uint32_t kWallKeys = kMeldBackKeys + kSeatCount * kMaxMelds * kTilesPerMeldPlace;
+        constexpr uint32_t kIndicatorKeys = kWallKeys + kWallRingCells;
+        constexpr uint32_t kStickKeys = kIndicatorKeys + kIndicatorRows * kIndicatorsPerRow;
 
         /// The last column and the last row of the wall ring
         constexpr int kWallRight = kWallRingColumns - 1;
@@ -44,6 +49,7 @@ namespace BECore::Mahjong {
         struct Prefabs {
             static constexpr auto tile = "nodes/MahjongTile"_intern;
             static constexpr auto stack = "nodes/MahjongStack"_intern;
+            static constexpr auto stick = "nodes/MahjongRiichiStick"_intern;
         };
 
         /// The names of the zones of the node `TileBoard`, by screen position
@@ -76,6 +82,10 @@ namespace BECore::Mahjong {
             static constexpr auto meldLeft1 = "MeldLeft1"_intern;
             static constexpr auto meldLeft2 = "MeldLeft2"_intern;
             static constexpr auto meldLeft3 = "MeldLeft3"_intern;
+            static constexpr auto stickBottom = "StickBottom"_intern;
+            static constexpr auto stickRight = "StickRight"_intern;
+            static constexpr auto stickTop = "StickTop"_intern;
+            static constexpr auto stickLeft = "StickLeft"_intern;
         };
 
         /// The most states one tile can be in: one wind of the three
@@ -86,16 +96,25 @@ namespace BECore::Mahjong {
             return PoolString::Intern(sprite.substr(StringView(kSpritePrefix).size()));
         }
 
+        /// The place of the face of a valid tile among the `kFaceCount`
+        uint32_t FaceIndexOf(Tile tile) {
+            return tile.IsRed() ? kTileIdCount + static_cast<uint32_t>(SuitIndex(tile.Suit())) : tile.Id();
+        }
+
         /// The face of a tile; interned once
         PoolString FaceOf(Tile tile) {
-            static const Array<PoolString, kTileIdCount> faces = [] {
-                Array<PoolString, kTileIdCount> made;
+            static const Array<PoolString, kFaceCount> faces = [] {
+                Array<PoolString, kFaceCount> made;
                 for (uint8_t id = 0; id < kTileIdCount; ++id) {
                     made[id] = FaceName(SpriteName(Tile(id)));
                 }
+                for (uint8_t suit = 0; suit < kSuitCount; ++suit) {
+                    const Tile red = Tile::RedFive(static_cast<TileSuit>(suit + 1));
+                    made[FaceIndexOf(red)] = FaceName(SpriteName(red));
+                }
                 return made;
             }();
-            return faces[tile.Id()];
+            return faces[FaceIndexOf(tile)];
         }
 
         /// The faces of the back and of the wall stack of a set
@@ -121,8 +140,8 @@ namespace BECore::Mahjong {
             int32_t index = 0;
             PoolString face;
             PoolString prefab;
-            Tile tile;              ///< valid: face up
-            uint32_t placeKey = 0;  ///< the key of a face-down one
+            Tile tile;              ///< valid: face up and keyed by its face
+            uint32_t placeKey = 0;  ///< the key of one named by its place
             bool flown = false;     ///< a flight is bound for the slot
             PoolString from;        ///< the zone of the flight's source, with `fromIndex` of its slot
             int32_t fromIndex = 0;
@@ -161,6 +180,8 @@ namespace BECore::Mahjong {
                     return kHandBackKeys + seat * kMaxConcealedTiles + index;
                 case SlotRole::MeldTile:
                     return kMeldBackKeys + (seat * kMaxMelds + index) * kTilesPerMeldPlace + static_cast<uint32_t>(slot.part);
+                case SlotRole::Indicator:
+                    return kIndicatorKeys + static_cast<uint32_t>(slot.part) * kIndicatorsPerRow + index;
                 default:
                     return kWallKeys + index;
             }
@@ -197,6 +218,9 @@ namespace BECore::Mahjong {
             if (slot.role == SlotRole::WallStack) {
                 return StackSlot(slot.index);
             }
+            if (slot.role == SlotRole::Indicator) {
+                return {TableBoardZones::indicators, slot.part * kIndicatorsPerRow + slot.index};
+            }
             const TableBoardSideZones& side = TableBoardZones::Side(SeatPosition(viewer, slot.seat));
             switch (slot.role) {
                 case SlotRole::HandTile:
@@ -208,6 +232,7 @@ namespace BECore::Mahjong {
                 case SlotRole::DiscardTile:
                     return {side.discards, cell};
                 case SlotRole::WallStack:
+                case SlotRole::Indicator:
                     break;
             }
             return {};
@@ -245,11 +270,14 @@ namespace BECore::Mahjong {
                 }
                 const Optional<Tile> tile = TileOfSlot(table.hand, slot, table.faceUp[slot.seat]);
                 if (tile && tile->IsValid()) {
-                    shown.tile = *tile;
                     shown.face = FaceOf(*tile);
                 } else {
                     const BackFaces& backs = BackFacesOf(*table.backs);
                     shown.face = slot.role == SlotRole::WallStack ? backs.stack : backs.back;
+                }
+                if (tile && tile->IsValid() && slot.role != SlotRole::Indicator) {
+                    shown.tile = *tile;
+                } else {
                     shown.placeKey = PlaceKey(slot);
                 }
                 // A turned tile's shadow has to fall down and to the right all the same
@@ -272,6 +300,16 @@ namespace BECore::Mahjong {
                 visit(shown);
                 return false;
             });
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (!HasRiichiStick(table.hand, seat)) {
+                    continue;
+                }
+                SlotShown shown;
+                shown.zone = TableBoardZones::Side(SeatPosition(viewer, seat)).stick;
+                shown.prefab = Prefabs::stick;
+                shown.placeKey = kStickKeys + seat;
+                visit(shown);
+            }
         }
 
         /// The keys of the face-up tiles while a view is written over the former one
@@ -321,7 +359,7 @@ namespace BECore::Mahjong {
             };
 
             [[nodiscard]] static uint32_t FirstOf(Tile tile) {
-                return 1 + static_cast<uint32_t>(tile.Id()) * kCopiesPerTile;
+                return 1 + FaceIndexOf(tile) * kCopiesPerTile;
             }
 
             Array<Copy, kFaceUpKeys> _former{};
@@ -344,10 +382,10 @@ namespace BECore::Mahjong {
 
     const TableBoardSideZones& TableBoardZones::Side(int position) {
         static const Array<TableBoardSideZones, kSeatCount> sides{{
-            {Zones::handBottom, Zones::discardsBottom, Zones::bonusBottom, {Zones::meldBottom0, Zones::meldBottom1, Zones::meldBottom2, Zones::meldBottom3}},
-            {Zones::handRight, Zones::discardsRight, Zones::bonusRight, {Zones::meldRight0, Zones::meldRight1, Zones::meldRight2, Zones::meldRight3}},
-            {Zones::handTop, Zones::discardsTop, Zones::bonusTop, {Zones::meldTop0, Zones::meldTop1, Zones::meldTop2, Zones::meldTop3}},
-            {Zones::handLeft, Zones::discardsLeft, Zones::bonusLeft, {Zones::meldLeft0, Zones::meldLeft1, Zones::meldLeft2, Zones::meldLeft3}},
+            {Zones::handBottom, Zones::discardsBottom, Zones::bonusBottom, Zones::stickBottom, {Zones::meldBottom0, Zones::meldBottom1, Zones::meldBottom2, Zones::meldBottom3}},
+            {Zones::handRight, Zones::discardsRight, Zones::bonusRight, Zones::stickRight, {Zones::meldRight0, Zones::meldRight1, Zones::meldRight2, Zones::meldRight3}},
+            {Zones::handTop, Zones::discardsTop, Zones::bonusTop, Zones::stickTop, {Zones::meldTop0, Zones::meldTop1, Zones::meldTop2, Zones::meldTop3}},
+            {Zones::handLeft, Zones::discardsLeft, Zones::bonusLeft, Zones::stickLeft, {Zones::meldLeft0, Zones::meldLeft1, Zones::meldLeft2, Zones::meldLeft3}},
         }};
         return sides[static_cast<size_t>(position)];
     }

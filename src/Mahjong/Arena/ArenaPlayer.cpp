@@ -12,9 +12,9 @@ namespace BECore::Mahjong::Arena {
         constexpr bool ProfileHasKnownFields() {
             [[maybe_unused]] const auto& [skipAcceptance, skipDeclaration, skipClaim, takeValue, searchWorlds, searchCandidates, searchMargin, planSearchWorlds, planSearchDealWorlds, planSearchFade,
                                           planSearchKeepChanged, planSearchPungs, ownDrawsDepth, ownDrawsPickWait, ownDrawsDiscardWins, ownDrawsClaimDepth, ownDrawsDeclareDepth, readDanger,
-                                          waitingKongByPoints, waitsReachMinimum, weighted, wShanten, wAcceptance, wKeep, wSafe, wClaimRank, wClaimValue, wClaimMargin, wClaimWall, wValueDiscard,
-                                          wValueClaim, weightedValueDepth, handPlan, planFromDiscard, planByHand, planMemory, planLeaveFrom, planLeaveAbove, planDecideGap, planDecideFrom,
-                                          planDecideUnlessLifted, planWorthMin, classicNet, rating] = kNormalProfile;
+                                          waitingKongByPoints, waitsReachMinimum, yakuPlay, foldShanten, weighted, wShanten, wAcceptance, wKeep, wSafe, wClaimRank, wClaimValue, wClaimMargin,
+                                          wClaimWall, wValueDiscard, wValueClaim, weightedValueDepth, handPlan, planFromDiscard, planByHand, planMemory, planLeaveFrom, planLeaveAbove, planDecideGap,
+                                          planDecideFrom, planDecideUnlessLifted, planWorthMin, classicNet, rating] = kNormalProfile;
             return true;
         }
         static_assert(ProfileHasKnownFields());

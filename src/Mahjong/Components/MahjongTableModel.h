@@ -16,6 +16,7 @@ namespace BECore::Mahjong {
     struct TableChoices {
         const ActionButtons& buttons;                ///< what the canvases show
         const Array<bool, kTileIdCount>& declaring;  ///< the tiles whose discard declares
+        Span<const Tile> listed;                     ///< the faces the viewer may discard, under rules that refuse some; empty: none is refused
         Optional<int> selected;                      ///< the selected tile, an index of the concealed ones
         Optional<ButtonKind> hoveredButton;          ///< the shown button under the pointer
         bool declareNext = false;                    ///< the next discard declares

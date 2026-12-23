@@ -18,6 +18,8 @@
 #include <Mahjong/Components/MahjongPaceComponent.h>
 #include <Mahjong/Components/MahjongTutorialComponent.h>
 #include <Mahjong/Components/MahjongUploadComponent.h>
+#include <Mahjong/Game/RuleQuestions.h>
+#include <Mahjong/Game/Wall.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineWords.h>
 #include <Mahjong/Rules/RulePresets.h>
@@ -42,7 +44,12 @@ namespace BECore::Mahjong {
             static constexpr auto lastMove = "lastMove"_intern;
             static constexpr auto panelRound = "panelRound"_intern;
             static constexpr auto panelWall = "panelWall"_intern;
+            static constexpr auto tableCounters = "tableCounters"_intern;
+            static constexpr auto Counters = "Counters"_intern;
+            static constexpr auto Furiten = "Furiten"_intern;
             static constexpr auto handsChoice = "handsChoice"_intern;
+            static constexpr auto setupHandsFull = "setupHandsFull"_intern;
+            static constexpr auto setupHandsShort = "setupHandsShort"_intern;
             static constexpr auto setupRules = "setupRules"_intern;
             static constexpr auto setupRulesLine = "setupRulesLine"_intern;
             static constexpr auto language = "language"_intern;
@@ -59,6 +66,13 @@ namespace BECore::Mahjong {
             static constexpr auto OptionsPractice = "OptionsPractice"_intern;
             static constexpr auto HandOver = "HandOver"_intern;
             static constexpr auto WinTiles = "WinTiles"_intern;
+            static constexpr auto DoraLead = "DoraLead"_intern;
+            static constexpr auto DoraWord = "DoraWord"_intern;
+            static constexpr auto DoraCard = "DoraCard"_intern;
+            static constexpr auto UraLead = "UraLead"_intern;
+            static constexpr auto UraWord = "UraWord"_intern;
+            static constexpr auto CardUraLead = "CardUraLead"_intern;
+            static constexpr auto CardUraWord = "CardUraWord"_intern;
             static constexpr auto handOverHeadline = "handOverHeadline"_intern;
             static constexpr auto handOverSummary = "handOverSummary"_intern;
             static constexpr auto handOverRules = "handOverRules"_intern;
@@ -92,7 +106,7 @@ namespace BECore::Mahjong {
         constexpr StringView kSetSeatPrefix = "MahjongSetSeat";
         constexpr StringView kSetSeatLevelPrefix = "MahjongSetSeatLevel";
         constexpr StringView kSetHandsAction = "MahjongSetHands";
-        // The values of the two `Hands` buttons of the scene file
+        // The values of the two `Hands` buttons of the scene file: the ids of the choice, whatever hands the rules make of it
         constexpr StringView kFullHandsId = "16";
         constexpr StringView kShortHandsId = "8";
         static_assert(kFullMatchHands == 16 && kShortMatchHands == 8, "the ids and the buttons `Hands16` / `Hands8` of the scene follow these numbers");
@@ -330,8 +344,11 @@ namespace BECore::Mahjong {
         }
         const bool roomLineUp = !lastMove.empty();
         if (lastMove.empty() && session.GetPhase() == SessionPhase::Playing && !hand.Moves().empty()) {
-            const HandMove& move = hand.Moves().back();
-            lastMove = MoveText(strings, move, hand.SeatWind(move.seat));
+            HandMove move = hand.Moves().back();
+            if (move.kind == MoveKind::ConcealedKong) {
+                move.tile = ShownKongTile(hand, move);
+            }
+            lastMove = MoveText(strings, move, hand.SeatWind(move.seat), hand.GetSettings().rules);
         }
         vars.Set(Ids::lastMove, StringView(lastMove));
         SetFacts(MakeHudFacts(match, session, roomLineUp));
@@ -340,6 +357,10 @@ namespace BECore::Mahjong {
         const CenterPanelText panel = MakeCenterPanel(strings, session, match);
         vars.Set(Ids::panelRound, StringView(panel.round));
         vars.Set(Ids::panelWall, StringView(panel.wallText));
+        const String counters = TableCountersText(strings, hand);
+        vars.Set(Ids::tableCounters, StringView(counters));
+        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::Counters, !counters.empty());
+        UICanvasComponent::SetElementVisibleByName(GetScene(), Ids::Furiten, ShowsFuriten(session, hand));
         for (int position = 0; position < kSeatCount; ++position) {
             const CenterPanelSeat& side = panel.seats[position];
             vars.Set(IndexedName("plateName", position), StringView(plates[position].name));
@@ -380,9 +401,19 @@ namespace BECore::Mahjong {
         }
     }
 
-    void MahjongHudComponent::PublishHandsChoice() const {
+    const RuleSet& MahjongHudComponent::PendingRuleSet(const MahjongGame& game) const noexcept {
+        const RulePreset* preset = FindRulePreset(_pendingRules.Empty() ? kClassicRulesName : _pendingRules.ToStringView());
+        return preset != nullptr ? preset->rules : game.GetSettings().rules;
+    }
+
+    void MahjongHudComponent::PublishHandsChoice(const MahjongGame& game) const {
+        const RuleSet& rules = PendingRuleSet(game);
+        UIVars& vars = CoreManager::GetUIVars();
         // A number the panel does not offer selects no segment
-        CoreManager::GetUIVars().Set(Ids::handsChoice, _pendingHands);
+        const Optional<MatchLength> length = MatchLengthOf(rules, _pendingHands);
+        vars.Set(Ids::handsChoice, length ? DefaultHandsOf(*length) : _pendingHands);
+        vars.Set(Ids::setupHandsFull, MatchHandsOf(rules, MatchLength::Full));
+        vars.Set(Ids::setupHandsShort, MatchHandsOf(rules, MatchLength::Short));
     }
 
     StringView MahjongHudComponent::PendingRules() const noexcept {
@@ -455,10 +486,12 @@ namespace BECore::Mahjong {
             _pending = game->GetSeats();
             _pendingLevels = game->GetLevels();
             PublishSeatKinds();
-            _pendingHands = game->GetSettings().handsPerMatch;
-            PublishHandsChoice();
-            // While the saved match is on offer the panel shows its rules, as it shows its seats and hands
+            // While the saved match is on offer the panel shows its rules, as it shows its seats and length
             _pendingRules = (game->CanContinue() ? game->GetLocalMatch().GetSettings() : game->GetSettings()).rulesName;
+            const MahjongSettings& kept = game->GetSettings();
+            const Optional<MatchLength> length = MatchLengthOf(kept.rules, kept.handsPerMatch);
+            _pendingHands = length ? MatchHandsOf(PendingRuleSet(*game), *length) : kept.handsPerMatch;
+            PublishHandsChoice(*game);
             PublishRulesChoice();
             PublishLanguage(*game);
         } else if (open && _setupRulesStrings != CoreManager::GetUIStrings().GetVersion()) {
@@ -525,20 +558,54 @@ namespace BECore::Mahjong {
         UICanvasComponent::SetElementVisibleByName(scene, Ids::WinTiles, count > 0);
     }
 
+    void MahjongHudComponent::PublishIndicators(const HandModel& hand, Seat shown) {
+        Scene& scene = GetScene();
+        const IntrusivePtr<UICanvasComponent> canvas = FindCanvasOf(scene, Ids::HandOver);
+        ASSERT(canvas != nullptr, "PublishIndicators: the node HandOver has no canvas");
+        const bool doraWall = hand.GetSettings().rules.doraWall;
+        const DoraIndicators dora = doraWall ? hand.OpenDoraIndicators() : DoraIndicators{};
+        const DoraIndicators ura = IsSeat(shown) && hand.GetHand(shown).callingDeclared ? RevealedUraIndicators(hand) : DoraIndicators{};
+        const auto publishRow = [&scene, &canvas](const char* prefix, const DoraIndicators& row) {
+            for (int i = 0; i < static_cast<int>(kMostDoraIndicators); ++i) {
+                const bool has = i < static_cast<int>(row.size());
+                if (has) {
+                    UIElement* element = canvas ? canvas->GetRoot().FindByName(IndexedName(prefix, i)) : nullptr;
+                    UIImageComponent* image = element != nullptr ? element->GetComponent<UIImageComponent>() : nullptr;
+                    ASSERT(image != nullptr, "PublishIndicators: the scene file has no UIImageComponent on an indicator tile");
+                    if (image != nullptr) {
+                        image->sprite = PoolString::Intern(SpriteName(row[static_cast<size_t>(i)]));
+                    }
+                }
+                UICanvasComponent::SetElementVisibleByName(scene, IndexedName(prefix, i), has);
+            }
+        };
+        // The row of the winning tiles holds them in every view but the portrait one, whose card does; the variants of the node choose
+        publishRow("Dora", dora);
+        publishRow("Ura", ura);
+        publishRow("CardDora", dora);
+        publishRow("CardUra", ura);
+        for (const PoolString name : {PoolString(Ids::DoraLead), PoolString(Ids::DoraWord), PoolString(Ids::DoraCard)}) {
+            UICanvasComponent::SetElementVisibleByName(scene, name, doraWall);
+        }
+        for (const PoolString name : {PoolString(Ids::UraLead), PoolString(Ids::UraWord), PoolString(Ids::CardUraLead), PoolString(Ids::CardUraWord)}) {
+            UICanvasComponent::SetElementVisibleByName(scene, name, !ura.empty());
+        }
+        if (doraWall) {
+            UICanvasComponent::SetElementVisibleByName(scene, Ids::WinTiles, true);
+        }
+    }
+
     void MahjongHudComponent::PublishHandOver(const MahjongGame& game) {
         const Match& match = game.GetMatch();
         const TableSession& session = game.GetSession();
         const OnlineClient* room = game.IsOnlineTable() ? game.FindOnline() : nullptr;
-        // A display hand cannot be scored (it lacks the other hands and what the room scored with, `src/Mahjong/Online/CLAUDE.md`): the
-        // screen of a room shows the server's settlement whole, so the headline, the lines and the cells are one number
-        const HandSettlement settlement = room != nullptr && room->Table().result.has_value() ? SettlementOf(room->Table()) : SettleHand(match.Hand());
-        SeatScores totals = match.Scores();
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            totals[seat] += settlement.deltas[seat];
-        }
+        const HandSettlement settlement = ShownSettlement(game);
+        const FixedVector<Seat, kSeatCount> winners = WinnersOf(settlement);
+        const size_t page = WinnerPageOf(session);
+        const Seat shown = page < winners.size() ? winners[page] : settlement.winner;
         const UIStrings& strings = CoreManager::GetUIStrings();
-        const ScoreTable table = FormatScoreTable(strings, settlement, match.Hand().Result().value_or(HandResult{}), totals, SeatWho(session),
-                                                  IsSeat(settlement.winner) ? &match.Hand().GetHand(settlement.winner) : nullptr, match.GetSettings());
+        const ScoreTable table = FormatScoreTable(strings, settlement, match.Hand().Result().value_or(HandResult{}), match.ScoresOnceSettled(settlement), SeatWho(session),
+                                                  IsSeat(shown) ? &match.Hand().GetHand(shown) : nullptr, match.GetSettings(), shown);
 
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::handOverHeadline, StringView(table.headline));
@@ -553,17 +620,18 @@ namespace BECore::Mahjong {
             UICanvasComponent::SetElementVisibleByName(GetScene(), IndexedName("WinnerRow", seat), seat == table.winner);
         }
         PublishWinningTiles(table.winningTiles);
+        PublishIndicators(match.Hand(), shown);
         for (int i = 0; i < kMaxScoreLines; ++i) {
             const bool has = i < static_cast<int>(table.lines.size());
             vars.Set(PoolString::Intern(Format("scoreLine{}", i)), has ? StringView(table.lines[i]) : StringView());
         }
         ShowScoreLines(static_cast<int>(table.lines.size()));
-        const MatchProgress after = NextProgress(MatchProgress{match.HandsPlayed(), match.East()}, settlement.kind, settlement.winner, match.GetSettings());
-        vars.Set(Ids::handOverButton, StringView(Tr(strings, IsMatchOver(after.handsPlayed, match.GetSettings()) ? "handover.finish" : "handover.next")));
+        const StringView button = page + 1 < winners.size() ? "handover.nextWinner" : match.EndsMatch(settlement) ? "handover.finish" : "handover.next";
+        vars.Set(Ids::handOverButton, StringView(Tr(strings, button)));
         // The plate has one tally row. In a room it is the ready check (`PublishRoomTally`), so the hand's coach tally is not shown here (the
         // match-over screen shows the match tally in a room too)
         if (room != nullptr) {
-            SetNextHandDisabled(!CanSendNextHand(*room));
+            SetNextHandDisabled(page + 1 >= winners.size() && !CanSendNextHand(*room));  // a winner left is turned to with no server
         } else {
             const CoachLedger& coach = game.GetCoach();
             const MoveContext context = game.CoachContext();
@@ -671,7 +739,7 @@ namespace BECore::Mahjong {
         const RulesPage page = FormatRulesPage(strings, _rulesSettings, _rulesPage);
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::rulesTitle, StringView(page.title));
-        vars.Set(Ids::rulesPager, StringView(RulesPagerText(strings, _rulesPage)));
+        vars.Set(Ids::rulesPager, StringView(RulesPagerText(strings, _rulesSettings, _rulesPage)));
         for (int i = 0; i < kRulesMaxLines; ++i) {
             const bool has = i < static_cast<int>(page.lines.size());
             vars.Set(IndexedName("rulesLine", i), has ? StringView(page.lines[static_cast<size_t>(i)]) : StringView());
@@ -706,7 +774,7 @@ namespace BECore::Mahjong {
             }
         }
         UICanvasComponent::SetElementVisibleByName(scene, Ids::RulesBack, _rulesPage > 0);
-        UICanvasComponent::SetElementVisibleByName(scene, Ids::RulesNext, _rulesPage + 1 < RulesPageCount());
+        UICanvasComponent::SetElementVisibleByName(scene, Ids::RulesNext, _rulesPage + 1 < RulesPageCount(_rulesSettings));
     }
 
     void MahjongHudComponent::PublishRules(const MahjongGame* game) {
@@ -721,6 +789,8 @@ namespace BECore::Mahjong {
             const Match& match = game->GetMatch();
             const MahjongSettings& table = match.GetPhase() == MatchPhase::NotStarted ? game->GetSettings() : match.GetSettings();
             const MahjongSettings& settings = _rulesPreview ? *_rulesPreview : table;
+            // Another table's pages may be fewer than the ones the page number was counted in
+            _rulesPage = eastl::min(_rulesPage, RulesPageCount(settings) - 1);
             if (!_rulesShown || _rulesPublishedPage != _rulesPage || _rulesStrings != stringsVersion || !GiveSameRulesPages(_rulesSettings, settings)) {
                 _rulesPublishedPage = _rulesPage;
                 _rulesStrings = stringsVersion;
@@ -956,12 +1026,45 @@ namespace BECore::Mahjong {
         }
     }
 
+    HandSettlement MahjongHudComponent::ShownSettlement(const MahjongGame& game) {
+        const OnlineClient* room = game.IsOnlineTable() ? game.FindOnline() : nullptr;
+        // A display hand cannot be scored (it lacks the other hands and what the room scored with, `src/Mahjong/Online/CLAUDE.md`): the
+        // screen of a room shows the server's settlement whole, so the headline, the lines and the cells are one number
+        return room != nullptr && room->Table().result.has_value() ? SettlementOf(room->Table()) : SettleHand(game.GetMatch().Hand());
+    }
+
+    size_t MahjongHudComponent::WinnerPageOf(const TableSession& session) const {
+        const MoveContext hand = session.Context();
+        const bool sameHand =
+            _winnerPageOf == &session && _winnerPageHand.startCount == hand.startCount && _winnerPageHand.handsPlayed == hand.handsPlayed && _winnerPageHand.historySize == hand.historySize;
+        return sameHand ? _winnerPage : 0;
+    }
+
+    bool MahjongHudComponent::ShowNextWinner(const MahjongGame& game) {
+        const TableSession& session = game.GetSession();
+        if (session.GetPhase() != SessionPhase::HandOver) {
+            return false;
+        }
+        const size_t next = WinnerPageOf(session) + 1;
+        if (next >= WinnersOf(ShownSettlement(game)).size()) {
+            return false;
+        }
+        _winnerPage = next;
+        _winnerPageOf = &session;
+        _winnerPageHand = session.Context();
+        _endScreenPublished = false;  // the score table is written again
+        return true;
+    }
+
     void MahjongHudComponent::PressNextHand(MahjongGame& game) {
+        game.CloseReview();
+        if (ShowNextWinner(game)) {
+            return;
+        }
         if (game.IsOnlineTable()) {
             SendNextHand(game);
             return;
         }
-        game.CloseReview();
         // Out of date when the hand is no longer over (a control client played on, or a second click)
         if (game.GetSession().GetPhase() == SessionPhase::HandOver && !game.GetSession().NextHand().has_value()) {
             LOG_WARNING("MahjongHudComponent: the finished hand could not be settled");
@@ -1082,7 +1185,7 @@ namespace BECore::Mahjong {
         if (action == kRulesNextAction || action == kRulesBackAction) {
             // A click after a control action closed the screen is out of date
             if (game->IsRulesOpen()) {
-                _rulesPage = eastl::clamp(_rulesPage + (action == kRulesNextAction ? 1 : -1), 0, RulesPageCount() - 1);
+                _rulesPage = eastl::clamp(_rulesPage + (action == kRulesNextAction ? 1 : -1), 0, RulesPageCount(_rulesSettings) - 1);
             }
             return;
         }
@@ -1126,7 +1229,12 @@ namespace BECore::Mahjong {
         }
         if (action == kSetRulesAction) {
             if (const RulePreset* preset = FindRulePreset(event.value.ToStringView())) {
+                const Optional<MatchLength> length = MatchLengthOf(PendingRuleSet(*game), _pendingHands);
                 _pendingRules = preset->name;
+                if (length) {
+                    _pendingHands = MatchHandsOf(preset->rules, *length);
+                }
+                PublishHandsChoice(*game);
                 PublishRulesChoice();
             }
             return;
@@ -1141,11 +1249,11 @@ namespace BECore::Mahjong {
             const SeatLevels levelsBefore = game->GetLevels();
             const MahjongSettings settingsBefore = game->GetSettings();
             MahjongSettings settings = settingsBefore;
-            settings.handsPerMatch = _pendingHands;
             const RulePreset* rules = FindRulePreset(PendingRules());  // none for settings under a name no shipped preset has: they stay
             if (rules != nullptr) {
                 ApplyPreset(settings, *rules);
             }
+            settings.handsPerMatch = _pendingHands;  // after the preset, which brings the length of a full match
             game->SetSeats(_pending);
             game->SetLevels(_pendingLevels);
             game->SetSettings(settings);
@@ -1163,8 +1271,8 @@ namespace BECore::Mahjong {
             // Client text is never parsed into a number the panel does not offer
             const StringView value = event.value.ToStringView();
             if (value == kFullHandsId || value == kShortHandsId) {
-                _pendingHands = value == kFullHandsId ? kFullMatchHands : kShortMatchHands;
-                PublishHandsChoice();
+                _pendingHands = MatchHandsOf(PendingRuleSet(*game), value == kFullHandsId ? MatchLength::Full : MatchLength::Short);
+                PublishHandsChoice(*game);
             }
             return;
         }

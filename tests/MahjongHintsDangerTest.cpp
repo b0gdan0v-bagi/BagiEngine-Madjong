@@ -340,7 +340,7 @@ namespace BECore::Mahjong::Tests {
             }
             ++worded;
             ASSERT_TRUE(OnScreen("TileHover", "TileHoverDanger"));
-            const String expected = Tr(CoreManager::GetUIStrings(), DangerHoverKey(mark));
+            const String expected = Tr(CoreManager::GetUIStrings(), DangerHoverKey(mark, CallingName::ReadyHand));
             EXPECT_EQ(Var("tileHoverDanger"), String(expected.data(), expected.size()));
             const auto* label = Element("TileHover", "TileHoverDanger")->GetComponent<UITextComponent>();
             ASSERT_NE(label, nullptr);
@@ -406,7 +406,9 @@ namespace BECore::Mahjong::Tests {
             // Only the words are the worst ones: the plate and the line are as the component made them.
             Vector<String> lines;
             for (const DangerMark mark : {DangerMark::Safe, DangerMark::Risky, DangerMark::Dangerous}) {
-                lines.push_back(Tr(CoreManager::GetUIStrings(), DangerHoverKey(mark)));
+                for (const CallingName calling : {CallingName::ReadyHand, CallingName::Riichi}) {
+                    lines.push_back(Tr(CoreManager::GetUIStrings(), DangerHoverKey(mark, calling)));
+                }
             }
             const String longest = LongestText(lines);
             CoreManager::GetUIVars().Set("tileHoverText"_intern, StringView("9 Dots"));

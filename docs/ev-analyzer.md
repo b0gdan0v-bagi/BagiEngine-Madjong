@@ -15,8 +15,8 @@ action it is asked about, and the tiles it cannot see are drawn uniformly at ran
 best move in mahjong". A person and a stronger bot would leave different numbers, and a defence the Normal bots do not make is not
 priced: a discard that is safe only against a careful table looks the same as a risky one against Normal bots.
 
-The points are those of **this hand only** (the `SettleHand` change of the seat's score; a drawn hand pays 0). The match is not modeled:
-no score situation, no last hands.
+The points are those of **this hand only** (the `SettleHand` change of the seat's score; a drawn hand pays 0, except under rules with tenpai payments, nagashi or a stake: `src/Mahjong/Rules/CLAUDE.md`, "The end of a hand").
+The match is not modeled: no score situation, no last hands.
 
 The program only measures. It reads `src/Mahjong/Game/` through `BeginSearchOver` (the seam of the search player) and changes nothing there.
 
@@ -73,18 +73,25 @@ seats are 0..3 counter-clockwise.
 | `round East\|South\|West\|North` | the round wind (default East) |
 | `phase discard\|claim` | the seat has to discard (default), or answers a discard |
 | `hand <tiles>` | the concealed tiles of the seat; each meld counts three: 14 in `discard`, 13 in `claim` |
-| `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it). Default: the last tile of the `hand` line |
-| `meld S chow\|pung\|kong\|ckong <tile> [from T]` | an open chow (its lowest tile), pung or kong, or a concealed kong of seat S; `from T`: claimed from the discard of seat T |
+| `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it; under `heldTileKongs` a concealed kong too). Default: the last tile of the `hand` line. With `none` under `noKuikae` the seat's last `meld` line, a chow or pung `from` another, is the claim just made and bars its tiles (a chow's claimed tile is taken as its lowest) |
+| `meld S chow\|pung\|kong\|ckong <tile> [from T] [red]` | an open chow (its lowest tile), pung or kong, or a concealed kong of seat S; `from T`: claimed from the discard of seat T; `red`: the meld holds the red five (rules with `redFives`) |
 | `discards S <tiles>` | the tiles of seat S still in the pile, in the order discarded (not the pending one) |
 | `pending <tile> from S` | `claim` only, required: the discard to answer, by seat S |
 | `calling S [first]` | seat S has declared its calling hand; `first` = with its first discard |
 | `bonus S <tiles>` | flowers and seasons laid open by seat S; any such line plays with the 144-tile set |
 | `wall N` | the live tiles left (default: what the named tiles leave, with the loose reserve full) |
+| `dora <tiles>` | the open dora indicators in the order opened, 1 to 1 + the kongs on the table (the others still wait); required under rules with indicators (`doraWall`), refused otherwise |
+
+Under rules with `redFives` a tile may be `0p` `0s` `0m`, the red fives: the set then has one of each and three plain fives of the
+suit, and `0p` as the tile of a meld says `red` too (a kong of fives holds it without either). The report writes `red` after a meld
+that holds it and after a claim that lays it down.
 
 Every key but `meld` is given once (`discards`, `calling` and `bonus` once per seat). The discard counts are taken as written, not checked against the turn order. Tiles that are not named are unseen: they fill the other
 hands and the wall, in a fixed order, because the model needs a consistent fill; it never reaches the analysis. The model judges what can
 exist: more than four copies of a tile, a wrong hand size or a meld that cannot be is an error that names the line. The legal actions
 come from the model, not from the text. A robbed-kong window cannot be written by hand (a log position in that window works).
+Under `furiten` the discards of a seat are its `discards` tiles, the pending one and those the melds took from it; a tile it let
+pass since its last discard cannot be written.
 
 *A discard.* East has drawn the 9s and holds a pair of East winds:
 
@@ -160,10 +167,11 @@ single legal action as `{"skipped": "single legal action", ...}`. A reader (a ch
 ## The approximations
 
 - The opponents are Normal players (the pinned profile, no level) and the seat itself plays Normal after the chosen action, its later plays included: the value
-  of "discard 5p" is the value of discarding 5p **and then playing like Normal**.
+  of "discard 5p" is the value of discarding 5p **and then playing like Normal**. Under the preset `riichi` that Normal
+  plays for a yaku, declares riichi and defends against a declaration (`docs/bot-riichi.md`), in every seat.
 - The hidden tiles are sampled uniformly (the approximations of `ComputerWorld.h`: the opponents' hands are not conditioned on what
   their discards say beyond what the world sampler keeps).
-- One hand's points; no defence is modeled beyond what Normal does; a drawn hand pays 0.
+- One hand's points; no defence is modeled beyond what Normal does; a drawn hand pays 0, except under rules with tenpai payments, nagashi or a stake (`src/Mahjong/Rules/CLAUDE.md`, "The end of a hand").
 - Worlds that cannot be sampled or played are dropped and counted in the header (`dropped`).
 
 ## How many worlds

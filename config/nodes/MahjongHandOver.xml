@@ -12,7 +12,12 @@
   inside it is the highlight (the winnerRow role inside an accent border), shown exactly for the winner's row; the cells are in
   SeatCells<n>. WinTiles is the winning hand as tile pictures (WinTile0..17 of 24 x 32, side by side: eighteen of them are 432 wide,
   the inside of the narrowest plate is 440; the sprite is set by name when the page is published; WinTileMark<N> is the frame of the last
-  one, the winning tile); the two flex elements at its ends centre the tiles, and it is hidden, and takes no room, for a drawn hand.
+  one, the winning tile); the two flex elements at its ends centre the tiles, and it is hidden, and takes no room, for a drawn hand
+  under rules with no dora indicators.
+  Under rules with them (RuleSet::doraWall) the row also holds the indicators, after a won and a drawn hand: DoraWord and Dora0..4, the
+  open ones, and UraWord and Ura0..4, those under them, for a shown winner who had declared. The row of the portrait plate is full, so
+  there they are in DoraCard above the plate (the same names with Card before them): the portrait variant hides the ones in the row and
+  shows DoraCardArea, which has no skin and is hidden in the other views. Hidden, they take no room, so the classic plate is as it was.
   The button is not in this canvas: a control of a SceneView canvas is only 24 px high in the smallest window. It is in HandOverAction, a
   Screen canvas, in the middle of the window, over the empty element ButtonGap of this plate (the middle of the plate and of the window),
   which is high enough for the button at the most that its scale outgrows the table's fit (MahjongTouchSizeTest holds the button against
@@ -364,6 +369,68 @@
                         <element type="UIElement" name="WinTileMark17" anchor="Stretch" visible="false" borderWidth="2" borderColor="@accent" />
                       </children>
                     </element>
+                    <element type="UIElement" name="DoraLead" visible="false" width="8" height="100%" />
+                    <element type="UIElement" name="DoraWord" visible="false" width="44" height="100%" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{#handover.dora}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Dora0" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Dora1" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Dora2" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Dora3" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Dora4" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="UraLead" visible="false" width="8" height="100%" />
+                    <element type="UIElement" name="UraWord" visible="false" width="68" height="100%" fontSize="18">
+                      <components>
+                        <component type="UITextComponent" text="{#handover.uraDora}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Ura0" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Ura1" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Ura2" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Ura3" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
+                    <element type="UIElement" name="Ura4" visible="false" width="24" height="32">
+                      <components>
+                        <component type="UIImageComponent"/>
+                      </components>
+                    </element>
                     <element type="UIElement" name="WinTilesRight" flex="1" height="100%" />
                   </children>
                 </element>
@@ -474,6 +541,77 @@
             </element>
           </children>
         </element>
+        <element type="UIElement" name="DoraCardArea" visible="false" anchor="Center" ignoreSafeArea="true" y="-27.34375%" width="65.555556%" height="40">
+          <children>
+            <element type="UIStack" name="DoraCard" visible="false" anchor="Stretch" direction="Horizontal" spacing="0" crossAlign="Center" color="@surface" blocksInput="true" cornerRadius="16" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@surfaceDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+              <children>
+                <element type="UIElement" name="CardLeft" flex="1" height="100%" />
+                <element type="UIElement" name="CardDoraWord" width="44" height="100%" fontSize="18">
+                  <components>
+                    <component type="UITextComponent" text="{#handover.dora}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardDora0" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardDora1" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardDora2" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardDora3" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardDora4" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardUraLead" visible="false" width="8" height="100%" />
+                <element type="UIElement" name="CardUraWord" visible="false" width="68" height="100%" fontSize="18">
+                  <components>
+                    <component type="UITextComponent" text="{#handover.uraDora}" textColor="@textMuted" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardUra0" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardUra1" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardUra2" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardUra3" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardUra4" visible="false" width="24" height="32">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="CardRight" flex="1" height="100%" />
+              </children>
+            </element>
+          </children>
+        </element>
       </elements>
       <variants>
         <variant when="orientation:portrait">
@@ -490,6 +628,7 @@
             <set element="SummaryBand" height="72" direction="Vertical" />
             <set element="HandRules" width="100%" height="20" />
             <set element="Lines" height="188" />
+            <set element="DoraCardArea" visible="true" />
             <set element="HandCoachRow" height="48" />
             <set element="ScoreLine0" width="48%" />
             <set element="ScoreLine1" width="48%" />
@@ -507,6 +646,20 @@
             <set element="ScoreLine13" width="48%" />
             <set element="ScoreLine14" width="48%" />
             <set element="ScoreLine15" width="48%" />
+            <set element="DoraLead" visible="false" />
+            <set element="DoraWord" visible="false" />
+            <set element="Dora0" visible="false" />
+            <set element="Dora1" visible="false" />
+            <set element="Dora2" visible="false" />
+            <set element="Dora3" visible="false" />
+            <set element="Dora4" visible="false" />
+            <set element="UraLead" visible="false" />
+            <set element="UraWord" visible="false" />
+            <set element="Ura0" visible="false" />
+            <set element="Ura1" visible="false" />
+            <set element="Ura2" visible="false" />
+            <set element="Ura3" visible="false" />
+            <set element="Ura4" visible="false" />
           </overrides>
         </variant>
         <variant when="minAspect:2">

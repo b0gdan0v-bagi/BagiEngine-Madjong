@@ -1,6 +1,7 @@
 #include "MahjongSetState.h"
 
 #include <BECore/Control/ControlParams.h>
+#include <Mahjong/Game/Match.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/MahjongOptions.h>
 #include <Mahjong/MahjongWireJson.h>
@@ -17,6 +18,8 @@ namespace BECore::Mahjong {
         constexpr StringView kKeySettings = "settings";
         constexpr StringView kKeyScores = "scores";
         constexpr StringView kKeyHandsPlayed = "handsPlayed";
+        constexpr StringView kKeyHonba = "honba";
+        constexpr StringView kKeyTableStakes = "tableStakes";
 
         bool Has(JsonView object, StringView key) {
             return FindParam(object, key).has_value();
@@ -51,13 +54,14 @@ namespace BECore::Mahjong {
             if (!member->IsObject()) {
                 return InvalidParams("'settings' has to be an object");
             }
-            if (const std::expected<void, ControlError> read = ReadHandsOption(*member, "handsPerMatch", "settings.handsPerMatch", settings.handsPerMatch); !read) {
+            // First, since the rules bring values of their own: what the call says wins over them.
+            if (const std::expected<void, ControlError> read = ReadRulesOption(*member, "rules", "settings.rules", settings); !read) {
+                return std::unexpected(read.error());
+            }
+            if (const std::expected<void, ControlError> read = ReadHandsOption(*member, "handsPerMatch", "settings.handsPerMatch", settings.rules, settings.handsPerMatch); !read) {
                 return std::unexpected(read.error());
             }
             if (const std::expected<void, ControlError> read = ReadBoolOption(*member, "replayDrawnHand", "settings.replayDrawnHand", settings.replayDrawnHand); !read) {
-                return std::unexpected(read.error());
-            }
-            if (const std::expected<void, ControlError> read = ReadRulesOption(*member, "rules", "settings.rules", settings); !read) {
                 return std::unexpected(read.error());
             }
             if (const std::expected<void, ControlError> read = ReadFlowersOption(*member, "flowers", "settings.flowers", settings); !read) {
@@ -130,11 +134,25 @@ namespace BECore::Mahjong {
             request.settings = *settings;
 
             if (Has(state, kKeyHandsPlayed)) {
-                const auto played = ReadInt(state, kKeyHandsPlayed, kKeyHandsPlayed, 0, request.settings.handsPerMatch - 1);
+                const auto played = ReadInt(state, kKeyHandsPlayed, kKeyHandsPlayed, 0, MaxHandsPlayed(request.settings) - 1);
                 if (!played) {
                     return std::unexpected(played.error());
                 }
                 request.start.handsPlayed = static_cast<int>(*played);
+            }
+            if (Has(state, kKeyHonba)) {
+                const auto honba = ReadInt(state, kKeyHonba, kKeyHonba, 0, MaxStartHonba(request.settings.rules));
+                if (!honba) {
+                    return std::unexpected(honba.error());
+                }
+                request.start.honba = static_cast<int>(*honba);
+            }
+            if (Has(state, kKeyTableStakes)) {
+                const auto stakes = ReadInt(state, kKeyTableStakes, kKeyTableStakes, 0, MaxStartTableStakes(request.settings.rules));
+                if (!stakes) {
+                    return std::unexpected(stakes.error());
+                }
+                request.start.tableStakes = static_cast<int>(*stakes);
             }
             const auto scores = ReadScores(state, request.settings.startingScore);
             if (!scores) {
@@ -147,7 +165,7 @@ namespace BECore::Mahjong {
                 return InvalidParams(Format("'deal': {}", deal.error()));
             }
             request.start.deal = std::move(*deal);
-            if (const auto wall = TryBuildFixedWall(request.start.deal, request.settings.flowers); !wall) {
+            if (const auto wall = TryBuildFixedWall(request.start.deal, request.settings.flowers, WallShapeOf(request.settings.rules), request.settings.rules.redFives); !wall) {
                 return InvalidParams(Format("the deal cannot be played: {}", wall.error()));
             }
             return request;
@@ -155,7 +173,7 @@ namespace BECore::Mahjong {
 
         /// The form with `log` (`state` has it, and no `deal`).
         std::expected<SetStateLog, ControlError> ParseLog(JsonView state, const SetStateDefaults& defaults) {
-            for (const StringView key : {kKeySeed, kKeySettings, kKeyScores, kKeyHandsPlayed}) {
+            for (const StringView key : {kKeySeed, kKeySettings, kKeyScores, kKeyHandsPlayed, kKeyHonba, kKeyTableStakes}) {
                 if (Has(state, key)) {
                     return InvalidParams(Format("'{}' is a key of 'deal', not of 'log'", key));
                 }

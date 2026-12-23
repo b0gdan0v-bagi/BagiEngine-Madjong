@@ -59,7 +59,6 @@ namespace BECore::Mahjong::Tests {
 
         constexpr int kBothLengths[] = {kShortMatchHands, kFullMatchHands};
         constexpr int kFullLength[] = {kFullMatchHands};
-        constexpr int kPresets = static_cast<int>(std::size(kRulesByCode));
         constexpr int kClassicCode = 0;
         /// The seeds of the check that a table of equal levels shares out nothing, in the case of the units
         constexpr int kEqualTableSeeds = 50;
@@ -410,6 +409,18 @@ namespace BECore::Mahjong::Tests {
             return match == 0 ? String("never") : Format("{}", match);
         }
 
+        /// The codes of the presets a match is rated under, in the order of the codes: one with no unit is played in no room and measured
+        /// nowhere
+        Vector<int> RatedCodes() {
+            Vector<int> codes;
+            for (int code = 0; code < static_cast<int>(std::size(kRulesByCode)); ++code) {
+                if (RatingUnitOf(code)) {
+                    codes.push_back(code);
+                }
+            }
+            return codes;
+        }
+
         /// The matches of the measurement, each table played once a process whichever case asks for it first, and the numbers read from them
         class Lab {
         public:
@@ -529,12 +540,12 @@ namespace BECore::Mahjong::Tests {
             PrintLine("\n| rules | level 1, margin a hand, 16 hands | +- | U | U / classic |");
             PrintLine("|-------|----------------------------------|----|---|-------------|");
             const double classic = lab.Unit(kClassicCode);
-            for (int code = 0; code < kPresets; ++code) {
+            for (const int code : RatedCodes()) {
                 const Tools::MeanInterval level = lab.Margin(code, kFullMatchHands, {ComputerLevel{kMinLevel}});
                 PrintLine("| {} | {:+.2f} | {:.2f} | {:.3f} | {:.3f} |", kRulesByCode[code], level.mean, level.half, lab.Unit(code), lab.Unit(code) / classic);
             }
             PrintLine("\nfor `kUnits` of ComputerRatings.cpp:");
-            for (int code = 0; code < kPresets; ++code) {
+            for (const int code : RatedCodes()) {
                 PrintLine("    {:.2f},  // {}", lab.Unit(code), kRulesByCode[code]);
             }
             std::fflush(stdout);
@@ -567,7 +578,7 @@ namespace BECore::Mahjong::Tests {
             PrintLine("\n| rules | hands | like | number | fixed point | +- | mean (sd) after 5 | 10 | 20 | 40 | 80 | 160 | 320 |");
             PrintLine("|-------|-------|------|--------|-------------|----|-------------------|----|----|----|----|-----|-----|");
             Vector<SettledRow> rows;
-            for (int code = 0; code < kPresets; ++code) {
+            for (const int code : RatedCodes()) {
                 for (const int hands : LengthsOf(code)) {
                     for (const Subject& subject : SubjectsOf(code)) {
                         const Lineup lineup = Against(subject, kTop);
@@ -695,7 +706,7 @@ namespace BECore::Mahjong::Tests {
         void PrintFarming(const Vector<Miss>& misses) {
             PrintLine("\n| rules | hands | like | most above its number | at computers | of the difference | most below | at computers | of the difference |");
             PrintLine("|-------|-------|------|-----------------------|--------------|-------------------|------------|--------------|-------------------|");
-            for (int code = 0; code < kPresets; ++code) {
+            for (const int code : RatedCodes()) {
                 for (const int hands : LengthsOf(code)) {
                     for (const ComputerLevel own : kAllLevels) {
                         const Miss* most = nullptr;
@@ -739,7 +750,7 @@ namespace BECore::Mahjong::Tests {
         void PrintDefects(const Vector<Miss>& misses) {
             PrintLine("\n| rules | hands | tables with a difference of a level or more | off by more than 20% | lowest miss of those, % | highest |");
             PrintLine("|-------|-------|---------------------------------------------|----------------------|-------------------------|---------|");
-            for (int code = 0; code < kPresets; ++code) {
+            for (const int code : RatedCodes()) {
                 for (const int hands : LengthsOf(code)) {
                     Vector<double> percents;
                     int off = 0;
@@ -767,7 +778,10 @@ namespace BECore::Mahjong::Tests {
             constexpr ComputerLevel kOtherAccounts[] = {{1}, {3}, {5}, {8}};
             constexpr ComputerLevel kOtherComputers[] = {{1}, {5}};
             PrintMissHead();
-            for (int code = kClassicCode + 1; code < kPresets; ++code) {
+            for (const int code : RatedCodes()) {
+                if (code == kClassicCode) {
+                    continue;
+                }
                 for (const ComputerLevel own : kOtherAccounts) {
                     for (const ComputerLevel others : kOtherComputers) {
                         const Miss miss = MissAt(lab, code, kFullMatchHands, {own}, Against({own}, others));
@@ -1078,7 +1092,7 @@ namespace BECore::Mahjong::Tests {
                   kPoolFirstSeed, kPoolSeeds, kHistories, kHistoryMatches);
         PrintUnits(lab);
         PrintNumberHead();
-        for (int code = 0; code < kPresets; ++code) {
+        for (const int code : RatedCodes()) {
             for (const int hands : LengthsOf(code)) {
                 for (const Subject& subject : SubjectsOf(code)) {
                     PrintNumberRow(lab, code, hands, subject);
@@ -1094,7 +1108,7 @@ namespace BECore::Mahjong::Tests {
         PrintLine("units: level 1 against three of level 8, 16 hands, seeds from {}, {} seeds; four matches a seed", kNumberFirstSeed, kNumberSeeds);
         PrintUnits(lab);
         // Level 8 against level 8 is the anchor: the four rotations of a table of equals share out nothing under every preset
-        for (int code = 0; code < kPresets; ++code) {
+        for (const int code : RatedCodes()) {
             const RulePreset* preset = FindRulePreset(kRulesByCode[code]);
             ASSERT_NE(preset, nullptr);
             Samples samples;

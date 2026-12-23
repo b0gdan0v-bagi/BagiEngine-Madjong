@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <!--
   The rules screen: a modal canvas on the view of the table (a SceneView: a title, a pager, six lines of two rows, six rows of two
-  items or two rows of fourteen tile pictures are up to 588 units, and the text needs 900 units of width, which a Screen canvas would
+  items or three rows of fourteen tile pictures are up to 588 units, and the text needs 900 units of width, which a Screen canvas would
   not fit in a 480 px window at the user scale 1.5; it is text and pictures only, no touch target), shown by MahjongHudComponent exactly
   while MahjongGame::IsRulesOpen() (the Rules button of HudMenu). The component publishes rulesTitle, rulesPager, rulesLine0..5 and
-  rulesItem0..11 from FormatRulesPage (Table/RulesText.h), sets the sprite of the pictures RulesTile0..27 (row r, tile c is r * 14 + c)
+  rulesItem0..11 from FormatRulesPage (Table/RulesText.h), sets the sprite of the pictures RulesTile0..41 (row r, tile c is r * 14 + c)
   and shows exactly the elements the page has: a hidden element takes no room in a stack, so the plate needs no fixed block heights. The
   plate is 588 units (32 padding + the blocks of a page and 8 between them, PageHeight in RulesText.h; a page that does not
   fit is split in two) and lies 40 units above the middle so that it ends clear of the bar RulesAction below it. The buttons are not in
@@ -254,6 +254,82 @@
                   </components>
                 </element>
                 <element type="UIElement" name="RulesTrayRight1" flex="1" height="48" />
+              </children>
+            </element>
+            <element type="UIStack" name="RulesTileRow2" visible="false" height="48" direction="Horizontal" spacing="0" color="@surfaceDeep" cornerRadius="8" borderWidth="2" borderColor="@frame">
+              <children>
+                <element type="UIElement" name="RulesTrayLeft2" flex="1" height="48" />
+                <element type="UIElement" name="RulesTile28" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile29" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile30" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile31" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile32" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile33" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile34" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile35" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile36" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile37" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile38" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile39" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile40" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTile41" visible="false" width="36" height="48">
+                  <components>
+                    <component type="UIImageComponent"/>
+                  </components>
+                </element>
+                <element type="UIElement" name="RulesTrayRight2" flex="1" height="48" />
               </children>
             </element>
             <element type="UIStack" name="RulesItemRow0" visible="false" height="28" direction="Horizontal" spacing="4">

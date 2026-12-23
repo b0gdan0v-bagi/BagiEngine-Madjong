@@ -66,7 +66,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_EQ(match.History().size(), static_cast<size_t>(_handIndex + 1)) << where;
             EXPECT_EQ(match.History().back().deltas, settlement.deltas) << where;
 
-            const MatchProgress expected = NextProgress(_before, settlement.kind, settlement.winner, _settings);
+            const MatchProgress expected = NextProgress(_before, settlement, _settings);
             EXPECT_EQ(match.HandsPlayed(), expected.handsPlayed) << where;
             EXPECT_EQ(match.East(), expected.east) << where;
             const int grew = match.HandsPlayed() - _before.handsPlayed;

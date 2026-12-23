@@ -1,4 +1,5 @@
 #include <Mahjong/Table/TableBoardView.h>
+#include <Mahjong/Table/TileHover.h>
 #include <cmath>
 #include <gtest/gtest.h>
 #include <numbers>
@@ -35,15 +36,21 @@ namespace BECore::Mahjong::Tests {
             int pendingDiscard = -1;
             int lastDiscard = -1;
 
+            static TableLayout LayoutOf(const HandModel& hand) {
+                TableInput input = InputOfModel(hand);
+                input.indicatorRows = IndicatorRowsOf(hand);
+                return MakeTableLayout(input);
+            }
+
             bool Write(const HandState& state) {
                 const HandModel hand = HandModel::ForDisplay(state);
-                const TableLayout layout = MakeTableLayout(InputOfModel(hand));
+                const TableLayout layout = LayoutOf(hand);
                 return WriteTableBoardView(InputOf(layout, hand), view);
             }
 
             bool Shows(const HandState& state) const {
                 const HandModel hand = HandModel::ForDisplay(state);
-                const TableLayout layout = MakeTableLayout(InputOfModel(hand));
+                const TableLayout layout = LayoutOf(hand);
                 return TableBoardViewShows(InputOf(layout, hand), view);
             }
 
@@ -359,9 +366,11 @@ namespace BECore::Mahjong::Tests {
             (back ? hidden : faceUp).insert(item.key);
         }
         ASSERT_EQ(hidden.size(), 3u + 4u + 2u + 2u) << "the hands of seats 1 and 2, the kong and the wall: a key each";
-        EXPECT_GT(*hidden.begin(), static_cast<uint32_t>(kTileIdCount) * kCopiesPerTile) << "no hidden key is that of a face";
+        // The faces are the tile ids and the red fives
+        constexpr uint32_t kLastFaceKey = static_cast<uint32_t>(kTileIdCount + kSuitCount) * kCopiesPerTile;
+        EXPECT_GT(*hidden.begin(), kLastFaceKey) << "no hidden key is that of a face";
         EXPECT_FALSE(faceUp.empty());
-        EXPECT_LE(*faceUp.rbegin(), static_cast<uint32_t>(kTileIdCount) * kCopiesPerTile);
+        EXPECT_LE(*faceUp.rbegin(), kLastFaceKey);
         ExpectNoKeyTwice(table.view);
     }
 
@@ -375,6 +384,69 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(KeysWithFace(table.view, "8m"_intern).size(), 4u);
         ExpectNoKeyTwice(table.view);
+    }
+
+    TEST(TableBoardViewTest, ARedFiveHasItsOwnFaceAndTakesItsKeyAlong) {
+        Writer table;
+        HandState state = TableState();
+        state.hands[kSeat0].concealed = {T("5p"), T("0p"), T("0s"), T("0m")};
+        table.Write(state);
+        EXPECT_EQ(table.At(Hand(0), 0)->face, "5p"_intern);
+        EXPECT_EQ(table.At(Hand(0), 1)->face, "0p"_intern);
+        EXPECT_EQ(table.At(Hand(0), 2)->face, "0s"_intern);
+        EXPECT_EQ(table.At(Hand(0), 3)->face, "0m"_intern);
+        const uint32_t red = table.KeyAt(Hand(0), 1);
+
+        // The plain five leaves: the red one moves to its slot and stays the same item
+        state.hands[kSeat0].concealed = {T("0p"), T("0s"), T("0m")};
+        state.discards.push_back({T("5p"), kSeat0});
+        table.Write(state);
+        EXPECT_EQ(table.KeyAt(Hand(0), 0), red);
+        ExpectNoKeyTwice(table.view);
+    }
+
+    TEST(TableBoardViewTest, AnIndicatorIsAnItemOfItsPlaceThatTurnsWhereItLies) {
+        Writer table;
+        HandState state = TableState();
+        state.settings.rules.doraWall = true;
+        state.dead = {T("2m"), T("3m"), T("4m"), T("6m"), T("7m")};
+        state.openIndicators = 1;
+        table.Write(state);
+        ExpectNoKeyTwice(table.view);
+        EXPECT_EQ(table.At(TableBoardZones::indicators, 0)->face, "2m"_intern);
+        EXPECT_EQ(table.At(TableBoardZones::indicators, 0)->prefab, "nodes/MahjongTile"_intern);
+        for (int place = 1; place < kIndicatorsPerRow; ++place) {
+            EXPECT_EQ(table.At(TableBoardZones::indicators, place)->face, "Back"_intern) << place;
+        }
+        const uint32_t second = table.KeyAt(TableBoardZones::indicators, 1);
+
+        state.openIndicators = 2;
+        EXPECT_FALSE(table.Shows(state));
+        EXPECT_TRUE(table.Write(state));
+        EXPECT_EQ(table.At(TableBoardZones::indicators, 1)->face, "3m"_intern);
+        EXPECT_EQ(table.KeyAt(TableBoardZones::indicators, 1), second);
+        ExpectNoKeyTwice(table.view);
+    }
+
+    TEST(TableBoardViewTest, ADeclaredSeatUnderAStakeHasAStickInTheZoneOfItsScreenPosition) {
+        const auto sticks = [](const BoardView& view) {
+            return eastl::count_if(view.items.begin(), view.items.end(), [](const BoardViewItem& item) { return item.prefab == "nodes/MahjongRiichiStick"_intern; });
+        };
+        Writer table;
+        HandState state = TableState();
+        state.hands[kSeat2].callingDeclared = true;
+        table.Write(state);
+        EXPECT_EQ(sticks(table.view), 0) << "no stake, no stick";
+
+        state.settings.rules.callingStake = 1000;
+        EXPECT_FALSE(table.Shows(state));
+        table.Write(state);
+        ASSERT_EQ(sticks(table.view), 1);
+        const BoardViewItem* stick = table.At(TableBoardZones::Side(2).stick, 0);
+        ASSERT_NE(stick, nullptr);
+        EXPECT_TRUE(stick->face.Empty());
+        ExpectNoKeyTwice(table.view);
+        EXPECT_TRUE(table.Shows(state));
     }
 
     TEST(TableBoardViewTest, TheFaceOfAHiddenTileIsThatOfTheBackSet) {

@@ -108,6 +108,10 @@ namespace BECore::Mahjong {
             return _model.DrawnLook().chowTakes;
         }
 
+        /// Caps the buttons of a canvas of action buttons, `Declare` apart, at `kNarrowedButtonWidth` and closes up the pictures of the
+        /// chows, or gives both as the file has them back. The table narrows where more than `kFullWidthButtons` are offered.
+        static void NarrowActionButtons(UICanvasComponent& canvas, bool narrowed);
+
         /// Reads the configs from `configs`, which the table does not own, instead of `CoreManager`'s (a test over a `config` folder of its
         /// own); null goes back to `CoreManager`'s. Reads nothing by itself.
         void UseConfigManager(ConfigManager* configs) noexcept {
@@ -238,6 +242,8 @@ namespace BECore::Mahjong {
         };
         /// What the person has chosen, for the viewer's hand; refers to the members
         [[nodiscard]] TableChoices Choices() const;
+        /// Makes `_listed` again when its key moved. Before the hand is looked at, in an update and in a draw alike
+        void RefreshListed(const MahjongGame& game);
         /// Gives the board its tiles, or takes them off: outside the draw, where a board may not be shown a view. The profile
         /// and the view size are those of the last draw, or of the window before any, so the two agree.
         void PublishTableBoard(const MahjongGame* game);
@@ -263,19 +269,25 @@ namespace BECore::Mahjong {
         [[nodiscard]] bool WinningTileFlies(const MahjongGame& game) const;
 
         CanvasTouchFloor _touchFloor;
-        MahjongTableModel _model;                // the layout, the flights and the tiles on the item board
-        bool _noBoardLogged = false;             // the node without a board was logged
-        Optional<BoardPress> _boardPress;        // noted for the board's tap, which takes it
-        bool _boardPointerHovers = false;        // the pointer the watcher saw move last rests on what it is over
-        bool _unmarkBoard = false;               // the board's hover mark is to go: the update takes it off, a draw cannot
-        ActionButtons _published;                // what the canvases show; the scene file starts with every button hidden
-        Optional<TableAnswerKey> _offeredKey;    // what `_offered` was made from, as `LegalActions` allocates; none while no person acts
-        ActionButtons _offered;                  // `MakeActionButtons` of the person to act, made again only when the key moves
-        Array<bool, kTileIdCount> _declaring{};  // the tiles whose discard declares, made with `_offered`
-        Vector<HandAction> _legal;               // `LegalFor`, a member so that it keeps its capacity
-        Optional<ButtonKind> _hoveredButton;     // the shown button of `Actions` under the pointer at the last publication
-        StringView _hintKey;                     // the key of the sentence in `actionHint`: a literal of `HintKey`, which lives as long as the program
-        uint64_t _hintStringsVersion = 0;        // the string table version that sentence was looked up at
+        MahjongTableModel _model;                       // the layout, the flights and the tiles on the item board
+        bool _noBoardLogged = false;                    // the node without a board was logged
+        Optional<BoardPress> _boardPress;               // noted for the board's tap, which takes it
+        bool _boardPointerHovers = false;               // the pointer the watcher saw move last rests on what it is over
+        bool _unmarkBoard = false;                      // the board's hover mark is to go: the update takes it off, a draw cannot
+        ActionButtons _published;                       // what the canvases show; the scene file starts with every button hidden
+        Optional<TableAnswerKey> _offeredKey;           // what `_offered` was made from, as `LegalActions` allocates; none while no person acts
+        ActionButtons _offered;                         // `MakeActionButtons` of the person to act, made again only when the key moves
+        Array<bool, kTileIdCount> _declaring{};         // the tiles whose discard declares, made with `_offered`
+        Vector<HandAction> _legal;                      // `LegalFor`, a member so that it keeps its capacity
+        Optional<TableAnswerKey> _listedKey;            // the key `_listed` was made for; none while nothing is refused to the viewer
+        FixedVector<Tile, kMaxConcealedTiles> _listed;  // the faces the viewer may discard, under rules that refuse some
+        Optional<ButtonKind> _hoveredButton;            // the shown button of `Actions` under the pointer at the last publication
+        StringView _hintKey;                            // the key of the sentence in `actionHint`: a literal of `HintKey`, which lives as long as the program
+        uint64_t _hintStringsVersion = 0;               // the string table version that sentence was looked up at
+        int _hintBet = 0;                               // the bet that sentence names
+        StringView _declareWordKey;                     // the key of the word in `declareWord`: a literal of `WordKey`
+        uint64_t _declareWordVersion = 0;               // the string table version that word was looked up at
+        bool _narrowed = false;                         // whether the action buttons are narrowed (`NarrowActionButtons`)
         bool _handoffShown = false;
         /// What the words of the cover (`handoffSeat`) were made from.
         struct HandoffKey {

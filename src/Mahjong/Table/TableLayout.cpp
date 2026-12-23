@@ -227,6 +227,20 @@ namespace BECore::Mahjong {
             }
         }
 
+        /// `rows` rows of indicator slots from the top left corner of `zone`.
+        void AddIndicators(TableLayout& layout, const ViewFit& fit, const Rect& zone, int rows) {
+            const SolvedBlock block = SolveTileBlock(zone, false, kIndicatorsPerRow, kIndicatorRows);
+            if (!block.Fits()) {
+                return;
+            }
+            for (int row = 0; row < eastl::min(rows, kIndicatorRows); ++row) {
+                for (int place = 0; place < kIndicatorsPerRow; ++place) {
+                    const Rect rect(block.x + static_cast<float>(place) * block.tileW, block.y + static_cast<float>(row) * block.tileH, block.tileW, block.tileH);
+                    AddSlot(layout, fit, rect, SlotRole::Indicator, 0, place, 0.0f, row);
+                }
+            }
+        }
+
         /// The rectangle of the stack `n`, the cells of the ring squares of side `stack`.
         Rect WallCellIn(const Rect& ring, float stack, int n) {
             const WallCell cell = WallCellOf(n);
@@ -234,6 +248,16 @@ namespace BECore::Mahjong {
         }
 
     }  // namespace
+
+    MeldFaceList TableMeldFaces(const Meld& meld, Seat owner) noexcept {
+        MeldFaceList faces = MeldFaces(meld);
+        const int claimed = ClaimedPart(meld, owner);
+        // `MeldFaces` lays the red five of a pung or a kong last, and that of a chow by its rank, which is its claimed place already
+        if (claimed >= 0 && meld.kind != MeldKind::Chow && meld.claimed.IsRed()) {
+            eastl::swap(faces[static_cast<size_t>(claimed)], faces.back());
+        }
+        return faces;
+    }
 
     Rect UprightRect(const Rect& screenRect, float rotation) noexcept {
         constexpr float kFullTurn = 360.0f;
@@ -300,7 +324,8 @@ namespace BECore::Mahjong {
     }  // namespace
 
     Rect BoundsOf(const TableLayout& layout, SlotRole role, Seat seat) {
-        return BoundsWhere(layout, [role, seat](const TileSlot& slot) { return slot.role == role && (role == SlotRole::WallStack || slot.seat == seat); });
+        const bool seatless = role == SlotRole::WallStack || role == SlotRole::Indicator;
+        return BoundsWhere(layout, [role, seat, seatless](const TileSlot& slot) { return slot.role == role && (seatless || slot.seat == seat); });
     }
 
     Rect BoundsOfMeld(const TableLayout& layout, Seat seat, int meldIndex) {
@@ -509,6 +534,9 @@ namespace BECore::Mahjong {
         for (int stack = 0; stack < stacks; ++stack) {
             AddSlot(layout, fit, WallCellIn(Rect(ring.x, ring.y, ring.w, ring.h), ring.stack, stack), SlotRole::WallStack, 0, stack, 0.0f);
         }
+        const Rect indicators = SnapZone(zones->indicators, design.width, design.height);
+        layout.zones.indicators = fit.MapRect(indicators);
+        AddIndicators(layout, fit, indicators, input.indicatorRows);
     }
 
     namespace {
@@ -539,6 +567,7 @@ namespace BECore::Mahjong {
                 input.discardSeats.push_back(static_cast<Seat>(entry % kSeatCount));
             }
             input.wallRemaining = 2 * kWallRingCells;
+            input.indicatorRows = kIndicatorRows;
             return input;
         }
 
@@ -592,7 +621,7 @@ namespace BECore::Mahjong {
             return SeatPosition(layout.viewer, seat);
         }
 
-        constexpr const char* kRoleNames[] = {"hand", "meld", "bonus", "discard", "wall stack"};
+        constexpr const char* kRoleNames[] = {"hand", "meld", "bonus", "discard", "wall stack", "indicator"};
         static_assert(std::size(kRoleNames) == EnumUtils<SlotRole>::Count(), "a name per slot role");
 
         void CheckSlotsInView(const TableLayout& layout, const String& tag, CheckReport& report) {
@@ -604,6 +633,8 @@ namespace BECore::Mahjong {
                 const char* role = kRoleNames[static_cast<size_t>(+slot.role)];
                 if (slot.role == SlotRole::WallStack) {
                     report.Add(Format("{}: a wall stack lies outside the view", tag));
+                } else if (slot.role == SlotRole::Indicator) {
+                    report.Add(Format("{}: an indicator lies outside the view", tag));
                 } else {
                     report.Add(Format("{}: a {} tile of position {} lies outside the view", tag, role, PositionOf(layout, slot.seat)));
                 }
@@ -621,6 +652,7 @@ namespace BECore::Mahjong {
                 solids.push_back({Format("the discard block of position {}", position), layout.zones.discards[seat]});
             }
             solids.push_back({"the wall ring", layout.zones.wall});
+            solids.push_back({"the indicator zone", layout.zones.indicators});
             for (size_t first = 0; first < solids.size(); ++first) {
                 for (size_t second = first + 1; second < solids.size(); ++second) {
                     if (IsSolid(solids[first].rect) && IsSolid(solids[second].rect) && Overlaps(solids[first].rect, solids[second].rect)) {
@@ -672,6 +704,8 @@ namespace BECore::Mahjong {
                     }
                     if (slot.role == SlotRole::WallStack) {
                         report.Add(Format("{}: the free region '{}' overlaps a wall stack", tag, region.name.c_str()));
+                    } else if (slot.role == SlotRole::Indicator) {
+                        continue;  // the zone as a whole is asked below
                     } else {
                         report.Add(
                             Format("{}: the free region '{}' overlaps a {} tile of position {}", tag, region.name.c_str(), kRoleNames[static_cast<size_t>(+slot.role)], PositionOf(layout, slot.seat)));
@@ -688,6 +722,9 @@ namespace BECore::Mahjong {
                 }
                 if (Overlaps(region.rect, layout.zones.wall)) {
                     report.Add(Format("{}: the free region '{}' overlaps the wall ring", tag, region.name.c_str()));
+                }
+                if (Overlaps(region.rect, layout.zones.indicators)) {
+                    report.Add(Format("{}: the free region '{}' overlaps the indicator zone", tag, region.name.c_str()));
                 }
             }
         }
@@ -724,6 +761,9 @@ namespace BECore::Mahjong {
             }
             if (!SolveWall(SnapZone(zones.wall, design.width, design.height)).Fits()) {
                 report.Add(Format("{}: the wall zone is too small for the ring of {} x {} stacks", tag, kWallRingColumns, kWallRingRows));
+            }
+            if (!SolveTileBlock(SnapZone(zones.indicators, design.width, design.height), false, kIndicatorsPerRow, kIndicatorRows).Fits()) {
+                report.Add(Format("{}: the indicator zone is too small for {} rows of {} tiles", tag, kIndicatorRows, kIndicatorsPerRow));
             }
             const float desktopHand = DesktopHandTileW(zones, design);
             if (desktopHand < kViewerHandTileW) {

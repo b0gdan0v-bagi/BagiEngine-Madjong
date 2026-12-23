@@ -9,6 +9,9 @@
   MoveLine (region table.moveLine) holds the last move in words, right of the top discards (its text fills what the plate leaves inside its
   padding and wraps, so a narrower, taller region holds more lines). In the landscape and wide tables it is narrow enough to end left of the
   row of HudMenu also where a phone's insets move that row down and in, which they never do to the table (MahjongHudMenuTest).
+  Counters (region table.counters) says the honba and the stakes of earlier hands (tableCounters), Furiten (region table.furiten) that the
+  person who looks at the table is in furiten; each is shown only while it has something to say (Table/CenterPanel.h), so never under the
+  classic rules.
   SelectedTile (region table.selectedTile) is the name of the tile selected by a tap, above the viewer's hand; MahjongTableComponent
   publishes selectedTileText and shows it while a tile is selected. MahjongHudComponent publishes lastMove (the round, the wall and the
   seats' winds and points are in the node CenterPanel, the seats' names in SeatPlates). MahjongHudTest holds the worst texts and checks that
@@ -35,6 +38,26 @@
             <element type="UIElement" name="SelectedTileLabel" flex="1" fontSize="18">
               <components>
                 <component type="UITextComponent" text="{selectedTileText}" align="Center" verticalAlign="Center" overflow="AutoFit"/>
+              </components>
+            </element>
+          </children>
+        </element>
+        <!-- The honba and the stakes of earlier hands (tableCounters), shown while there are any -->
+        <element type="UIStack" name="Counters" region="table.counters" anchor="Stretch" visible="false" direction="Vertical" padding="4,0,4,0" crossAlign="Stretch" color="@hudPanel" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" highlight="@highlight">
+          <children>
+            <element type="UIElement" name="CountersText" flex="1" fontSize="18">
+              <components>
+                <component type="UITextComponent" text="{tableCounters}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+              </components>
+            </element>
+          </children>
+        </element>
+        <!-- The word that the person who looks at the table is in furiten, shown while they are -->
+        <element type="UIStack" name="Furiten" region="table.furiten" anchor="Stretch" visible="false" direction="Vertical" padding="4,0,4,0" crossAlign="Stretch" color="@hudPanel" cornerRadius="8" borderWidth="2" borderColor="@frame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" highlight="@highlight">
+          <children>
+            <element type="UIElement" name="FuritenText" flex="1" fontSize="18">
+              <components>
+                <component type="UITextComponent" text="{#hud.furiten}" align="Center" verticalAlign="Center" overflow="AutoFit" minFontSize="12"/>
               </components>
             </element>
           </children>

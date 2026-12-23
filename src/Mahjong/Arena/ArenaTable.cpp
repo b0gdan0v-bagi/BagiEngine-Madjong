@@ -70,7 +70,7 @@ namespace BECore::Mahjong::Arena {
             exposure.seat = view.seat;
             for (uint8_t id = 0; id < kKindCount; ++id) {
                 const Tile kind{id};
-                const int unseen = UnseenCopies(view, kind) + (kind == drawn ? 1 : 0);
+                const int unseen = UnseenCopies(view, kind) + (SameKind(kind, drawn) ? 1 : 0);
                 exposure.unseenTotal += unseen;
                 if (eastl::find(winning.begin(), winning.end(), kind) != winning.end()) {
                     exposure.unseenWinning += unseen;
@@ -86,7 +86,7 @@ namespace BECore::Mahjong::Arena {
         void Count(HitCount& count, const Exposure& exposure, Tile tile) {
             ++count.exposures;
             count.expectedMicro += (exposure.unseenWinning * kMicroPerHit + exposure.unseenTotal / 2) / exposure.unseenTotal;
-            const bool hit = eastl::find(exposure.winning.begin(), exposure.winning.end(), tile) != exposure.winning.end();
+            const bool hit = eastl::find(exposure.winning.begin(), exposure.winning.end(), tile.Plain()) != exposure.winning.end();
             count.hits += hit ? 1 : 0;
         }
 
@@ -238,13 +238,13 @@ namespace BECore::Mahjong::Arena {
             if (drawn.IsPlayable() && hand.GetHand(actor).callingDeclared) {
                 PlayerHand before = hand.GetHand(actor);
                 before.RemoveConcealed(drawn);
-                if (const Optional<Exposure> own = ExposureOf(MakeTableView(hand, actor), WinningTiles(before), drawn)) {
+                if (const Optional<Exposure> own = ExposureOf(MakeTableView(hand, actor), WinningTiles(before, hand.GetSettings().rules.sevenPairsAnySuits), drawn)) {
                     Count(hits.draws, *own, drawn);
                 }
             }
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 if (seat != actor && hand.GetHand(seat).callingDeclared) {
-                    if (Optional<Exposure> exposure = ExposureOf(MakeTableView(hand, seat), WinningTiles(hand.GetHand(seat)), Tile{})) {
+                    if (Optional<Exposure> exposure = ExposureOf(MakeTableView(hand, seat), WinningTiles(hand.GetHand(seat), hand.GetSettings().rules.sevenPairsAnySuits), Tile{})) {
                         state.pending.push_back(eastl::move(*exposure));
                     }
                 }

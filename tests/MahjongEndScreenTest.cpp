@@ -11,6 +11,7 @@
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
@@ -96,7 +97,8 @@ namespace BECore::Mahjong::Tests {
         constexpr float kStandingsRulesHeight = 16.0f;
         constexpr int kHandLimit = 60;  // hands of a 4-hand match with replayed draws
 
-        /// The worst case of the score table's shape: sixteen lines, the tally row and the eighteen tiles of a hand of four kongs, all shown.
+        /// The worst case of the score table's shape: sixteen lines, the tally row, the eighteen tiles of a hand of four kongs and both rows of
+        /// five dora indicators (in the row of the tiles and in the portrait card; the variants of the node keep one of the two), all shown.
         void ShowTheWorstScoreTable(UICanvasComponent& canvas) {
             for (int i = 0; i < kMaxScoreLines; ++i) {
                 ASSERT_TRUE(canvas.SetElementVisible(PoolString::Intern(Format("ScoreLine{}", i)), true));
@@ -105,6 +107,14 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(canvas.SetElementVisible("WinTiles"_intern, true));
             for (int i = 0; i < kMaxWinningTiles; ++i) {
                 ASSERT_TRUE(canvas.SetElementVisible(PoolString::Intern(Format("WinTile{}", i)), true));
+            }
+            for (const char* name : {"DoraLead", "DoraWord", "UraLead", "UraWord", "DoraCard", "CardDoraWord", "CardUraLead", "CardUraWord"}) {
+                ASSERT_TRUE(canvas.SetElementVisible(PoolString::Intern(name), true)) << name;
+            }
+            for (const char* row : {"Dora", "Ura", "CardDora", "CardUra"}) {
+                for (int i = 0; i < static_cast<int>(kMostDoraIndicators); ++i) {
+                    ASSERT_TRUE(canvas.SetElementVisible(PoolString::Intern(Format("{}{}", row, i)), true)) << row << i;
+                }
             }
         }
 
@@ -133,12 +143,18 @@ namespace BECore::Mahjong::Tests {
         Tile LongestTile(const UIStrings& strings, FunctionRef<bool(Tile)> candidate) {
             Tile longest;
             size_t most = 0;
-            for (uint8_t id = 0; id < kTileIdCount; ++id) {
-                const size_t length = candidate(Tile(id)) ? Utf8::CountCodePoints(TileName(strings, Tile(id))) : 0;
+            const auto consider = [&](Tile tile) {
+                const size_t length = candidate(tile) ? Utf8::CountCodePoints(TileName(strings, tile)) : 0;
                 if (length > most) {
                     most = length;
-                    longest = Tile(id);
+                    longest = tile;
                 }
+            };
+            for (uint8_t id = 0; id < kTileIdCount; ++id) {
+                consider(Tile(id));
+            }
+            for (const Tile red : {Tile::RedFive(TileSuit::Dots), Tile::RedFive(TileSuit::Bamboo), Tile::RedFive(TileSuit::Characters)}) {
+                consider(red);
             }
             return longest;
         }
@@ -167,6 +183,65 @@ namespace BECore::Mahjong::Tests {
             MahjongSettings settings;
             settings.rulesName = PoolString::Intern(String(kMaxRulePresetNameLength, 'm'));
             return settings;
+        }
+
+        /// Adds the texts of a table in han: every limit's name, a fu sum, every kind of drawn hand, nagashi of four seats, and the
+        /// points and totals a match of it reaches.
+        void AddTextsOfATableInHan(const UIStrings& strings, Vector<String>& headlines, Array<Vector<String>, kScoreColumns>& columns, Vector<String>& summaries) {
+            constexpr int kHanScore = 16000;  // two yakuman
+            constexpr int kHanDelta = -96000;
+            constexpr int kHanTotal = -100000;
+            const MahjongSettings riichi = RiichiSettings();
+            SeatScores totals;
+            totals.fill(kHanTotal);
+            const Tile tile = LongestTile(strings, [](Tile candidate) { return !candidate.IsBonus(); });
+            const auto add = [&](const HandSettlement& settlement, const HandResult& result) {
+                const ScoreTable table = FormatScoreTable(strings, settlement, result, totals, kAllComputers, nullptr, riichi);
+                headlines.push_back(table.headline);
+                summaries.push_back(table.summary);
+                for (const ScoreRow& row : table.rows) {
+                    for (int column = 0; column < kScoreColumns; ++column) {
+                        columns[static_cast<size_t>(column)].push_back(CellOf(row, column));
+                    }
+                }
+            };
+
+            HandSettlement win;
+            win.kind = ResultKind::Win;
+            win.winner = 1;
+            win.deltas.fill(kHanDelta);
+            win.breakdowns[1].won = true;
+            const HandResult result{ResultKind::Win, 1, tile, WinSource::SelfDraw, 1};
+            for (const int score : {960, 2000, 3000, 4000, 6000, 8000, kHanScore}) {
+                win.scores[1] = score;
+                win.breakdowns[1].score = score;
+                win.breakdowns[1].points = 110;
+                win.breakdowns[1].doubles = kWorstDoubles;
+                win.breakdowns[1].limitHand.reset();
+                add(win, result);
+                win.breakdowns[1].limitHand = ScoreKind::ThirteenOrphans;
+                add(win, result);
+            }
+
+            HandSettlement two = win;
+            two.alsoWon[3] = true;
+            for (const WinSource source : {WinSource::Discard, WinSource::RobbedKong}) {
+                add(two, HandResult{ResultKind::Win, 1, tile, source, 2});
+            }
+
+            for (const DrawnKind kind : EnumUtils<DrawnKind>::Values()) {
+                for (const bool nagashi : {false, true}) {
+                    HandSettlement drawn;
+                    drawn.draw = kind;
+                    drawn.waiting = {true, false, false, false};
+                    drawn.deltas.fill(kHanDelta);
+                    drawn.nagashi.fill(nagashi);
+                    add(drawn, HandResult{});
+                    drawn.nagashi.fill(false);
+                    drawn.waiting.fill(false);
+                    add(drawn, HandResult{});
+                }
+            }
         }
 
         /// The longest texts of the screens in the current language of `strings`: the real formatters over every winner, East, kind of win, seat of the
@@ -218,6 +293,7 @@ namespace BECore::Mahjong::Tests {
                     }
                 }
             }
+            AddTextsOfATableInHan(strings, headlines, columns, summaries);
             worst.headline = LongestText(headlines);
             for (int column = 0; column < kScoreColumns; ++column) {
                 worst.cells[static_cast<size_t>(column)] = LongestText(columns[static_cast<size_t>(column)]);
@@ -288,6 +364,16 @@ namespace BECore::Mahjong::Tests {
                 const UIElement* tile = Element("HandOver", Format("WinTile{}", i).c_str());
                 ASSERT_NE(tile, nullptr) << i;
                 inside(tile->rect, Require(Element("HandOver", "WinTiles")).rect, Format("WinTile{}", i));
+            }
+            // The indicators: in the row of the tiles, or in the portrait view in the card
+            const bool inCard = OnScreen("HandOver", "DoraCard");
+            const UIElement& holder = Require(Element("HandOver", inCard ? "DoraCard" : "WinTiles"));
+            for (const char* row : {"Dora", "Ura"}) {
+                for (int i = 0; i < static_cast<int>(kMostDoraIndicators); ++i) {
+                    const String name = Format("{}{}{}", inCard ? "Card" : "", row, i);
+                    ASSERT_TRUE(OnScreen("HandOver", name.c_str())) << label << ": " << name.c_str();
+                    inside(Require(Element("HandOver", name.c_str())).rect, holder.rect, name);
+                }
             }
         }
 
@@ -1206,6 +1292,16 @@ namespace BECore::Mahjong::Tests {
             for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
                 ExpectNoHandUnder(plateRect, MakeWorstCaseTableLayout(viewer, window), Format("{} viewer {}", window.label.c_str(), viewer).c_str(), phone);
             }
+            const bool carded = OnScreen("HandOver", "DoraCard");
+            EXPECT_EQ(carded, ShapeOf(window) == TableShape::Portrait) << window.label.c_str();
+            if (carded) {
+                const Rect card = ToView(Require(Element("HandOver", "DoraCard")).rect, *canvas, window);
+                EXPECT_GE(card.y, bounds.y - 0.01f) << window.label.c_str();
+                EXPECT_LE(card.y + card.h + 0.01f, plateRect.y) << window.label.c_str() << ": the card lies above the plate";
+                for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
+                    ExpectNoHandUnder(card, MakeWorstCaseTableLayout(viewer, window), Format("{} card, viewer {}", window.label.c_str(), viewer).c_str());
+                }
+            }
             ++windows;
             phoneWindows += phone ? 1 : 0;
         });
@@ -1461,7 +1557,7 @@ namespace BECore::Mahjong::Tests {
             vars.Set("handOverSummary"_intern, StringView(worst.summary));
             vars.Set("handOverRules"_intern, StringView(worst.rules));
             vars.Set("handOverCoach"_intern, StringView(worst.handTally));
-            vars.Set("handOverButton"_intern, StringView(LongestText({Tr(strings, "handover.next"), Tr(strings, "handover.finish")})));
+            vars.Set("handOverButton"_intern, StringView(LongestText({Tr(strings, "handover.next"), Tr(strings, "handover.finish"), Tr(strings, "handover.nextWinner")})));
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 for (int column = 0; column < kScoreColumns; ++column) {
                     vars.Set(PoolString::Intern(Format("handOverCell{}_{}", seat, column)), StringView(worst.cells[static_cast<size_t>(column)]));

@@ -9,6 +9,7 @@
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
 namespace BECore::Mahjong::Tests {
@@ -70,14 +71,18 @@ namespace BECore::Mahjong::Tests {
             return FormatRulesPage(CoreManager::GetUIStrings(), _game->GetMatch().GetSettings(), page);
         }
 
+        int ShownCount() const {
+            return RulesPageCount(_game->GetMatch().GetSettings());
+        }
+
         /// The screen shows the page `page`: the variables and the elements are what `FormatRulesPage` and `RulesPagerText` make now.
         void ExpectPageShown(int page) {
             const UIStrings& strings = CoreManager::GetUIStrings();
             const RulesPage expected = ShownPage(page);
             EXPECT_EQ(Var("rulesTitle"), expected.title);
-            EXPECT_EQ(Var("rulesPager"), RulesPagerText(strings, page));
+            EXPECT_EQ(Var("rulesPager"), RulesPagerText(strings, _game->GetMatch().GetSettings(), page));
             EXPECT_EQ(Text("Rules", "Title"), expected.title);
-            EXPECT_EQ(Text("Rules", "PagerChip"), RulesPagerText(strings, page));
+            EXPECT_EQ(Text("Rules", "PagerChip"), RulesPagerText(strings, _game->GetMatch().GetSettings(), page));
             for (int i = 0; i < kRulesMaxLines; ++i) {
                 const bool has = i < static_cast<int>(expected.lines.size());
                 const String name = Format("RulesLine{}", i);
@@ -110,18 +115,18 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             EXPECT_EQ(OnScreen("RulesAction", "RulesBack"), page > 0) << "Back is hidden on the first page";
-            EXPECT_EQ(OnScreen("RulesAction", "RulesNext"), page + 1 < RulesPageCount()) << "Next is hidden on the last page";
+            EXPECT_EQ(OnScreen("RulesAction", "RulesNext"), page + 1 < ShownCount()) << "Next is hidden on the last page";
             EXPECT_TRUE(OnScreen("RulesAction", "RulesClose"));
         }
 
         /// Turns the open pages to `page` by the actions of the bar and draws.
         void GoToPage(int page) {
             for (int step = 0; Hud()->CurrentRulesPage() < page; ++step) {
-                ASSERT_LT(step, RulesPageCount()) << "Next does not reach page " << page;
+                ASSERT_LT(step, ShownCount()) << "Next does not reach page " << page;
                 EmitAction("MahjongRulesNext");
             }
             for (int step = 0; Hud()->CurrentRulesPage() > page; ++step) {
-                ASSERT_LT(step, RulesPageCount()) << "Back does not reach page " << page;
+                ASSERT_LT(step, ShownCount()) << "Back does not reach page " << page;
                 EmitAction("MahjongRulesBack");
             }
             Draw();
@@ -133,7 +138,7 @@ namespace BECore::Mahjong::Tests {
             ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
                 SCOPED_TRACE(language.ToStringView().data());
                 ASSERT_TRUE(_game->SetLanguage(language));
-                for (int page = 0; page < RulesPageCount(); ++page) {
+                for (int page = 0; page < ShownCount(); ++page) {
                     SCOPED_TRACE(page);
                     ASSERT_NO_FATAL_FAILURE(GoToPage(page));
                     ASSERT_NO_FATAL_FAILURE(ExpectPageShown(page));
@@ -201,7 +206,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         ASSERT_NO_FATAL_FAILURE(PressRules());
 
-        for (int page = 1; page < RulesPageCount(); ++page) {
+        for (int page = 1; page < ShownCount(); ++page) {
             ASSERT_NO_FATAL_FAILURE(PressBar("RulesNext"));
             EXPECT_EQ(Hud()->CurrentRulesPage(), page);
             ExpectPageShown(page);
@@ -209,9 +214,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_FALSE(OnScreen("RulesAction", "RulesNext"));
         EmitAction("MahjongRulesNext");
         Draw();
-        EXPECT_EQ(Hud()->CurrentRulesPage(), RulesPageCount() - 1) << "the page is clamped";
+        EXPECT_EQ(Hud()->CurrentRulesPage(), ShownCount() - 1) << "the page is clamped";
 
-        for (int page = RulesPageCount() - 2; page >= 0; --page) {
+        for (int page = ShownCount() - 2; page >= 0; --page) {
             ASSERT_NO_FATAL_FAILURE(PressBar("RulesBack"));
             EXPECT_EQ(Hud()->CurrentRulesPage(), page);
             ExpectPageShown(page);
@@ -246,13 +251,13 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ASSERT_TRUE(_game->SetLanguage(language));
-            for (int page = 0; page < RulesPageCount(); ++page) {
+            for (int page = 0; page < ShownCount(); ++page) {
                 for (int step = 0; Hud()->CurrentRulesPage() < page; ++step) {
-                    ASSERT_LT(step, RulesPageCount()) << "Next does not reach page " << page;
+                    ASSERT_LT(step, ShownCount()) << "Next does not reach page " << page;
                     EmitAction("MahjongRulesNext");
                 }
                 for (int step = 0; Hud()->CurrentRulesPage() > page; ++step) {
-                    ASSERT_LT(step, RulesPageCount()) << "Back does not reach page " << page;
+                    ASSERT_LT(step, ShownCount()) << "Back does not reach page " << page;
                     EmitAction("MahjongRulesBack");
                 }
                 Draw();
@@ -320,6 +325,30 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(RulesShown());
         ASSERT_NO_FATAL_FAILURE(ExpectPageShown(kPaymentsPage));
         EXPECT_NE(Var("rulesLine2"), ofVariant);
+    }
+
+    TEST_F(MahjongRulesTest, ATableInHanShowsItsOwnPagesAndAShorterTableTakesThePageNumberBack) {
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->SetSettings(RiichiSettings());
+        ASSERT_TRUE(_game->StartMatch(11).has_value());
+        ASSERT_NO_FATAL_FAILURE(PressRules());
+        ASSERT_NE(ShownCount(), RulesPageCount(MahjongSettings{}));
+
+        ASSERT_NO_FATAL_FAILURE(ExpectEveryPageShownAndFitting());
+
+        const bool hanIsLonger = RulesPageCount(RiichiSettings()) > RulesPageCount(MahjongSettings{});
+        const MahjongSettings longer = hanIsLonger ? RiichiSettings() : MahjongSettings{};
+        const MahjongSettings shorter = hanIsLonger ? MahjongSettings{} : RiichiSettings();
+        ASSERT_TRUE(_game->GetSession().StartMatch(longer, 12, kDefaultSeatSetup, UniformLevels(kDefaultLevel)).has_value());
+        Draw();
+        ASSERT_NO_FATAL_FAILURE(GoToPage(ShownCount() - 1));
+        // A table with fewer pages than the number shown, taken while the screen is open
+        ASSERT_TRUE(_game->GetSession().StartMatch(shorter, 13, kDefaultSeatSetup, UniformLevels(kDefaultLevel)).has_value());
+        Draw();
+
+        ASSERT_TRUE(RulesShown());
+        EXPECT_EQ(Hud()->CurrentRulesPage(), RulesPageCount(shorter) - 1);
+        ASSERT_NO_FATAL_FAILURE(ExpectPageShown(RulesPageCount(shorter) - 1));
     }
 
     TEST_F(MahjongRulesTest, EveryWordOfAMatchWithEveryRuleSwitchedFitsThePlate) {
@@ -549,7 +578,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ASSERT_TRUE(_game->SetLanguage(language));
-            for (int page = 0; page < RulesPageCount(); ++page) {
+            for (int page = 0; page < ShownCount(); ++page) {
                 SCOPED_TRACE(page);
                 ASSERT_NO_FATAL_FAILURE(GoToPage(page));
                 ASSERT_NO_FATAL_FAILURE(ExpectPageShown(page));
@@ -595,7 +624,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ASSERT_TRUE(_game->SetLanguage(language));
-            for (int page = 0; page < RulesPageCount(); ++page) {
+            for (int page = 0; page < ShownCount(); ++page) {
                 SCOPED_TRACE(page);
                 ASSERT_NO_FATAL_FAILURE(GoToPage(page));
                 const RulesPage expected = ShownPage(page);
@@ -853,7 +882,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(MahjongRulesTest, ALanguageSwitchToRussianChangesTheTextOfEveryPage) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         ASSERT_NO_FATAL_FAILURE(PressRules());
-        for (int page = 0; page < RulesPageCount(); ++page) {
+        for (int page = 0; page < ShownCount(); ++page) {
             SCOPED_TRACE(page);
             ASSERT_TRUE(_game->SetLanguage("en"_intern));
             ASSERT_NO_FATAL_FAILURE(GoToPage(page));

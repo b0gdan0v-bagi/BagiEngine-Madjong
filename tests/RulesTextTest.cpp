@@ -56,7 +56,7 @@ namespace BECore::Mahjong::Tests {
         void ForEveryPage(Check&& check) {
             UIStrings& strings = OwnWords();
             ForEachLanguage(strings, [&](PoolString language) {
-                for (int page = 0; page < RulesPageCount(); ++page) {
+                for (int page = 0; page < RulesPageCount(MahjongSettings{}); ++page) {
                     check(language, page, ClassicPage(strings, page));
                 }
             });
@@ -105,7 +105,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulesTextTest, ThePagesAreThere) {
         // tiles, sets, a turn, claims, kongs, the calling hand, the end of a hand, points, doubles, the winner's doubles, limit hands, payments, the match
-        EXPECT_EQ(RulesPageCount(), 13);
+        EXPECT_EQ(RulesPageCount(MahjongSettings{}), 13);
     }
 
     TEST(RulesTextTest, EveryPageHasATitleAndTextWithinTheLimitsInEveryLanguage) {
@@ -149,8 +149,8 @@ namespace BECore::Mahjong::Tests {
             const bool isRussian = language == "ru"_intern;
             EXPECT_TRUE((isRussian ? russian : english).insert(content.title).second) << content.title.c_str() << " is the title of two pages";
         });
-        EXPECT_EQ(english.size(), static_cast<size_t>(RulesPageCount()));
-        EXPECT_EQ(russian.size(), static_cast<size_t>(RulesPageCount()));
+        EXPECT_EQ(english.size(), static_cast<size_t>(RulesPageCount(MahjongSettings{})));
+        EXPECT_EQ(russian.size(), static_cast<size_t>(RulesPageCount(MahjongSettings{})));
         for (const String& title : russian) {
             EXPECT_FALSE(english.contains(title)) << title << " is not translated";
         }
@@ -181,7 +181,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ClassicPage(strings, kTurnPage).tileRows.empty());
         EXPECT_TRUE(ClassicPage(strings, kClaimsPage).tileRows.empty());
         EXPECT_TRUE(ClassicPage(strings, kKongsPage).tileRows.empty());
-        for (int page = kHandEndPage; page < RulesPageCount(); ++page) {
+        for (int page = kHandEndPage; page < RulesPageCount(MahjongSettings{}); ++page) {
             EXPECT_TRUE(ClassicPage(strings, page).tileRows.empty()) << page;
         }
     }
@@ -262,8 +262,13 @@ namespace BECore::Mahjong::Tests {
     TEST(RulesTextTest, TheLimitsOfAPageAreWhatThePlateHoldsOnlyInTheCombinationsThePagesUse) {
         RulesPage lines;
         lines.lines.resize(kRulesMaxLines);
-        lines.tileRows.resize(kRulesMaxTileRows);
+        lines.tileRows.resize(2);
         EXPECT_LE(PageHeight(lines), kRulesInnerHeight);
+
+        RulesPage rows;  // the tiles page of a set with red fives
+        rows.lines.resize(kRulesMaxLines - 1);
+        rows.tileRows.resize(kRulesMaxTileRows);
+        EXPECT_LE(PageHeight(rows), kRulesInnerHeight);
 
         RulesPage items;
         items.lines.resize(4);
@@ -280,7 +285,7 @@ namespace BECore::Mahjong::Tests {
     // ----- out of range and the pager -----
 
     TEST(RulesTextTest, AnIndexOutOfRangeIsAnEmptyPage) {
-        for (const int page : {-1, RulesPageCount(), RulesPageCount() + 5, 1000, -1000}) {
+        for (const int page : {-1, RulesPageCount(MahjongSettings{}), RulesPageCount(MahjongSettings{}) + 5, 1000, -1000}) {
             const RulesPage content = ClassicPage(OwnWords(), page);
             EXPECT_TRUE(content.title.empty()) << page;
             EXPECT_TRUE(content.lines.empty()) << page;
@@ -292,14 +297,14 @@ namespace BECore::Mahjong::Tests {
     TEST(RulesTextTest, ThePagerSaysWhereYouAre) {
         UIStrings& strings = OwnWords();
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
-        EXPECT_EQ(RulesPagerText(strings, kTilesPage), "Page 1 of 13");
-        EXPECT_EQ(RulesPagerText(strings, kTurnPage), "Page 3 of 13");
-        EXPECT_EQ(RulesPagerText(strings, RulesPageCount() - 1), "Page 13 of 13");
-        EXPECT_EQ(RulesPagerText(strings, -4), "Page 1 of 13");
-        EXPECT_EQ(RulesPagerText(strings, 100), "Page 13 of 13");
+        EXPECT_EQ(RulesPagerText(strings, MahjongSettings{}, kTilesPage), "Page 1 of 13");
+        EXPECT_EQ(RulesPagerText(strings, MahjongSettings{}, kTurnPage), "Page 3 of 13");
+        EXPECT_EQ(RulesPagerText(strings, MahjongSettings{}, RulesPageCount(MahjongSettings{}) - 1), "Page 13 of 13");
+        EXPECT_EQ(RulesPagerText(strings, MahjongSettings{}, -4), "Page 1 of 13");
+        EXPECT_EQ(RulesPagerText(strings, MahjongSettings{}, 100), "Page 13 of 13");
         ASSERT_TRUE(strings.SetLanguage("ru"_intern));
-        EXPECT_EQ(RulesPagerText(strings, kTilesPage), "Страница 1 из 13");
-        EXPECT_EQ(RulesPagerText(strings, kMatchPage), "Страница 13 из 13");
+        EXPECT_EQ(RulesPagerText(strings, MahjongSettings{}, kTilesPage), "Страница 1 из 13");
+        EXPECT_EQ(RulesPagerText(strings, MahjongSettings{}, kMatchPage), "Страница 13 из 13");
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
     }
 
@@ -409,11 +414,11 @@ namespace BECore::Mahjong::Tests {
         UIStrings& strings = OwnWords();
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
         Vector<RulesPage> english;
-        for (int page = 0; page < RulesPageCount(); ++page) {
+        for (int page = 0; page < RulesPageCount(MahjongSettings{}); ++page) {
             english.push_back(ClassicPage(strings, page));
         }
         ASSERT_TRUE(strings.SetLanguage("ru"_intern));
-        for (int page = 0; page < RulesPageCount(); ++page) {
+        for (int page = 0; page < RulesPageCount(MahjongSettings{}); ++page) {
             const RulesPage russian = ClassicPage(strings, page);
             const RulesPage& base = english[static_cast<size_t>(page)];
             EXPECT_NE(russian.title, base.title) << page;
@@ -600,7 +605,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(strings, [&](PoolString language) {
             String all;
             String classic;
-            for (int page = 0; page < RulesPageCount(); ++page) {
+            for (int page = 0; page < RulesPageCount(MahjongSettings{}); ++page) {
                 AppendFormat(all, "{}\n", AllText(FormatRulesPage(strings, flowers, page)));
                 AppendFormat(classic, "{}\n", AllText(ClassicPage(strings, page)));
             }

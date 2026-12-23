@@ -60,7 +60,8 @@ namespace BECore::Mahjong {
      * levels, hands and rules and their variables; `MahjongStart` gives them to the game (of the settings: `handsPerMatch` and what the preset says) and begins
      * a match from a random seed (`StartRandomMatch`); a start the game refuses leaves the panel open and everything as it was. A person's
      * seat keeps its pending level for when it turns computer again. `SetupClose` and Escape apply no pending choice and begin no match.
-     * The pending rule preset is that of the saved match while `CanContinue()`, else that of the game's settings. `MahjongSetRules` takes
+     * The pending rule preset is that of the saved match while `CanContinue()`, else that of the game's settings. The pending hands are a
+     * full or a short match of it (`MatchHandsOf`), and `MahjongSetRules` keeps which of the two. It takes
      * the name of a shipped preset only; `MahjongStart` puts it into the settings (`ApplyPreset`) and, once the match began, makes it the
      * player's choice (`MahjongGame::ChooseRules`). `MahjongSetupRules` opens the rules screen over the panel on the pending preset. The cross and Escape go back to Home.
      * `MahjongContinue` is ignored while the panel is closed or `CanContinue()` is false. The language action is accepted only while
@@ -92,7 +93,8 @@ namespace BECore::Mahjong {
      * **Saving.** Every `SceneUpdateEvent` of the active game calls `MahjongGame::FlushSave()`, so a burst of computer steps is one write.
      *
      * **The end of a hand and of a match.** `HandOver` and `HandOverAction` wait while `MahjongPaceComponent::HandOverHeld()`, but their
-     * variables are published at once. `MahjongNextHand` settles the hand (`TableSession::NextHand`) and deals on. Both end screens read only
+     * variables are published at once. `MahjongNextHand` settles the hand (`TableSession::NextHand`) and deals on; with several winners
+     * (`WinnersOf`) it first turns the plate to each of the others, and reads `Next winner` until then. Both end screens read only
      * public data (the hands are open once the hand is over) and are published when the session's or the string table's version moved.
      *
      * **A room** (`MahjongGame::IsOnlineTable()`): the plates and sentences name the players (`SeatWho`); `newGameWord`, the caption of
@@ -183,8 +185,15 @@ namespace BECore::Mahjong {
         void SetNextHandDisabled(bool disabled);
         /// What the button `NewGame` does: opens Home, in a room leaves the room.
         void PressNewGame(MahjongGame& game);
-        /// What the button `NextHand` does: in a room sends the server's `next_hand`, else closes the review, settles the hand and deals on.
+        /// What the button `NextHand` does: closes the review, then shows the next winner while one is left; else in a room sends the
+        /// server's `next_hand`, else settles the hand and deals on.
         void PressNextHand(MahjongGame& game);
+        /// Turns the score table to the next of `WinnersOf`; false when none is left or the hand is not over.
+        bool ShowNextWinner(const MahjongGame& game);
+        /// The place in `WinnersOf` of the winner the score table shows: 0 for a hand it has not been turned on.
+        [[nodiscard]] size_t WinnerPageOf(const TableSession& session) const;
+        /// The settlement the score table shows: the server's in a room, else that of the hand on the table.
+        [[nodiscard]] static HandSettlement ShownSettlement(const MahjongGame& game);
         void LeaveRoom(MahjongGame& game);
         void SendNextHand(MahjongGame& game);
         /// Shows `Home` exactly while the root menu is on its page Home, and `Continue` (with the small `Play`, instead of the large one) while a saved match is on offer.
@@ -201,7 +210,9 @@ namespace BECore::Mahjong {
         void PublishSeatKinds();
         /// `SeatLevel<n>` is shown exactly for the pending computer seats.
         void PublishSeatLevels();
-        void PublishHandsChoice() const;
+        /// The rules of the preset the panel shows, those of the game's settings for a name no shipped preset has.
+        [[nodiscard]] const RuleSet& PendingRuleSet(const MahjongGame& game) const noexcept;
+        void PublishHandsChoice(const MahjongGame& game) const;
         /// `setupRules` and `setupRulesLine`, in the current language.
         void PublishRulesChoice();
         /// What `MahjongSetupRules` does: the rules screen over the panel, on the pending preset.
@@ -217,6 +228,8 @@ namespace BECore::Mahjong {
         /// `handOverCoach` and its row, which shows while there is a text.
         void PublishTallyRow(const String& tally);
         void PublishWinningTiles(const Vector<Tile>& tiles);
+        /// The dora indicators of the plate for the shown winner `shown`, after `PublishWinningTiles`: the row of the tiles is up for them too.
+        void PublishIndicators(const HandModel& hand, Seat shown);
         void PublishMatchOver(const MahjongGame& game);
         /// @p buttons: whether `HandOverAction` is up with the plate.
         void ShowHandOver(bool shown, bool buttons);
@@ -259,6 +272,9 @@ namespace BECore::Mahjong {
         uint64_t _endScreenStrings = 0;
         bool _endScreenCoach = false;  // the mode the tally line was published for
         bool _endScreenPublished = false;
+        size_t _winnerPage = 0;  // of the hand the two below name: not by `Version()`, which a room's view moves while the same hand is up
+        const TableSession* _winnerPageOf = nullptr;
+        MoveContext _winnerPageHand;
         const TableSession* _roomTallyOf = nullptr;  // the display session and the versions the tally row of a room shows
         uint64_t _roomTallyVersion = 0;
         uint64_t _roomTallyStrings = 0;

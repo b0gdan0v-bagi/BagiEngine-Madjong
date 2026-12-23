@@ -6,7 +6,7 @@
     Menu   OnlineTitleMenu, OnlineMenuHost, OnlineMenuJoin, OnlineMenuRooms, OnlineMenuReturn (only while a session is kept)
     Host   OnlineTitleHost, OnlineNameRow, OnlineHandsRow, OnlineLevelRow, OnlineLevelRatingLine, OnlineHintsRow, OnlineTurnRow, OnlineOpenRow, OnlineGap, OnlineButtons with OnlineRules and OnlineCreate, and
            OnlineRulesLine under the title ({onlineRulesLine}: what the picked rules differ in) while no notice and no status is up, and OnlineLevelRatingLine under the level
-           row ({onlineLevelRating}: what a computer of that level is rated), on a canvas higher than 601 units only: on a lower one (a phone on its side) the rows of the Host page keep
+           row ({onlineLevelRating}: what a computer of that level is rated, or that the picked rules are unrated), on a canvas higher than 601 units only: on a lower one (a phone on its side) the rows of the Host page keep
            their touch size only without them
     Join   OnlineTitleJoin, OnlineNameRow, OnlineCodeRow, OnlineGap, OnlineButtons with OnlinePaste (MahjongOnlinePaste: the room code from the clipboard, for a touch page that
            has no paste menu; a refusal is said in the notice line) and OnlineEnter
@@ -21,10 +21,10 @@
   OnlineCopy (action MahjongOnlineCopy, text {onlineCopy}: "Copy code", then "Copied" or "Cannot copy") and a click on OnlineTitleLobby (same action) put the room code on
   the clipboard; the notice line is not used for it, it carries the host line and the errors. The three buttons of the lobby share OnlineButtons; OnlineCopy has flex 1.5 because its words ("Копия кода") are the longest and the smallest window is 71 px per button.
   OnlineClose (the cross at the right of the title band, as on Setup) only hides the panel. The hands are a UISegmented (action MahjongOnlineHands, value 16 or 8,
-  variable onlineHands), the hints a UISegmented of its own (MahjongOnlineHints, value allowed or off, onlineHints: whether the room allows hints and the coach), the turn time another
+  variable onlineHands; the numbers shown, onlineHandsFull and onlineHandsShort, are those of the picked rules), the hints a UISegmented of its own (MahjongOnlineHints, value allowed or off, onlineHints: whether the room allows hints and the coach), the turn time another
   (MahjongOnlineTurn, value the seconds of a turn or 0 for no limit, onlineTurn), the level a UIDropdown (MahjongOnlineLevel, onlineLevel, the options OnlineLevel1 .. 8 with the heights of Setup's lists by the height
   variants, so the open list always fits the canvas); all four sit in rows of Setup's shape (caption 112 wide, group 87.5 % of a row of 64; on a canvas of at most 601 units high the control takes the whole row, which is low there, and so do the Sit here buttons).
-  The rules are a UIDropdown beside OnlineCreate (OnlineRules, action MahjongOnlineRules, variable onlineRules; the options OnlineRules0 .. 5 are the preset names in the order of Table/RulePresetWords.h, their heights by
+  The rules are a UIDropdown beside OnlineCreate (OnlineRules, action MahjongOnlineRules, variable onlineRules; the options OnlineRules0 .. 6 are the preset names in the order of Table/RulePresetWords.h, their heights by
   the height variants): a row of its own would leave no touch size in the smallest window, where the Host page is full.
   The roomy shape (1280 x 720 units) is the plate of at most 732 high (32 padding + 56 title band + 96 line + 6 x 64 rows of the Host page + 24 OnlineLevelRatingLine + 64 OnlineButtons + 10 x 4 spacing + 8
   OnlineGap, which with the 4 + 4 round it sets the buttons 16 apart from the rows; the Host page's rules line takes 48 of the line's 96, so the sum of the maxima is 704; the lobby needs 540 and leaves the rest empty;
@@ -178,13 +178,13 @@
                   <children>
                     <element type="UIElement" name="OnlineHands16" flex="1" height="100%" fontSize="22" color="@neutral" selectedColor="@primary" cornerRadius="8" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" highlight="@highlight">
                       <components>
-                        <component type="UITextComponent" text="16" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UITextComponent" text="{onlineHandsFull}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
                         <component type="UIInputClicker" action="MahjongOnlineHands" value="16"/>
                       </components>
                     </element>
                     <element type="UIElement" name="OnlineHands8" flex="1" height="100%" fontSize="22" color="@neutral" selectedColor="@primary" cornerRadius="8" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" highlight="@highlight">
                       <components>
-                        <component type="UITextComponent" text="8" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UITextComponent" text="{onlineHandsShort}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
                         <component type="UIInputClicker" action="MahjongOnlineHands" value="8"/>
                       </components>
                     </element>
@@ -484,6 +484,12 @@
                         <component type="UIInputClicker" value="no-calling"/>
                       </components>
                     </element>
+                    <element type="UIElement" name="OnlineRules6" fontSize="22" color="@neutral" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
+                      <components>
+                        <component type="UITextComponent" fontFamily="PT Sans" fontWeight="700" text="{#preset.riichi.name}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                        <component type="UIInputClicker" value="riichi"/>
+                      </components>
+                    </element>
                   </children>
                 </element>
                 <element type="UIElement" name="OnlineCreate" flex="1" fontSize="28" color="@primary" visible="false" cornerRadius="12" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@primaryDeep" shadow="0,4,8,0,@shadow" highlight="@highlight">
@@ -621,6 +627,7 @@
             <set element="OnlineRules3" height="44" />
             <set element="OnlineRules4" height="44" />
             <set element="OnlineRules5" height="44" />
+            <set element="OnlineRules6" height="44" />
           </overrides>
         </variant>
         <variant when="maxHeight:472">
@@ -639,6 +646,7 @@
             <set element="OnlineRules3" height="32" />
             <set element="OnlineRules4" height="32" />
             <set element="OnlineRules5" height="32" />
+            <set element="OnlineRules6" height="32" />
           </overrides>
         </variant>
         <variant when="maxHeight:343">
@@ -660,6 +668,7 @@
             <set element="OnlineRules3" height="24" />
             <set element="OnlineRules4" height="24" />
             <set element="OnlineRules5" height="24" />
+            <set element="OnlineRules6" height="24" />
           </overrides>
         </variant>
         <variant when="maxHeight:257">
@@ -678,6 +687,7 @@
             <set element="OnlineRules3" height="20" />
             <set element="OnlineRules4" height="20" />
             <set element="OnlineRules5" height="20" />
+            <set element="OnlineRules6" height="20" />
           </overrides>
         </variant>
         <variant when="maxHeight:214">

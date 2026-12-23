@@ -11,6 +11,7 @@ namespace BECore::Mahjong {
         constexpr StringView kTypeWin = "win";
         constexpr StringView kTypeConcealedKong = "concealed_kong";
         constexpr StringView kTypeUpgradeKong = "upgrade_kong";
+        constexpr StringView kTypeAbortDraw = "abort_draw";
         constexpr StringView kTypeClaim = "claim";
         constexpr StringView kTypePass = "pass";
         constexpr StringView kTypeNextHand = "next_hand";
@@ -162,10 +163,16 @@ namespace BECore::Mahjong {
                     writer.Key("first");
                     WriteTile(writer, action.chowFirst);
                 }
+                if (action.takesRed) {
+                    writer.Member("red", true);
+                }
                 writer.Member("type", kTypeClaim);
                 break;
             case ActionKind::Pass:
                 writer.Member("type", kTypePass);
+                break;
+            case ActionKind::AbortDraw:
+                writer.Member("type", kTypeAbortDraw);
                 break;
         }
         writer.EndObject();
@@ -190,7 +197,7 @@ namespace BECore::Mahjong {
     std::expected<ControlAction, ControlError> ActionFromJson(JsonView json) {
         const auto type = GetParamString(json, "type");
         if (!type) {
-            return InvalidParams("'type' has to be a string: discard, win, concealed_kong, upgrade_kong, claim, pass or next_hand");
+            return InvalidParams("'type' has to be a string: discard, win, concealed_kong, upgrade_kong, claim, pass, abort_draw or next_hand");
         }
         const StringView name(type->c_str(), type->size());
         ControlAction action;
@@ -201,6 +208,8 @@ namespace BECore::Mahjong {
             action.hand = HandAction::MakeDeclareWin();
         } else if (name == kTypePass) {
             action.hand = HandAction::MakePass();
+        } else if (name == kTypeAbortDraw) {
+            action.hand = HandAction::MakeAbortDraw();
         } else if (name == kTypeDiscard) {
             const auto tile = ReadTile(json, "tile");
             if (!tile) {
@@ -235,7 +244,15 @@ namespace BECore::Mahjong {
                 }
                 first = *tile;
             }
-            action.hand = HandAction::MakeClaim(*claim, first);
+            bool takesRed = false;
+            if (FindParam(json, "red").has_value()) {
+                const auto red = GetParamBool(json, "red");
+                if (!red) {
+                    return InvalidParams("'red' has to be true or false");
+                }
+                takesRed = *red;
+            }
+            action.hand = HandAction::MakeClaim(*claim, first, takesRed);
         } else {
             return InvalidParams(Format("unknown action type '{}'", name));
         }

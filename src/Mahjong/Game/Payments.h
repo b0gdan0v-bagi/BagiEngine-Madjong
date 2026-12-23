@@ -35,4 +35,43 @@ namespace BECore::Mahjong {
      */
     [[nodiscard]] SeatScores Settle(const SeatScores& rounded, const HandEnding& end, const RuleSet& rules);
 
+    /// What a hand moves beside the scores, as the facts of its end.
+    struct TableMoney {
+        /// The seats that owe `RuleSet::callingStake` for this hand (indexed by seat).
+        Array<bool, kSeatCount> paysStake{};
+        /// The stakes earlier hands left on the table.
+        int tableStakes = 0;
+        int honba = 0;
+        /// The seat liable for the winner's hand (`SettleLiability`), which pays the honba alone; `kNoSeat` for none.
+        Seat liable = kNoSeat;
+    };
+
+    /**
+     * @brief Adds to `change` what the stakes and the honba move when the hand ends as `end` says, and returns the stakes that stay
+     *        on the table.
+     *
+     * Every seat of `paysStake` pays `callingStake`. A winner takes these and the table's stakes, and `honbaPayment` per honba from
+     * each other seat after a self-draw, or from the giver for all of them; a `liable` seat pays the honba for all of them instead.
+     * Without a winner the stakes stay. A number the rules do not have moves nothing and leaves no stake.
+     */
+    [[nodiscard]] int SettleTableMoney(const TableMoney& money, const HandEnding& end, const RuleSet& rules, SeatScores& change) noexcept;
+
+    /**
+     * @brief Turns `change`, what `Settle` made of a won hand, into what it is when the seat `liable` answers for the hand.
+     *
+     * The winner is paid the same. After a self-draw `liable` pays all of it, after another seat's tile it and the giver pay
+     * halves. A `liable` that is no seat changes nothing.
+     */
+    void SettleLiability(Seat liable, const HandEnding& end, SeatScores& change) noexcept;
+
+    /**
+     * @brief Adds to `change` the tenpai payments of a drawn wall: every seat that does not wait gives every waiting one
+     *        `drawPool / (waiting * others)`. Nobody or everybody waiting moves nothing.
+     */
+    void SettleDrawPool(const Array<bool, kSeatCount>& waiting, const RuleSet& rules, SeatScores& change) noexcept;
+
+    /// Adds to `change` what each seat of `nagashi` is paid: `Settle` of a self-draw by it with the score `nagashiScore` and no
+    /// score of the others.
+    void SettleNagashi(const Array<bool, kSeatCount>& nagashi, Seat east, const RuleSet& rules, SeatScores& change);
+
 }  // namespace BECore::Mahjong

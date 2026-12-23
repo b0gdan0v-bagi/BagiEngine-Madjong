@@ -172,7 +172,12 @@ namespace BECore::Mahjong {
             if (claim.claim == ClaimKind::Kong) {
                 return RatePlanHand(view, counts, melds, aim);
             }
-            const Vector<PlanDiscard> best = BestPlanDiscards(view, counts, melds, aim, values);
+            // The discard is chosen with what the claim bars; the view is copied only where something is.
+            Optional<TableView> barring;
+            if (view.rules.noKuikae) {
+                barring = ViewAfterClaim(view, claim);
+            }
+            const Vector<PlanDiscard> best = BestPlanDiscards(barring.has_value() ? *barring : view, counts, melds, aim, values);
             return best.empty() ? RatePlanHand(view, counts, melds, aim) : best.front().plan;
         }
 
@@ -200,7 +205,7 @@ namespace BECore::Mahjong {
             const Tile tile{id};
             const int held = counts[id] + melded[id];
             if (tile.IsSuit()) {
-                suits[static_cast<size_t>(tile.Suit()) - 1] += held;
+                suits[SuitIndex(tile.Suit())] += held;
             } else {
                 result.honours += held;
             }
@@ -334,7 +339,7 @@ namespace BECore::Mahjong {
             // A claim changes neither the winds nor the rules, so every hand after one is rated by these.
             const ValueTiles values = ValueTilesOf(view);
             for (const HandAction& action : view.legal) {
-                if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong || (plan == kHandPlanPungs && action.claim == ClaimKind::Chow)) {
+                if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong || (plan == kHandPlanPungs && action.claim == ClaimKind::Chow) || WastesRedFive(view, action)) {
                     continue;
                 }
                 const PlanClaim candidate{action, RatePlanClaim(view, action, aim, values), ClaimRank(action.claim)};

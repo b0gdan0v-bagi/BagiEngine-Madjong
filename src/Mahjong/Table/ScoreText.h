@@ -23,9 +23,10 @@ namespace BECore::Mahjong {
         String name;
         /// The seat's wind in this hand, as on the plates.
         String wind;
-        /// Its score in the hand; `-` for a drawn hand.
+        /// Its score in the hand, under a table in han the points the hand alone pays a winner; for a drawn hand the word that the
+        /// seat waits. `-` where there is nothing to say.
         String hand;
-        /// The change of its points with the sign; `-` for a drawn hand.
+        /// The change of its points with the sign; `-` for a drawn hand that moved nothing and in which no seat waits.
         String change;
         /// Its points after the hand.
         String total;
@@ -33,18 +34,18 @@ namespace BECore::Mahjong {
 
     /// What the screen at the end of a hand says, as plain text (the component only puts it into variables).
     struct ScoreTable {
-        /// Who won and how ("Seat 2 (South) wins by self-draw"), or "Drawn hand".
+        /// Who won and how ("Seat 2 (South) wins by self-draw"), or the kind of a drawn hand.
         String headline;
-        /// The winner's sum and the winning tile; for a drawn hand "No payments".
+        /// The winner's sum and the winning tile; for a drawn hand what it paid, "No payments" when no points moved.
         String summary;
         /// The captions of the five columns of `rows`: seat, wind, hand, change, total.
         Array<String, 5> columns;
         /// One row per seat, by seat.
         Array<ScoreRow, kSeatCount> rows;
-        /// The winning seat, `kNoSeat` for a drawn hand: its row is the one that is lit.
+        /// The winning seat the plate is about, `kNoSeat` for a drawn hand: its row is the one that is lit.
         Seat winner = kNoSeat;
         /// The winning hand as the plate shows it: melds as laid, then the concealed tiles, the winning tile last; at most `kMaxWinningTiles`.
-        /// Empty for a drawn hand; only `result.winningTile` when the caller passes no hand.
+        /// Empty for a drawn hand; only `result.winningTile` when the caller passes no hand. It, `summary` and `lines` are `winner`'s.
         Vector<Tile> winningTiles;
         /// The winner's lines in the order of the breakdown, at most `kMaxScoreLines`; empty for a drawn hand.
         Vector<String> lines;
@@ -70,33 +71,40 @@ namespace BECore::Mahjong {
     /// "5 Dots", "East Wind", "Flower 1"; "No tile" for an invalid one. The words are the keys `tile.*`, `suit.*`, `wind.*`.
     [[nodiscard]] String TileName(const UIStrings& strings, Tile tile);
 
+    /// The name of the limit number `tier` of a table in han (`LimitTiersOf`: 0 is mangan); past the last one, yakuman.
+    [[nodiscard]] String LimitTierName(const UIStrings& strings, size_t tier);
+
     /// A readable name for every kind of line, the key `score.kind.<ScoreKind>`; never empty.
     [[nodiscard]] String ScoreKindName(const UIStrings& strings, ScoreKind kind);
 
     /// One line of a score: "Pung of 5 Dots: 8", "One suit, no honours: x8", and "Limit: Thirteen orphans" for a line that scored the
     /// limit (`isLimit`: the rules say it, not the kind, so a hand a preset counts as doubles reads as doubles). In a table of
-    /// `ScoreUnit::Fan` the doubles of a line are its fan: "Mixed one suit: 3 fan".
+    /// `ScoreUnit::Fan` the doubles of a line are its fan: "Mixed one suit: 3 fan"; under `ScoreUnit::Han` its han.
     [[nodiscard]] String ScoreLineText(const UIStrings& strings, const ScoreLine& line, bool isLimit, ScoreUnit unit = ScoreUnit::Points);
+
+    /// The winners of a hand in the order the screen shows them: `winner`, then `alsoWon` in turn order. Empty for a drawn hand.
+    [[nodiscard]] FixedVector<Seat, kSeatCount> WinnersOf(const HandSettlement& settlement);
 
     /**
      * @brief The rows of the screen that follows a finished hand.
      *
      * `result` is `Hand().Result()` (the settlement carries neither the winning tile nor the source), `totalsAfter` the points once the
-     * settlement is applied (`Match::Scores()` plus `deltas`). The winds are those of the hand (`settlement.east`). `winnerHand` is
-     * `Hand().GetHand(winner)` when the caller has it (all hands are face up once a hand is over); tiles the hand does not know (a
-     * display hand in a room) are left out of `winningTiles`. The rules and the limit of `settings` say what the lines count: under a
-     * table in fan the lines and the summary are in fan ("5 fan = 24 points"), the hand column holds the winner's points only and `-`
-     * for the others (no payment reads another seat's number); the classic's text is the one it always was.
+     * settlement is applied (`Match::ScoresOnceSettled`). The winds are those of the hand (`settlement.east`). `shown` is the one of
+     * `WinnersOf` the plate is about (`kNoSeat`: the first); the headline names them all. `winnerHand` is
+     * `Hand().GetHand(shown)` when the caller has it (all hands are face up once a hand is over); tiles the hand does not know (a
+     * display hand in a room) are left out of `winningTiles`. The rules and the limit of `settings` say what the screen counts
+     * (`Table/CLAUDE.md`, "Words"); the classic's text is the one it always was.
      */
     [[nodiscard]] ScoreTable FormatScoreTable(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatScores& totalsAfter, const SeatWho& who,
-                                              const PlayerHand* winnerHand = nullptr, const MahjongSettings& settings = MahjongSettings{});
+                                              const PlayerHand* winnerHand = nullptr, const MahjongSettings& settings = MahjongSettings{}, Seat shown = kNoSeat);
 
     /**
      * @brief The winning hand as it is shown: the melds as laid, then the concealed tiles, the winning tile last; at most `kMaxWinningTiles`.
      *
      * Tiles @p hand does not know (a display hand in a room) are left out; with no hand only `result.winningTile`.
+     * @p holdsWinningTile: false for a seat of `HandResult::alsoWon`, whose hand is the tiles it waited with.
      */
-    [[nodiscard]] Vector<Tile> WinningTilesOf(const HandResult& result, const PlayerHand* hand);
+    [[nodiscard]] Vector<Tile> WinningTilesOf(const HandResult& result, const PlayerHand* hand, bool holdsWinningTile = true);
 
     /// The standings of a match: equal points share a place and keep the seat order. The seats carry no wind (the match is over).
     [[nodiscard]] StandingsTable FormatStandings(const UIStrings& strings, const Match& match, const SeatWho& who);

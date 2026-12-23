@@ -234,7 +234,7 @@ namespace BECore::Mahjong {
         if (show && (!_adviceShown || _adviceDirty || strings.GetVersion() != _adviceStringsVersion)) {
             _adviceDirty = false;
             _adviceStringsVersion = strings.GetVersion();
-            vars.Set(NameOf(kAdviceVar), StringView(AdviceText(strings, _adviceView.pendingTile, *_advice)));
+            vars.Set(NameOf(kAdviceVar), StringView(AdviceText(strings, _adviceView.pendingTile, *_advice, CallingNameOf(_adviceView.rules))));
         }
         if (show != _adviceShown) {
             _adviceShown = show;

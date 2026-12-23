@@ -53,6 +53,8 @@ namespace BECore::Mahjong {
                     return HandAction::MakeUpgradeKong(tile());
                 case ActionKind::Claim:
                     return HandAction::MakeClaim(entry.claim, entry.claim == ClaimKind::Chow ? ReadTile(entry.chow, Format("{}.chow", where), problems) : Tile{});
+                case ActionKind::AbortDraw:
+                    return HandAction::MakeAbortDraw();
                 case ActionKind::Pass:
                     break;
             }
@@ -142,6 +144,7 @@ namespace BECore::Mahjong {
                 break;
             case ActionKind::DeclareWin:
             case ActionKind::Pass:
+            case ActionKind::AbortDraw:
                 break;
         }
     }

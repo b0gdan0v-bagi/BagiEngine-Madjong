@@ -48,8 +48,9 @@ namespace BECore::Mahjong::Analyzer {
      *        starts a comment; tiles are the notation of `Tile.h`; seats are 0..3 and run counter-clockwise.
      *
      * The position is of a hand played under the rules and the limit of `settings`, for which the text has no line: a meld those rules
-     * do not allow cannot exist. The set has the bonus tiles when the rules play with them or the text has a `bonus` line
-     * (`settings.flowers` is not read).
+     * do not allow cannot exist. Under `redFives` `0p` `0s` `0m` name the red fives, wherever a tile is written, and the set holds one
+     * of each and three plain fives of its suit; under other rules a red five is refused. The set has the bonus tiles when the rules
+     * play with them or the text has a `bonus` line (`settings.flowers` is not read).
      *
      * | line | meaning |
      * |------|---------|
@@ -58,13 +59,14 @@ namespace BECore::Mahjong::Analyzer {
      * | `round East\|South\|West\|North` | the round wind (default East) |
      * | `phase discard\|claim` | the seat has to discard (default), or answers a discard (a robbed-kong window cannot be written) |
      * | `hand <tiles>` | the concealed tiles of the seat; melds count three each: 14 in `discard`, 13 in `claim` |
-     * | `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it). Default: the last tile of the `hand` line; `none` for a hand that holds its extra tile from a claim |
-     * | `meld S chow\|pung\|kong\|ckong <tile> [from T]` | an open chow (its lowest tile), pung or kong, or a concealed kong of seat S; `from T`: claimed from the discard of seat T |
+     * | `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it; under `heldTileKongs` a concealed kong too). Default: the last tile of the `hand` line; `none` for a hand that holds its extra tile from a claim. With `none` under `noKuikae` the seat's last `meld` line, a chow or pung `from` another, is that claim and bars by it (`BarredAfter`; a chow's claimed tile is taken as its lowest, the text cannot say) |
+     * | `meld S chow\|pung\|kong\|ckong <tile> [from T] [red]` | an open chow (its lowest tile), pung or kong, or a concealed kong of seat S; `from T`: claimed from the discard of seat T; `red`: the meld holds the red five (also said by `0p` as its tile; a kong of fives holds it anyway) |
      * | `discards S <tiles>` | the tiles of seat S still in the pile, in the order discarded (not the pending one) |
      * | `pending <tile> from S` | `claim` only, required: the discard to answer, the last of the pile, by seat S |
      * | `calling S [first]` | seat S has declared its calling hand; `first` = with its first discard |
      * | `bonus S <tiles>` | flowers and seasons laid open by seat S; any such line plays with the 144-tile set |
      * | `wall N` | the live tiles left (default: what the named tiles leave, with the loose reserve full) |
+     * | `dora <tiles>` | the open dora indicators in the order opened, 1 to 1 + the kongs on the table (the others still wait); required under rules with indicators (`doraWall`), refused otherwise |
      *
      * Every key but `meld` is given once (`discards`, `calling` and `bonus` once per seat). The number of discards of a seat is its
      * `discards` tiles, the pending one, and the tiles of it that other seats' melds claim (`from`); it decides `first` of `calling`. The

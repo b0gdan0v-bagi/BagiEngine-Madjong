@@ -91,15 +91,6 @@ namespace BECore::Mahjong {
             return false;
         }
 
-        /// The number of different terminals and honours `counts` holds.
-        int CountOrphanKinds(const TileCounts& counts) noexcept {
-            int kinds = 0;
-            for (uint8_t id = 0; id < kKindCount; ++id) {
-                kinds += counts[id] > 0 && IsOrphan(Tile{id}) ? 1 : 0;
-            }
-            return kinds;
-        }
-
         /// The number of kinds `counts` holds exactly twice.
         int CountPairKinds(const TileCounts& counts) noexcept {
             return static_cast<int>(eastl::count(counts.begin(), counts.end(), static_cast<uint8_t>(kTilesInPair)));
@@ -111,7 +102,7 @@ namespace BECore::Mahjong {
         /// there every orphan is probed as well. Four sets and a pair are asked of the shanten tables, which answer for most hands at
         /// once that no kind completes them; only a hand with no melds is also probed for the two other shapes.
         template <class Visit>
-        bool VisitWinningKinds(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, Visit&& visit) {
+        bool VisitWinningKinds(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, bool anySuits, Visit&& visit) {
             if (meldCount < 0 || meldCount > kSetsInHand || TotalTiles(counts) != kWinningHandTiles - 1 - meldCount * kTilesPerSet) {
                 return false;
             }
@@ -131,7 +122,7 @@ namespace BECore::Mahjong {
                 bool wins = setsPossible && held.ShantenWith(id) == kShantenComplete;
                 if (!wins && (orphansPossible || pairsPossible)) {
                     ++probe[id];
-                    wins = IsThirteenOrphans(probe) || IsSevenPairs(probe);
+                    wins = IsThirteenOrphans(probe) || IsSevenPairs(probe, anySuits);
                     --probe[id];
                 }
                 if (wins && visit(Tile{id})) {
@@ -171,11 +162,47 @@ namespace BECore::Mahjong {
         return counts;
     }
 
+    BarredTiles BarredAfter(const Meld& meld) noexcept {
+        BarredTiles barred;
+        if (!meld.fromDiscard || meld.kind == MeldKind::Kong) {
+            return barred;
+        }
+        barred.push_back(meld.claimed.Plain());
+        if (meld.kind == MeldKind::Chow && meld.first.IsSuit()) {
+            if (SameKind(meld.claimed, meld.first) && meld.first.Rank() + kTilesPerSet <= kRanksPerSuit) {
+                barred.push_back(Tile{static_cast<uint8_t>(meld.first.Id() + kTilesPerSet)});
+            } else if (meld.claimed.Id() == meld.first.Id() + kTilesPerSet - 1 && meld.first.Rank() > 1) {
+                barred.push_back(Tile{static_cast<uint8_t>(meld.first.Id() - 1)});
+            }
+        }
+        return barred;
+    }
+
+    bool IsBarred(const BarredTiles& barred, Tile tile) noexcept {
+        return eastl::find(barred.begin(), barred.end(), tile.Plain()) != barred.end();
+    }
+
     Tile MeldTileAt(const Meld& meld, int part) noexcept {
         if (meld.kind == MeldKind::Chow && meld.first.IsSuit()) {
             return Tile::Suited(meld.first.Suit(), meld.first.Rank() + part);
         }
         return meld.first;
+    }
+
+    bool HoldsSuitFive(const Meld& meld) noexcept {
+        const int rank = meld.first.Rank();
+        return meld.first.IsSuit() && rank <= Tile::kRedRank && Tile::kRedRank < rank + (meld.kind == MeldKind::Chow ? kTilesPerSet : 1);
+    }
+
+    MeldFaceList MeldFaces(const Meld& meld) noexcept {
+        MeldFaceList faces;
+        const int count = MeldTileCount(meld.kind);
+        for (int part = 0; part < count; ++part) {
+            const Tile tile = MeldTileAt(meld, part);
+            const bool redHere = meld.red && tile.Rank() == Tile::kRedRank && (meld.kind == MeldKind::Chow || part == count - 1);
+            faces.push_back(redHere ? Tile::RedFive(tile.Suit()) : tile);
+        }
+        return faces;
     }
 
     TileCounts CountMeldTiles(const Vector<Meld>& melds) noexcept {
@@ -216,6 +243,14 @@ namespace BECore::Mahjong {
         return found;
     }
 
+    int CountOrphanKinds(const TileCounts& counts) noexcept {
+        int kinds = 0;
+        for (uint8_t id = 0; id < kKindCount; ++id) {
+            kinds += counts[id] > 0 && IsOrphan(Tile{id}) ? 1 : 0;
+        }
+        return kinds;
+    }
+
     bool IsThirteenOrphans(const TileCounts& counts) noexcept {
         if (TotalTiles(counts) != kWinningHandTiles) {
             return false;
@@ -228,7 +263,7 @@ namespace BECore::Mahjong {
         return true;
     }
 
-    bool IsSevenPairs(const TileCounts& counts) noexcept {
+    bool IsSevenPairs(const TileCounts& counts, bool anySuits) noexcept {
         if (TotalTiles(counts) != kWinningHandTiles) {
             return false;
         }
@@ -251,34 +286,66 @@ namespace BECore::Mahjong {
             }
             suit = tile.IsSuit() ? tile.Suit() : suit;
         }
-        return pairs == kPairsInSevenPairs && (allHonours || oneSuit);
+        return pairs == kPairsInSevenPairs && (anySuits || allHonours || oneSuit);
     }
 
-    bool IsWinningShape(const TileCounts& counts, int meldCount) {
+    bool IsWinningShape(const TileCounts& counts, int meldCount, bool anySuits) {
         if (meldCount < 0 || meldCount > kSetsInHand) {
             return false;
         }
-        if (meldCount == 0 && (IsThirteenOrphans(counts) || IsSevenPairs(counts))) {
+        if (meldCount == 0 && (IsThirteenOrphans(counts) || IsSevenPairs(counts, anySuits))) {
             return true;
         }
         return TotalTiles(counts) == kWinningHandTiles - meldCount * kTilesPerSet && Shanten(counts, meldCount) == kShantenComplete;
     }
 
-    Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
+    Vector<Tile> WinningTiles(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, bool anySuits) {
         Vector<Tile> tiles;
-        VisitWinningKinds(counts, meldCount, meldTiles, [&](Tile tile) {
+        VisitWinningKinds(counts, meldCount, meldTiles, anySuits, [&](Tile tile) {
             tiles.push_back(tile);
             return false;
         });
         return tiles;
     }
 
-    bool IsWaiting(const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
-        return VisitWinningKinds(counts, meldCount, meldTiles, [](Tile) { return true; });
+    bool IsWaiting(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, bool anySuits) {
+        return VisitWinningKinds(counts, meldCount, meldTiles, anySuits, [](Tile) { return true; });
     }
 
-    Vector<Tile> WinningTiles(const PlayerHand& hand) {
-        return WinningTiles(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds));
+    bool WaitsOnAny(const TileCounts& counts, int meldCount, const TileCounts& meldTiles, const TileCounts& kinds, bool anySuits) {
+        return VisitWinningKinds(counts, meldCount, meldTiles, anySuits, [&kinds](Tile tile) { return kinds[tile.Id()] > 0; });
+    }
+
+    bool IsFuriten(const PlayerHand& hand, bool anySuits, Tile drawn) {
+        TileCounts held = CountTiles(hand.concealed);
+        if (drawn.IsPlayable() && held[drawn.Id()] > 0) {
+            --held[drawn.Id()];
+        }
+        return hand.passedWin || WaitsOnAny(held, static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), hand.discardedKinds, anySuits);
+    }
+
+    bool KongKeepsWait(const TileCounts& held, Tile drawn, int meldCount, const TileCounts& meldTiles, bool anySuits) {
+        const Vector<Tile> waits = WinningTiles(held, meldCount, meldTiles, anySuits);
+        if (waits.empty() || eastl::find(waits.begin(), waits.end(), drawn.Plain()) != waits.end()) {
+            return false;
+        }
+        const ShapeSet pung{MeldKind::Pung, drawn.Plain()};
+        TileCounts probe = held;
+        for (const Tile wait : waits) {
+            ++probe[wait.Id()];
+            const Vector<Decomposition> splits = Decompose(probe, kSetsInHand - meldCount);
+            --probe[wait.Id()];
+            for (const Decomposition& split : splits) {
+                if (eastl::find(split.sets.begin(), split.sets.end(), pung) == split.sets.end()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    Vector<Tile> WinningTiles(const PlayerHand& hand, bool anySuits) {
+        return WinningTiles(CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), anySuits);
     }
 
 }  // namespace BECore::Mahjong

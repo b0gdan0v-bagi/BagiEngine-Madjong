@@ -5,6 +5,7 @@
 - `ui_shots.py` — the UI scenes from `BagiMahjong --headless --control --manual-clock`, each as `<NN>-<scene>-<W>x<H>.png` plus a copy scaled to 640 on its longer side; options in `--help`.
   - `--out` must be outside any git work tree (the tool refuses one inside); pictures are never committed.
   - The game saves into a temporary folder of the run that starts with a copy of `tests/golden/stats/stats.save`: the developer's saves are neither read nor written, and the statistics screen has numbers.
+  - The `riichi-*` scenes come last: a `rules` given to the control `reset` stays for the matches after it. `riichi-claim` and `riichi-marks` are positions of `set_state` with every tile that matters named; the second plays all four seats and then takes the hot-seat cover away.
   - `--scenes a,b` writes **only the small copy**: the set of the todo loop (`.claude/rules/qa-project.md` maps node files to scenes); the small file name is the pairing key of `engine/tools/shots/shots.py diff`. Two runs of one build give byte-equal pictures.
   - `--density D`: names carry the picture size only, so use one label (folder) per density; the todo loop's set stays at 1. `--theme <id>` and `--language <id>` pick a theme or a language through `Options` first; use one label for each.
   - `--safe-area T,R,B,L` (window units, the order of `set_window`'s `safeArea`) gives the window a phone's insets by one `set_window` before the theme and the scenes; names carry no insets, so one label per set.
@@ -39,7 +40,7 @@
 Our own art (owner decision: no third-party tile set, no font file). The script is a small software rasterizer with a bitmap font of our own and one function per face; the art *is* the script.
 
 - `python3 tools/make_tiles.py` writes `assets/tiles/tiles.png` and `config/TextureLibrary.xml`. **Run `--check` after every change.** `--preview OUT.png` (outside the repository) writes a contact sheet at four sizes for judging readability.
-- Cell = tile id; after the faces, a back and a stack per theme (`BACK_SETS`; `TileBackSet` in `TileAtlas.h`), the ivory sides the same in every set. `CELL_W`, `CELL_H`, `COLUMNS` are the one place of the geometry and must match `src/Mahjong/Table/TileAtlas.h`.
+- Cell = tile id; after the faces, a back and a stack per theme (`BACK_SETS`; `TileBackSet` in `TileAtlas.h`), the ivory sides the same in every set; the red fives from `RED_FIVE_INDEX`, past the cells of a next theme. `CELL_W`, `CELL_H`, `COLUMNS` are the one place of the geometry and must match `src/Mahjong/Table/TileAtlas.h`.
 - The white pad (`WHITE_PAD_*`) lies below the classic stack's square: a solid opaque white whose inner part (`WhiteRect()` in `TileAtlas.h`, the sprite `Atlas_White`), tinted, is a flat colour that shares the texture of the tiles; `--check` holds the pad solid and the rest of that strip empty.
 - The patterns are laid out in `ART_FACE` and mapped into the smaller `BODY_FACE` by `art_view`, so a change of the side width moves `ART_SCALE`, not the layouts.
 - Every face but the back has a corner index so a tile reads at discard size. Never loosen `index_problems`: shrink the art. The White dragon's index is a hollow frame (a `W` would read as West).

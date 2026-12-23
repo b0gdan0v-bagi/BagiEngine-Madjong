@@ -17,6 +17,26 @@ namespace BECore::Mahjong {
     /// The first tiles at the break are the loose tiles: a reserve for the replacement draws (after a kong or a bonus tile).
     inline constexpr size_t kLooseTiles = 2;
 
+    /// The most indicators of one sort a hand has: the first and one per kong.
+    inline constexpr size_t kMostDoraIndicators = 5;
+    using DoraIndicators = FixedVector<Tile, kMostDoraIndicators>;
+
+    /// The sizes of the two parts of a wall that are not live: the loose reserve and the dead wall.
+    struct WallShape {
+        size_t reserve = kLooseTiles;
+        size_t dead = kDeadWallTiles;
+
+        constexpr bool operator==(const WallShape&) const noexcept = default;
+    };
+
+    /// The wall under `RuleSet::doraWall`: a replacement tile for each of four kongs, and a dead wall that is the dora indicators in
+    /// the order they are opened, then the ura indicators under them.
+    inline constexpr WallShape kDoraWallShape{4, 2 * kMostDoraIndicators};
+
+    [[nodiscard]] constexpr WallShape WallShapeOf(const RuleSet& rules) noexcept {
+        return rules.doraWall ? kDoraWallShape : WallShape{};
+    }
+
     /// Stacks in one side of the wall; the set with bonus tiles needs one more.
     [[nodiscard]] constexpr int StacksPerSide(bool flowers) noexcept {
         return flowers ? kStacksPerSideWithBonus : kStacksPerSide;
@@ -60,9 +80,10 @@ namespace BECore::Mahjong {
     /**
      * @brief The wall of one hand, as the tiles in the order they are taken, starting at the break.
      *
-     * - The first `kLooseTiles` tiles are the **loose tiles**, a separate reserve. `DrawLoose` takes the front of it and refills it
-     *   from the **live tail** (the live tile just before the dead wall), so the live wall shrinks by one with each loose draw.
-     * - The last `kDeadWallTiles` are the **dead wall**: they are never drawn and never refill the reserve.
+     * - The first tiles (`WallShape::reserve`) are the **loose tiles**, a separate reserve. `DrawLoose` takes the front of it and
+     *   refills it from the **live tail** (the live tile just before the dead wall), so the live wall shrinks by one with each loose
+     *   draw.
+     * - The last tiles (`WallShape::dead`) are the **dead wall**: they are never drawn and never refill the reserve.
      * - The tiles between are the **live wall**: `Draw` takes the front. `LiveCount() == 0` means a drawn hand when the next draw is due.
      *
      * The loose-tile model (a reserve apart from the dead wall) is an assumption of this repository. A wall too short for both (tests)
@@ -73,7 +94,7 @@ namespace BECore::Mahjong {
         Wall() = default;
 
         /// A wall from tiles in draw order (the first tile is the first loose tile). Any length; the break is not recorded.
-        [[nodiscard]] static Wall FromOrder(Vector<Tile> order);
+        [[nodiscard]] static Wall FromOrder(Vector<Tile> order, WallShape shape = {});
 
         /// A wall from its three parts exactly as given (for `HandModel::Restore` and the tests): `loose` front first, `live` in draw
         /// order, `dead` in draw order. No layout is guessed from the sizes and the break is not recorded.
@@ -131,7 +152,8 @@ namespace BECore::Mahjong {
      *        from the break.
      *
      * The rolls come from `rng` in a fixed order: the shuffle, then East's 2d6, then the owner's 2d6 (`BreakIndex`). `east` is the
-     * seat of the dealer; it only names the seat whose wall is broken (`GetBreak().seat`). The same seed gives the same wall.
+     * seat of the dealer; it only names the seat whose wall is broken (`GetBreak().seat`). The same seed gives the same wall; the
+     * rules only say how its ends are cut (`WallShapeOf`).
      */
     [[nodiscard]] Wall MakeWall(MahjongRng& rng, const MahjongSettings& settings, Seat east);
 

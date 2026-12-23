@@ -84,10 +84,11 @@ namespace BECore::Mahjong {
         Layer _last;
     };
 
-    /// The listed action the network thinks best, the first listed of equal ones. Draws nothing.
+    /// The listed action the network thinks best, the first listed of equal ones; none that `WastesRedFive` names. Draws nothing.
     [[nodiscard]] HandAction ChooseByNet(const TableView& view, const ComputerNet& net);
 
-    /// The listed actions, the one the network thinks best first (`ChooseByNet`'s answer), equal ones in listed order. Draws nothing.
+    /// The listed actions but those `WastesRedFive` names, the one the network thinks best first (`ChooseByNet`'s answer), equal ones
+    /// in listed order. A single listed action is answered as it is. Draws nothing.
     [[nodiscard]] Vector<HandAction> RankByNet(const TableView& view, const ComputerNet& net);
 
 }  // namespace BECore::Mahjong

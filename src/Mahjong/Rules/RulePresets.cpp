@@ -130,6 +130,9 @@ namespace BECore::Mahjong {
             if (ScoreTableOf(rules) == nullptr) {
                 return kScoreTableElement;
             }
+            if (rules.flowers && rules.doraWall) {
+                return "doraWall";
+            }
             const auto playableAlone = [&rules](auto member) {
                 MahjongSettings settings;
                 settings.rules.*member = rules.*member;
@@ -152,6 +155,15 @@ namespace BECore::Mahjong {
             }
             if (!playableAlone(&RuleSet::eastPaymentFactor)) {
                 return "eastPaymentFactor";
+            }
+            if (!playableAlone(&RuleSet::limit)) {
+                return "limit";
+            }
+            if (!playableAlone(&RuleSet::startingScore)) {
+                return "startingScore";
+            }
+            if (!playableAlone(&RuleSet::handsPerMatch)) {
+                return "handsPerMatch";
             }
             return "play.minimumScore";
         }
@@ -254,12 +266,15 @@ namespace BECore::Mahjong {
             rules.table = *table == ClassicScoreTable() ? nullptr : *table;
         }
 
-        if (rules.rounding > kDefaultLimit) {
-            return std::unexpected(Format("rules preset '{}': rounding: {} is above the default limit {}, so every score would be 0", head->name, rules.rounding, kDefaultLimit));
+        const int limit = rules.limit > 0 ? rules.limit : kDefaultLimit;
+        if (rules.rounding > limit) {
+            const StringView whose = rules.limit > 0 ? "preset's" : "default";
+            return std::unexpected(Format("rules preset '{}': rounding: {} is above the {} limit {}, so every score would be 0", head->name, rules.rounding, whose, limit));
         }
         MahjongSettings settings;
         settings.rules = rules;
         settings.flowers = rules.flowers;
+        settings.limit = limit;
         if (!IsPlayable(settings)) {
             return std::unexpected(Format("rules preset '{}': {}: outside the bounds of a playable match", head->name, UnplayableKey(rules)));
         }
@@ -358,9 +373,35 @@ namespace BECore::Mahjong {
 
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept {
         const bool turnedOnApart = settings.flowers && !settings.rules.flowers;
+        const bool limitOfTheRules = settings.rules.limit > 0 && settings.limit == settings.rules.limit;
+        const bool scoreOfTheRules = settings.rules.startingScore > 0 && settings.startingScore == settings.rules.startingScore;
+        const bool lengthOfTheRules = settings.rules.handsPerMatch > 0;
         settings.rules = preset.rules;
-        settings.flowers = preset.rules.flowers || turnedOnApart;
+        settings.flowers = preset.rules.flowers || (turnedOnApart && !preset.rules.doraWall);
+        if (preset.rules.limit > 0) {
+            settings.limit = preset.rules.limit;
+        } else if (limitOfTheRules) {
+            settings.limit = kDefaultLimit;
+        }
+        if (preset.rules.startingScore > 0) {
+            settings.startingScore = preset.rules.startingScore;
+        } else if (scoreOfTheRules) {
+            settings.startingScore = kStartingScore;
+        }
+        if (preset.rules.handsPerMatch > 0) {
+            settings.handsPerMatch = preset.rules.handsPerMatch;
+        } else if (lengthOfTheRules) {
+            settings.handsPerMatch = kFullMatchHands;
+        }
         settings.rulesName = preset.name.ToStringView() == kClassicRulesName ? PoolString() : preset.name;
+    }
+
+    void ApplyPresetKeepingLength(MahjongSettings& settings, const RulePreset& preset) noexcept {
+        const Optional<MatchLength> length = MatchLengthOf(settings.rules, settings.handsPerMatch);
+        ApplyPreset(settings, preset);
+        if (length) {
+            settings.handsPerMatch = MatchHandsOf(settings.rules, *length);
+        }
     }
 
 }  // namespace BECore::Mahjong

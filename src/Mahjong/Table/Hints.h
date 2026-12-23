@@ -3,6 +3,7 @@
 #include <EASTL/array.h>
 #include <Mahjong/Game/ComputerExplain.h>
 #include <Mahjong/Game/ComputerView.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/TableSession.h>
 #include <Mahjong/Table/Words.h>
 
@@ -38,8 +39,9 @@ namespace BECore::Mahjong {
     [[nodiscard]] Optional<HandAction> AdviceFor(const TableView& view);
 
     /// One sentence that says `advice` ("Discard 5 Dots."): one key `hints.advice.*` per kind with placeholders. `pending` is the tile a
-    /// pung or kong claim names (`TableView::pendingTile`); no other advice reads it. Never empty.
-    [[nodiscard]] String AdviceText(const UIStrings& strings, Tile pending, const HandAction& advice);
+    /// pung or kong claim names (`TableView::pendingTile`); no other advice reads it. `calling` is what the rules of the table call the
+    /// declaration (`CallingNameOf`). Never empty.
+    [[nodiscard]] String AdviceText(const UIStrings& strings, Tile pending, const HandAction& advice, CallingName calling);
 
     /// The unseen copies of all the tiles a waiting hand of a window waits on (`claim.waits`).
     [[nodiscard]] int WaitCopies(const ClaimExplanation& claim) noexcept;

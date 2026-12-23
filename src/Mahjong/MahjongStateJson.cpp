@@ -1,5 +1,8 @@
 #include "MahjongStateJson.h"
 
+#include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/RuleQuestions.h>
+
 namespace BECore::Mahjong {
 
     namespace {
@@ -20,18 +23,48 @@ namespace BECore::Mahjong {
             return NameOf(kWinSourceNames, source, "self_draw");
         }
 
-        /// The tiles of a meld as they lie: three in sequence for a chow, three or four equal ones.
+        /// The tiles of a meld as they lie: three in sequence for a chow, three or four of a kind.
         void WriteMeldTiles(JsonWriter& writer, const Meld& meld) {
             writer.BeginArray();
-            if (meld.kind == MeldKind::Chow) {
-                for (int offset = 0; offset < MeldTileCount(MeldKind::Chow); ++offset) {
-                    WriteTile(writer, Tile::Suited(meld.first.Suit(), meld.first.Rank() + offset));
+            for (const Tile tile : MeldFaces(meld)) {
+                WriteTile(writer, tile);
+            }
+            writer.EndArray();
+        }
+
+        void WriteSeatFlags(JsonWriter& writer, const Array<bool, kSeatCount>& flags) {
+            writer.BeginArray();
+            for (const bool flag : flags) {
+                writer.Value(flag);
+            }
+            writer.EndArray();
+        }
+
+        /// The seats whose flag is set.
+        void WriteFlaggedSeats(JsonWriter& writer, const Array<bool, kSeatCount>& flags) {
+            writer.BeginArray();
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (flags[static_cast<size_t>(seat)]) {
+                    writer.Value(seat);
                 }
-            } else {
-                const int count = MeldTileCount(meld.kind);
-                for (int index = 0; index < count; ++index) {
-                    WriteTile(writer, meld.first);
+            }
+            writer.EndArray();
+        }
+
+        /// The seat that keeps its stake because its declaration never stood; `kNoSeat` for none.
+        Seat VoidedStakeSeat(const HandModel& hand) {
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (hand.GetHand(seat).callingDeclared && IsStakeVoided(hand, seat)) {
+                    return seat;
                 }
+            }
+            return kNoSeat;
+        }
+
+        void WriteIndicators(JsonWriter& writer, const DoraIndicators& indicators) {
+            writer.BeginArray();
+            for (const Tile tile : indicators) {
+                WriteTile(writer, tile);
             }
             writer.EndArray();
         }
@@ -76,14 +109,26 @@ namespace BECore::Mahjong {
         const HandSettlement settlement = SettleHand(hand);
         const HandResult result = hand.Result().value_or(HandResult{});
         const bool won = result.kind == ResultKind::Win;
+        const RuleSet& rules = hand.GetSettings().rules;
         writer.BeginObject();
+        if (rules.allRonWin) {
+            writer.Key("alsoWon");
+            WriteFlaggedSeats(writer, settlement.alsoWon);
+        }
         writer.Key("deltas");
         WriteSeatScores(writer, settlement.deltas);
+        if (rules.abortiveDraws) {
+            writer.Member("draw", NameOf(kDrawnKindNames, settlement.draw, "exhaustive"));
+        }
         writer.Key("from");
         WriteSeatOrNull(writer, result.from);
         writer.Member("kind", ResultKindName(result.kind));
         writer.Member("lastLiveTile", result.lastLiveTile);
         writer.Member("loose", result.loose);
+        if (rules.nagashiScore > 0) {
+            writer.Key("nagashi");
+            WriteSeatFlags(writer, settlement.nagashi);
+        }
         writer.Key("scores");
         WriteSeatScores(writer, settlement.scores);
         writer.Key("seats");
@@ -107,6 +152,20 @@ namespace BECore::Mahjong {
             writer.Value(SourceName(result.source));
         } else {
             writer.Null();
+        }
+        if (rules.callingStake > 0) {
+            writer.Member("stakesLeft", settlement.stakesLeft);
+        }
+        if (const DoraIndicators ura = RevealedUraIndicators(hand); !ura.empty()) {
+            writer.Key("uraIndicators");
+            WriteIndicators(writer, ura);
+        }
+        if (const Seat voided = VoidedStakeSeat(hand); rules.callingStake > 0 && IsSeat(voided)) {
+            writer.Member("voidedStake", voided);
+        }
+        if (rules.drawPool > 0 || rules.dealerRepeats) {
+            writer.Key("waiting");
+            WriteSeatFlags(writer, settlement.waiting);
         }
         writer.Key("winner");
         WriteSeatOrNull(writer, settlement.winner);
@@ -147,6 +206,10 @@ namespace BECore::Mahjong {
         writer.Key("melds");
         WriteMelds(writer, seat == context.viewSeat ? view.own.melds : open.openMelds);
         writer.Member("score", context.match.Scores()[static_cast<size_t>(seat)]);
+        if (view.rules.shownConcealedKong) {
+            writer.Key("shownKongs");
+            WriteMelds(writer, open.shownKongs);
+        }
         writer.Member("wind", EnumUtils<Wind>::ToString(hand.SeatWind(seat)));
         writer.EndObject();
     }
@@ -166,9 +229,16 @@ namespace BECore::Mahjong {
             writer.EndObject();
         }
         writer.EndArray();
+        if (view.rules.doraWall) {
+            writer.Key("doraIndicators");
+            WriteIndicators(writer, view.doraIndicators);
+        }
         writer.Member("east", hand.East());
         if (context.online != nullptr) {
             writer.Member("format", context.online->format);
+        }
+        if (view.rules.furiten && !spectator && context.phase == SessionPhase::Playing) {
+            writer.Member("furiten", IsFuriten(view.own, view.rules.sevenPairsAnySuits, hand.DrawnTile(context.viewSeat)));
         }
         writer.Key("hand");
         if (spectator) {
@@ -181,6 +251,9 @@ namespace BECore::Mahjong {
         writer.Member("handsTotal", context.match.HandsTotal());
         if (context.online != nullptr) {
             writer.Member("hintsAllowed", context.online->hintsAllowed);
+        }
+        if (view.rules.honbaPayment > 0) {
+            writer.Member("honba", view.honba);
         }
         if (context.levels != nullptr) {
             constexpr SeatSetup kAllComputers{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer};
@@ -222,6 +295,9 @@ namespace BECore::Mahjong {
             WriteSeat(writer, context, view, other);
         }
         writer.EndArray();
+        if (view.rules.callingStake > 0) {
+            writer.Member("tableStakes", view.tableStakes);
+        }
         if (!context.theme.empty()) {
             writer.Member("theme", context.theme);
         }

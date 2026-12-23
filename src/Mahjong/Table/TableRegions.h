@@ -29,7 +29,10 @@ namespace BECore::Mahjong {
     inline constexpr const char* kWaitingRegionName = "table.waiting";            // the waiting tiles of the hints (Hints)
     inline constexpr const char* kHintButtonRegionName = "table.hintButton";      // the button that asks for advice (HintsButton)
     inline constexpr const char* kAdviceRegionName = "table.advice";              // the sentence of the advice (Hints)
-    inline constexpr const char* kFreeRegionNames[] = {kMoveLineRegionName, kSelectedTileRegionName, kHintRegionName, kActionsRegionName, kWaitingRegionName, kHintButtonRegionName, kAdviceRegionName};
+    inline constexpr const char* kCountersRegionName = "table.counters";          // the honba and the stakes of earlier hands (Hud)
+    inline constexpr const char* kFuritenRegionName = "table.furiten";            // the word that the viewer is in furiten (Hud)
+    inline constexpr const char* kFreeRegionNames[] = {kMoveLineRegionName,   kSelectedTileRegionName, kHintRegionName,     kActionsRegionName, kWaitingRegionName,
+                                                       kHintButtonRegionName, kAdviceRegionName,       kCountersRegionName, kFuritenRegionName};
 
     /// Whether `name` is the name of a zone region (a free region may not take it).
     [[nodiscard]] bool IsZoneRegionName(StringView name) noexcept;

@@ -195,8 +195,20 @@ namespace BECore::Mahjong::Tests {
         if (x.own.bonus != y.own.bonus) {
             return differs("own bonus");
         }
+        if (x.drawnTile != y.drawnTile) {
+            return differs("drawnTile");
+        }
         if (x.own.callingDeclared != y.own.callingDeclared || x.own.callingAtDiscardCount != y.own.callingAtDiscardCount || x.own.discardCount != y.own.discardCount) {
             return differs("own calling or discard count");
+        }
+        if (x.own.discardedKinds != y.own.discardedKinds || x.own.passedWin != y.own.passedWin) {
+            return differs("own record of furiten");
+        }
+        if (x.barredDiscards != y.barredDiscards) {
+            return differs("barredDiscards");
+        }
+        if (x.redVisible != y.redVisible) {
+            return differs("redVisible");
         }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const PublicSeat& left = x.seats[seat];
@@ -206,6 +218,9 @@ namespace BECore::Mahjong::Tests {
             }
             if (left.concealedKongs != right.concealedKongs) {
                 return differs(Format("seat {} concealedKongs", seat));
+            }
+            if (left.shownKongs != right.shownKongs) {
+                return differs(Format("seat {} shownKongs", seat));
             }
             if (left.bonus != right.bonus || left.bonusCount != right.bonusCount) {
                 return differs(Format("seat {} bonus", seat));
@@ -231,6 +246,12 @@ namespace BECore::Mahjong::Tests {
         }
         if (x.rules != y.rules) {
             return differs("the rules");
+        }
+        if (x.shortOfStake != y.shortOfStake) {
+            return differs("shortOfStake");
+        }
+        if (x.honba != y.honba || x.tableStakes != y.tableStakes) {
+            return differs("honba or the stakes on the table");
         }
         return differs("a member the helper does not name");
     }

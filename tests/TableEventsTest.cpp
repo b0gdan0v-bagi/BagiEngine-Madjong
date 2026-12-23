@@ -31,13 +31,14 @@ namespace BECore::Mahjong::Tests {
         struct Watched {
             SessionTable table;
             TableEventWatch watch;
+            MahjongSettings settings = ShortMatch();
 
             void Start(const FixedWallSpec& spec, const SeatSetup& seats = kAllPeople, int handsPlayed = 0, const SeatScores& scores = kEvenScores) {
                 FixedStart state;
                 state.deal = MakeFixedDeal(spec);
                 state.handsPlayed = handsPlayed;
                 state.scores = scores;
-                ASSERT_TRUE(table.session.StartMatch(ShortMatch(), kSessionSeed, seats, UniformLevels(kDefaultLevel), state).has_value());
+                ASSERT_TRUE(table.session.StartMatch(settings, kSessionSeed, seats, UniformLevels(kDefaultLevel), state).has_value());
             }
 
             const TableEventBatch& Look() {
@@ -172,6 +173,17 @@ namespace BECore::Mahjong::Tests {
             const Events expected{SetOf(TableEventKind::Kong, kSeat0)};
             EXPECT_EQ(eventsOf("Rd", nullptr), expected);
             EXPECT_EQ(eventsOf("Rd", "1m"), expected);
+        }
+
+        TEST(TableEventsTest, AConcealedKongThatLiesOpenTellsItsDragon) {
+            for (const auto& [tile, dragon] : {Pair<const char*, const char*>{"Rd", "Rd"}, {"7p", nullptr}}) {
+                Watched watched;
+                watched.settings.rules.shownConcealedKong = true;
+                ASSERT_NO_FATAL_FAILURE(watched.Start(ConcealedKongSpec(tile)));
+                watched.Look();
+                ASSERT_NO_FATAL_FAILURE(watched.Do(HandAction::MakeConcealedKong(T(tile))));
+                EXPECT_EQ(watched.Look().events, Events{SetOf(TableEventKind::Kong, kSeat0, dragon)}) << tile;
+            }
         }
 
         TEST(TableEventsTest, AnAddedKongWithNoRobbingWindowIsToldAtOnce) {

@@ -184,9 +184,12 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(read.scores, settlement.scores);
             EXPECT_EQ(read.deltas, settlement.deltas);
             if (want.kind == ResultKind::Win) {
-                ExpectSameBreakdown(read.breakdown, settlement.breakdowns[static_cast<size_t>(settlement.winner)]);
-            } else {
-                ExpectSameBreakdown(read.breakdown, ScoreBreakdown{});
+                ExpectSameBreakdown(read.breakdowns[static_cast<size_t>(settlement.winner)], settlement.breakdowns[static_cast<size_t>(settlement.winner)]);
+            }
+            for (Seat other = 0; other < kSeatCount; ++other) {
+                if (other != read.winner) {
+                    ExpectSameBreakdown(read.breakdowns[static_cast<size_t>(other)], ScoreBreakdown{});
+                }
             }
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 const PlayerHand& tiles = hand.GetHand(seat);
@@ -705,7 +708,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(NodeAt(goodDoc, path).IsValid()) << path;
             ExpectRefused(SetAt(good, path, raw), actions, NamedPath(path), OnlineViewErrorKind::Malformed, Format("{} = {}", path, raw));
         };
-        for (const char* tile : {"9z", "", "0p", "10p", "Zz", "1P", "5p "}) {
+        for (const char* tile : {"9z", "", "0w", "10p", "Zz", "1P", "5p "}) {
             const String quoted = Quoted(tile);
             refuse("hand/0", quoted);
             refuse("seats/2/bonus/0", quoted);
@@ -881,7 +884,7 @@ namespace BECore::Mahjong::Tests {
             const auto read = ReadTexts(WonView(2, scored), ActionsWithEverything(), table);
             ASSERT_TRUE(read.has_value()) << TextOf(read.error());
             ASSERT_TRUE(table.result.has_value());
-            ExpectSameBreakdown(table.result->breakdown, scored);
+            ExpectSameBreakdown(table.result->breakdowns[2], scored);
         }
         const ScoreBreakdown limit = ScoredLimitHand();
         ASSERT_TRUE(limit.limitHand.has_value());
@@ -889,7 +892,7 @@ namespace BECore::Mahjong::Tests {
         const auto read = ReadTexts(WonView(1, limit), ActionsWithEverything(), table);
         ASSERT_TRUE(read.has_value()) << TextOf(read.error());
         ASSERT_TRUE(table.result.has_value());
-        ExpectSameBreakdown(table.result->breakdown, limit);
+        ExpectSameBreakdown(table.result->breakdowns[1], limit);
     }
 
     TEST(MahjongOnlineTableTest, OnlyTheWinnersBreakdownIsReadAndADrawnHandReadsNone) {
@@ -897,7 +900,7 @@ namespace BECore::Mahjong::Tests {
         OnlineTable table;
         ASSERT_TRUE(ReadTexts(view, ActionsWithEverything(), table).has_value());
         ASSERT_TRUE(table.result.has_value());
-        EXPECT_FALSE(table.result->breakdown.lines.empty());
+        EXPECT_FALSE(table.result->breakdowns[3].lines.empty());
 
         String drawn = RichHandOverView();
         drawn = SetAt(drawn, "result/kind", "\"drawn\"");
@@ -909,7 +912,9 @@ namespace BECore::Mahjong::Tests {
         }
         ASSERT_TRUE(ReadTexts(drawn, ActionsWithEverything(), table).has_value());
         ASSERT_TRUE(table.result.has_value());
-        ExpectSameBreakdown(table.result->breakdown, ScoreBreakdown{});
+        for (const ScoreBreakdown& breakdown : table.result->breakdowns) {
+            ExpectSameBreakdown(breakdown, ScoreBreakdown{});
+        }
     }
 
     TEST(MahjongOnlineTableTest, ABreakdownThatDoesNotReadIsRefusedWithTheKeyAndTheLastGoodTableStays) {
@@ -952,7 +957,7 @@ namespace BECore::Mahjong::Tests {
         OnlineTable table;
         ASSERT_TRUE(ReadTexts(full, ActionsWithEverything(), table).has_value());
         ASSERT_TRUE(table.result.has_value());
-        EXPECT_EQ(table.result->breakdown.lines.size(), static_cast<size_t>(kViewMaxScoreLines));
+        EXPECT_EQ(table.result->breakdowns[2].lines.size(), static_cast<size_t>(kViewMaxScoreLines));
     }
 
     TEST(MahjongOnlineTableTest, AnotherReadReplacesTheLinesOfTheEarlierOne) {
@@ -961,10 +966,11 @@ namespace BECore::Mahjong::Tests {
         ASSERT_TRUE(ReadTexts(WonView(2, ScoredWin(true)), ActionsWithEverything(), table, scratch).has_value());
         ASSERT_TRUE(ReadTexts(WonView(0, ScoredLimitHand()), ActionsWithEverything(), table, scratch).has_value());
         ASSERT_TRUE(table.result.has_value());
-        ExpectSameBreakdown(table.result->breakdown, ScoredLimitHand());
+        ExpectSameBreakdown(table.result->breakdowns[0], ScoredLimitHand());
+        ExpectSameBreakdown(table.result->breakdowns[2], ScoreBreakdown{});
         ASSERT_TRUE(ReadTexts(WonView(1, ScoredWin(false)), ActionsWithEverything(), table, scratch).has_value());
         ASSERT_TRUE(table.result.has_value());
-        ExpectSameBreakdown(table.result->breakdown, ScoredWin(false));
+        ExpectSameBreakdown(table.result->breakdowns[1], ScoredWin(false));
     }
 
     TEST(MahjongOnlineTableTest, AFinishedHandWithoutAResultIsRefusedAndAPlayedOneIgnoresIt) {

@@ -11,7 +11,8 @@ namespace BECore::Mahjong {
 
         /// What replays of a settlement: the outcome and the money, not the breakdowns.
         bool SameSettlement(const HandSettlement& a, const HandSettlement& b) noexcept {
-            return a.kind == b.kind && a.winner == b.winner && a.east == b.east && a.roundWind == b.roundWind && a.scores == b.scores && a.deltas == b.deltas;
+            return a.kind == b.kind && a.winner == b.winner && a.alsoWon == b.alsoWon && a.draw == b.draw && a.east == b.east && a.roundWind == b.roundWind && a.scores == b.scores &&
+                   a.deltas == b.deltas && a.stakesLeft == b.stakesLeft;
         }
 
         ReplayError At(size_t index, ReplayProblem problem) noexcept {

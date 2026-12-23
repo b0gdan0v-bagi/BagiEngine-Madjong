@@ -10,10 +10,19 @@ namespace BECore::Mahjong {
      * frame on the layout it has just built, so the answer never indexes a hand that changed after it.
      */
 
+    /// The face that part `part` of `meld` of the seat `owner` (`TableMeldFaces`) shows in a hand that is face up (`seatFaceUp`) or down,
+    /// none for a back. An open meld is face up. A concealed kong is as hidden as the hand it was made from, save that under
+    /// `RuleSet::shownConcealedKong` (`shownConcealedKong`) its two inner tiles show, the red five of a `Meld::red` one being one of them.
+    [[nodiscard]] Optional<Tile> MeldFaceShown(const Meld& meld, Seat owner, int part, bool seatFaceUp, bool shownConcealedKong) noexcept;
+
     /// The tile `slot` shows face up, none for a back, a wall stack and an index outside the model. It is the one face rule of the table
     /// (`seatFaceUp` is `Faces::Shows(seat)`, `Components/MahjongTableState.h`): the board's view and the hover both read it, so the hover cannot
     /// read what is not on screen.
     [[nodiscard]] Optional<Tile> TileOfSlot(const HandModel& hand, const TileSlot& slot, bool seatFaceUp) noexcept;
+
+    /// The rows of indicator slots the table of `hand` has (`TableInput::indicatorRows`): none without `RuleSet::doraWall`, the ura row
+    /// while `RevealedUraIndicators` names some.
+    [[nodiscard]] int IndicatorRowsOf(const HandModel& hand) noexcept;
 
     /// The height of the plate `TileHoverPlate` (`config/nodes/MahjongTileHover.xml`) with the name alone, and with the line of the danger bar
     /// under it. The table sets one of the two.

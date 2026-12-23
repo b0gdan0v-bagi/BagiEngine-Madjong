@@ -27,9 +27,9 @@ namespace BECore::Mahjong {
     struct MahjongBestHand {
         BE_CLASS(MahjongBestHand)
 
-        /// The hand's own score (`ScoreBreakdown::score`), not the points collected from the others
+        /// `HandScoreOf`: the hand's own score, under a table in han the points it pays; never the whole change of the points
         BE_REFLECT_FIELD int32_t score = 0;
-        /// The fan under a fan table
+        /// The fan under a fan table, the han under one in han
         BE_REFLECT_FIELD int32_t doubles = 0;
         /// Notation text (`ParseTiles`) in the order of `WinningTilesOf`
         BE_REFLECT_FIELD String tiles;
@@ -173,8 +173,8 @@ namespace BECore::Mahjong {
         String bestRules;
     };
 
-    /// What the finished hand @p finished was to @p person (`SettleHand`). Given away: another seat won on a discard of the person, or
-    /// robbed a kong of the person.
+    /// What the finished hand @p finished was to @p person (`SettleHand`). Won: by any of its winners. Given away: the others won on a
+    /// discard of the person, or robbed a kong of the person.
     [[nodiscard]] StatsHand StatsHandOf(const HandModel& finished, Seat person);
 
     /// 1 + the seats with strictly more points than @p seat: equal points share a place.

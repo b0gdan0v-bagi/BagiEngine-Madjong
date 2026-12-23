@@ -157,7 +157,9 @@ namespace BECore::Mahjong {
             String optionsText;
             JsonWriter writer(optionsText);
             writer.BeginObject();
-            writer.Member(kHandsOptionKey, options.hands);
+            // `Host` has checked the preset and that the number is a length's default one
+            const MatchLength length = options.hands == kShortMatchHands ? MatchLength::Short : MatchLength::Full;
+            writer.Member(kHandsOptionKey, MatchHandsOf(FindRulePreset(rulesName)->rules, length));
             writer.Member(kHintsAllowedKey, options.hintsAllowed);
             writer.Member(kLevelOptionKey, options.level);
             if (!options.rules.Empty()) {
@@ -582,9 +584,6 @@ namespace BECore::Mahjong {
         }
         const JsonView object(_optionsTape, 0);
         options.hintsAllowed = GetParamBool(object, kHintsAllowedKey);
-        if (const Optional<int64_t> hands = GetParamInt(object, kHandsOptionKey); hands && (*hands == kShortMatchHands || *hands == kFullMatchHands)) {
-            options.hands = static_cast<int>(*hands);
-        }
         if (const Optional<int64_t> number = GetParamInt(object, kLevelOptionKey)) {
             if (const Optional<ComputerLevel> level = LevelOf(*number)) {
                 options.level = LevelNumber(*level);
@@ -592,6 +591,11 @@ namespace BECore::Mahjong {
         }
         if (const Optional<int64_t> code = GetParamInt(object, kRulesCodeKey)) {
             options.rules = RulesNameOfCode(*code);
+        }
+        // After the rules, which say how many hands a match of each length has; a room that does not say them counts as the classic
+        const RulePreset* preset = FindRulePreset(options.rules.empty() ? kClassicRulesName : options.rules);
+        if (const Optional<int64_t> hands = GetParamInt(object, kHandsOptionKey); hands && preset != nullptr && MatchLengthOf(preset->rules, *hands)) {
+            options.hands = static_cast<int>(*hands);
         }
         return options;
     }

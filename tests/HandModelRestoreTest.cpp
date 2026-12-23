@@ -51,12 +51,17 @@ namespace BECore::Mahjong::Tests {
                 AppendTiles(text, hand.concealed);
                 text += " melds";
                 for (const Meld& meld : hand.melds) {
-                    AppendFormat(text, " {}/{}/{}/{}/{}/{}", static_cast<int>(meld.kind), meld.concealed, ToString(meld.first), meld.from, meld.fromDiscard, ToString(meld.claimed));
+                    AppendFormat(text, " {}/{}/{}/{}/{}/{}/{}", static_cast<int>(meld.kind), meld.concealed, ToString(meld.first), meld.from, meld.fromDiscard, ToString(meld.claimed), meld.red);
                 }
                 text += " bonus";
                 AppendTiles(text, hand.bonus);
                 AppendFormat(text, " calling {}/{}/{}", hand.callingDeclared, hand.callingAtDiscardCount, hand.discardCount);
-                AppendFormat(text, " status {} claim {}/{}", static_cast<int>(state.claimStatus[seat]), static_cast<int>(state.claims[seat].kind), ToString(state.claims[seat].chowFirst));
+                AppendFormat(text, " furiten {}", hand.passedWin);
+                for (const uint8_t copies : hand.discardedKinds) {
+                    AppendFormat(text, " {}", copies);
+                }
+                AppendFormat(text, " status {} claim {}/{}/{}", static_cast<int>(state.claimStatus[seat]), static_cast<int>(state.claims[seat].kind), ToString(state.claims[seat].chowFirst),
+                             state.claims[seat].takesRed);
             }
             text += " | pile";
             for (const DiscardEntry& entry : state.discards) {
@@ -71,9 +76,23 @@ namespace BECore::Mahjong::Tests {
                 const HandResult& result = *state.result;
                 AppendFormat(text, " result {}/{}/{}/{}/{}/{}/{}", static_cast<int>(result.kind), result.winner, ToString(result.winningTile), static_cast<int>(result.source), result.from,
                              result.loose, result.lastLiveTile);
+                for (const bool also : result.alsoWon) {
+                    AppendFormat(text, " {}", also);
+                }
+                AppendFormat(text, " draw {}", static_cast<int>(result.draw));
             } else {
                 text += " open";
             }
+            AppendFormat(text, " | indicators {}/{}", state.openIndicators, state.pendingIndicators);
+            text += " | barred";
+            for (const Tile tile : state.barredDiscards) {
+                AppendFormat(text, " {}", ToString(tile));
+            }
+            text += " | short";
+            for (const bool isShort : state.shortOfStake) {
+                AppendFormat(text, " {}", isShort);
+            }
+            AppendFormat(text, " | table {}/{}", state.honba, state.tableStakes);
             AppendFormat(text, " | windows {}", state.windowSerial);
             if (state.lastWindow.has_value()) {
                 const ClaimWindowResult& window = *state.lastWindow;

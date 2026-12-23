@@ -38,7 +38,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(preset, nullptr);
         MahjongSettings settings;
         ApplyPreset(settings, *preset);
-        const auto matchPage = [&](const UIStrings& strings) { return FormatRulesPage(strings, settings, RulesPageCount() - 1).lines; };
+        const auto matchPage = [&](const UIStrings& strings) { return FormatRulesPage(strings, settings, RulesPageCount(settings) - 1).lines; };
 
         const UIStrings& english = ShippedWords();
         EXPECT_EQ(FormatRulesInForce(english, settings), "Rules: Hong Kong");

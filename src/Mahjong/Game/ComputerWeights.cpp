@@ -116,7 +116,7 @@ namespace BECore::Mahjong {
         const int64_t pass = RateHandWeighted(profile, shantenBefore, AcceptanceOf(view, CountTiles(view.own.concealed), meldCount));
         Vector<WeightedClaim> claims;
         for (const HandAction& action : view.legal) {
-            if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong) {
+            if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong || WastesRedFive(view, action)) {
                 continue;
             }
             const DiscardRating after = HandAfterClaim(view, action, profile, values);

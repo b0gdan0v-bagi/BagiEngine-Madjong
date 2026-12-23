@@ -84,7 +84,8 @@ namespace BECore::Mahjong::Tests {
                     HandAction::MakeClaim(ClaimKind::Pung),
                     HandAction::MakeClaim(ClaimKind::Kong),
                     HandAction::MakeClaim(ClaimKind::Mahjong),
-                    HandAction::MakePass()};
+                    HandAction::MakePass(),
+                    HandAction::MakeAbortDraw()};
         }
 
         void ExpectActionRefused(const char* text, const char* message) {
@@ -226,6 +227,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(NamesOf(kTurnPhaseNames), "discard claim rob_kong finished");
         EXPECT_EQ(NamesOf(kMeldKindNames), "chow pung kong");
         EXPECT_EQ(NamesOf(kResultKindNames), "win drawn");
+        EXPECT_EQ(NamesOf(kDrawnKindNames), "exhaustive nine_terminals four_winds four_declarations four_kongs three_wins");
         EXPECT_EQ(NamesOf(kWinSourceNames), "discard self_draw robbed_kong");
         EXPECT_EQ(NamesOf(kSessionPhaseNames), "playing hand_over match_over");
     }
@@ -234,6 +236,7 @@ namespace BECore::Mahjong::Tests {
         ExpectOneRowPerEnumerator(kTurnPhaseNames);
         ExpectOneRowPerEnumerator(kMeldKindNames);
         ExpectOneRowPerEnumerator(kResultKindNames);
+        ExpectOneRowPerEnumerator(kDrawnKindNames);
         ExpectOneRowPerEnumerator(kWinSourceNames);
         ExpectOneRowPerEnumerator(kSessionPhaseNames);
     }
@@ -278,6 +281,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(text(HandAction::MakeClaim(ClaimKind::Chow, T("4m"))), "{\"claim\":\"chow\",\"first\":\"4m\",\"type\":\"claim\"}");
         EXPECT_EQ(text(HandAction::MakeClaim(ClaimKind::Pung)), "{\"claim\":\"pung\",\"type\":\"claim\"}");
         EXPECT_EQ(text(HandAction::MakePass()), "{\"type\":\"pass\"}");
+        EXPECT_EQ(text(HandAction::MakeAbortDraw()), "{\"type\":\"abort_draw\"}");
         EXPECT_EQ(Written([](JsonWriter& writer) { WriteNextHandAction(writer); }), "{\"type\":\"next_hand\"}");
     }
 
@@ -308,7 +312,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(MahjongWireJsonTest, AMalformedActionIsRefusedWithTheMemberNamed) {
-        const char* const typeText = "'type' has to be a string: discard, win, concealed_kong, upgrade_kong, claim, pass or next_hand";
+        const char* const typeText = "'type' has to be a string: discard, win, concealed_kong, upgrade_kong, claim, pass, abort_draw or next_hand";
         ExpectActionRefused("[1]", typeText);
         ExpectActionRefused("{}", typeText);
         ExpectActionRefused(R"({"type":3})", typeText);

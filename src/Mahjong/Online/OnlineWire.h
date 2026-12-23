@@ -44,7 +44,7 @@ namespace BECore::Mahjong {
     inline constexpr StringView kRulesCodeKey = "rulesCode";
 
     /// The preset of each code, the index being the code. The codes are the wire's: append only.
-    inline constexpr StringView kRulesByCode[] = {kClassicRulesName, "classic-flowers", "hong-kong", "no-one-suit", "no-east-factor", "no-calling"};
+    inline constexpr StringView kRulesByCode[] = {kClassicRulesName, "classic-flowers", "hong-kong", "no-one-suit", "no-east-factor", "no-calling", "riichi"};
 
     /// The code of that preset; none for a name that has none.
     [[nodiscard]] inline Optional<int> RulesCodeOf(StringView preset) noexcept {

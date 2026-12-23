@@ -182,7 +182,7 @@ namespace BECore::Mahjong::Tests {
         const MahjongSettings settings = HongKongSettings();
         for (const char* language : {"en", "ru"}) {
             const UIStrings& strings = ShippedWords(PoolString::Intern(language));
-            for (int page = 0; page < RulesPageCount(); ++page) {
+            for (int page = 0; page < RulesPageCount(settings); ++page) {
                 const RulesPage content = FormatRulesPage(strings, settings, page);
                 String text = content.title;
                 for (const String& line : content.lines) {

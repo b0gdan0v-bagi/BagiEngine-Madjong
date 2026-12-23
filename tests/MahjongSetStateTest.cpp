@@ -282,6 +282,10 @@ namespace BECore::Mahjong::Tests {
         const auto settings = [](const char* object, const char* fragment) { ExpectRefused(With(Base(), "/settings", object), fragment); };
         settings(R"({"handsPerMatch": 10})", "handsPerMatch");
         settings(R"({"handsPerMatch": "8"})", "handsPerMatch");
+        settings(R"({"rules": "riichi", "handsPerMatch": 16})", "4 or 8");
+        const auto riichi = Read(With(Base(), "/settings", R"({"rules": "riichi", "handsPerMatch": 4})"));
+        ASSERT_TRUE(riichi.has_value()) << riichi.error().message.c_str();
+        EXPECT_EQ(riichi->settings.handsPerMatch, 4);
         settings(R"({"flowers": 1})", "flowers");
         settings(R"({"replayDrawnHand": "yes"})", "replayDrawnHand");
         settings(R"({"limit": -1})", "limit");

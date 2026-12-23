@@ -7,12 +7,13 @@ namespace BECore::Mahjong {
     /**
      * The tile atlas: one PNG of cells; the cell of a tile is its id (Tile.h), the back the cell after the last id and the wall stack
      * (two backs side by side seen from above) the cell after the back; every further theme has a back and a stack of its own colours in
-     * the two cells after the previous pair (`kTileBackSets`). The numbers are those of tools/make_tiles.py, which draws the atlas and
-     * writes config/TextureLibrary.xml; `TileSpritesTest` compares them with the XML and the PNG.
+     * the two cells after the previous pair (`kTileBackSets`); the red fives have the first cells of the last row, so that a next theme
+     * has cells before them. The numbers are those of tools/make_tiles.py, which draws the atlas and writes config/TextureLibrary.xml;
+     * `TileSpritesTest` compares them with the XML and the PNG.
      */
     inline constexpr const char* kAtlasPath = "assets/tiles/tiles.png";
     inline constexpr int kAtlasColumns = 8;
-    inline constexpr int kAtlasRows = 6;
+    inline constexpr int kAtlasRows = 7;
     inline constexpr int kCellWidth = 96;
     inline constexpr int kCellHeight = 128;
     inline constexpr int kAtlasWidth = kAtlasColumns * kCellWidth;
@@ -37,9 +38,11 @@ namespace BECore::Mahjong {
     /// One set per theme with its own back; the first is the classic one and answers for a theme with no row.
     inline constexpr TileBackSet kTileBackSets[] = {{"classic", kBackCell, kStackCell}, {"navy", kBackCell + 2, kStackCell + 2}};
     inline constexpr int kTileBackSetCount = static_cast<int>(sizeof(kTileBackSets) / sizeof(kTileBackSets[0]));
-    /// Cells drawn in the atlas: every tile id and a back and a stack per set.
-    inline constexpr int kDrawnCells = kTileIdCount + 2 * kTileBackSetCount;
-    static_assert(kDrawnCells <= kAtlasColumns * kAtlasRows);
+    /// The cell of the red five of the first suit; those of the others follow in the order of `SuitIndex`.
+    inline constexpr int kRedFiveCell = 6 * kAtlasColumns;
+    /// Cells drawn in the atlas: every tile id, a back and a stack per set and a red five per suit.
+    inline constexpr int kDrawnCells = kTileIdCount + 2 * kTileBackSetCount + kSuitCount;
+    static_assert(kTileIdCount + 2 * kTileBackSetCount <= kRedFiveCell && kRedFiveCell + kSuitCount <= kAtlasColumns * kAtlasRows);
 
     inline constexpr const char* kBackSpriteName = "Tile_Back";
     inline constexpr const char* kStackSpriteName = "Tile_Stack";
@@ -53,6 +56,9 @@ namespace BECore::Mahjong {
 
     /// The face of a tile; an invalid tile gives the back (it is never drawn face up).
     [[nodiscard]] constexpr Rect SourceRect(Tile tile) noexcept {
+        if (tile.IsRed()) {
+            return CellRect(kRedFiveCell + static_cast<int>(SuitIndex(tile.Suit())));
+        }
         return CellRect(tile.IsValid() ? tile.Id() : kBackCell);
     }
 

@@ -33,12 +33,12 @@ namespace BECore::Mahjong {
     inline constexpr int kKongLooseDraws = 1;
 
     /**
-     * @brief The view of the seat after it makes `claim` on `view.pendingTile` (a `HandAction` of kind `Claim`, not mahjong): the tiles
-     *        of the set that the seat holds are out of `own.concealed` (`ConcealedAfterClaim`), the set is an open meld.
+     * @brief The view of the seat after it makes `claim` on `view.pendingTile` (a `HandAction` of kind `Claim`, not mahjong): the faces
+     *        the claim takes (`ClaimTilesFromHand`) are out of `own.concealed`, the set is an open meld.
      *
      * The copies the seat sees do not change (the pending tile lay in the pile, now it lies in the meld). A pung or a chow makes
-     * the seat's own discard turn, as a claim does in `HandModel`: `Phase::Discard`, the seat to act, `legal` the plain discards of
-     * the hand it holds, no pending tile; nothing is drawn, so `liveCount` stays. A kong is left as the window shows it: the seat
+     * the seat's own discard turn, as a claim does in `HandModel`: `Phase::Discard`, the seat to act, `legal` the discards of
+     * the hand it holds, none declaring, no pending tile; nothing is drawn, so `liveCount` stays. A kong is left as the window shows it: the seat
      * still draws its loose tile (`kKongLooseDraws`) before it discards, so the rest of the view is unchanged.
      */
     [[nodiscard]] TableView ViewAfterClaim(const TableView& view, const HandAction& claim);
@@ -51,7 +51,7 @@ namespace BECore::Mahjong {
      * tiles, `tile` invalid). So the shanten of the result is comparable with the shanten of the hand before the claim.
      */
     [[nodiscard]] DiscardRating RateClaim(const TableView& view, const HandAction& claim);
-    [[nodiscard]] DiscardRating RateClaim(const TableView& view, const HandAction& claim, const ValueTiles& values);
+    [[nodiscard]] DiscardRating RateClaim(const TableView& view, const HandAction& claim, const ValueTiles& values, const HandAim& aim = {});
 
     /// A listed pung, kong or chow as `ChooseClaimAction` sees it: the action, the rating of the hand after it, its tie-break rank
     /// (`ClaimRank`) and whether it is acceptable (`s1 < s0`, or equal for a value pung/kong when the profile takes those).
@@ -65,7 +65,7 @@ namespace BECore::Mahjong {
     /// Whether claim `a` is better than `b`: the lower shanten after it, then the higher acceptance, then the higher rank.
     [[nodiscard]] bool IsBetterClaim(const RatedClaim& a, const RatedClaim& b) noexcept;
 
-    /// Every pung, kong and chow of `view.legal` (no mahjong, no pass), in that order, rated with `RateClaim`; `shantenBefore` is the
+    /// Every pung, kong and chow of `view.legal` (no mahjong, no pass, none `WastesRedFive` names), in that order, rated with `RateClaim`; `shantenBefore` is the
     /// shanten of the hand as it is. `ChooseClaimAction` keeps the best of the acceptable ones.
     [[nodiscard]] Vector<RatedClaim> RateClaims(const TableView& view, int shantenBefore, const LevelProfile& profile);
 
@@ -94,7 +94,8 @@ namespace BECore::Mahjong {
               WaitingKong,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth more than the pass
               WaitingPass,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth no more than the pass
               Claim,        // 3: an acceptable claim was chosen (also when a roll of `skipClaimPercent` passed it, and a handoff placeholder)
-              NoGain        // 4: nothing acceptable
+              NoGain,       // 4: nothing acceptable
+              Fold          // after 2: a seat that plays for a yaku gives the hand up (`GivesUpTheHand`) and claims nothing
     )
 
     /// The chosen action and the rule that chose it.
@@ -123,7 +124,8 @@ namespace BECore::Mahjong {
      * (`PlanAllowsClaim`), and `DecidePlanClaim` replaces everything after it: steps 3 and 4, the own-draws value, the search, the
      * weights and the roll of `skipClaimPercent`. The steps reported stay these.
      *
-     * No defence: every loser pays the winner the same, so a discard that wins for another seat costs the discarder nothing extra.
+     * No defence for a seat that does not play for a yaku: in the classic every loser pays the winner the same, so a discard that
+     * wins for another seat costs the discarder nothing extra.
      * Always an element of `view.legal` (`Pass` is, for a seat that has not decided).
      *
      * `handoff` as in `ChooseTurnAction`: a searched decision is handed back as a begun run and `Pass` is a placeholder.

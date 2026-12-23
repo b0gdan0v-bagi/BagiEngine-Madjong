@@ -17,6 +17,7 @@
         <string key="suit.Bamboo" text="Bamboo"/>
         <string key="suit.Characters" text="Characters"/>
         <string key="tile.suit" text="{rank} {suit}"/>
+        <string key="tile.suit.red" text="Red {rank} {suit}"/>
         <string key="tile.wind" text="{wind} Wind"/>
         <string key="tile.dragon.Red" text="Red Dragon"/>
         <string key="tile.dragon.White" text="White Dragon"/>
@@ -34,6 +35,13 @@
         <string key="score.doubles" text="{name}: x{multiplier}"/>
         <string key="score.limit" text="Limit: {name}"/>
         <string key="score.fan" text="{name}: {fan} fan"/>
+        <string key="score.han" text="{name}: {han} han"/>
+        <string key="score.tier.mangan" text="Mangan"/>
+        <string key="score.tier.haneman" text="Haneman"/>
+        <string key="score.tier.baiman" text="Baiman"/>
+        <string key="score.tier.sanbaiman" text="Sanbaiman"/>
+        <string key="score.tier.yakuman" text="Yakuman"/>
+        <string key="score.tier.multipleYakuman" text="Yakuman x{n}"/>
         <string key="score.kind.Win" text="Win"/>
         <string key="score.kind.WinTileFromWall" text="Tile from the wall"/>
         <string key="score.kind.OnlyWinningTile" text="Only winning tile"/>
@@ -78,27 +86,70 @@
         <string key="score.kind.FourConcealedPungs" text="Four concealed pungs"/>
         <string key="score.kind.FlowerSet" text="Set of flowers"/>
         <string key="score.kind.NoBonus" text="No flowers"/>
+        <string key="score.kind.ClosedRon" text="Closed win on a discard"/>
+        <string key="score.kind.WaitFu" text="Wait"/>
+        <string key="score.kind.OpenNoFu" text="Open hand without fu"/>
+        <string key="score.kind.Riichi" text="Riichi"/>
+        <string key="score.kind.DoubleRiichi" text="Double riichi"/>
+        <string key="score.kind.Ippatsu" text="Ippatsu"/>
+        <string key="score.kind.ConcealedSelfDraw" text="Concealed self-draw"/>
+        <string key="score.kind.Pinfu" text="Pinfu"/>
+        <string key="score.kind.AllSimples" text="All simples"/>
+        <string key="score.kind.TwinChows" text="Twin chows"/>
+        <string key="score.kind.DoubleTwinChows" text="Double twin chows"/>
+        <string key="score.kind.LastDiscard" text="Last discard"/>
+        <string key="score.kind.SevenPairs" text="Seven pairs"/>
+        <string key="score.kind.ThreeSuitChows" text="Three suit chows"/>
+        <string key="score.kind.ThreeSuitPungs" text="Three suit pungs"/>
+        <string key="score.kind.FullStraight" text="Full straight"/>
+        <string key="score.kind.OutsideHand" text="Outside hand"/>
+        <string key="score.kind.TerminalOutsideHand" text="Terminal outside hand"/>
+        <string key="score.kind.ThreeConcealedPungs" text="Three concealed pungs"/>
+        <string key="score.kind.ThreeKongs" text="Three kongs"/>
+        <string key="score.kind.Dora" text="Dora"/>
+        <string key="score.kind.UraDora" text="Ura dora"/>
+        <string key="score.kind.RedDora" text="Red dora"/>
+        <string key="score.kind.HeavenlyHand" text="Heavenly hand"/>
+        <string key="score.kind.EarthlyHand" text="Earthly hand"/>
         <string key="handover.win.selfDraw" text="{winner} wins by self-draw"/>
         <string key="handover.win.discard" text="{winner} wins on the discard of {from}"/>
         <string key="handover.win.discardUnknown" text="{winner} wins on a discard"/>
         <string key="handover.win.robbedKong" text="{winner} wins by robbing the kong of {from}"/>
         <string key="handover.win.robbedKongUnknown" text="{winner} wins by robbing a kong"/>
+        <string key="handover.win.discardSeveral" text="{winners} win on the discard of {from}"/>
+        <string key="handover.win.robbedKongSeveral" text="{winners} win by robbing the kong of {from}"/>
         <string key="handover.drawn" text="Drawn hand"/>
+        <string key="handover.drawn.nagashi" text="Nagashi mangan: {names}"/>
+        <string key="handover.drawn.NineTerminals" text="Drawn hand: nine terminals"/>
+        <string key="handover.drawn.FourWinds" text="Drawn hand: four winds"/>
+        <string key="handover.drawn.FourDeclarations" text="Drawn hand: four riichi"/>
+        <string key="handover.drawn.FourKongs" text="Drawn hand: four kongs"/>
+        <string key="handover.drawn.ThreeWins" text="Drawn hand: three winners"/>
         <string key="handover.noPayments" text="No payments"/>
+        <string key="handover.payments.tenpai" text="Seats that do not wait pay those that do"/>
+        <string key="handover.payments.nagashi" text="Nagashi mangan is paid as a self-draw"/>
+        <string key="handover.payments.bets" text="Riichi bets are paid"/>
+        <string key="handover.waits" text="Waits"/>
         <string key="handover.summary.limit" text="Winning tile {tile}: score {score}"/>
         <string key="handover.summary.doubles" text="Winning tile {tile}: {points} points x {multiplier} = {raw}, score {score}"/>
         <string key="handover.summary.plain" text="Winning tile {tile}: {points} points, score {score}"/>
         <string key="handover.summary.fan" text="Winning tile {tile}: {fan} fan = {score} points"/>
         <string key="handover.summary.fanCap" text="Winning tile {tile}: {fan} fan, counted as {cap} (the limit) = {score} points"/>
         <string key="handover.summary.fanLimit" text="Winning tile {tile}: limit hand, {fan} fan = {score} points"/>
+        <string key="handover.summary.han" text="Winning tile {tile}: {han} han {fu} fu, {points} points"/>
+        <string key="handover.summary.hanLimit" text="Winning tile {tile}: {han} han, {limit}, {points} points"/>
+        <string key="handover.summary.yakuman" text="Winning tile {tile}: {limit}, {points} points"/>
         <string key="handover.col.seat" text="Seat"/>
         <string key="handover.col.wind" text="Wind"/>
         <string key="handover.col.hand" text="Hand"/>
         <string key="handover.col.change" text="Change"/>
         <string key="handover.col.total" text="Total"/>
         <string key="handover.more" text="+{n} more"/>
+        <string key="handover.dora" text="Dora"/>
+        <string key="handover.uraDora" text="Ura dora"/>
         <string key="handover.next" text="Next hand"/>
         <string key="handover.finish" text="Finish match"/>
+        <string key="handover.nextWinner" text="Next winner"/>
         <string key="handover.review" text="Review"/>
         <string key="endscreen.rules" text="Rules: {preset}"/>
         <string key="matchover.wins" text="{winner} wins the match"/>
@@ -108,16 +159,23 @@
         <string key="button.Win" text="Mahjong!"/>
         <string key="button.ClaimMahjong" text="Mahjong!"/>
         <string key="button.ClaimPung" text="Pung"/>
+        <string key="button.ClaimPung1" text="Pung"/>
         <string key="button.ClaimKong" text="Kong"/>
         <string key="button.ClaimChow0" text="Chow"/>
         <string key="button.ClaimChow1" text="Chow"/>
         <string key="button.ClaimChow2" text="Chow"/>
+        <string key="button.ClaimChow3" text="Chow"/>
+        <string key="button.ClaimChow4" text="Chow"/>
         <string key="button.Pass" text="Pass"/>
         <string key="button.ConcealedKong0" text="Kong"/>
         <string key="button.ConcealedKong1" text="Kong"/>
         <string key="button.ConcealedKong2" text="Kong"/>
         <string key="button.UpgradeKong" text="Add to pung"/>
+        <string key="button.UpgradeKong1" text="Add to pung"/>
+        <string key="button.UpgradeKong2" text="Add to pung"/>
+        <string key="button.AbortDraw" text="Redraw"/>
         <string key="button.Declare" text="Ready hand"/>
+        <string key="button.Declare.riichi" text="Riichi"/>
         <string key="hint.Win" text="Your hand is complete: win the hand."/>
         <string key="hint.ClaimMahjong" text="The tile completes your hand: take it and win."/>
         <string key="hint.ClaimPung" text="Take the discard to make a set of three equal tiles."/>
@@ -126,12 +184,15 @@
         <string key="hint.Pass" text="Let the discard go."/>
         <string key="hint.ConcealedKong" text="Set four equal tiles from your hand aside and draw a spare tile."/>
         <string key="hint.UpgradeKong" text="Add the fourth tile to your open pung to make a kong; you draw a spare tile."/>
+        <string key="hint.AbortDraw" text="Call the hand a draw: you were dealt very many different ones, nines and honours."/>
         <string key="hint.Declare" text="Announce you are one tile from mahjong (needed to win), then click the tile to discard."/>
         <string key="hint.Declare.optional" text="Announce you are one tile from mahjong (optional here), then click the tile to discard."/>
+        <string key="hint.Declare.riichi" text="Declare riichi: a bet of {bet}, then click the tile to discard."/>
         <string key="hints.waitCaption" text="Waiting for (unseen copies):"/>
         <string key="hints.adviseButton" text="Hint"/>
         <string key="hints.advice.discard" text="Discard {tile}."/>
         <string key="hints.advice.discardCalling" text="Discard {tile} and declare the ready hand."/>
+        <string key="hints.advice.discardCalling.riichi" text="Discard {tile} and declare riichi."/>
         <string key="hints.advice.win" text="Your hand is complete: declare mahjong."/>
         <string key="hints.advice.concealedKong" text="Make a kong of {tile}."/>
         <string key="hints.advice.upgradeKong" text="Add {tile} to your pung to make a kong."/>
@@ -140,49 +201,68 @@
         <string key="hints.advice.claimKong" text="Take the discard to make a kong of {tile}."/>
         <string key="hints.advice.claimChow" text="Take the discard to make the chow {first}, {second}, {third}."/>
         <string key="hints.advice.pass" text="Let the discard go."/>
+        <string key="hints.advice.abortDraw" text="Call a draw: too many ones, nines and honours."/>
         <string key="hints.why.tie.none" text="No other tile rates as well."/>
         <string key="hints.why.tie.keep" text="Rated the same: {n} more; drop {keep} first."/>
         <string key="hints.why.tie.chance" text="Rated the same: {n} more; any of them will do."/>
         <string key="hints.why.tie.danger" text="Rated the same: {n} more; this one is the safest."/>
         <string key="hints.why.danger.safe" text="Safe against the ready hand."/>
+        <string key="hints.why.danger.safe.riichi" text="Safe against the riichi."/>
         <string key="hints.why.danger.low" text="Low danger from the ready hand."/>
+        <string key="hints.why.danger.low.riichi" text="Low danger from the riichi."/>
         <string key="hints.why.danger.medium" text="Risky against the ready hand."/>
+        <string key="hints.why.danger.medium.riichi" text="Risky against the riichi."/>
         <string key="hints.why.danger.high" text="Dangerous against the ready hand."/>
+        <string key="hints.why.danger.high.riichi" text="Dangerous against the riichi."/>
         <string key="hints.why.keep.worthless" text="a useless honour"/>
         <string key="hints.why.keep.terminal" text="a terminal"/>
         <string key="hints.why.keep.simple" text="a simple tile"/>
         <string key="hints.why.keep.value" text="a value tile"/>
         <string key="hints.why.kong.noWorse" text="The kong does not make the hand worse."/>
         <string key="hints.why.win" text="A complete hand: nothing beats a win."/>
+        <string key="hints.why.abortDraw" text="Too few kinds for thirteen orphans: a new deal is better."/>
         <string key="hints.why.claim.mahjong" text="Take it: a win ends the hand."/>
         <string key="hints.why.claim.value" text="A value tile: its set scores a double."/>
+        <string key="hints.why.claim.value.han" text="A value tile: its set is a yaku."/>
         <string key="hints.why.pass.waiting" text="Your hand waits: a claim would break it."/>
         <string key="hints.why.pass.noGain" text="No claim brings the hand closer to ready."/>
         <string key="hints.why.pass.points" text="The kong keeps your wait, but the concealed hand is worth more."/>
+        <string key="hints.why.fold" text="A ready hand is out and yours is not ready: defend."/>
+        <string key="hints.why.fold.riichi" text="A riichi is out and your hand is not ready: defend."/>
+        <string key="hints.why.pass.fold" text="A ready hand is out and yours is not ready: claim nothing."/>
+        <string key="hints.why.pass.fold.riichi" text="A riichi is out and your hand is not ready: claim nothing."/>
         <string key="hints.why.kong.points" text="The kong keeps your wait and is worth more than the concealed hand."/>
         <string key="hints.why.minimum" text="A win needs at least {minimumFan} fan; only the tiles that give it are counted."/>
+        <string key="hints.why.minimum.han" text="A win needs a yaku; only the tiles that give it are counted."/>
         <string key="hints.card.title.chow" text="Take the discard to make a chow."/>
         <string key="hints.card.now" text="Steps to ready now: {now}"/>
         <string key="hints.card.steps" text="Steps"/>
         <string key="hints.hover.safe" text="Green bar: a safe discard"/>
         <string key="hints.hover.risky" text="Amber bar: a risky discard"/>
         <string key="hints.hover.dangerous" text="Red bar: a dangerous discard, an opponent is ready"/>
+        <string key="hints.hover.dangerous.riichi" text="Red bar: a dangerous discard, an opponent is in riichi"/>
         <string key="hints.card.close" text="× Close"/>
         <string key="hints.card.useful" text="Useful"/>
         <string key="hints.card.ready" text="ready"/>
+        <string key="hints.card.noYaku" text="no yaku"/>
         <string key="hints.card.best" text="Best"/>
         <string key="hints.card.yours" text="Yours"/>
         <string key="hints.card.declare" text="declare"/>
+        <string key="hints.card.declare.riichi" text="riichi"/>
         <string key="hints.card.kong" text="Kong"/>
         <string key="hints.card.pung" text="Pung"/>
         <string key="hints.card.chow" text="Chow"/>
         <string key="hints.card.pass" text="Pass"/>
         <string key="hints.card.mahjong" text="Mahjong"/>
         <string key="hints.card.noKong" text="No kong"/>
+        <string key="hints.card.abortDraw" text="Redraw"/>
         <string key="coach.would" text="Computer: {advice}"/>
         <string key="coach.complete" text="Your hand was complete: nothing beats a win."/>
+        <string key="coach.fold" text="The computer would defend here."/>
         <string key="coach.undeclared" text="Your discard did not declare the ready hand."/>
+        <string key="coach.undeclared.riichi" text="Your discard did not declare riichi."/>
         <string key="coach.declaredForNothing" text="Declaring adds nothing here: it only shows that you wait."/>
+        <string key="coach.declaredForNothing.riichi" text="Riichi adds nothing here: it only shows that you wait."/>
         <string key="coach.tally.hand" text="Moves like the computer's: {agreed} of {moves} this hand, {matchAgreed} of {matchMoves} in the match"/>
         <string key="coach.tally.match" text="Moves like the computer's: {agreed} of {moves} in the match"/>
         <string key="coach.tally.short" text="Coach: {agreed} of {moves}"/>
@@ -190,6 +270,8 @@
         <string key="coach.card.tally.match" text="Like the computer: {agreed} of {moves} in the match"/>
         <string key="cover.text" text="Pass the screen to {handoffSeat}"/>
         <string key="cover.show" text="Show"/>
+        <string key="hud.counters" text="Honba {honba}, bets {bets}"/>
+        <string key="hud.furiten" text="Furiten"/>
         <string key="panel.round" text="{wind} {n}"/>
         <string key="panel.wall" text="Wall {wall}"/>
         <string key="table.selectedTile" text="Selected: {tile}"/>
@@ -323,6 +405,83 @@
         <string key="rules.fan.pay.other" text="The seats pay the winner as the payment rule of these rules says, from the points of the table."/>
         <string key="rules.fan.pay.discard" text="A win on a discard or on a robbed kong: the seat that gave the tile pays the points times {discarder}, each of the other two seats times {others}."/>
         <string key="rules.fan.pay.discardAlone" text="A win on a discard or on a robbed kong: the seat that gave the tile pays the points of the table times {discarder}; the other two pay nothing."/>
+        <string key="rules.han.tiles.red" text="One five of each suit is red, {redFives} red fives in all. A red five is a five in every set; each one a winner holds is a dora."/>
+        <string key="rules.han.claims.mahjong" text="{mahjong}: the tile completes your hand. The hand needs a yaku, and you must not be in furiten."/>
+        <string key="rules.han.claims.priority" text="Priority: {mahjong} first, then {pung} or {kong}, then {chow}. Every seat that calls {mahjong} on one tile wins, but {others} such calls are a draw."/>
+        <string key="rules.han.claims.after" text="After {chow} or {pung} you may not discard that tile, nor, if it ended a chow, the tile just past the other end. With the wall empty only {mahjong} claims."/>
+        <string key="rules.han.kongs.title" text="Kongs and dora"/>
+        <string key="rules.han.kongs.when" text="A concealed or an added kong needs a tile just drawn, not a claim, and takes any fourth tile you hold. A hand has at most {maxKongs} kongs in all."/>
+        <string key="rules.han.kongs.draw" text="After a kong you draw a replacement from {reserve} tiles, refilled from the end of the live wall. The last {indicatorWall} tiles are the dead wall with the dora."/>
+        <string key="rules.han.kongs.dora" text="The tile after an indicator is a dora. One indicator is open at the deal and each kong opens one more: a concealed kong at once, others after the next discard."/>
+        <string key="rules.han.kongs.shown" text="A concealed kong lies open for all to see; only the {orphans} orphans may take its tile with {mahjong}."/>
+        <string key="rules.han.riichi.title" text="Riichi"/>
+        <string key="rules.han.riichi.declare" text="To declare riichi press {declare}, then click the tile to discard; the {dealt} tiles that stay must be waiting."/>
+        <string key="rules.han.riichi.marks" text="With the hints on, dangerous discards are marked against riichi hands only: an opponent who has not declared may be waiting too."/>
+        <string key="rules.han.riichi.when" text="Only a waiting hand with no claimed set may declare (a concealed kong is fine), with a tile left in the wall and at least {bet} points."/>
+        <string key="rules.han.riichi.bet" text="You bet {bet} points, paid when the hand ends unless somebody wins on your declaring discard. The winner of the hand takes the bets."/>
+        <string key="rules.han.riichi.locked" text="The hand is then locked: discard what you draw, claim only to win, and make a concealed kong only of the drawn tile, if your waits stay the same."/>
+        <string key="rules.han.riichi.ippatsu" text="Riichi is a yaku of its own. A win before your next discard, with no claim or kong since you declared, also counts ippatsu."/>
+        <string key="rules.han.furiten.title" text="Furiten"/>
+        <string key="rules.han.furiten.own" text="You are in furiten when you wait on a tile you have discarded, even one claimed away: no win on another seat's tile, a robbed kong included."/>
+        <string key="rules.han.furiten.passed" text="Letting a winning tile go by, even one with no yaku, does the same until your next discard, or to the end of the hand after riichi."/>
+        <string key="rules.han.furiten.selfDraw" text="A win on your own draw is always open, and a hand in furiten may still declare riichi."/>
+        <string key="rules.han.end.ends" text="A hand ends when somebody wins, when the live wall is empty (a drawn wall), or by an abortive draw."/>
+        <string key="rules.han.end.win" text="Win with {mahjong} on a discard or a robbed kong, with {win} on your own draw. The hand needs a yaku: dora alone do not let it win."/>
+        <string key="rules.han.end.tenpai" text="At a drawn wall the seats that do not wait pay {pool} points to those that do, in equal parts. No yaku is asked; the riichi bets stay."/>
+        <string key="rules.han.end.nagashi" text="Nagashi mangan: if all your discards are terminals and honours and none was claimed, a drawn wall pays you a mangan, as for your own draw, instead."/>
+        <string key="rules.han.end.screen" text="After a hand the score table shows the winner's lines in han and the change of points; press {nextHand} to go on."/>
+        <string key="rules.han.draws.title" text="Abortive draws"/>
+        <string key="rules.han.draws.line1" text="These end a hand with no winner and no payments; the riichi bets stay. The discard that brings one about can still be won on."/>
+        <string key="rules.han.draws.nine" text="On your first turn, before any claim or kong, you hold {abortKinds} or more different terminals and honours and call the draw."/>
+        <string key="rules.han.draws.winds" text="The first discards of all {seats} seats are the same wind, with no claim or kong made."/>
+        <string key="rules.han.draws.declared" text="All {seats} seats have declared riichi."/>
+        <string key="rules.han.draws.kongs" text="{abortKongs} kongs have been made, by more than one seat."/>
+        <string key="rules.han.draws.three" text="{others} seats call {mahjong} on the same tile."/>
+        <string key="rules.han.pay.winner" text="Only the winner is paid: the other seats pay nothing to each other."/>
+        <string key="rules.han.pay.share" text="A win on a discard or a robbed kong: the giver pays it all. On your own draw all the others pay, {east} the most; a winning {east} is paid more."/>
+        <string key="rules.han.pay.honba" text="Each honba adds {honba} to what each seat pays on a self-draw, or {honbaAll} to what the giver of a discard or a robbed kong pays."/>
+        <string key="rules.han.pay.bets" text="The winner takes the riichi bets of the hand and those that drawn hands left on the table."/>
+        <string key="rules.han.pay.several" text="When several seats win on one tile, the giver pays each for its own hand; the bets and the honba go to the winner next after the giver."/>
+        <string key="rules.han.pay.pao" text="Pao: who gave the third pung of {bigDragons}, or the fourth of {bigWinds}, pays for the hand: all on a self-draw, half on a discard, and the honba."/>
+        <string key="rules.han.match.start" text="Everyone starts with {startScore} points. A match is the {east} and {south} rounds, {matchHands} hands, or {east} alone, {halfHands} hands, chosen when you start."/>
+        <string key="rules.han.match.round" text="Each round has a wind and one deal per seat. A hand counts only when the deal moves on, so every repeat makes the match longer."/>
+        <string key="rules.han.match.repeat" text="{east} deals again after winning, alone or with others, after a drawn wall it waits at and after an abortive draw; else the deal passes."/>
+        <string key="rules.han.match.honba" text="One honba is added after every drawn hand and every win of {east}; another seat's win clears them."/>
+        <string key="rules.han.ends.title" text="The end of the match"/>
+        <string key="rules.han.ends.target" text="If nobody has {target} points after the last round, one more wind is played; it ends with the first hand that leaves a seat there, or with its last deal."/>
+        <string key="rules.han.ends.dealerFirst" text="On the last scheduled hand the match also ends if {east} is first with {target} or more and would deal again, except after an abortive draw."/>
+        <string key="rules.han.ends.bankrupt" text="A score below zero ends the match at once."/>
+        <string key="rules.han.ends.places" text="The most points win; equal scores rank by the order of the first deal. Riichi bets left at the end go to first place."/>
+        <string key="rules.han.yaku.title" text="Yaku"/>
+        <string key="rules.han.yaku.more" text="Yaku, continued"/>
+        <string key="rules.han.yaku.line1" text="A winning hand needs at least one yaku. Each is worth some han, and the han of all of them are added up."/>
+        <string key="rules.han.yaku.line2" text="A closed hand has claimed no set; a concealed kong keeps it closed. 'When open' is what a yaku is worth after a claim."/>
+        <string key="rules.han.yaku.line3" text="A dragon set and a wind set count for each pung or kong; one of both your wind and the round wind counts twice."/>
+        <string key="rules.han.yaku.order" text="A hand that reads both as sets and as seven pairs is scored as sets."/>
+        <string key="rules.han.yaku.rest" text="The yaku of the most han. Dora add han on top of the yaku: see the next page."/>
+        <string key="rules.han.yaku.same" text="{han} han: {names}."/>
+        <string key="rules.han.yaku.closedOnly" text="{han} han, closed only: {names}."/>
+        <string key="rules.han.yaku.openLess" text="{han} han, {open} when open: {names}."/>
+        <string key="rules.han.dora.title" text="Dora"/>
+        <string key="rules.han.dora.line1" text="Dora is no yaku: each adds a han, but a hand with nothing else cannot win. Red fives are dora too."/>
+        <string key="rules.han.dora.line2" text="The indicators are turned at the deal and at each kong. Ura dora, under them, count only for a winner who declared riichi."/>
+        <string key="rules.han.dora.line3" text="The dora follows the indicator: after a nine comes the one of its suit; the winds go {east}, {south}, {west}, {north}, {east}."/>
+        <string key="rules.han.dora.line4" text="The dragons go {dragon1}, {dragon2}, {dragon3}, {dragon1}."/>
+        <string key="rules.han.yakuman.title" text="Yakuman"/>
+        <string key="rules.han.yakuman.line1" text="A yakuman scores its own number: no yaku and no dora add to it, but different yakuman of one hand add up."/>
+        <string key="rules.han.yakuman.line2" text="A heavenly hand is East winning the dealt hand; an earthly one another seat winning its first draw before any claim or kong."/>
+        <string key="rules.han.yakuman.any" text="Open or closed: {names}."/>
+        <string key="rules.han.yakuman.closed" text="Closed hand only: {names}."/>
+        <string key="rules.han.fu.title" text="Fu"/>
+        <string key="rules.han.fu.line1" text="Fu count how a hand is built and won. Their sum is rounded up to the next {fuStep}; the fu of seven pairs stay as they are."/>
+        <string key="rules.han.fu.line2" text="A wait in the middle or on the edge of a chow, or on the pair, adds fu. A pair of both your wind and the round wind counts twice."/>
+        <string key="rules.han.fu.line3" text="A {pinfu} hand won on your own draw has no fu for the tile from the wall."/>
+        <string key="rules.han.setFu.title" text="Fu of sets"/>
+        <string key="rules.han.setFu.line1" text="A chow is worth nothing. A set finished by another seat's tile counts as open; one finished by your own draw counts as concealed."/>
+        <string key="rules.han.setFu.line2" text="A pung or kong of winds or dragons is worth as one of terminals. Some examples:"/>
+        <string key="rules.han.limits.title" text="Limits"/>
+        <string key="rules.han.limits.line1" text="From a {mangan} up only the han count. {lowHan} han from {lowFu} fu, or {lowerHan} han from {lowerFu} fu, make one too."/>
+        <string key="rules.han.limits.tier" text="{name}, {han} han: {ron} on a discard; own draw {other} from each and {eastPays} from {east}. {east} wins: {eastRon}, or {eastEach} each."/>
         <string key="rules.points.title" text="Points"/>
         <string key="rules.points.line1" text="The winner gets {winPoints} points for winning, {wallTilePoints} more for a tile drawn from the wall (a loose tile too) and {onlyTilePoints} more when only one kind of tile could complete the hand."/>
         <string key="rules.points.line2" text="A chow is worth nothing. A pung of simples laid open is worth {simplePung}; a pung of terminals, winds or dragons is worth x{honourFactor}, a concealed set x{concealedFactor}, a kong x{kongFactor}."/>
@@ -379,6 +538,8 @@
         <string key="preset.noEastFactor.line" text="East pays and gets as the others"/>
         <string key="preset.noCalling.name" text="No calling"/>
         <string key="preset.noCalling.line" text="A win needs no declared ready hand"/>
+        <string key="preset.riichi.name" text="Riichi"/>
+        <string key="preset.riichi.line" text="Han and fu, a yaku to win"/>
         <string key="setup.rules" text="Rules"/>
         <string key="setup.rulesRead" text="Read these rules"/>
         <string key="setup.rulesMark" text="?"/>
@@ -458,6 +619,7 @@
         <string key="stats.row.lastChange" text="Last change"/>
         <string key="stats.value.share" text="{count} ({percent}%)"/>
         <string key="stats.value.fan" text="{score} ({fan} fan)"/>
+        <string key="stats.value.han" text="{score} ({han} han)"/>
         <string key="stats.recent.head" text="{date}, {rules}"/>
         <string key="stats.recent.place" text="Place: {place}"/>
         <string key="stats.recent.levels" text="Levels: {levels}"/>
@@ -479,10 +641,12 @@
         <string key="stats.confirm.cancel" text="Cancel"/>
         <string key="move.discard" text="{seat} discarded {tile}"/>
         <string key="move.discardCalling" text="{seat} discarded {tile} and declared a ready hand"/>
+        <string key="move.discardCalling.riichi" text="{seat} discarded {tile} and declared riichi"/>
         <string key="move.chow" text="{seat} claimed {tile} for a chow"/>
         <string key="move.pung" text="{seat} claimed {tile} for a pung"/>
         <string key="move.kong" text="{seat} claimed {tile} for a kong"/>
         <string key="move.concealedKong" text="{seat} declared a concealed kong"/>
+        <string key="move.concealedKong.shown" text="{seat} declared a concealed kong of {tile}"/>
         <string key="move.upgradeKong" text="{seat} added {tile} to a pung to make a kong"/>
         <string key="online.error.unknownRoom" text="No room has this code. Check the code and try again."/>
         <string key="online.error.roomFull" text="This room is full."/>
@@ -522,6 +686,7 @@
         <string key="online.title" text="Play online"/>
         <string key="online.host" text="Host a room"/>
         <string key="online.host.levelRating" text="Level {n} plays like a rating of {rating}"/>
+        <string key="online.host.unrated" text="Matches under these rules are unrated"/>
         <string key="online.join" text="Join a room"/>
         <string key="online.return" text="Return to room {onlineRoom}"/>
         <string key="online.field.name" text="Name"/>
@@ -537,6 +702,7 @@
         <string key="online.lobby.hintsAllowed" text="Hints and the coach are allowed in this room"/>
         <string key="online.lobby.hintsOff" text="Hints and the coach are not allowed in this room"/>
         <string key="online.lobby.rules" text="Rules: {rules}. {text}"/>
+        <string key="online.lobby.rules.unrated" text="Rules: {rules}, unrated. {text}"/>
         <string key="online.lobby.turnLimit" text="Turn: {n} s. {text}"/>
         <string key="online.create" text="Create"/>
         <string key="online.enter" text="Enter"/>
@@ -594,6 +760,7 @@
         <string key="suit.Bamboo" text="Бамбук"/>
         <string key="suit.Characters" text="Знаки"/>
         <string key="tile.suit" text="{suit} {rank}"/>
+        <string key="tile.suit.red" text="{suit} {rank} (красная)"/>
         <string key="tile.wind" text="Ветер: {wind}"/>
         <string key="tile.dragon.Red" text="Красный дракон"/>
         <string key="tile.dragon.White" text="Белый дракон"/>
@@ -611,6 +778,13 @@
         <string key="score.doubles" text="{name}: x{multiplier}"/>
         <string key="score.limit" text="Лимит: {name}"/>
         <string key="score.fan" text="{name}: {fan} фан"/>
+        <string key="score.han" text="{name}: {han} хан"/>
+        <string key="score.tier.mangan" text="Манган"/>
+        <string key="score.tier.haneman" text="Ханеман"/>
+        <string key="score.tier.baiman" text="Байман"/>
+        <string key="score.tier.sanbaiman" text="Санбайман"/>
+        <string key="score.tier.yakuman" text="Якуман"/>
+        <string key="score.tier.multipleYakuman" text="Якуман x{n}"/>
         <string key="score.kind.Win" text="Победа"/>
         <string key="score.kind.WinTileFromWall" text="Кость из стены"/>
         <string key="score.kind.OnlyWinningTile" text="Ожидание на одну кость"/>
@@ -655,27 +829,70 @@
         <string key="score.kind.FourConcealedPungs" text="Четыре закрытых пуна"/>
         <string key="score.kind.FlowerSet" text="Комплект цветов"/>
         <string key="score.kind.NoBonus" text="Нет цветов"/>
+        <string key="score.kind.ClosedRon" text="Закрытая победа на сбросе"/>
+        <string key="score.kind.WaitFu" text="Ожидание"/>
+        <string key="score.kind.OpenNoFu" text="Открытая рука без фу"/>
+        <string key="score.kind.Riichi" text="Риичи"/>
+        <string key="score.kind.DoubleRiichi" text="Двойное риичи"/>
+        <string key="score.kind.Ippatsu" text="Иппацу"/>
+        <string key="score.kind.ConcealedSelfDraw" text="Закрытое цумо"/>
+        <string key="score.kind.Pinfu" text="Пинфу"/>
+        <string key="score.kind.AllSimples" text="Только простые"/>
+        <string key="score.kind.TwinChows" text="Пара одинаковых чи"/>
+        <string key="score.kind.DoubleTwinChows" text="Две пары одинаковых чи"/>
+        <string key="score.kind.LastDiscard" text="Последний сброс"/>
+        <string key="score.kind.SevenPairs" text="Семь пар"/>
+        <string key="score.kind.ThreeSuitChows" text="Чи в трёх мастях"/>
+        <string key="score.kind.ThreeSuitPungs" text="Пуны в трёх мастях"/>
+        <string key="score.kind.FullStraight" text="Полный ряд"/>
+        <string key="score.kind.OutsideHand" text="Крайние в каждом наборе"/>
+        <string key="score.kind.TerminalOutsideHand" text="Только крайние в каждом наборе"/>
+        <string key="score.kind.ThreeConcealedPungs" text="Три закрытых пуна"/>
+        <string key="score.kind.ThreeKongs" text="Три конга"/>
+        <string key="score.kind.Dora" text="Дора"/>
+        <string key="score.kind.UraDora" text="Ура-дора"/>
+        <string key="score.kind.RedDora" text="Красная дора"/>
+        <string key="score.kind.HeavenlyHand" text="Небесная рука"/>
+        <string key="score.kind.EarthlyHand" text="Земная рука"/>
         <string key="handover.win.selfDraw" text="{winner} побеждает, взяв кость из стены"/>
         <string key="handover.win.discard" text="{winner} побеждает на сбросе: {from}"/>
         <string key="handover.win.discardUnknown" text="{winner} побеждает на сброшенной кости"/>
         <string key="handover.win.robbedKong" text="{winner} побеждает, забрав конг: {from}"/>
         <string key="handover.win.robbedKongUnknown" text="{winner} побеждает, забрав конг"/>
+        <string key="handover.win.discardSeveral" text="{winners} побеждают на сбросе: {from}"/>
+        <string key="handover.win.robbedKongSeveral" text="{winners} побеждают, забрав конг: {from}"/>
         <string key="handover.drawn" text="Ничья"/>
+        <string key="handover.drawn.nagashi" text="Нагаши манган: {names}"/>
+        <string key="handover.drawn.NineTerminals" text="Ничья: девять крайних и почётных"/>
+        <string key="handover.drawn.FourWinds" text="Ничья: четыре ветра"/>
+        <string key="handover.drawn.FourDeclarations" text="Ничья: четыре риичи"/>
+        <string key="handover.drawn.FourKongs" text="Ничья: четыре конга"/>
+        <string key="handover.drawn.ThreeWins" text="Ничья: три победителя"/>
         <string key="handover.noPayments" text="Без выплат"/>
+        <string key="handover.payments.tenpai" text="Не ждущие платят ждущим"/>
+        <string key="handover.payments.nagashi" text="Нагаши манган оплачен как победа своей костью"/>
+        <string key="handover.payments.bets" text="Ставки риичи внесены"/>
+        <string key="handover.waits" text="Ждёт"/>
         <string key="handover.summary.limit" text="Выигрышная кость {tile}: счёт {score}"/>
         <string key="handover.summary.doubles" text="Выигрышная кость {tile}: {points} очк. x {multiplier} = {raw}, счёт {score}"/>
         <string key="handover.summary.plain" text="Выигрышная кость {tile}: {points} очк., счёт {score}"/>
         <string key="handover.summary.fan" text="Выигрышная кость {tile}: {fan} фан = {score} очк."/>
         <string key="handover.summary.fanCap" text="Выигрышная кость {tile}: {fan} фан, считается как {cap} (лимит) = {score} очк."/>
         <string key="handover.summary.fanLimit" text="Выигрышная кость {tile}: лимитная рука, {fan} фан = {score} очк."/>
+        <string key="handover.summary.han" text="Выигрышная кость {tile}: {han} хан {fu} фу, {points} очк."/>
+        <string key="handover.summary.hanLimit" text="Выигрышная кость {tile}: {han} хан, {limit}, {points} очк."/>
+        <string key="handover.summary.yakuman" text="Выигрышная кость {tile}: {limit}, {points} очк."/>
         <string key="handover.col.seat" text="Место"/>
         <string key="handover.col.wind" text="Ветер"/>
         <string key="handover.col.hand" text="Рука"/>
         <string key="handover.col.change" text="Разница"/>
         <string key="handover.col.total" text="Итого"/>
         <string key="handover.more" text="ещё +{n}"/>
+        <string key="handover.dora" text="Дора"/>
+        <string key="handover.uraDora" text="Ура-дора"/>
         <string key="handover.next" text="Следующая раздача"/>
         <string key="handover.finish" text="Закончить матч"/>
+        <string key="handover.nextWinner" text="Следующий победитель"/>
         <string key="handover.review" text="Разбор"/>
         <string key="endscreen.rules" text="Правила: {preset}"/>
         <string key="matchover.wins" text="{winner} выигрывает матч"/>
@@ -685,16 +902,23 @@
         <string key="button.Win" text="Маджонг!"/>
         <string key="button.ClaimMahjong" text="Маджонг!"/>
         <string key="button.ClaimPung" text="Пун"/>
+        <string key="button.ClaimPung1" text="Пун"/>
         <string key="button.ClaimKong" text="Конг"/>
         <string key="button.ClaimChow0" text="Чи"/>
         <string key="button.ClaimChow1" text="Чи"/>
         <string key="button.ClaimChow2" text="Чи"/>
+        <string key="button.ClaimChow3" text="Чи"/>
+        <string key="button.ClaimChow4" text="Чи"/>
         <string key="button.Pass" text="Пас"/>
         <string key="button.ConcealedKong0" text="Конг"/>
         <string key="button.ConcealedKong1" text="Конг"/>
         <string key="button.ConcealedKong2" text="Конг"/>
         <string key="button.UpgradeKong" text="Добавить"/>
+        <string key="button.UpgradeKong1" text="Добавить"/>
+        <string key="button.UpgradeKong2" text="Добавить"/>
+        <string key="button.AbortDraw" text="Пересдача"/>
         <string key="button.Declare" text="Заявка"/>
+        <string key="button.Declare.riichi" text="Риичи"/>
         <string key="hint.Win" text="Рука собрана: объявите победу."/>
         <string key="hint.ClaimMahjong" text="Эта кость завершает руку: возьмите её и выиграйте."/>
         <string key="hint.ClaimPung" text="Возьмите сброшенную кость и составьте набор из трёх одинаковых."/>
@@ -703,12 +927,15 @@
         <string key="hint.Pass" text="Пропустить сброшенную кость."/>
         <string key="hint.ConcealedKong" text="Выложите четыре одинаковые кости из руки и возьмите запасную."/>
         <string key="hint.UpgradeKong" text="Добавьте четвёртую кость к открытому пуну: получится конг; затем запасная кость."/>
+        <string key="hint.AbortDraw" text="Объявить ничью: на руках слишком много разных крайних и почётных костей."/>
         <string key="hint.Declare" text="Объявите, что не хватает одной кости (нужно для победы), затем нажмите кость для сброса."/>
         <string key="hint.Declare.optional" text="Объявите, что не хватает одной кости (не обязательно), затем нажмите кость для сброса."/>
+        <string key="hint.Declare.riichi" text="Объявите риичи: ставка {bet}, затем нажмите кость для сброса."/>
         <string key="hints.waitCaption" text="Ждёт (не видно копий):"/>
         <string key="hints.adviseButton" text="Подсказка"/>
         <string key="hints.advice.discard" text="Сбросьте: {tile}."/>
         <string key="hints.advice.discardCalling" text="Сбросьте {tile} и объявите заявку."/>
+        <string key="hints.advice.discardCalling.riichi" text="Сбросьте {tile} и объявите риичи."/>
         <string key="hints.advice.win" text="Рука собрана: объявите победу."/>
         <string key="hints.advice.concealedKong" text="Составьте конг: {tile}."/>
         <string key="hints.advice.upgradeKong" text="Добавьте к пуну {tile}: получится конг."/>
@@ -717,49 +944,68 @@
         <string key="hints.advice.claimKong" text="Возьмите сброс и составьте конг: {tile}."/>
         <string key="hints.advice.claimChow" text="Возьмите сброс и составьте чи: {first}, {second}, {third}."/>
         <string key="hints.advice.pass" text="Пропустите сброс."/>
+        <string key="hints.advice.abortDraw" text="Объявите ничью: слишком много крайних и почётных."/>
         <string key="hints.why.tie.none" text="Другой сброс не лучше."/>
         <string key="hints.why.tie.keep" text="Так же хороши ещё: {n}; первой сбросьте: {keep}."/>
         <string key="hints.why.tie.chance" text="Так же хороши ещё: {n}; подойдёт любая."/>
         <string key="hints.why.tie.danger" text="Так же хороши ещё: {n}; эта самая безопасная."/>
         <string key="hints.why.danger.safe" text="Безопасно против готовой руки."/>
+        <string key="hints.why.danger.safe.riichi" text="Безопасно против риичи."/>
         <string key="hints.why.danger.low" text="Малая опасность от готовой руки."/>
+        <string key="hints.why.danger.low.riichi" text="Малая опасность от риичи."/>
         <string key="hints.why.danger.medium" text="Рискованно против готовой руки."/>
+        <string key="hints.why.danger.medium.riichi" text="Рискованно против риичи."/>
         <string key="hints.why.danger.high" text="Опасно против готовой руки."/>
+        <string key="hints.why.danger.high.riichi" text="Опасно против риичи."/>
         <string key="hints.why.keep.worthless" text="почётная без ценности"/>
         <string key="hints.why.keep.terminal" text="крайняя"/>
         <string key="hints.why.keep.simple" text="простая"/>
         <string key="hints.why.keep.value" text="ценная"/>
         <string key="hints.why.kong.noWorse" text="Конг не ухудшает руку."/>
         <string key="hints.why.win" text="Рука собрана: лучше победы нет."/>
+        <string key="hints.why.abortDraw" text="Для тринадцати сирот видов мало: новая сдача лучше."/>
         <string key="hints.why.claim.mahjong" text="Берите: победа завершает раздачу."/>
         <string key="hints.why.claim.value" text="Ценная кость: набор даёт удвоение."/>
+        <string key="hints.why.claim.value.han" text="Ценная кость: набор из неё даёт яку."/>
         <string key="hints.why.pass.waiting" text="Рука уже ждёт: взяв сброс, вы её сломаете."/>
         <string key="hints.why.pass.noGain" text="Взятие сброса не приближает руку к готовности."/>
         <string key="hints.why.pass.points" text="Конг сохранит ожидание, но закрытая рука стоит больше."/>
+        <string key="hints.why.fold" text="У другого ждущая рука, ваша не ждёт: защищайтесь."/>
+        <string key="hints.why.fold.riichi" text="У другого риичи, ваша рука не ждёт: защищайтесь."/>
+        <string key="hints.why.pass.fold" text="У другого ждущая рука, ваша не ждёт: не берите."/>
+        <string key="hints.why.pass.fold.riichi" text="У другого риичи, ваша рука не ждёт: не берите."/>
         <string key="hints.why.kong.points" text="Конг сохраняет ожидание и стоит больше закрытой руки."/>
         <string key="hints.why.minimum" text="Для победы нужно не меньше {minimumFan} фан; считаются только кости, которые это дают."/>
+        <string key="hints.why.minimum.han" text="Для победы нужен яку; считаются только кости, которые это дают."/>
         <string key="hints.card.title.chow" text="Возьмите сброс и составьте чи."/>
         <string key="hints.card.now" text="Шагов до готовности сейчас: {now}"/>
         <string key="hints.card.steps" text="Шагов"/>
         <string key="hints.hover.safe" text="Зелёная полоса: безопасный сброс"/>
         <string key="hints.hover.risky" text="Оранжевая полоса: рискованный сброс"/>
         <string key="hints.hover.dangerous" text="Красная полоса: опасный сброс, соперник готов"/>
+        <string key="hints.hover.dangerous.riichi" text="Красная полоса: опасный сброс, у соперника риичи"/>
         <string key="hints.card.close" text="× Закрыть"/>
         <string key="hints.card.useful" text="Полезных"/>
         <string key="hints.card.ready" text="готова"/>
+        <string key="hints.card.noYaku" text="нет яку"/>
         <string key="hints.card.best" text="Лучше"/>
         <string key="hints.card.yours" text="Ваш"/>
         <string key="hints.card.declare" text="заявка"/>
+        <string key="hints.card.declare.riichi" text="риичи"/>
         <string key="hints.card.kong" text="Конг"/>
         <string key="hints.card.pung" text="Пун"/>
         <string key="hints.card.chow" text="Чи"/>
         <string key="hints.card.pass" text="Пас"/>
         <string key="hints.card.mahjong" text="Маджонг"/>
         <string key="hints.card.noKong" text="Без конга"/>
+        <string key="hints.card.abortDraw" text="Пересдача"/>
         <string key="coach.would" text="Компьютер: {advice}"/>
         <string key="coach.complete" text="Ваша рука была собрана: лучше победы нет."/>
+        <string key="coach.fold" text="Компьютер здесь ушёл бы в защиту."/>
         <string key="coach.undeclared" text="Ваш сброс не объявил заявку."/>
+        <string key="coach.undeclared.riichi" text="Ваш сброс не объявил риичи."/>
         <string key="coach.declaredForNothing" text="Заявка здесь ничего не даёт: она лишь покажет, что вы ждёте."/>
+        <string key="coach.declaredForNothing.riichi" text="Риичи здесь ничего не даёт: оно лишь покажет, что вы ждёте."/>
         <string key="coach.tally.hand" text="Ходы как у компьютера: {agreed} из {moves} в раздаче, {matchAgreed} из {matchMoves} в матче"/>
         <string key="coach.tally.match" text="Ходы как у компьютера: {agreed} из {moves} в матче"/>
         <string key="coach.tally.short" text="Тренер: {agreed} из {moves}"/>
@@ -767,6 +1013,8 @@
         <string key="coach.card.tally.match" text="Как компьютер: {agreed} из {moves} в матче"/>
         <string key="cover.text" text="Передайте экран: {handoffSeat}"/>
         <string key="cover.show" text="Показать"/>
+        <string key="hud.counters" text="Хонба {honba}, ставки {bets}"/>
+        <string key="hud.furiten" text="Фуритэн"/>
         <string key="panel.round" text="{wind} {n}"/>
         <string key="panel.wall" text="Стена {wall}"/>
         <string key="table.selectedTile" text="Выбрано: {tile}"/>
@@ -900,6 +1148,83 @@
         <string key="rules.fan.pay.other" text="Места платят победителю по правилу платежей этих правил, от очков таблицы."/>
         <string key="rules.fan.pay.discard" text="Победа на сброс или ограбив конг: место, давшее кость, платит очки, умноженные на {discarder}, каждое из двух других на {others}."/>
         <string key="rules.fan.pay.discardAlone" text="Победа на сброс или ограбив конг: место, давшее кость, платит очки таблицы, умноженные на {discarder}; два других не платят."/>
+        <string key="rules.han.tiles.red" text="В каждой масти одна пятёрка красная (всего красных пятёрок: {redFives}). В наборах это обычная пятёрка; каждая у победителя считается дорой."/>
+        <string key="rules.han.claims.mahjong" text="{mahjong}: кость завершает руку. Руке нужен яку, и вы не должны быть в фуритене."/>
+        <string key="rules.han.claims.priority" text="Порядок: сначала {mahjong}, затем {pung} или {kong}, затем {chow}. Выигрывают все, кто сказал {mahjong} на одну кость, но если таких {others}, это ничья."/>
+        <string key="rules.han.claims.after" text="После {chow} или {pung} нельзя сбросить взятую кость, а если она на краю чи, то и кость сразу за другим краем. При пустой стене берут только на {mahjong}."/>
+        <string key="rules.han.kongs.title" text="Конги и дора"/>
+        <string key="rules.han.kongs.when" text="Тайный конг и добавление к пуну делают только после взятия из стены, с любой четвёртой костью в руке. Всего в раздаче не больше {maxKongs} конгов."/>
+        <string key="rules.han.kongs.draw" text="После конга берётся запасная кость из резерва в {reserve} кости; резерв пополняется с конца живой стены. Последние {indicatorWall} костей: мёртвая стена с дорой."/>
+        <string key="rules.han.kongs.dora" text="Кость, следующая за индикатором, это дора. Один индикатор открыт с раздачи, каждый конг открывает ещё один: тайный сразу, другие после следующего сброса."/>
+        <string key="rules.han.kongs.shown" text="Тайный конг лежит открытым; взять из него кость словом {mahjong} может только рука из {orphans} сирот."/>
+        <string key="rules.han.riichi.title" text="Риичи"/>
+        <string key="rules.han.riichi.declare" text="Чтобы объявить риичи, нажмите «{declare}», затем кость для сброса; оставшиеся {dealt} костей должны ждать."/>
+        <string key="rules.han.riichi.marks" text="Когда помощь включена, опасные сбросы отмечаются только против объявивших риичи: соперник без риичи тоже может ждать."/>
+        <string key="rules.han.riichi.when" text="Риичи объявляет только ждущая рука без взятых наборов (тайный конг можно), пока в стене есть кость и у вас не меньше {bet} очков."/>
+        <string key="rules.han.riichi.bet" text="Ставка {bet} очков платится в конце раздачи, если на сбросе, которым вы объявили риичи, никто не выиграл. Ставки берёт победитель раздачи."/>
+        <string key="rules.han.riichi.locked" text="Затем рука заперта: сбрасывайте взятое, берите только ради победы, а тайный конг делайте лишь из взятой кости, если ожидание не меняется."/>
+        <string key="rules.han.riichi.ippatsu" text="Риичи само по себе яку. Победа до вашего следующего сброса, без взятий и конгов после объявления, даёт ещё и иппацу."/>
+        <string key="rules.han.furiten.title" text="Фуритен"/>
+        <string key="rules.han.furiten.own" text="Фуритен: рука ждёт кость, которую вы сбросили (пусть её и взяли). Тогда на чужой кости не выиграть, в том числе ограбив конг."/>
+        <string key="rules.han.furiten.passed" text="То же, если пропустить выигрышную кость, даже без яку: до вашего следующего сброса, а после риичи до конца раздачи."/>
+        <string key="rules.han.furiten.selfDraw" text="Победа своей костью доступна всегда, а в фуритене всё равно можно объявить риичи."/>
+        <string key="rules.han.end.ends" text="Раздача кончается, когда кто-то выиграл, когда живая стена пуста (ничья по стене) или досрочной ничьей."/>
+        <string key="rules.han.end.win" text="Выигрывают словом {mahjong} на сброс или ограбив конг и словом {win} на свою кость. Руке нужен яку: одной доры для победы мало."/>
+        <string key="rules.han.end.tenpai" text="При ничьей по стене не ждущие платят ждущим {pool} очков поровну. Яку не требуется; ставки риичи остаются на столе."/>
+        <string key="rules.han.end.nagashi" text="Нагаши манган: если все ваши сбросы крайние и почётные и ни один не взят, при ничьей по стене вам платят манган как за свою кость взамен выплат."/>
+        <string key="rules.han.end.screen" text="После раздачи таблица показывает строки победителя в хан и изменение очков; нажмите {nextHand}, чтобы идти дальше."/>
+        <string key="rules.han.draws.title" text="Досрочные ничьи"/>
+        <string key="rules.han.draws.line1" text="Они кончают раздачу без победителя и выплат; ставки риичи остаются. На сбросе, который приводит к такой ничьей, ещё можно выиграть."/>
+        <string key="rules.han.draws.nine" text="В свой первый ход, до любых взятий и конгов, у вас не меньше {abortKinds} разных крайних и почётных костей, и вы объявляете ничью."/>
+        <string key="rules.han.draws.winds" text="Первые сбросы всех {seats} мест: один и тот же ветер, и никто ничего не брал и не делал конг."/>
+        <string key="rules.han.draws.declared" text="Все {seats} места объявили риичи."/>
+        <string key="rules.han.draws.kongs" text="Сделано {abortKongs} конга, и не все они одним местом."/>
+        <string key="rules.han.draws.three" text="{others} места говорят {mahjong} на одну и ту же кость."/>
+        <string key="rules.han.pay.winner" text="Платят только победителю: остальные между собой не рассчитываются."/>
+        <string key="rules.han.pay.share" text="Победа на сброс или ограбив конг: всё платит давший кость. На свою кость платят все остальные, и {east} больше других; выигравший {east} получает больше."/>
+        <string key="rules.han.pay.honba" text="Каждая хонба добавляет {honba} к плате каждого при своей кости или {honbaAll} к плате давшего кость на сброс или ограбленный конг."/>
+        <string key="rules.han.pay.bets" text="Победитель забирает ставки риичи этой раздачи и те, что остались на столе после ничьих."/>
+        <string key="rules.han.pay.several" text="Если на одной кости выигрывают несколько, давший платит каждому за его руку; ставки и хонбу берёт ближайший после давшего победитель."/>
+        <string key="rules.han.pay.pao" text="Пао: кто отдал третий пун в «{bigDragons}» или четвёртый в «{bigWinds}», платит за руку: всю при своей кости, половину на сбросе, и хонбу."/>
+        <string key="rules.han.match.start" text="Все начинают с {startScore} очков. Матч это круги {east} и {south}, раздач: {matchHands}, или только {east}, раздач: {halfHands}; выбирается при начале игры."/>
+        <string key="rules.han.match.round" text="У каждого круга свой ветер и по сдаче на место. Раздача засчитывается, только когда сдача переходит, так что повторы удлиняют матч."/>
+        <string key="rules.han.match.repeat" text="{east} сдаёт снова, если выиграл (пусть и не один), если ждал при ничьей по стене и после досрочной ничьей; иначе сдача переходит."/>
+        <string key="rules.han.match.honba" text="Хонба добавляется после каждой ничьей и каждый раз, когда выиграл {east}; победа другого места их обнуляет."/>
+        <string key="rules.han.ends.title" text="Конец матча"/>
+        <string key="rules.han.ends.target" text="Если после последнего круга ни у кого нет {target} очков, играется ещё ветер: до первой раздачи, после которой они у кого-то есть, или до последней сдачи."/>
+        <string key="rules.han.ends.dealerFirst" text="На последней раздаче по расписанию матч кончается и тогда, когда {east} первый с {target} очками и должен сдавать снова, кроме досрочной ничьей."/>
+        <string key="rules.han.ends.bankrupt" text="Счёт меньше нуля сразу кончает матч."/>
+        <string key="rules.han.ends.places" text="Побеждает набравший больше всех; при равенстве выше тот, кто раньше в порядке первой сдачи. Оставшиеся ставки достаются первому месту."/>
+        <string key="rules.han.yaku.title" text="Яку"/>
+        <string key="rules.han.yaku.more" text="Яку, продолжение"/>
+        <string key="rules.han.yaku.line1" text="Выигрышной руке нужен хотя бы один яку. Каждый стоит несколько хан, и все они складываются."/>
+        <string key="rules.han.yaku.line2" text="Закрытая рука не брала наборов; тайный конг оставляет её закрытой. «Открытая» это цена яку после взятия."/>
+        <string key="rules.han.yaku.line3" text="Драконы и ветры считаются за каждый пун или конг; набор своего ветра, равного ветру раунда, считается дважды."/>
+        <string key="rules.han.yaku.order" text="Рука, которая читается и наборами, и семью парами, считается по наборам."/>
+        <string key="rules.han.yaku.rest" text="Яку с наибольшим числом хан. Дора добавляет хан поверх яку: о ней на следующей странице."/>
+        <string key="rules.han.yaku.same" text="{han} хан: {names}."/>
+        <string key="rules.han.yaku.closedOnly" text="{han} хан, только закрытая: {names}."/>
+        <string key="rules.han.yaku.openLess" text="{han} хан, открытая {open}: {names}."/>
+        <string key="rules.han.dora.title" text="Дора"/>
+        <string key="rules.han.dora.line1" text="Дора не яку: каждая добавляет хан, но одной доры для победы мало. Красные пятёрки тоже дора."/>
+        <string key="rules.han.dora.line2" text="Индикаторы открываются при раздаче и с каждым конгом. Ура-дора, под ними, считается только победителю, объявившему риичи."/>
+        <string key="rules.han.dora.line3" text="Дора идёт следом за индикатором: после девятки единица той же масти; ветра по кругу: {east}, {south}, {west}, {north}, {east}."/>
+        <string key="rules.han.dora.line4" text="Драконы по кругу: {dragon1}, {dragon2}, {dragon3}, {dragon1}."/>
+        <string key="rules.han.yakuman.title" text="Якуман"/>
+        <string key="rules.han.yakuman.line1" text="Якуман считается сам по себе: ни яку, ни дора к нему не добавляются, но разные якуман одной руки складываются."/>
+        <string key="rules.han.yakuman.line2" text="Небесная рука: Восток выиграл на раздаче; земная: другое место выиграло на первой своей кости, до любых взятий и конгов."/>
+        <string key="rules.han.yakuman.any" text="Открытая или закрытая: {names}."/>
+        <string key="rules.han.yakuman.closed" text="Только закрытая: {names}."/>
+        <string key="rules.han.fu.title" text="Фу"/>
+        <string key="rules.han.fu.line1" text="Фу считают, как рука собрана и выиграна. Сумма округляется вверх до {fuStep}; фу семи пар не округляются."/>
+        <string key="rules.han.fu.line2" text="Ожидание середины или края чи, а также пары, добавляет фу. Пара своего ветра, равного ветру раунда, считается дважды."/>
+        <string key="rules.han.fu.line3" text="Рука {pinfu}, выигранная своей костью, не получает фу за кость из стены."/>
+        <string key="rules.han.setFu.title" text="Фу за наборы"/>
+        <string key="rules.han.setFu.line1" text="Чи не стоит ничего. Набор, завершённый чужой костью, считается открытым, а своим взятием из стены закрытым."/>
+        <string key="rules.han.setFu.line2" text="Пун или конг ветров или драконов стоит столько же, сколько крайних костей. Примеры:"/>
+        <string key="rules.han.limits.title" text="Лимиты"/>
+        <string key="rules.han.limits.line1" text="От руки {mangan} и выше решают только хан. Ею становятся и {lowHan} хан от {lowFu} фу или {lowerHan} хан от {lowerFu} фу."/>
+        <string key="rules.han.limits.tier" text="{name}, {han} хан: {ron} на сбросе; своей костью по {other} и {eastPays} за {east}. {east} выигрывает: {eastRon} или по {eastEach}."/>
         <string key="rules.points.title" text="Очки"/>
         <string key="rules.points.line1" text="Победитель получает: за победу {winPoints}, за кость из стены (запасная тоже) {wallTilePoints}, за ожидание на одну кость {onlyTilePoints}."/>
         <string key="rules.points.line2" text="Чи очков не даёт. Открытый пун из простых костей: {simplePung}; пун из крайних, ветров и драконов: x{honourFactor}; закрытый набор: x{concealedFactor}; конг: x{kongFactor}."/>
@@ -956,6 +1281,8 @@
         <string key="preset.noEastFactor.line" text="Восток платит и получает как все"/>
         <string key="preset.noCalling.name" text="Без заявки"/>
         <string key="preset.noCalling.line" text="Выигрыш без объявленной заявки"/>
+        <string key="preset.riichi.name" text="Риичи"/>
+        <string key="preset.riichi.line" text="Счёт в хан и фу, нужен яку"/>
         <string key="setup.rules" text="Правила"/>
         <string key="setup.rulesRead" text="Прочитать эти правила"/>
         <string key="setup.rulesMark" text="?"/>
@@ -1035,6 +1362,7 @@
         <string key="stats.row.lastChange" text="Последнее изменение"/>
         <string key="stats.value.share" text="{count} ({percent}%)"/>
         <string key="stats.value.fan" text="{score} ({fan} фан)"/>
+        <string key="stats.value.han" text="{score} ({han} хан)"/>
         <string key="stats.recent.head" text="{date}, {rules}"/>
         <string key="stats.recent.place" text="Место: {place}"/>
         <string key="stats.recent.levels" text="Уровни: {levels}"/>
@@ -1056,10 +1384,12 @@
         <string key="stats.confirm.cancel" text="Отмена"/>
         <string key="move.discard" text="{seat} сбросило {tile}"/>
         <string key="move.discardCalling" text="{seat} сбросило {tile} и объявило заявку"/>
+        <string key="move.discardCalling.riichi" text="{seat} сбросило {tile} и объявило риичи"/>
         <string key="move.chow" text="{seat} взяло {tile} в чи"/>
         <string key="move.pung" text="{seat} взяло {tile} в пун"/>
         <string key="move.kong" text="{seat} взяло {tile} в конг"/>
         <string key="move.concealedKong" text="{seat} выложило скрытый конг"/>
+        <string key="move.concealedKong.shown" text="{seat} выложило скрытый конг: {tile}"/>
         <string key="move.upgradeKong" text="{seat} добавило {tile} к пуну, получился конг"/>
         <string key="online.error.unknownRoom" text="Комнаты с таким кодом нет. Проверьте код и попробуйте ещё раз."/>
         <string key="online.error.roomFull" text="В комнате нет свободных мест."/>
@@ -1099,6 +1429,7 @@
         <string key="online.title" text="Игра по сети"/>
         <string key="online.host" text="Создать комнату"/>
         <string key="online.host.levelRating" text="Уровень {n} играет как рейтинг {rating}"/>
+        <string key="online.host.unrated" text="Матчи по этим правилам идут без рейтинга"/>
         <string key="online.join" text="Войти в комнату"/>
         <string key="online.return" text="Вернуться в комнату {onlineRoom}"/>
         <string key="online.field.name" text="Имя"/>
@@ -1114,6 +1445,7 @@
         <string key="online.lobby.hintsAllowed" text="В комнате разрешены советы и тренер"/>
         <string key="online.lobby.hintsOff" text="В комнате советы и тренер запрещены"/>
         <string key="online.lobby.rules" text="Правила: {rules}. {text}"/>
+        <string key="online.lobby.rules.unrated" text="Правила: {rules}, без рейтинга. {text}"/>
         <string key="online.lobby.turnLimit" text="Ход: {n} с. {text}"/>
         <string key="online.create" text="Создать"/>
         <string key="online.enter" text="Войти"/>

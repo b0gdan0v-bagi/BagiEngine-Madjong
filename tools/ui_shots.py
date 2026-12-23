@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screenshots of the Mahjong UI for a review: eighteen scenes in the window size of the run, into a folder outside the repository.
+"""Screenshots of the Mahjong UI for a review: twenty-three scenes in the window size of the run, into a folder outside the repository.
 
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label before --window 720x1280
@@ -14,15 +14,18 @@ side is 640: 640x360 for the default window, 360x640 for the 720x1280 one; a sma
 10-setup-rules (New game with the Hong Kong rules chosen in the dropdown of Setup, its list closed again), 11-online-host (the form of a room to host:
 09-online, then the Host button of the panel's menu), 12-stats (the screen Statistics: Options, then its Statistics button) and the particle bursts, each in its middle: 13-burst-win (a person wins a limit hand, the score
 table still held back), 14-burst-dragon (a person claims a kong of the red dragon), 15-burst-kong (the person declares a concealed kong),
-16-burst-confetti (a person wins the last hand of a match, over the standings), 17-burst-salute (13-burst-win a moment later, over the score table) and 18-home (New game: the home screen over the table).
-A scene that needs a particular state (a claim window, a won hand, the cover) tries the seeds `--seed .. --seed + 29` and prints the seed it
-used; the bursts are set by `set_state` and played on the manual clock.
+16-burst-confetti (a person wins the last hand of a match, over the standings), 17-burst-salute (13-burst-win a moment later, over the score table), 18-home (New game: the home screen over the table)
+and the preset riichi: 19-riichi-table (after the deal), 20-riichi-score (the score table of a declared hand a person has won on a discard), 21-riichi-draw (the screen after a drawn
+hand with a seat that waits), 22-riichi-claim (a claim window that takes the red five or not) and 23-riichi-marks (mid hand: two dora indicators, another seat's concealed kong, a riichi
+stick, honba and bets, the viewer in furiten).
+A scene that needs a particular state (a claim window, a won hand, the cover, a drawn hand) tries the seeds `--seed .. --seed + 29` and prints the seed it
+used; the bursts, `riichi-score`, `riichi-claim` and `riichi-marks` are set by `set_state` and played on the manual clock.
 
     python3 tools/ui_shots.py --exe build/macos-debug/bin/BagiMahjong --label after --scenes fresh-table,setup
 
 `--scenes a,b` (names without the NN- prefix) takes only those scenes and writes **only the small copy**: the set of the todo loop
 (`.claude/rules/qa-project.md`) compares small pictures, and the file name `<NN>-<scene>-<W>x<H>.png` with the small size is the pairing key
-of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all eighteen scenes are written, both copies.
+of `engine/tools/shots/shots.py diff`. An unknown name exits 1 with the list. Without `--scenes` all twenty-three scenes are written, both copies.
 
 The game keeps its saves in a temporary folder of the run (`BAGI_MAHJONG_SAVE_DIR`, removed at the end), so no scene reads or changes the
 saves of the machine. The folder starts with a copy of `tests/golden/stats/stats.save`: the numbers the scene `stats` shows.
@@ -146,6 +149,47 @@ KONG_DEAL = {  # East holds three of a tile and draws the fourth
     "live": "5p Gd Wd 1p",
     "east": 0,
 }
+# East draws a red dragon, declares as it discards it (a double riichi, being its first turn) and wins on the 5s South draws and discards
+RIICHI_DEAL = {
+    "hands": [
+        "2m 3m 4m 5p 6p 7p 3s 4s 6s 7s 8s 9m 9m",
+        "1p 4p 7p 1s 4s 7s 1m 4m 7m Ew Sw Ww Gd",
+        "2p 5p 8p 2s 5s 8s 2m 5m 8m Ew Sw Ww Nw",
+        "3p 6p 9p 3s 6s 9s 3m 6m 9m Sw Ww Nw Wd",
+    ],
+    "live": "Rd 5s 1p",
+    "east": 0,
+    "dora": "Ew",  # the indicators are named, so no seed gives East a dora
+    "ura": "Ew",
+}
+# East, on the left of the viewer, draws a 5p and declares as it discards it; the viewer may claim it with its red five or without
+RIICHI_CLAIM_DEAL = {
+    "hands": [
+        "0p 5p 5p 3p 4p 6p 7p 1s 2s 3s Ww Ww Nw",
+        "1p 4p 7p 1s 4s 7s 1m 4m 7m Ew Sw Ww Gd",
+        "2p 8p 9p 2s 5s 8s 2m 5m 8m Rd Rd Wd Nw",
+        "1m 2m 3m 4m 5m 6m 7s 8s 9s Ew Ew Sw Sw",
+    ],
+    "live": "5p",
+    "east": 3,
+    "dora": "9m",
+}
+# East, on the left of the viewer, makes a concealed kong and declares; the viewer draws a tile it waits on and discards it
+# (`RIICHI_MARKS_DISCARDS`), so it is in furiten when its next draw comes
+RIICHI_MARKS_DEAL = {
+    "hands": [
+        "2m 3m 4m 6m 7m 8m 4p 0p 2s 3s 4s 8s 8s",
+        "1p 4p 7p 1s 4s 7s 2m 5m 9m Ew Sw Ww Gd",
+        "2p 5p 8p 1s 5s 8s 2m 5m 9m Sw Ww Nw Wd",
+        "1m 1m 1m 1m 2s 3s 4s 5s 6s 7s 9p 9p 9p",
+    ],
+    "live": "Rd 3p Wd Gd Rd 9s",
+    "loose": "Nw",
+    "east": 3,
+    "dora": "7p 9m",
+}
+RIICHI_MARKS_DISCARDS = [("Rd", True), ("3p", False), ("Wd", False), ("Gd", False), ("Rd", False)]
+RIICHI = "riichi"  # config/rules/MahjongRulesRiichi.xml
 
 
 class ShotFailure(Exception):
@@ -182,8 +226,12 @@ def close_online_panel(client: BagiControlClient) -> None:
         settle(client, motion=True)
 
 
-def reset(client: BagiControlClient, seed: int, seats: str) -> None:
-    client.call("reset", {"seed": seed, "seats": seats, "hands": HANDS})
+def reset(client: BagiControlClient, seed: int, seats: str, rules: Optional[str] = None) -> None:
+    """A new match; the game keeps `rules` for the matches after it, so a scene that names them comes after those that do not."""
+    params: dict[str, Any] = {"seed": seed, "seats": seats, "hands": HANDS}
+    if rules is not None:
+        params["rules"] = rules
+    client.call("reset", params)
     close_online_panel(client)
 
 
@@ -191,9 +239,14 @@ def pass_frames(client: BagiControlClient, frames: int) -> None:
     client.call("step", {"frames": frames, "dt": BURST_FRAME_SECONDS})
 
 
-def set_position(client: BagiControlClient, seed: int, seats: str, deal: dict[str, Any], hands_played: int = 0) -> None:
-    """A match from `deal`, with the frames in which the table sees it: only what happens after them bursts."""
-    client.call("set_state", {"seed": seed, "seats": seats, "settings": {"handsPerMatch": HANDS}, "deal": deal, "handsPlayed": hands_played})
+def set_position(client: BagiControlClient, seed: int, seats: str, deal: dict[str, Any], hands_played: int = 0, rules: Optional[str] = None,
+                 on_table: Optional[dict[str, int]] = None) -> None:
+    """A match from `deal`, with the frames in which the table sees it: only what happens after them bursts. `on_table` is the `honba` and
+    `tableStakes` of the position."""
+    settings: dict[str, Any] = {"handsPerMatch": HANDS}
+    if rules is not None:
+        settings["rules"] = rules
+    client.call("set_state", {"seed": seed, "seats": seats, "settings": settings, "deal": deal, "handsPlayed": hands_played, **(on_table or {})})
     close_online_panel(client)
     pass_frames(client, SEEN_FRAMES)
 
@@ -454,6 +507,68 @@ def stats_screen(client: BagiControlClient, seed: int) -> str:
     return f"seed {seed}"
 
 
+def riichi_table(client: BagiControlClient, seed: int) -> str:
+    reset(client, seed, "PCCC", RIICHI)
+    tree = settle(client)
+    check(not canvas_visible(tree, "Setup"), "the seat choice is open on a fresh table")
+    check(get_state(client)["rules"]["name"] == RIICHI, "the match does not play the preset riichi")
+    return f"seed {seed}"
+
+
+def riichi_score(client: BagiControlClient, seed: int) -> str:
+    """Four people, so that the control API plays the discards; the winner is the viewer."""
+    set_position(client, seed, "PPPP", RIICHI_DEAL, rules=RIICHI)
+    client.call("perform_action", {"type": "discard", "tile": "Rd", "declareCalling": True})
+    client.call("perform_action", {"type": "discard", "tile": "5s", "declareCalling": False})
+    client.call("perform_action", {"type": "claim", "claim": "mahjong"})
+    pass_frames(client, 3 * SALUTE_FRAMES)  # the hold of the score table and the salute over it run out
+    tree = settle(client, motion=True)
+    check(canvas_visible(tree, "HandOver"), "the score table is not shown after the declared hand won")
+    return f"seed {seed}"
+
+
+def riichi_draw(client: BagiControlClient, first_seed: int) -> str:
+    """Four computers play until a hand ends with no winner and points change hands: some seats wait and some do not."""
+    for seed in seeds(first_seed):
+        reset(client, seed, "CCCC", RIICHI)
+        state = get_state(client)
+        if state["phase"] == "hand_over" and state["result"]["kind"] == "drawn" and any(state["result"]["deltas"]):
+            tree = settle(client, motion=True)
+            check(canvas_visible(tree, "HandOver"), "the screen is not shown after a drawn hand")
+            return f"seed {seed}"
+    raise ShotFailure(f"no drawn hand with a waiting seat in {SEED_TRIES} seeds from {first_seed}")
+
+
+def riichi_claim(client: BagiControlClient, seed: int) -> str:
+    set_position(client, seed, "PCCC", RIICHI_CLAIM_DEAL, rules=RIICHI)
+    pungs = [action.get("red", False) for action in client.call("list_actions")["actions"] if action.get("claim") == "pung"]
+    check(sorted(pungs) == [False, True], f"the viewer is not offered the pung with the red five and without it: {pungs}")
+    settle(client)
+    return f"seed {seed}"
+
+
+def pass_claims(client: BagiControlClient) -> None:
+    while get_state(client)["turn"]["phase"] == "claim":
+        client.call("perform_action", {"type": "pass"})
+
+
+def riichi_marks(client: BagiControlClient, seed: int) -> str:
+    """Four people, so that the control API plays every seat; the hot-seat cover of the viewer's turn is then taken away."""
+    set_position(client, seed, "PPPP", RIICHI_MARKS_DEAL, rules=RIICHI, on_table={"honba": 2, "tableStakes": 1})
+    client.call("perform_action", {"type": "concealed_kong", "tile": "1m"})
+    for tile, declare in RIICHI_MARKS_DISCARDS:
+        client.call("perform_action", {"type": "discard", "tile": tile, "declareCalling": declare})
+        pass_claims(client)
+    pass_frames(client, SEEN_FRAMES)
+    client.call("ui_click", {"name": "Reveal", "canvas": "Handoff"})
+    tree = settle(client, motion=True)
+    check(not canvas_visible(tree, "Handoff"), "the hot-seat cover is still up")
+    state = get_state(client)
+    check(state["seat"] == 0 and len(state["doraIndicators"]) == 2 and len(state["seats"][3]["shownKongs"]) == 1 and state["seats"][3]["calling"],
+          "the position is not the viewer's turn after the kong and the declaration of the seat on the left")
+    return f"seed {seed}"
+
+
 SCENES = [
     ("01-fresh-table", fresh_table),
     ("02-claim-window", claim_window),
@@ -473,6 +588,11 @@ SCENES = [
     ("16-burst-confetti", burst_confetti),
     ("17-burst-salute", burst_salute),
     ("18-home", home_screen),
+    ("19-riichi-table", riichi_table),
+    ("20-riichi-score", riichi_score),
+    ("21-riichi-draw", riichi_draw),
+    ("22-riichi-claim", riichi_claim),
+    ("23-riichi-marks", riichi_marks),
 ]
 
 
@@ -655,7 +775,7 @@ def main() -> int:
     parser.add_argument("--safe-area", type=parse_safe_area, default=None, metavar="T,R,B,L",
                         help="the insets of the window in window units, as a phone has them (default none)")
     parser.add_argument("--scenes", default=None, metavar="a,b",
-                        help="only these scenes (names without the NN- prefix), only the small copy; default all eighteen, both copies")
+                        help="only these scenes (names without the NN- prefix), only the small copy; default all twenty-three, both copies")
     parser.add_argument("--theme", help="the theme id to choose in the page Options before the scenes (default: the theme the game starts with)")
     parser.add_argument("--language", metavar="ID", help="the language (en, ru) to choose in the page Options before the scenes (default: the one the game starts with)")
     parser.add_argument("--seed", type=int, default=1, help="the first seed (scenes that need a state search from here)")

@@ -84,8 +84,14 @@ namespace BECore::Mahjong {
             writer.Key("deal");
             WriteFixedDeal(writer, state.deal);
             writer.Member("handsPlayed", state.handsPlayed);
+            if (state.honba > 0) {
+                writer.Member("honba", state.honba);
+            }
             writer.Key("scores");
             WriteSeatScores(writer, state.scores);
+            if (state.tableStakes > 0) {
+                writer.Member("tableStakes", state.tableStakes);
+            }
             writer.EndObject();
         }
 
@@ -123,6 +129,14 @@ namespace BECore::Mahjong {
                 return std::unexpected(value.error());
             }
             return static_cast<int>(*value);
+        }
+
+        /// An `int` member that may be left out (then 0).
+        std::expected<int, String> ReadOptionalIntMember(JsonView object, StringView key) {
+            if (!FindParam(object, key)) {
+                return 0;
+            }
+            return ReadIntMember(object, key);
         }
 
         std::expected<bool, String> ReadBool(JsonView object, StringView key) {
@@ -230,6 +244,23 @@ namespace BECore::Mahjong {
             return scores;
         }
 
+        /// A set of seats as an array, in any order, none twice.
+        std::expected<Array<bool, kSeatCount>, String> ReadSeatSet(JsonView object, StringView key) {
+            const Optional<JsonView> member = FindParam(object, key);
+            if (!member || !member->IsArray()) {
+                return Fail(key, "has to be an array");
+            }
+            Array<bool, kSeatCount> seats{};
+            for (const JsonView item : member->Items()) {
+                const Optional<int64_t> value = item.AsInt64();
+                if (!value || *value < 0 || *value >= kSeatCount || seats[static_cast<size_t>(*value)]) {
+                    return Fail(key, "has to hold seats 0..3, each once");
+                }
+                seats[static_cast<size_t>(*value)] = true;
+            }
+            return seats;
+        }
+
         /// The `levels` of a `start`: of a version before `kMatchLogScaleVersion` they are old numbers (1..10), converted once as
         /// `LevelFromOldNumber` says; of a later one levels of the scale, `kMinLevel`..`kMaxLevel`.
         std::expected<SeatLevels, String> ReadSeatLevels(JsonView object, StringView key, bool oldNumbers) {
@@ -314,6 +345,16 @@ namespace BECore::Mahjong {
                 return std::unexpected(Under(kStateKey, scores.error()));
             }
             state.scores = *scores;
+            const auto honba = ReadOptionalIntMember(json, "honba");
+            if (!honba) {
+                return std::unexpected(Under(kStateKey, honba.error()));
+            }
+            state.honba = *honba;
+            const auto tableStakes = ReadOptionalIntMember(json, "tableStakes");
+            if (!tableStakes) {
+                return std::unexpected(Under(kStateKey, tableStakes.error()));
+            }
+            state.tableStakes = *tableStakes;
             return state;
         }
 
@@ -415,10 +456,7 @@ namespace BECore::Mahjong {
             if (!starting) {
                 return Fail("settings", starting.error());
             }
-            settings.handsPerMatch = *hands;
             settings.replayDrawnHand = *replay;
-            settings.limit = *limit;
-            settings.startingScore = *starting;
             if (version >= kMatchLogRulesVersion) {
                 if (const Optional<JsonView> rules = FindParam(*member, kRulesKey)) {
                     if (const std::expected<void, String> read = ReadRules(*rules, settings); !read) {
@@ -426,7 +464,10 @@ namespace BECore::Mahjong {
                     }
                 }
             }
-            // After the rules, which set the switch to their own tile set: the log's value is what its match was played with
+            // After the rules, which bring values of their own: the log's are what its match was played with
+            settings.handsPerMatch = *hands;
+            settings.startingScore = *starting;
+            settings.limit = *limit;
             if (settings.rules.flowers && !*flowers) {
                 const StringView name = RulesNameOf(settings);
                 return Fail("settings", Format("flowers: has to be true under the rules preset \"{}\"", name));
@@ -649,6 +690,31 @@ namespace BECore::Mahjong {
             settlement.roundWind = *round;
             settlement.scores = *scores;
             settlement.deltas = *deltas;
+            if (FindParam(json, "alsoWon")) {
+                const auto alsoWon = ReadSeatSet(json, "alsoWon");
+                if (!alsoWon) {
+                    return std::unexpected(alsoWon.error());
+                }
+                settlement.alsoWon = *alsoWon;
+            }
+            if (FindParam(json, "draw")) {
+                const auto name = ReadString(json, "draw");
+                if (!name) {
+                    return std::unexpected(name.error());
+                }
+                const Optional<DrawnKind> draw = ValueOf(kDrawnKindNames, *name);
+                if (!draw) {
+                    return Fail("draw", Format("is not a way a hand is drawn: \"{}\"", *name));
+                }
+                settlement.draw = *draw;
+            }
+            if (FindParam(json, "stakesLeft")) {
+                const auto stakesLeft = ReadIntMember(json, "stakesLeft");
+                if (!stakesLeft) {
+                    return std::unexpected(stakesLeft.error());
+                }
+                settlement.stakesLeft = *stakesLeft;
+            }
             return event;
         }
 
@@ -691,6 +757,10 @@ namespace BECore::Mahjong {
 
     void WriteFixedDeal(JsonWriter& writer, const FixedDeal& deal) {
         writer.BeginObject();
+        if (!deal.dora.empty()) {
+            writer.Key("dora");
+            WriteTiles(writer, deal.dora);
+        }
         writer.Member("east", deal.east);
         writer.Key("hands");
         writer.BeginArray();
@@ -705,6 +775,10 @@ namespace BECore::Mahjong {
         }
         writer.Key("loose");
         WriteTiles(writer, deal.loose);
+        if (!deal.ura.empty()) {
+            writer.Key("ura");
+            WriteTiles(writer, deal.ura);
+        }
         writer.EndObject();
     }
 
@@ -746,6 +820,16 @@ namespace BECore::Mahjong {
             return std::unexpected(loose.error());
         }
         deal.loose = std::move(*loose);
+        auto dora = ReadOptionalTileList(json, "dora");
+        if (!dora) {
+            return std::unexpected(dora.error());
+        }
+        deal.dora = std::move(*dora);
+        auto ura = ReadOptionalTileList(json, "ura");
+        if (!ura) {
+            return std::unexpected(ura.error());
+        }
+        deal.ura = std::move(*ura);
         if (FindParam(json, "east")) {
             const auto east = ReadSeat(json, "east");
             if (!east) {
@@ -816,8 +900,21 @@ namespace BECore::Mahjong {
                 break;
             case MatchLogKind::Settlement: {
                 const HandSettlement& settlement = event.settlement;
+                if (eastl::find(settlement.alsoWon.begin(), settlement.alsoWon.end(), true) != settlement.alsoWon.end()) {
+                    writer.Key("alsoWon");
+                    writer.BeginArray();
+                    for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                        if (settlement.alsoWon[seat]) {
+                            writer.Value(seat);
+                        }
+                    }
+                    writer.EndArray();
+                }
                 writer.Key("deltas");
                 WriteSeatScores(writer, settlement.deltas);
+                if (settlement.draw != DrawnKind::Exhaustive) {
+                    writer.Member("draw", NameOf(kDrawnKindNames, settlement.draw, "exhaustive"));
+                }
                 writer.Member("east", settlement.east);
                 writer.Member("event", EventName(event.kind));
                 writer.Member("kind", NameOf(kResultKindNames, settlement.kind, "drawn"));
@@ -834,6 +931,9 @@ namespace BECore::Mahjong {
                         writer.EndObject();
                     }
                     writer.EndArray();
+                }
+                if (settlement.stakesLeft != 0) {
+                    writer.Member("stakesLeft", settlement.stakesLeft);
                 }
                 writer.Key("winner");
                 WriteSeatOrNull(writer, settlement.winner);

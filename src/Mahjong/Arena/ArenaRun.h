@@ -69,7 +69,7 @@ namespace BECore::Mahjong::Arena {
         int64_t winScore = 0;
         /// The won hands with `WinSource::SelfDraw`.
         int64_t selfDraws = 0;
-        /// The hands another seat won; a drawn hand is neither won nor lost.
+        /// The hands won without the seat (a further winner has not lost); a drawn hand is neither won nor lost.
         int64_t lost = 0;
         /// The lost hands whose winning tile the seat discarded or whose kong it owned (`source` not `SelfDraw`, `from` the seat).
         int64_t gaveWin = 0;

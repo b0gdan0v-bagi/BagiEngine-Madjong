@@ -9,8 +9,8 @@ namespace BECore::Mahjong {
 
         /// Whether the made-up win of `held` (3n + 1 tiles, `counts`) with `tile` by `source` is allowed and reaches the minimum.
         /// `open`: the copies of `tile` lying open (not counting the winning tile itself).
-        bool WinAccepted(const TableView& view, const PlayerHand& base, const TileCounts& counts, Tile tile, WinSource source, int open) {
-            if (!MaySeatWin(view.rules, true, source)) {
+        bool WinAccepted(const TableView& view, const PlayerHand& base, const TileCounts& counts, Tile tile, WinSource source, bool declared, int open) {
+            if (!MaySeatWin(view.rules, declared, source)) {
                 return false;
             }
             PlayerHand hand;
@@ -23,7 +23,7 @@ namespace BECore::Mahjong {
                 }
             }
             hand.AddConcealed(tile);
-            hand.callingDeclared = true;
+            hand.callingDeclared = declared;
             hand.callingAtDiscardCount = base.callingDeclared ? base.callingAtDiscardCount : base.discardCount;
             ScoreInput input;
             input.hand = eastl::move(hand);
@@ -42,8 +42,8 @@ namespace BECore::Mahjong {
             return ReachesMinimum(view.rules, ScoreSeat(input));
         }
 
-        Vector<Tile> Reaching(const TableView& view, const PlayerHand& base, const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
-            Vector<Tile> waits = WinningTiles(counts, meldCount, meldTiles);
+        Vector<Tile> Reaching(const TableView& view, const PlayerHand& base, const TileCounts& counts, int meldCount, const TileCounts& meldTiles, const WaitTerms& terms) {
+            Vector<Tile> waits = WinningTiles(counts, meldCount, meldTiles, view.rules.sevenPairsAnySuits);
             if (!AsksMinimum(view.rules)) {
                 return waits;
             }
@@ -55,11 +55,13 @@ namespace BECore::Mahjong {
                     concealedKongs[meld.first.Id()] = kCopiesPerTile;
                 }
             }
+            const bool declared = !terms.yaku || base.callingDeclared || terms.declaring;
+            const bool furiten = IsWaitInFuriten(view, counts, meldCount, meldTiles, terms);
             size_t kept = 0;
             for (const Tile tile : waits) {
                 const uint8_t id = tile.Id();
                 const int open = view.visible[id] - concealedKongs[id] - counts[id];
-                if (WinAccepted(view, base, counts, tile, WinSource::SelfDraw, open) || WinAccepted(view, base, counts, tile, WinSource::Discard, open)) {
+                if (WinAccepted(view, base, counts, tile, WinSource::SelfDraw, declared, open) || (!furiten && WinAccepted(view, base, counts, tile, WinSource::Discard, declared, open))) {
                     waits[kept++] = tile;
                 }
             }
@@ -69,12 +71,26 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    Vector<Tile> WinningTilesReaching(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
-        return Reaching(view, view.own, counts, meldCount, meldTiles);
+    bool IsWaitInFuriten(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles, const WaitTerms& terms) {
+        if (!terms.yaku || !view.rules.furiten) {
+            return false;
+        }
+        TileCounts discarded = view.own.discardedKinds;
+        const bool discards = terms.discarded.IsValid();
+        if (discards) {
+            ++discarded[terms.discarded.Id()];
+        }
+        // As the model keeps it: a discard forgets a missed win unless the hand was declared before it.
+        const bool passed = view.own.passedWin && (!discards || view.own.callingDeclared);
+        return passed || WaitsOnAny(counts, meldCount, meldTiles, discarded, view.rules.sevenPairsAnySuits);
     }
 
-    Vector<Tile> WinningTilesReaching(const TableView& view, const PlayerHand& hand) {
-        return Reaching(view, hand, CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds));
+    Vector<Tile> WinningTilesReaching(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles, const WaitTerms& terms) {
+        return Reaching(view, view.own, counts, meldCount, meldTiles, terms);
+    }
+
+    Vector<Tile> WinningTilesReaching(const TableView& view, const PlayerHand& hand, const WaitTerms& terms) {
+        return Reaching(view, hand, CountTiles(hand.concealed), static_cast<int>(hand.melds.size()), CountMeldTiles(hand.melds), terms);
     }
 
 }  // namespace BECore::Mahjong

@@ -60,6 +60,29 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(TileOfSlot(model, *pile, kFaceDown), Optional<Tile>(model.Discards()[last].tile));
     }
 
+    TEST(TileHoverTest, TileOfSlotNamesTheRedFiveOfASetInItsPlace) {
+        FixedWallSpec spec = SpecOf("5p 1p 2p 9p 9m 9s Rd 3m 3m 6m 3s 6s 8s", "2s");
+        spec.hands[kSeat1] = "1m 4m 7m 1s 4s 7s 8m Ew Sw Ww Nw Gd Wd";
+        spec.hands[kSeat2] = "5p 5p 0p 1m 4m 7m 1s 4s Ew Sw Ww Nw Gd";
+        spec.hands[kSeat3] = "1m 4m 7m 1s 4s 7s 8m Ew Sw Ww Nw Gd Wd";
+        MahjongSettings settings;
+        settings.rules.redFives = true;
+        HandModel model;
+        ASSERT_TRUE(model.Begin(settings, MakeFixedWall(spec, false, kSeat0, WallShapeOf(settings.rules), true), MakeSeatWinds(kSeat0), Wind::East).has_value());
+        ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
+        ASSERT_TRUE(model.Claim(kSeat2, ClaimKind::Pung, Tile{}, true).has_value());
+        while (model.GetPhase() == Phase::Claim) {
+            ASSERT_TRUE(model.Pass(model.PendingClaimSeats().front()).has_value());
+        }
+        const TableLayout layout = MakeTableLayout(InputOfModel(model));
+        const TileSlot* plain = Find(layout, SlotRole::MeldTile, kSeat2, 0, 0);
+        const TileSlot* red = Find(layout, SlotRole::MeldTile, kSeat2, 0, 2);
+        ASSERT_NE(plain, nullptr);
+        ASSERT_NE(red, nullptr);
+        EXPECT_EQ(TileOfSlot(model, *plain, kFaceDown), Optional<Tile>(T("5p")));
+        EXPECT_EQ(TileOfSlot(model, *red, kFaceDown), Optional<Tile>(T("0p")));
+    }
+
     TEST(TileHoverTest, TileOfSlotNamesABonusTile) {
         FixedWallSpec spec = SpecOf("F1 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s", "5s");
         spec.loose = "9m 9s";
@@ -81,6 +104,40 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(tile, nullptr);
         EXPECT_FALSE(TileOfSlot(model, *tile, kFaceDown).has_value());
         EXPECT_EQ(TileOfSlot(model, *tile, kFaceUp), Optional<Tile>(T("7p")));
+    }
+
+    TEST(TileHoverTest, AConcealedKongThatLiesOpenShowsItsInnerTilesTheRedFiveAmongThem) {
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = "5p 5p 0p 1s 4s 7s 1m 4m 7m 1p 4p Ew Rd";
+        spec.hands[kSeat1] = "2m 5m 8m 2p 8p 2s 5s Sw Ww Nw Gd Wd Rd";
+        spec.hands[kSeat2] = "2m 5m 8m 2p 8p 2s 8s Sw Ww Nw Gd Wd Rd";
+        spec.hands[kSeat3] = "3m 6m 9m 3p 9p 3s 9s Ew Ew Sw Gd Wd Nw";
+        spec.live = "5p";
+        for (const bool open : {false, true}) {
+            SCOPED_TRACE(open);
+            MahjongSettings settings;
+            settings.rules.redFives = true;
+            settings.rules.shownConcealedKong = open;
+            HandModel model;
+            ASSERT_TRUE(model.Begin(settings, MakeFixedWall(spec, false, kSeat0, WallShapeOf(settings.rules), true), MakeSeatWinds(kSeat0), Wind::East).has_value());
+            ASSERT_TRUE(model.DeclareConcealedKong(kSeat0, T("5p")).has_value());
+            const TableLayout layout = MakeTableLayout(InputOfModel(model));
+            const Optional<Tile> down[kTilesPerKong] = {std::nullopt, open ? Optional<Tile>(T("5p")) : std::nullopt, open ? Optional<Tile>(T("0p")) : std::nullopt, std::nullopt};
+            const Tile up[kTilesPerKong] = {T("5p"), T("5p"), T("5p"), T("0p")};
+            for (int part = 0; part < kTilesPerKong; ++part) {
+                const TileSlot* tile = Find(layout, SlotRole::MeldTile, kSeat0, 0, part);
+                ASSERT_NE(tile, nullptr) << part;
+                EXPECT_EQ(TileOfSlot(model, *tile, kFaceDown), down[part]) << part;
+                EXPECT_EQ(TileOfSlot(model, *tile, kFaceUp), Optional<Tile>(up[part])) << part;
+            }
+        }
+    }
+
+    TEST(TileHoverTest, AConcealedKongWithNoTileStaysFaceDown) {
+        const Meld hidden = MakeHiddenKong();
+        for (int part = 0; part < kTilesPerKong; ++part) {
+            EXPECT_FALSE(MeldFaceShown(hidden, kSeat0, part, kFaceDown, true).has_value()) << part;
+        }
     }
 
     TEST(TileHoverTest, AnOpenKongShowsWhetherOrNotTheHandIsFaceUp) {

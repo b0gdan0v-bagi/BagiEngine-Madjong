@@ -25,7 +25,7 @@ namespace BECore::Mahjong::Tests {
             for (int position = 0; position < kSeatCount; ++position) {
                 AppendFormat(text, "{}", SeatXml(position));
             }
-            AppendFormat(text, "<Wall x=\"0.25\" y=\"0.5\" w=\"0.5\" h=\"0.25\"/>{}</Shape>", extra);
+            AppendFormat(text, "<Indicators x=\"0.25\" y=\"0.5\" w=\"0.125\" h=\"0.0625\"/><Wall x=\"0.25\" y=\"0.5\" w=\"0.5\" h=\"0.25\"/>{}</Shape>", extra);
             return text;
         }
 
@@ -111,6 +111,7 @@ namespace BECore::Mahjong::Tests {
             shape.present = true;
             shape.seats.fill(PlainSeat());
             shape.wall = ZoneRect{0.25f, 0.5f, 0.5f, 0.25f};
+            shape.indicators = ZoneRect{0.25f, 0.5f, 0.125f, 0.0625f};
             return shape;
         }
 
@@ -247,6 +248,7 @@ namespace BECore::Mahjong::Tests {
                 ExpectInUnitRange(seat.plate, Format("{} plate", where));
             }
             ExpectInUnitRange(zones->wall, Format("{} wall", name));
+            ExpectInUnitRange(zones->indicators, Format("{} indicators", name));
         }
     }
 
@@ -326,6 +328,7 @@ namespace BECore::Mahjong::Tests {
         ExpectError(Replaced(FileXml(), "<Wall x=\"0.25\" y=\"0.5\"", "<Wall x=\"0.25\""), {"Wall", "missing attribute 'y'"});
         ExpectError(Replaced(FileXml(), "<Plate x=\"0.25\" y=\"0.5\" w=\"0.125\" h=\"0.0625\"/>", ""), {"seat 0", "'Plate' is missing"});
         ExpectError(Replaced(FileXml(), "<Wall x=\"0.25\" y=\"0.5\" w=\"0.5\" h=\"0.25\"/>", ""), {"shape 'Landscape'", "'Wall' is missing"});
+        ExpectError(Replaced(FileXml(), "<Indicators x=\"0.25\" y=\"0.5\" w=\"0.125\" h=\"0.0625\"/>", ""), {"shape 'Landscape'", "'Indicators' is missing"});
         ExpectError(Replaced(FileXml(), SeatXml(2), ""), {"shape 'Landscape'", "seat 2 is missing"});
         ExpectError(Replaced(FileXml(), ShapeXml("Narrow"), ""), {"shape 'Narrow' is missing"});
         ExpectError("<Other/>", {"no 'TableLayout' element"});

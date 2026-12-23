@@ -16,26 +16,32 @@ namespace BECore::Mahjong {
             return UnseenCopies(view, Tile{static_cast<uint8_t>(id)}) >= 1;
         }
 
-        /// Whether the partner kinds of rank `lowRank` and `highRank` of the suit of `kind` both have an unseen copy; a rank outside 1..9
-        /// is no way.
-        bool IsSequenceWayLive(const TableView& view, Tile kind, int lowRank, int highRank) noexcept {
-            if (lowRank < 1 || highRank > kRanksPerSuit) {
+        /// Whether `declared` has discarded the kind of rank `farRank` of the suit of `kind`, under rules with furiten: the tile at the
+        /// other end of a two-sided way, so a wait on `kind` by that way would be one on it too. A rank outside 1..9 is no other end.
+        bool HasDiscardedFarEnd(const TableView& view, Seat declared, Tile kind, int farRank) noexcept {
+            return view.rules.furiten && farRank >= 1 && farRank <= kRanksPerSuit && view.seats[declared].discardedKinds[kind.Id() + farRank - kind.Rank()] > 0;
+        }
+
+        /// Whether the partner kinds of rank `lowRank` and `highRank` of the suit of `kind` both have an unseen copy and `declared` has
+        /// not given the way up (`farRank`: its other end, 0 for a way that has none); a rank outside 1..9 is no way.
+        bool IsSequenceWayLive(const TableView& view, Seat declared, Tile kind, int lowRank, int highRank, int farRank) noexcept {
+            if (lowRank < 1 || highRank > kRanksPerSuit || HasDiscardedFarEnd(view, declared, kind, farRank)) {
                 return false;
             }
             const int rank = kind.Rank();
             return HasUnseen(view, kind.Id() + lowRank - rank) && HasUnseen(view, kind.Id() + highRank - rank);
         }
 
-        /// The number of live sequence ways of a suit kind (0 for an honour).
-        int LiveSequenceWays(const TableView& view, Tile kind) noexcept {
+        /// The number of live sequence ways of a suit kind against `declared` (0 for an honour).
+        int LiveSequenceWays(const TableView& view, Seat declared, Tile kind) noexcept {
             if (!kind.IsSuit()) {
                 return 0;
             }
             const int rank = kind.Rank();
             int ways = 0;
-            ways += IsSequenceWayLive(view, kind, rank - 2, rank - 1) ? 1 : 0;
-            ways += IsSequenceWayLive(view, kind, rank - 1, rank + 1) ? 1 : 0;
-            ways += IsSequenceWayLive(view, kind, rank + 1, rank + 2) ? 1 : 0;
+            ways += IsSequenceWayLive(view, declared, kind, rank - 2, rank - 1, rank - 3) ? 1 : 0;
+            ways += IsSequenceWayLive(view, declared, kind, rank - 1, rank + 1, 0) ? 1 : 0;
+            ways += IsSequenceWayLive(view, declared, kind, rank + 1, rank + 2, rank + 3) ? 1 : 0;
             return ways;
         }
 
@@ -57,9 +63,9 @@ namespace BECore::Mahjong {
             return sequenceWays == kSequenceWaysMedium ? Danger::Medium : Danger::Low;
         }
 
-        /// Rules 2 and 3: the grade of `kind` by its live ways alone, the same against every declared opponent.
-        Danger GradeByWays(const TableView& view, Tile kind) noexcept {
-            const int sequenceWays = LiveSequenceWays(view, kind);
+        /// Rules 2 and 3: the grade of `kind` by its live ways against `declared`.
+        Danger GradeByWays(const TableView& view, Seat declared, Tile kind) noexcept {
+            const int sequenceWays = LiveSequenceWays(view, declared, kind);
             return NoLiveWay(view, kind, sequenceWays) ? Danger::Safe : GradeBySequenceWays(sequenceWays);
         }
 
@@ -68,12 +74,15 @@ namespace BECore::Mahjong {
             return view.seats[declared].discardedKinds[kind.Id()] > 0;
         }
 
-        /// The grade of `kind` against the declared opponent `declared`, `byWays` being `GradeByWays`.
-        Danger DangerAgainst(const TableView& view, Seat declared, Tile kind, Danger byWays) noexcept {
-            if (PassedAfterDeclaration(view, declared, kind)) {
+        /// The grade of `kind` against the declared opponent `declared`.
+        Danger DangerAgainst(const TableView& view, Seat declared, Tile kind) noexcept {
+            const bool own = OwnDiscard(view, declared, kind);
+            // Under furiten no discard wins on a kind the seat has thrown itself.
+            if (PassedAfterDeclaration(view, declared, kind) || (own && view.rules.furiten)) {
                 return Danger::Safe;
             }
-            return OwnDiscard(view, declared, kind) && byWays > Danger::Low ? Danger::Low : byWays;
+            const Danger byWays = GradeByWays(view, declared, kind);
+            return own && byWays > Danger::Low ? Danger::Low : byWays;
         }
 
     }  // namespace
@@ -91,11 +100,10 @@ namespace BECore::Mahjong {
         if (!tile.IsPlayable()) {
             return Danger::Safe;
         }
-        const Danger byWays = GradeByWays(view, tile);
         Danger worst = Danger::Safe;
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             if (IsDeclaredOpponent(view, seat)) {
-                worst = eastl::max(worst, DangerAgainst(view, seat, tile, byWays));
+                worst = eastl::max(worst, DangerAgainst(view, seat, tile));
             }
         }
         return worst;

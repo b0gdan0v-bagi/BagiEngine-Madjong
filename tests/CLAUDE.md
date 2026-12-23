@@ -18,6 +18,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `HongKongWaitSupport.h` | the positions of `HongKongWaitTest` and `HongKongHintsTest`: hand-made views of a seat that waits under `hong-kong` |
 | `HintsTestSupport.h` | hints, coach, calling marks without a scene; `SwappedOthersModel` proves no peeking |
 | `ScoreTestSupport.h` | score inputs from notation, meld builders, the expected rule numbers, the classic payments, `HongKongSettings()` and the preset's minimum (`kHongKongMinimumFan`) |
+| `RiichiTestSupport.h` | the preset `riichi`: its `RulePreset`, its settings, a score input under it |
 | `ScoreTableTestSupport.h` | score tables from the text of a `<table>` element, over a base or whole; rules with such a table over the classic; the shipped classic table |
 | `RulesGoldenSupport.h` | the records of `golden/rules/`: their rule sets, line formats, first-difference messages, scripted hands, and the adapters (the one place a change of the rules' interface is met) |
 | `ShantenReference.h` | the search over a hand's readings that the shipped `Shanten` has to agree with; the seeded hands of the shanten tests (`HandMaker`) |
@@ -36,6 +37,7 @@ Included as `<tests/Name.h>` (the repository root is the include root of both). 
 | `AtlasTestSupport.h` | an atlas from the source tree |
 | `TutorialTestSupport.h` | the shipped hand and steps of the tutorial, the hand's reader over a text, one action of a `TutorialTable`, a runner that writes a progress |
 | `MahjongTutorialSceneSupport.h` | the fixture of the tutorial on the shipped scene (a temporary save folder, so the offer is made): the state by `tutorial_state`, a walk through the guided hand as a player (mouse or touch) with a hook per step |
+| `MahjongOnlineRiichiSupport.h` | a room on a written position under `riichi`, played by hand to two winners and to each draw (namespace `RiichiRooms`); `MahjongOnlineRiichiSceneTest` plays such positions on a guest's table |
 | `MahjongRoomsJudge.h` | judges every text a room sends. `rooms_smoke.py` holds the same rule in Python: **change both together** |
 | `MahjongHubTransport.h`, `MahjongOnlineTestSupport.h`, `MahjongGameOnlineTestSupport.h`, `MahjongOnlineTableTestSupport.h` | the engine's `HubWorld` for the game (`HubPlayer` plays the first listed action, so a match needs computers to win a hand); `MahjongSeatedGame` and its texts; a `MahjongGame`'s client over the hub; the scene beside the hub |
 

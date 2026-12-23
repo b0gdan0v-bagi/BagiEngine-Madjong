@@ -3,6 +3,7 @@
 #include <EASTL/array.h>
 #include <EASTL/string_view.h>
 #include <Mahjong/Game/ComputerView.h>
+#include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Table/UiPalette.h>
 
 namespace BECore::Mahjong {
@@ -25,6 +26,7 @@ namespace BECore::Mahjong {
     [[nodiscard]] Color DangerMarkColor(DangerMark mark) noexcept;
 
     /// The key `hints.hover.*` of the line under a hovered hand tile that says what the bar of `mark` means; empty for `None`.
-    [[nodiscard]] StringView DangerHoverKey(DangerMark mark) noexcept;
+    /// `calling` is what the rules of the table call the declaration (`CallingNameOf`).
+    [[nodiscard]] StringView DangerHoverKey(DangerMark mark, CallingName calling) noexcept;
 
 }  // namespace BECore::Mahjong

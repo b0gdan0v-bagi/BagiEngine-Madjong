@@ -93,7 +93,13 @@ namespace BECore::Mahjong {
     [[nodiscard]] String ShippedRulePresetNames();
 
     /// Puts the preset's rules and name into @p settings (the classic's name as empty) and sets `flowers` to the preset's tile set:
-    /// flowers turned on beside rules without them stay, flowers the earlier rules brought go with them. The other options stay.
+    /// flowers turned on beside rules without them stay, flowers the earlier rules brought go with them. So do the limit, the starting
+    /// score and the length the rules bring (`RuleSet`): rules with none give the default back, for the first two only while the setting
+    /// still is the earlier preset's own. The other options stay. A caller that reads any of these beside the rules assigns it afterwards.
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept;
+
+    /// `ApplyPreset` for a length the player asked for: a full or a short match stays one, in the hands of the new rules
+    /// (`MatchHandsOf`). A number of hands that is neither is left to `ApplyPreset`.
+    void ApplyPresetKeepingLength(MahjongSettings& settings, const RulePreset& preset) noexcept;
 
 }  // namespace BECore::Mahjong

@@ -106,15 +106,19 @@ namespace BECore::Mahjong {
     }
 
     SolvedBlock SolveDiscardBlock(const Rect& zone, bool vertical, int rows) noexcept {
+        return SolveTileBlock(zone, vertical, kDiscardsPerRow, rows);
+    }
+
+    SolvedBlock SolveTileBlock(const Rect& zone, bool vertical, int columns, int rows) noexcept {
         SolvedBlock block;
-        if (rows < 1 || !IsUsable(zone.w) || !IsUsable(zone.h)) {
+        if (columns < 1 || rows < 1 || !IsUsable(zone.w) || !IsUsable(zone.h)) {
             return block;
         }
-        // A row of `kDiscardsPerRow` tiles runs along the width (along the height for the turned block of a side seat) and the rows lie
-        // across it, each a tile's height thick.
+        // A row of `columns` tiles runs along the width (along the height for the turned block of a side seat) and the rows lie across
+        // it, each a tile's height thick.
         const float along = vertical ? zone.h : zone.w;
         const float across = vertical ? zone.w : zone.h;
-        int width = FloorWidth(along / static_cast<float>(kDiscardsPerRow));
+        int width = FloorWidth(along / static_cast<float>(columns));
         while (width > 0 && static_cast<float>(TileHeightOf(width)) * static_cast<float>(rows) > across) {
             --width;
         }
@@ -126,7 +130,7 @@ namespace BECore::Mahjong {
         block.rows = rows;
         block.x = zone.x;
         block.y = zone.y;
-        const float rowLength = block.tileW * static_cast<float>(kDiscardsPerRow);
+        const float rowLength = block.tileW * static_cast<float>(columns);
         const float thickness = block.tileH * static_cast<float>(rows);
         block.blockW = vertical ? thickness : rowLength;
         block.blockH = vertical ? rowLength : thickness;

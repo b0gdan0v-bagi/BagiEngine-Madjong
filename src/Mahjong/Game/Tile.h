@@ -33,15 +33,23 @@ namespace BECore::Mahjong {
     /// `None` for honours and bonus tiles.
     CORE_ENUM(TileSuit, uint8_t, None, Dots, Bamboo, Characters)
 
+    /// The place of a suit in an array of `kSuitCount` (dots first); `suit` is not `None`.
+    [[nodiscard]] constexpr size_t SuitIndex(TileSuit suit) noexcept {
+        return static_cast<size_t>(suit) - 1;
+    }
+
     /**
-     * @brief One tile, a value type over a single id (layout above).
+     * @brief One tile, a value type: its kind (the id, layout above) and whether it is the red five of its suit.
      *
-     * A default constructed tile is invalid (every predicate is false); it stands for "no tile". Tiles order by id, the order a hand
-     * is kept sorted in.
+     * A default constructed tile is invalid (every predicate is false); it stands for "no tile". `==` and `<` compare the **face**
+     * (the kind, then red, so a red five orders right after the plain copies of its kind: the order a hand is kept sorted in).
+     * A rule that means "the same kind" asks `SameKind`; an array of counts is indexed by `Id()`.
      */
     class Tile {
     public:
         static constexpr uint8_t kInvalidId = 0xFF;
+        /// The rank of the suit tile that has a red face.
+        static constexpr int kRedRank = 5;
 
         constexpr Tile() noexcept = default;
         explicit constexpr Tile(uint8_t id) noexcept : _id(id < kTileIdCount ? id : kInvalidId) {}
@@ -51,7 +59,14 @@ namespace BECore::Mahjong {
             if (suit == TileSuit::None || suit > TileSuit::Characters || rank < 1 || rank > kRanksPerSuit) {
                 return Tile{};
             }
-            return Tile{static_cast<uint8_t>((static_cast<int>(suit) - 1) * kRanksPerSuit + rank - 1)};
+            return Tile{static_cast<uint8_t>(static_cast<int>(SuitIndex(suit)) * kRanksPerSuit + rank - 1)};
+        }
+
+        /// The red five of a suit; an invalid suit gives an invalid tile.
+        [[nodiscard]] static constexpr Tile RedFive(TileSuit suit) noexcept {
+            Tile tile = Suited(suit, kRedRank);
+            tile._red = tile.IsValid();
+            return tile;
         }
 
         /// By index inside the group (winds in the order of `Wind`); an index out of range gives an invalid tile.
@@ -73,6 +88,13 @@ namespace BECore::Mahjong {
         }
         [[nodiscard]] constexpr bool IsValid() const noexcept {
             return _id < kTileIdCount;
+        }
+        [[nodiscard]] constexpr bool IsRed() const noexcept {
+            return _red;
+        }
+        /// The plain tile of the same kind.
+        [[nodiscard]] constexpr Tile Plain() const noexcept {
+            return Tile{_id};
         }
 
         [[nodiscard]] constexpr bool IsSuit() const noexcept {
@@ -102,7 +124,7 @@ namespace BECore::Mahjong {
         /// Bamboo 2, 3, 4, 6, 8 and the green dragon.
         [[nodiscard]] constexpr bool IsGreen() const noexcept {
             if (IsDragon()) {
-                return *this == FromDragon(kGreenDragonIndex);
+                return _id == FromDragon(kGreenDragonIndex)._id;
             }
             if (Suit() != TileSuit::Bamboo) {
                 return false;
@@ -126,7 +148,7 @@ namespace BECore::Mahjong {
 
         constexpr bool operator==(const Tile&) const noexcept = default;
         constexpr bool operator<(const Tile& other) const noexcept {
-            return _id < other._id;
+            return _id != other._id ? _id < other._id : _red < other._red;
         }
 
     private:
@@ -135,10 +157,16 @@ namespace BECore::Mahjong {
         static constexpr Array<int, 5> kGreenBambooRanks = {2, 3, 4, 6, 8};
 
         uint8_t _id = kInvalidId;
+        bool _red = false;
     };
 
+    /// Whether two tiles are one kind, a red five and a plain one included (two invalid tiles are).
+    [[nodiscard]] constexpr bool SameKind(Tile first, Tile second) noexcept {
+        return first.Id() == second.Id();
+    }
+
     /// The notation of a tile: 1p..9p dots, 1s..9s bamboo, 1m..9m characters, Ew Sw Ww Nw winds, Rd Wd Gd dragons,
-    /// F1..F4 flowers, T1..T4 seasons. "??" for an invalid tile.
+    /// F1..F4 flowers, T1..T4 seasons, 0p 0s 0m the red fives. "??" for an invalid tile.
     [[nodiscard]] StringView ToString(Tile tile) noexcept;
 
     /// Reads one tile in the notation above (case sensitive); nullopt for anything else.

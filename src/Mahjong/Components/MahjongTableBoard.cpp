@@ -2,6 +2,8 @@
 
 #include <BECore/GameManager/CoreManager.h>
 #include <EASTL/algorithm.h>
+#include <Mahjong/Table/CenterPanel.h>
+#include <Mahjong/Table/UiPalette.h>
 #include <cmath>
 
 namespace BECore::Mahjong {
@@ -47,12 +49,13 @@ namespace BECore::Mahjong {
             return false;
         }
         if (!FindZone(*node, TableBoardZones::wallTop, _wallTop) || !FindZone(*node, TableBoardZones::wallBottom, _wallBottom) || !FindZone(*node, TableBoardZones::wallRight, _wallRight) ||
-            !FindZone(*node, TableBoardZones::wallLeft, _wallLeft)) {
+            !FindZone(*node, TableBoardZones::wallLeft, _wallLeft) || !FindZone(*node, TableBoardZones::indicators, _indicators)) {
             return false;
         }
         for (int position = 0; position < kSeatCount; ++position) {
             const TableBoardSideZones& side = TableBoardZones::Side(position);
-            if (!FindZone(*node, side.discards, _piles[position]) || !FindZone(*node, side.bonus, _bonus[position]) || (position > 0 && !FindZone(*node, side.hand, _otherHands[position - 1]))) {
+            if (!FindZone(*node, side.discards, _piles[position]) || !FindZone(*node, side.bonus, _bonus[position]) || !FindZone(*node, side.stick, _sticks[position]) ||
+                (position > 0 && !FindZone(*node, side.hand, _otherHands[position - 1]))) {
                 return false;
             }
             for (int meld = 0; meld < kMaxMelds; ++meld) {
@@ -74,6 +77,14 @@ namespace BECore::Mahjong {
         Geometry& geometry = published.geometry;
         geometry.wall = layout.zones.wall;
         geometry.strip = HandStripOf(layout);
+        const float unit = LayoutScale(layout.viewWidth, layout.viewHeight);
+        for (int position = 0; position < kSeatCount; ++position) {
+            const Rect stick = PanelRiichiStick(layout.zones.centerPanel, layout.zones.wall, position, kRiichiStickLength * unit, kRiichiStickThickness * unit);
+            // A stick of a side runs down the screen: its zone is turned, so that the item lies along it unstretched
+            const float rotation = stick.h > stick.w ? kLeftSeatRotation : 0.0f;
+            const Rect upright = UprightRect(stick, rotation);
+            geometry.sticks[position] = {.first = stick, .rotation = rotation, .pitch = {upright.w, upright.h}, .columns = 1, .rows = 1};
+        }
         Rect last;
         int lastIndex = 0;
         Array<int, kSeatCount> discards{};
@@ -100,6 +111,12 @@ namespace BECore::Mahjong {
                     if (slot.index >= lastIndex) {
                         last = slot.rect;
                         lastIndex = slot.index;
+                    }
+                    break;
+                case SlotRole::Indicator:
+                    // The grid has both rows from the start, so the ura that come up squeeze none
+                    if (slot.index == 0 && slot.part == 0) {
+                        geometry.indicators = {.first = slot.rect, .pitch = {slot.rect.w, slot.rect.h}, .columns = kIndicatorsPerRow, .rows = kIndicatorRows};
                     }
                     break;
                 case SlotRole::WallStack:
@@ -187,11 +204,13 @@ namespace BECore::Mahjong {
             }
             WriteBlock(_piles[position], geometry.piles[position]);
             WriteBlock(_bonus[position], geometry.bonus[position]);
+            WriteBlock(_sticks[position], geometry.sticks[position]);
             for (int meld = 0; meld < kMaxMelds; ++meld) {
                 WriteBlock(_melds[position][meld], geometry.melds[position][meld]);
             }
         }
         WriteWall(geometry.wall);
+        WriteBlock(_indicators, geometry.indicators);
         _strip.transform->SetPosition({geometry.strip.x, geometry.strip.y, 0.0f});
         _strip.rect->SetSize({geometry.strip.w, geometry.strip.h});
     }

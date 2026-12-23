@@ -144,6 +144,67 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int eastPaymentFactor = 0;
         /// The preset plays with the flower and season tiles. A hand reads `MahjongSettings::flowers`, which has to be on with this one.
         BE_REFLECT_FIELD bool flowers = false;
+        /// The `MahjongSettings::limit` the preset brings; 0: it brings none.
+        BE_REFLECT_FIELD int limit = 0;
+        /// Seven pairs win with pairs of any suits and honours mixed (`IsSevenPairs`).
+        BE_REFLECT_FIELD bool sevenPairsAnySuits = false;
+        /// A reading says which wait the winning tile filled, and a self-draw is read once per place the tile may sit.
+        BE_REFLECT_FIELD bool waitShapes = false;
+        /// The wall with dora indicators (`WallShapeOf`). It never plays with `flowers`.
+        BE_REFLECT_FIELD bool doraWall = false;
+        /// A concealed or an added kong is declared only on a turn with a drawn tile, and an added kong takes any held fourth tile,
+        /// not only the drawn one.
+        BE_REFLECT_FIELD bool heldTileKongs = false;
+        /// Thirteen orphans may rob a concealed kong.
+        BE_REFLECT_FIELD bool orphansRobConcealedKong = false;
+        /// Once the live wall is empty a discard is claimed only for mahjong and no kong is declared.
+        BE_REFLECT_FIELD bool quietLastTile = false;
+        /// The calling hand is declared only with no open meld (concealed kongs are fine) and while the live wall has a tile.
+        BE_REFLECT_FIELD bool closedCalling = false;
+        /// A seat with fewer points than this cannot declare the calling hand. A declared seat pays it when the hand is settled.
+        BE_REFLECT_FIELD int callingStake = 0;
+        /// A seat that declared its calling hand keeps it as it is: it discards what it draws, claims only mahjong and makes a
+        /// concealed kong only of the drawn tile and only when the wait stays (`KongKeepsWait`).
+        BE_REFLECT_FIELD bool lockedCalling = false;
+        /// Furiten: a seat that waits on a kind it has discarded, or that let a winning tile go by, takes no win from another seat's tile
+        /// (`IsFuriten`).
+        BE_REFLECT_FIELD bool furiten = false;
+        /// Kuikae: right after a claimed chow or pung the seat may not discard what `BarredAfter` names, and a claim that would leave
+        /// nothing else to discard is not offered.
+        BE_REFLECT_FIELD bool noKuikae = false;
+        /// What one honba adds to a win, per payer of a self-draw; the giver of a discard or a robbed kong pays it for all three.
+        BE_REFLECT_FIELD int honbaPayment = 0;
+        /// At a drawn wall the seats that do not wait give this to those that do, when there are some of each (tenpai payments).
+        BE_REFLECT_FIELD int drawPool = 0;
+        /// Nagashi mangan: at a drawn wall a seat whose discards are all terminals and honours, none claimed, is paid as a self-draw
+        /// winner with this score.
+        BE_REFLECT_FIELD int nagashiScore = 0;
+        /// Pao: the seat whose tile made a winner's third dragon set or fourth wind set pays for the big three dragons or four winds.
+        BE_REFLECT_FIELD bool liability = false;
+        /// Every mahjong claim of one tile wins, not only the best placed one (`HandResult::alsoWon`).
+        BE_REFLECT_FIELD bool allRonWin = false;
+        /// The abortive draws end a hand with no winner: nine terminals, four winds, four declarations, four kongs and, with
+        /// `allRonWin`, three wins (`DrawnKind`).
+        BE_REFLECT_FIELD bool abortiveDraws = false;
+        /// East keeps the deal after its win, its wait at a drawn wall or an abortive draw, else the deal passes; only passes count, and
+        /// a round wind is a deal per seat (`NextProgress`, `HandsPerRound`). `MahjongSettings::replayDrawnHand` is not read.
+        BE_REFLECT_FIELD bool dealerRepeats = false;
+        /// Some seat has to hold this many points for the match to end at its scheduled length; else one more wind is played. 0: no
+        /// target. Needs `dealerRepeats` (`Match::EndsMatch`).
+        BE_REFLECT_FIELD int targetScore = 0;
+        /// A score below 0 ends the match.
+        BE_REFLECT_FIELD bool bankruptEnds = false;
+        /// East keeping the deal on the last scheduled hand ends the match when it leads and holds `targetScore`. Needs
+        /// `dealerRepeats`.
+        BE_REFLECT_FIELD bool dealerFirstEnds = false;
+        /// The `MahjongSettings::startingScore` the preset brings; 0: it brings none.
+        BE_REFLECT_FIELD int startingScore = 0;
+        /// The `MahjongSettings::handsPerMatch` the preset brings, a multiple of `kRoundsPerMatch`; 0: it brings none.
+        BE_REFLECT_FIELD int handsPerMatch = 0;
+        /// One copy of each suit five is the red one (`Tile::RedFive`, `BuildTileSet`).
+        BE_REFLECT_FIELD bool redFives = false;
+        /// A concealed kong lies open: every seat sees its tiles (`PublicSeat::shownKongs`).
+        BE_REFLECT_FIELD bool shownConcealedKong = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

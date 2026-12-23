@@ -421,7 +421,8 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(MarkedTiles(viewA), MarkedTiles(viewB));
         EXPECT_FALSE(MarkedTiles(viewA).empty());
         EXPECT_EQ(AdviceFor(viewA), AdviceFor(viewB));
-        EXPECT_EQ(AdviceText(ShippedWords(), viewA.pendingTile, Require(AdviceFor(viewA))), AdviceText(ShippedWords(), viewB.pendingTile, Require(AdviceFor(viewB))));
+        EXPECT_EQ(AdviceText(ShippedWords(), viewA.pendingTile, Require(AdviceFor(viewA)), CallingName::ReadyHand),
+                  AdviceText(ShippedWords(), viewB.pendingTile, Require(AdviceFor(viewB)), CallingName::ReadyHand));
     }
 
     TEST(HintsTest, TheWaitingRowOfAClaimWindowDoesNotSeeTheOtherHands) {
@@ -472,7 +473,7 @@ namespace BECore::Mahjong::Tests {
         ForEachLanguage(strings, [&](PoolString language) {
             Set<String> seen;
             for (const Case& one : cases) {
-                const String text = AdviceText(strings, view.pendingTile, one.advice);
+                const String text = AdviceText(strings, view.pendingTile, one.advice, CallingName::ReadyHand);
                 EXPECT_FALSE(text.empty()) << language.ToStringView().data();
                 EXPECT_EQ(text.find('{'), String::npos) << text;
                 EXPECT_EQ(text.find('}'), String::npos) << text;
@@ -493,29 +494,61 @@ namespace BECore::Mahjong::Tests {
         const HandAction advice = HandAction::MakeDiscard(T("5p"));
 
         ASSERT_TRUE(strings.SetLanguage("en"_intern));
-        EXPECT_EQ(AdviceText(strings, view.pendingTile, advice), "Discard 5 Dots.");
+        EXPECT_EQ(AdviceText(strings, view.pendingTile, advice, CallingName::ReadyHand), "Discard 5 Dots.");
         ASSERT_TRUE(strings.SetLanguage("ru"_intern));
-        EXPECT_NE(AdviceText(strings, view.pendingTile, advice), "Discard 5 Dots.");
-        EXPECT_NE(AdviceText(strings, view.pendingTile, advice).find("Круги 5"), String::npos);
+        EXPECT_NE(AdviceText(strings, view.pendingTile, advice, CallingName::ReadyHand), "Discard 5 Dots.");
+        EXPECT_NE(AdviceText(strings, view.pendingTile, advice, CallingName::ReadyHand).find("Круги 5"), String::npos);
     }
 
     TEST(HintsTest, TheKeysOfThePanelAreInBothLanguages) {
         UIStrings strings;
         ASSERT_TRUE(LoadShippedStrings(strings).empty());
-        const Vector<const char*> keys{"hints.waitCaption",      "hints.adviseButton",       "setup.hints",
-                                       "options.hintsHints",     "options.hintsCoach",       "setup.off",
-                                       "hints.card.now",         "hints.card.steps",         "hints.card.useful",
-                                       "hints.card.ready",       "hints.card.title.chow",    "hints.why.tie.none",
-                                       "hints.why.tie.keep",     "hints.why.tie.chance",     "hints.why.tie.danger",
-                                       "hints.why.danger.safe",  "hints.why.danger.low",     "hints.why.danger.medium",
-                                       "hints.why.danger.high",  "hints.why.keep.worthless", "hints.why.keep.terminal",
-                                       "hints.why.keep.simple",  "hints.why.keep.value",     "hints.card.best",
-                                       "hints.card.yours",       "hints.card.declare",       "hints.card.kong",
-                                       "hints.card.pung",        "hints.card.chow",          "hints.card.pass",
-                                       "hints.card.mahjong",     "hints.card.noKong",        "hints.why.kong.noWorse",
-                                       "hints.why.win",          "hints.why.claim.mahjong",  "hints.why.claim.value",
-                                       "hints.why.pass.waiting", "hints.why.pass.noGain",    "hints.why.pass.points",
-                                       "hints.why.kong.points"};
+        const Vector<const char*> keys{"hints.waitCaption",
+                                       "hints.adviseButton",
+                                       "setup.hints",
+                                       "options.hintsHints",
+                                       "options.hintsCoach",
+                                       "setup.off",
+                                       "hints.card.now",
+                                       "hints.card.steps",
+                                       "hints.card.useful",
+                                       "hints.card.ready",
+                                       "hints.card.title.chow",
+                                       "hints.why.tie.none",
+                                       "hints.why.tie.keep",
+                                       "hints.why.tie.chance",
+                                       "hints.why.tie.danger",
+                                       "hints.why.danger.safe",
+                                       "hints.why.danger.low",
+                                       "hints.why.danger.medium",
+                                       "hints.why.danger.high",
+                                       "hints.why.keep.worthless",
+                                       "hints.why.keep.terminal",
+                                       "hints.why.keep.simple",
+                                       "hints.why.keep.value",
+                                       "hints.card.best",
+                                       "hints.card.yours",
+                                       "hints.card.declare",
+                                       "hints.card.kong",
+                                       "hints.card.pung",
+                                       "hints.card.chow",
+                                       "hints.card.pass",
+                                       "hints.card.mahjong",
+                                       "hints.card.noKong",
+                                       "hints.why.kong.noWorse",
+                                       "hints.why.win",
+                                       "hints.why.claim.mahjong",
+                                       "hints.why.claim.value",
+                                       "hints.why.pass.waiting",
+                                       "hints.why.pass.noGain",
+                                       "hints.why.pass.points",
+                                       "hints.why.kong.points",
+                                       "hints.advice.abortDraw",
+                                       "hints.why.abortDraw",
+                                       "hints.card.abortDraw",
+                                       "hints.why.fold",
+                                       "hints.why.pass.fold",
+                                       "coach.fold"};
 
         ForEachLanguage(strings, [&](PoolString language) {
             for (const char* key : keys) {
@@ -554,7 +587,8 @@ namespace BECore::Mahjong::Tests {
                 const String where = Format("{} {}", one.name, language.ToStringView().data());
                 const HandAction advice = Require(AdviceFor(one.view));
                 const bool chow = advice.kind == ActionKind::Claim && advice.claim == ClaimKind::Chow;
-                EXPECT_EQ(card.title, chow ? Tr(strings, "hints.card.title.chow") : AdviceText(strings, one.view.pendingTile, advice)) << where << ": a chow by its kind, its tiles are pictures";
+                EXPECT_EQ(card.title, chow ? Tr(strings, "hints.card.title.chow") : AdviceText(strings, one.view.pendingTile, advice, CallingName::ReadyHand))
+                    << where << ": a chow by its kind, its tiles are pictures";
                 EXPECT_LE(card.rows.size(), kMaxCardRows) << where;
                 const bool claims = one.claimStep.has_value() && *one.claimStep == ClaimStep::Claim;
                 EXPECT_TRUE(claims || !card.footer.empty()) << where << ": every kind but a claim that gains a step says why in words";

@@ -67,7 +67,7 @@ namespace BECore::Mahjong {
         }
 
         /// The listed plain discards within `kSearchShantenSlack` of the best shanten, ranked by the shanten and the acceptance of the rest.
-        Vector<RankedDiscard> NearBestDiscards(const TableView& view) {
+        Vector<RankedDiscard> NearBestDiscards(const TableView& view, const HandAim& aim) {
             TileCounts counts = CountTiles(view.own.concealed);
             const int melds = MeldCountOf(view);
             const ValueTiles values = ValueTilesOf(view);
@@ -75,12 +75,12 @@ namespace BECore::Mahjong {
             Vector<RankedDiscard> ranked;
             int best = std::numeric_limits<int>::max();
             for (const HandAction& action : view.legal) {
-                if (action.kind != ActionKind::Discard || action.declareCalling) {
+                if (action.kind != ActionKind::Discard || action.declareCalling || WastesRedFive(view, action)) {
                     continue;
                 }
-                const int shanten = hand.ShantenWithout(action.tile.Id());
+                const int shanten = aim.DistanceWithout(hand, counts, melds, action.tile.Id());
                 --counts[action.tile.Id()];
-                ranked.push_back({action, shanten, AcceptanceOf(view, counts, melds), KeepValue(action.tile, values)});
+                ranked.push_back({action, shanten, AcceptanceOf(view, counts, melds, aim), KeepValue(view, action.tile, values, aim.PlaysForYaku())});
                 ++counts[action.tile.Id()];
                 best = eastl::min(best, shanten);
             }
@@ -191,7 +191,7 @@ namespace BECore::Mahjong {
 
     }  // namespace
 
-    Vector<HandAction> TurnCandidates(const TableView& view, const HandAction& baseline, int maxCount) {
+    Vector<HandAction> TurnCandidates(const TableView& view, const HandAction& baseline, int maxCount, const HandAim& aim) {
         Vector<HandAction> candidates;
         Add(candidates, baseline, maxCount);
         if (baseline.kind == ActionKind::Discard && baseline.declareCalling) {
@@ -206,13 +206,13 @@ namespace BECore::Mahjong {
                     Add(candidates, action, maxCount);
                 }
             }
-            Vector<RankedDiscard> near = NearBestDiscards(view);
+            Vector<RankedDiscard> near = NearBestDiscards(view, aim);
             AddRanked(candidates, near, maxCount);
         }
         return candidates;
     }
 
-    Vector<HandAction> ClaimCandidates(const TableView& view, const HandAction& baseline, int maxCount) {
+    Vector<HandAction> ClaimCandidates(const TableView& view, const HandAction& baseline, int maxCount, const HandAim& aim) {
         struct RankedClaim {
             HandAction action;
             DiscardRating after;
@@ -225,8 +225,8 @@ namespace BECore::Mahjong {
         const ValueTiles values = ValueTilesOf(view);
         Vector<RankedClaim> claims;
         for (const HandAction& action : view.legal) {
-            if (action.kind == ActionKind::Claim && action.claim != ClaimKind::Mahjong) {
-                claims.push_back({action, RateClaim(view, action, values), ClaimRank(action.claim), claims.size()});
+            if (action.kind == ActionKind::Claim && action.claim != ClaimKind::Mahjong && !WastesRedFive(view, action)) {
+                claims.push_back({action, RateClaim(view, action, values, aim), ClaimRank(action.claim), claims.size()});
             }
         }
         eastl::sort(claims.begin(), claims.end(), [](const RankedClaim& a, const RankedClaim& b) {
@@ -424,7 +424,7 @@ namespace BECore::Mahjong {
         }
         MahjongRng baselineRng = rng;
         const HandAction baseline = ChooseTurnAction(view, baselineRng, WithoutSearch(profile));
-        Vector<HandAction> candidates = TurnCandidates(view, baseline, profile.searchCandidates);
+        Vector<HandAction> candidates = TurnCandidates(view, baseline, profile.searchCandidates, HandAim(view, profile));
         if (static_cast<int>(candidates.size()) < kSearchMinCandidates) {
             return std::nullopt;
         }
@@ -438,7 +438,7 @@ namespace BECore::Mahjong {
         }
         MahjongRng baselineRng = rng;
         const HandAction baseline = ChooseClaimAction(view, baselineRng, WithoutSearch(profile));
-        Vector<HandAction> candidates = ClaimCandidates(view, baseline, profile.searchCandidates);
+        Vector<HandAction> candidates = ClaimCandidates(view, baseline, profile.searchCandidates, HandAim(view, profile));
         if (static_cast<int>(candidates.size()) < kSearchMinCandidates) {
             return std::nullopt;
         }

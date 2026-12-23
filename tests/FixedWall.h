@@ -24,11 +24,14 @@
  */
 namespace BECore::Mahjong::Tests {
 
-    /// What a fixed wall holds, as texts: the members of `FixedDeal` (`hands[seat]`, `live`, `loose`, `liveAfterDeal`) in notation.
+    /// What a fixed wall holds, as texts: the members of `FixedDeal` (`hands[seat]`, `live`, `loose`, `dora`, `ura`, `liveAfterDeal`) in
+    /// notation.
     struct FixedWallSpec {
         Array<String, kSeatCount> hands;
         String live;
         String loose;
+        String dora;
+        String ura;
         Optional<int> liveAfterDeal;
     };
 
@@ -54,6 +57,8 @@ namespace BECore::Mahjong::Tests {
         }
         deal.live = FixedWallDetail::Parse(spec.live, "live");
         deal.loose = FixedWallDetail::Parse(spec.loose, "loose");
+        deal.dora = FixedWallDetail::Parse(spec.dora, "dora");
+        deal.ura = FixedWallDetail::Parse(spec.ura, "ura");
         deal.east = east;
         deal.liveAfterDeal = spec.liveAfterDeal;
         return deal;
@@ -151,8 +156,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     /// The wall of `spec` (`BuildFixedWall`); each problem fails the test.
-    inline Wall MakeFixedWall(const FixedWallSpec& spec, bool flowers, Seat east = 0) {
-        FixedWallBuild build = BuildFixedWall(MakeFixedDeal(spec, east), flowers);
+    inline Wall MakeFixedWall(const FixedWallSpec& spec, bool flowers, Seat east = 0, WallShape shape = {}, bool redFives = false) {
+        FixedWallBuild build = BuildFixedWall(MakeFixedDeal(spec, east), flowers, shape, redFives);
         for (const FixedDealProblem& problem : build.problems) {
             if (problem.member.empty()) {
                 ADD_FAILURE() << "FixedWallSpec: " << ToStd(problem.what);

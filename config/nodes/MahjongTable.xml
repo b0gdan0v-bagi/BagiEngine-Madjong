@@ -232,6 +232,42 @@
             <component type="GridZoneComponent" columns="1" />
           </components>
         </node>
+        <!-- The dora indicators, and over the wall ring the riichi sticks: after the walls, so that a stick lies on its stacks -->
+        <node name="Indicators">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="StickBottom">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="StickRight">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="StickTop">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="StickLeft">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
         <!-- The melds and bonus rows come before the hand: the board draws zone by zone, and a raised tile rises over the bonus row -->
         <node name="MeldBottom0">
           <components>

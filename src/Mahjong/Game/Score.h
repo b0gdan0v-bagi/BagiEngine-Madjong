@@ -6,14 +6,17 @@
 #include <Mahjong/Game/RuleSet.h>
 #include <Mahjong/Game/Seats.h>
 #include <Mahjong/Game/Tile.h>
+#include <Mahjong/Game/Wall.h>
 
 namespace BECore::Mahjong {
 
     /// What a line of a score is about: a name only, what the line is worth and where it stands is the score table's (its row order, not
-    /// the order here, is the priority of the limit hands). A test tells a winner's line by the order: `Win`, `WinTileFromWall`,
+    /// the order here, is the priority of the limit hands). Only the dora kinds mean something to the scorer: their doubles are no
+    /// yaku (`ScoreTotalFacts::dora`). A test tells a winner's line by the order: `Win`, `WinTileFromWall`,
     /// `OnlyWinningTile` and everything from `OnlyPungs` on. A kind is appended at the end (the lines are written and read by name, and
     /// `RulesText` walks the ranges `OnlyPungs`..`CallingFirstHand` and `ConcealedPungsOneSuit`..`LooseTileFiveDots`); the kinds
-    /// after `LooseTileFiveDots` are the rows of a preset with fan, in the winner's groups or among the limit hands as its table puts them.
+    /// after `LooseTileFiveDots` are the rows of presets with tables of their own, in the winner's groups or among the limit hands as
+    /// each table puts them.
     CORE_ENUM(ScoreKind, uint8_t,
               // points
               Win,              // the winner
@@ -37,7 +40,12 @@ namespace BECore::Mahjong {
               ConcealedPungsOneSuit, HonoursOnly, TerminalsOnly, AllGreen, SevenPairsHonours, SevenPairsOneSuit, BigThreeDragons, BigFourWinds, FourKongs, ThirteenOrphans, LastTileOneDot,
               LooseTileFiveDots,
               // kinds of the preset `hong-kong`, appended so no range above moves
-              CommonHand, MixedOrphans, NineGates, FourConcealedPungs, FlowerSet, NoBonus)
+              CommonHand, MixedOrphans, NineGates, FourConcealedPungs, FlowerSet, NoBonus,
+              // kinds of riichi: fu, then yaku, dora and limit hands
+              ClosedRon, WaitFu, OpenNoFu, Riichi, DoubleRiichi, Ippatsu, ConcealedSelfDraw, Pinfu, AllSimples, TwinChows, DoubleTwinChows, LastDiscard, SevenPairs, ThreeSuitChows, ThreeSuitPungs,
+              FullStraight, OutsideHand, TerminalOutsideHand, ThreeConcealedPungs, ThreeKongs, Dora, UraDora, HeavenlyHand, EarthlyHand,
+              // the red fives a hand holds: a dora line, appended so that no kind above moves
+              RedDora)
 
     /// What a seat's hand is scored from. Scoring is a pure function of this, so a test builds a hand from notation, no `HandModel`.
     struct ScoreInput {
@@ -54,6 +62,14 @@ namespace BECore::Mahjong {
         HandResult result;
         /// Copies of the winning kind lying open on the table (discards and open sets), not counting the winning tile itself.
         int visibleWinningTileCopies = 0;
+        /// Each points at the next tile, its dora. Whether the seat may count the hidden ones (`uraIndicators`) is a row's question.
+        DoraIndicators doraIndicators;
+        DoraIndicators uraIndicators;
+        /// Read only when `won`: what the play before the win says of it, as the facts of these names (`ScoreHandFacts`).
+        bool ippatsu = false;
+        bool doubleCalling = false;
+        bool firstTurn = false;
+        bool lastDiscard = false;
     };
 
     /// One line of a score. `tile` is the set, pair or bonus tile the line is about, invalid for a line that is about the whole hand.
@@ -77,7 +93,8 @@ namespace BECore::Mahjong {
         /// What the table's totals make of the points and doubles, under the classic `points` x 2^`doubles` saturating at the largest
         /// `int`; never negative. A limit hand: its `score`.
         int raw = 0;
-        /// The limit hand the winner holds, if any (its single line is in `lines`).
+        /// The limit hand the winner holds, if any: its line is in `lines`, followed by those of the further ones a stacking table
+        /// adds.
         Optional<ScoreKind> limitHand;
         /// What the seat is paid by: a multiple of the rounding of the rules in `0..LimitCap`.
         int score = 0;
@@ -131,17 +148,24 @@ namespace BECore::Mahjong {
         int score = 0;
     };
 
+    /// Whether the doubles of a line of this kind are dora: no yaku, so `TotalsOf` is told of them apart.
+    [[nodiscard]] constexpr bool IsDoraLine(ScoreKind kind) noexcept {
+        return kind == ScoreKind::Dora || kind == ScoreKind::UraDora || kind == ScoreKind::RedDora;
+    }
+
     /// The totals of `rules`' score table for these points and doubles under the setting `limit`, clamped as `ScoreBreakdown` says;
     /// zeros for rules with no table, `cap` and `score` 0 under a rounding that is not positive. A limit hand is not scored this way.
-    [[nodiscard]] ScoreTotals TotalsOf(int points, int doubles, int limit, const RuleSet& rules) noexcept;
+    /// `dora` is how many of the `doubles` the dora lines gave.
+    [[nodiscard]] ScoreTotals TotalsOf(int points, int doubles, int limit, const RuleSet& rules, int dora = 0) noexcept;
 
     /**
      * @brief The score of one seat by the score table of `input.rules` (`ScoreTableOf`).
      *
-     * A winner for whom a limit row of the table holds (the first one does) scores that row's number with its one line, and no reading
-     * is scored. Otherwise every reading of the hand (`ScoreReading.h`) is scored and the best one (the largest `raw`; a tie keeps the
-     * first) is returned with all its lines. A seat that does not win has no lines of the winner's groups; a line worth no points and
-     * no doubles is not written. Rules with no table give no line and a score of 0.
+     * A winner for whom a limit row of the table holds scores the first such row's number with its one line, or under
+     * `ScoreRuleTable::limitsStack` the numbers of all that hold added up, a line each, and no reading is scored. Otherwise every
+     * reading of the hand (`ScoreReading.h`) is scored and the best one (the largest `raw`; a tie keeps the first) is returned with
+     * all its lines. A seat that does not win has no lines of the winner's groups; a line worth no points and no doubles is not
+     * written. Rules with no table give no line and a score of 0.
      * See `Game/CLAUDE.md` ("Scoring" and "Scoring readings decided by the owner").
      */
     [[nodiscard]] ScoreBreakdown ScoreSeat(const ScoreInput& input);

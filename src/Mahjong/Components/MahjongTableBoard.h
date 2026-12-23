@@ -26,7 +26,7 @@ namespace BECore::Mahjong {
 
     /**
      * @brief The table's tiles on the item board below the node `Table`: the zones follow the slots of the table's layout, the view is
-     * `WriteTableBoardView`'s
+     * `WriteTableBoardView`'s. The riichi sticks are no slots: their zones lie where `PanelRiichiStick` says
      *
      * Not to be called while the scene draws, but for `Shows()`, `Found()` and `HasTiles()`, which change nothing.
      */
@@ -81,8 +81,8 @@ namespace BECore::Mahjong {
             [[nodiscard]] bool operator==(const Block&) const = default;
         };
 
-        /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, its strip, the wall ring and the grids by
-        /// screen position (`others`: by the position less one, as the viewer's hand is a row)
+        /// Where the zones lie for a layout: the first slot of the viewer's hand, the step to the next, its strip, the wall ring, the grid of the
+        /// indicators and the grids by screen position (`others`: by the position less one, as the viewer's hand is a row)
         struct Geometry {
             Rect first;
             float pitch = 0.0f;
@@ -90,6 +90,8 @@ namespace BECore::Mahjong {
             Array<Block, kSeatCount> piles{};
             Array<Array<Block, kMaxMelds>, kSeatCount> melds{};
             Array<Block, kSeatCount> bonus{};
+            Array<Block, kSeatCount> sticks{};  // where the riichi stick of a position lies, shown or not
+            Block indicators;
             Rect wall;
             Rect strip;  // `HandStripOf`
 
@@ -147,6 +149,8 @@ namespace BECore::Mahjong {
         Array<Zone<GridZoneComponent>, kSeatCount> _piles;           // by screen position, as the melds and bonus rows
         Array<Array<Zone<GridZoneComponent>, kMaxMelds>, kSeatCount> _melds;
         Array<Zone<GridZoneComponent>, kSeatCount> _bonus;
+        Array<Zone<GridZoneComponent>, kSeatCount> _sticks;
+        Zone<GridZoneComponent> _indicators;
         Zone<RowZoneComponent> _wallTop;
         Zone<RowZoneComponent> _wallBottom;
         Zone<GridZoneComponent> _wallRight;

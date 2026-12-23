@@ -924,6 +924,30 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(screens.Options().rules.Empty()) << "a picked classic is a pick too";
     }
 
+    TEST(MahjongOnlineScreens, ARiichiRoomOfTheHostFormIsListedWithItsOwnHands) {
+        MahjongHubWorld world;
+        Person host(world);
+        Person guest(world);
+        host.screens.SetDefaultRules("riichi");
+        EXPECT_EQ(host.screens.Options().rules, "riichi"_intern) << "what Setup shows";
+        host.screens.Open(host.Client());
+        ASSERT_TRUE(host.screens.ShowHost());
+        ASSERT_TRUE(host.screens.SetRules("hong-kong"));
+        ASSERT_TRUE(host.screens.SetRules("riichi"));
+        ASSERT_TRUE(host.screens.SetHands(kShortMatchHands));
+        ASSERT_TRUE(host.screens.SetPublic(true));
+        host.Fill(OnlineField::Name, "Ann");
+        ASSERT_TRUE(host.screens.Create(host.Client(), kUrl));
+        const People both = {&host, &guest};
+        ASSERT_TRUE(RunUntil(world, both, [&] { return InStage(host, OnlineStage::Lobby); }));
+        EXPECT_EQ(host.Client().Lobby().rules, "riichi");
+        ASSERT_TRUE(ListRooms(world, guest, both));
+        ASSERT_EQ(guest.screens.RoomsOnPage(), 1);
+        const OnlineListedRoom& room = guest.Client().Rooms().rooms[guest.screens.RoomIndex(0)];
+        EXPECT_EQ(room.hands, Optional<int>(4));
+        EXPECT_EQ(room.rules, "riichi");
+    }
+
     TEST(MahjongOnlineScreens, CreateSendsTheRulesOfTheForm) {
         MahjongHubWorld world;
         Person host(world);

@@ -23,7 +23,7 @@ namespace BECore::Mahjong {
     /// What one page may hold; the scene file has exactly that many elements (`MahjongRulesTest` compares).
     inline constexpr int kRulesMaxLines = 6;
     inline constexpr int kRulesMaxItems = 12;
-    inline constexpr int kRulesMaxTileRows = 2;
+    inline constexpr int kRulesMaxTileRows = 3;
     /// A whole winning hand, the longest row a page shows.
     inline constexpr int kRulesMaxRowTiles = kWinningHandTiles;
     /// The longest line of prose in code points, after the numbers and the words of the buttons are put in (two rows of text on the plate).
@@ -63,8 +63,8 @@ namespace BECore::Mahjong {
         Vector<Vector<Tile>> tileRows;
     };
 
-    /// How many pages the rules have.
-    [[nodiscard]] int RulesPageCount() noexcept;
+    /// How many pages the rules of a match with `settings` have: a table in han (`ScoreUnit::Han`) has pages of its own.
+    [[nodiscard]] int RulesPageCount(const MahjongSettings& settings) noexcept;
 
     /// The page `page` (0-based) of the rules of a match with `settings`; an index out of range gives an empty page.
     [[nodiscard]] RulesPage FormatRulesPage(const UIStrings& strings, const MahjongSettings& settings, int page);
@@ -72,8 +72,9 @@ namespace BECore::Mahjong {
     /// Whether the pages of `a` and of `b` are the same: they agree in every setting a page reads. Allocates nothing.
     [[nodiscard]] bool GiveSameRulesPages(const MahjongSettings& a, const MahjongSettings& b) noexcept;
 
-    /// "Page 3 of 13" (key `rules.pager`, `{n}` is `page + 1`, `{total}` the number of pages); the page is clamped into the range.
-    [[nodiscard]] String RulesPagerText(const UIStrings& strings, int page);
+    /// "Page 3 of 13" (key `rules.pager`, `{n}` is `page + 1`, `{total}` the number of pages of `settings`); the page is clamped into
+    /// the range.
+    [[nodiscard]] String RulesPagerText(const UIStrings& strings, const MahjongSettings& settings, int page);
 
     /// The height in view units that a page needs inside the plate; above `kRulesInnerHeight` it does not fit. Language-free: it counts
     /// the elements, not the rows of text a line needs.

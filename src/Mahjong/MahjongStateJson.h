@@ -48,6 +48,9 @@ namespace BECore::Mahjong {
     inline constexpr NamedValue<Phase> kTurnPhaseNames[] = {{"discard", Phase::Discard}, {"claim", Phase::Claim}, {"rob_kong", Phase::RobKong}, {"finished", Phase::Finished}};
     inline constexpr NamedValue<MeldKind> kMeldKindNames[] = {{"chow", MeldKind::Chow}, {"pung", MeldKind::Pung}, {"kong", MeldKind::Kong}};
     inline constexpr NamedValue<ResultKind> kResultKindNames[] = {{"win", ResultKind::Win}, {"drawn", ResultKind::Drawn}};
+    inline constexpr NamedValue<DrawnKind> kDrawnKindNames[] = {{"exhaustive", DrawnKind::Exhaustive}, {"nine_terminals", DrawnKind::NineTerminals},
+                                                                {"four_winds", DrawnKind::FourWinds},  {"four_declarations", DrawnKind::FourDeclarations},
+                                                                {"four_kongs", DrawnKind::FourKongs},  {"three_wins", DrawnKind::ThreeWins}};
     inline constexpr NamedValue<WinSource> kWinSourceNames[] = {{"discard", WinSource::Discard}, {"self_draw", WinSource::SelfDraw}, {"robbed_kong", WinSource::RobbedKong}};
     /// Who plays a seat, as the state of the control API writes it and the editor's cheats read it.
     inline constexpr NamedValue<SeatKind> kSeatKindNames[] = {{"person", SeatKind::Person}, {"computer", SeatKind::Computer}};
@@ -87,7 +90,9 @@ namespace BECore::Mahjong {
     /// The open melds of a seat as the state lists them.
     void WriteMelds(JsonWriter& writer, const Vector<Meld>& melds);
 
-    /// What a finished hand came to, all four hands open: the `result` of the state.
+    /// What a finished hand came to, all four hands open: the `result` of the state. The keys of a rule are there only under it, so
+    /// other rules keep their bytes: `alsoWon`, `draw`, `nagashi`, `stakesLeft`, `waiting`; `voidedStake` and `uraIndicators` only
+    /// when there is one to name.
     void WriteResult(JsonWriter& writer, const HandModel& hand);
 
     /// The settlement `next_hand` answers: the outcome and the money, not the breakdowns (they are in `result`).
@@ -98,7 +103,9 @@ namespace BECore::Mahjong {
     void WriteSeat(JsonWriter& writer, const StateJsonContext& context, const TableView& view, Seat seat);
 
     /// The whole state object from `view`; `kind`, `level`, `levels`, `theme` and the online part only when the context has them,
-    /// `result` when `context.phase` is not `Playing`.
+    /// `result` when `context.phase` is not `Playing`, and `doraIndicators`, `furiten`, `honba`, `tableStakes` and `shownKongs` of a
+    /// seat only under rules that have them, so that the bytes of other rules stay. `furiten` is the viewing seat's alone, while the
+    /// hand is played: whether another seat is in it is never told.
     void WriteTableState(JsonWriter& writer, const StateJsonContext& context, const TableView& view);
 
 }  // namespace BECore::Mahjong

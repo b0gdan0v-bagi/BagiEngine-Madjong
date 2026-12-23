@@ -16,7 +16,7 @@ namespace BECore::Mahjong::Arena {
                 if (other == seat || !opponent.callingDeclared) {
                     continue;
                 }
-                for (const Tile tile : WinningTiles(opponent)) {
+                for (const Tile tile : WinningTiles(opponent, hand.GetSettings().rules.sevenPairsAnySuits)) {
                     wins[tile.Id()] = 1;
                 }
             }
@@ -42,15 +42,21 @@ namespace BECore::Mahjong::Arena {
             int keepShanten = options.front().shanten;
             if (normal.kind == ActionKind::Discard) {
                 for (const DiscardOption& option : options) {
-                    if (option.tile == normal.tile) {
+                    if (SameKind(option.tile, normal.tile)) {
                         keepShanten = option.shanten;
                     }
                 }
             }
             for (const DiscardOption& option : options) {
-                const HandAction safe = HandAction::MakeDiscard(option.tile, normal.declareCalling);
-                if (option.shanten == keepShanten && wins[option.tile.Id()] == 0 && eastl::find(view.legal.begin(), view.legal.end(), safe) != view.legal.end()) {
-                    return safe;
+                if (option.shanten != keepShanten || wins[option.tile.Id()] != 0) {
+                    continue;
+                }
+                // The listed face of the kind, the plain one first
+                const auto safe = eastl::find_if(view.legal.begin(), view.legal.end(), [&option, &normal](const HandAction& action) {
+                    return action.kind == ActionKind::Discard && action.declareCalling == normal.declareCalling && SameKind(action.tile, option.tile);
+                });
+                if (safe != view.legal.end()) {
+                    return *safe;
                 }
             }
             return normal;
@@ -64,13 +70,16 @@ namespace BECore::Mahjong::Arena {
             if (!wallOrderKnown) {
                 const size_t looseCount = world.loose.size();
                 const size_t liveCount = world.live.size();
+                // The open dora indicators head the dead wall and everybody sees them: they stay.
+                const size_t openCount = static_cast<size_t>(world.openIndicators);
                 Vector<Tile> wall = world.loose;
                 wall.insert(wall.end(), world.live.begin(), world.live.end());
-                wall.insert(wall.end(), world.dead.begin(), world.dead.end());
+                wall.insert(wall.end(), world.dead.begin() + openCount, world.dead.end());
                 rng.Shuffle(wall);
                 world.loose.assign(wall.begin(), wall.begin() + looseCount);
                 world.live.assign(wall.begin() + looseCount, wall.begin() + looseCount + liveCount);
-                world.dead.assign(wall.begin() + looseCount + liveCount, wall.end());
+                world.dead.resize(openCount);
+                world.dead.insert(world.dead.end(), wall.begin() + looseCount + liveCount, wall.end());
             }
             std::expected<HandModel, String> restored = HandModel::Restore(eastl::move(world));
             if (!restored.has_value()) {

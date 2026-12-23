@@ -177,7 +177,7 @@ namespace BECore::Mahjong {
 
             [[nodiscard]] const ArenaVector<Tile>& WinningOf(const TileCounts& counts, HandFacts& facts) {
                 if (!facts.winning.has_value()) {
-                    const Vector<Tile> winning = WinningTiles(counts, _meldCount, _meldTiles);
+                    const Vector<Tile> winning = WinningTiles(counts, _meldCount, _meldTiles, _view.rules.sevenPairsAnySuits);
                     facts.winning.emplace(winning.begin(), winning.end());
                 }
                 return *facts.winning;
@@ -628,7 +628,7 @@ namespace BECore::Mahjong {
             ranked.push_back({{HandAction::MakePass(), MakeDiscardValue(Tile{}, evaluator.Start(CountTiles(view.own.concealed)))}, 0});
         }
         for (const HandAction& action : view.legal) {
-            if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong) {
+            if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong || WastesRedFive(view, action)) {
                 continue;
             }
             const TableView after = ViewAfterClaim(view, action);

@@ -124,6 +124,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_STREQ(TileName(En(), T("F1")).c_str(), "Flower 1");
         EXPECT_STREQ(TileName(En(), T("T4")).c_str(), "Season 4");
         EXPECT_STREQ(TileName(En(), Tile{}).c_str(), "No tile");
+        EXPECT_STREQ(TileName(En(), T("0p")).c_str(), "Red 5 Dots");
     }
 
     TEST(ScoreTextTest, ALineReadsAsItsNameItsTileAndItsValue) {
@@ -199,6 +200,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_STREQ(TileName(Ru(), T("F1")).c_str(), "Цветок 1");
         EXPECT_STREQ(TileName(Ru(), T("T4")).c_str(), "Сезон 4");
         EXPECT_STREQ(TileName(Ru(), Tile{}).c_str(), "Нет кости");
+        EXPECT_STREQ(TileName(Ru(), T("0m")).c_str(), "Знаки 5 (красная)");
 
         EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::Win, "", 20, 0), false).c_str(), "Победа: 20");
         EXPECT_STREQ(ScoreLineText(Ru(), MakeLine(ScoreKind::Pung, "5p", 8, 0), false).c_str(), "Пун (Круги 5): 8");
@@ -552,6 +554,22 @@ namespace BECore::Mahjong::Tests {
 
         hand.melds.push_back(OpenKong(T("9m")));  // not a hand a game can reach: never more than the most the plate holds
         EXPECT_EQ(FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers, &hand).winningTiles.size(), static_cast<size_t>(kMaxWinningTiles));
+    }
+
+    TEST(ScoreTextTest, TheWinningTilesOfASetShowItsRedFive) {
+        HandSettlement settlement = MadeUpWin({MakeLine(ScoreKind::Win, "", 20, 0)});
+        HandResult result;
+        result.kind = ResultKind::Win;
+        result.winner = kSeat2;
+        result.winningTile = T("5p");
+        PlayerHand hand;
+        hand.melds = {OpenChow(T("3s"))};
+        hand.melds.front().red = true;
+        hand.concealed = {T("5p")};
+
+        const ScoreTable table = FormatScoreTable(En(), settlement, result, TotalsAfter(settlement), kAllComputers, &hand);
+
+        EXPECT_EQ(table.winningTiles, (Vector<Tile>{T("3s"), T("4s"), T("0s"), T("5p")}));
     }
 
     TEST(ScoreTextTest, WithoutTheHandTheWinningTileIsAlone) {
