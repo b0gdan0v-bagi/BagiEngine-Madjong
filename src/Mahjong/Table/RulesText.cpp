@@ -5,10 +5,12 @@
 #include <Mahjong/Game/Match.h>
 #include <Mahjong/Game/RuleQuestions.h>
 #include <Mahjong/Game/Score.h>
+#include <Mahjong/Game/ScoreReading.h>
 #include <Mahjong/Game/TileSet.h>
 #include <Mahjong/Game/Wall.h>
 #include <Mahjong/Table/ActionButtons.h>
 #include <Mahjong/Table/RulePresetWords.h>
+#include <Mahjong/Table/RulesTextHan.h>
 #include <Mahjong/Table/ScoreText.h>
 
 namespace BECore::Mahjong {
@@ -20,6 +22,13 @@ namespace BECore::Mahjong {
 
         // No setting changes this rule: if the code does, the build fails here, then the words of the page are the fix.
         static_assert(kEastRepeatCountsAsHand, "the page of the match says that an East repeat counts as a hand");
+
+        /// A row of tiles from the notation of `Tile.h`.
+        Vector<Tile> Row(StringView notation) {
+            const auto tiles = ParseTiles(notation);
+            ASSERT(tiles.has_value(), "RulesText: an example row is not in the notation of Tile.h");
+            return tiles.value_or(Vector<Tile>{});
+        }
 
         /// What the page texts put in (`{dealt}`, `{winPoints}`, `{pung}`, ...), from the settings of the match, the named constants and
         /// the string table, so no text holds a number of its own. Not copyable: the views of `_args` point into `_values`.
@@ -89,6 +98,29 @@ namespace BECore::Mahjong {
                     Number("halfHands", rules.handsPerMatch / 2);
                     Add("bigDragons", ScoreKindName(strings, ScoreKind::BigThreeDragons));
                     Add("bigWinds", ScoreKindName(strings, ScoreKind::BigFourWinds));
+                    Add("pinfu", ScoreKindName(strings, ScoreKind::Pinfu));
+                    Number("fuStep", kFuStep);
+                    // The dragons in the order the dora goes round them, from the white one
+                    const Tile white = Row("Wd").front();
+                    Add("dragon1", TileName(strings, white));
+                    Add("dragon2", TileName(strings, DoraOf(white)));
+                    Add("dragon3", TileName(strings, DoraOf(DoraOf(white))));
+                    if (const Vector<LimitTier> tiers = LimitTiersOf(rules, settings.limit); !tiers.empty()) {
+                        const LimitTier& first = tiers.front();
+                        // The fewest fu with which the hands one and two han short of the first limit have it too
+                        const auto leastFu = [&](int han) {
+                            int fu = rules.points.win;
+                            while (fu < kMaxRulePoints && TotalsOf(fu, han, settings.limit, rules).score < first.base) {
+                                fu += kFuStep;
+                            }
+                            return fu;
+                        };
+                        Add("mangan", LimitTierName(strings, 0));
+                        Number("lowHan", first.han - 1);
+                        Number("lowFu", leastFu(first.han - 1));
+                        Number("lowerHan", first.han - 2);
+                        Number("lowerFu", leastFu(first.han - 2));
+                    }
                 }
                 Add("east", WindName(strings, Wind::East));
                 Add("south", WindName(strings, Wind::South));
@@ -140,13 +172,6 @@ namespace BECore::Mahjong {
         };
 
         using TileRows = Vector<Vector<Tile>>;
-
-        /// A row of tiles from the notation of `Tile.h`.
-        Vector<Tile> Row(StringView notation) {
-            const auto tiles = ParseTiles(notation);
-            ASSERT(tiles.has_value(), "RulesText: an example row is not in the notation of Tile.h");
-            return tiles.value_or(Vector<Tile>{});
-        }
 
         /// Page 1: one suit in rank order, then the honours.
         TileRows TileRowsOfTiles(const MahjongSettings&) {
@@ -499,13 +524,14 @@ namespace BECore::Mahjong {
             return line;
         }
 
-        /// One page: the key of its title, the keys of its lines (a null one ends the list) and the builders of its items and examples
-        /// (null for none).
+        /// One page: the key of its title, the keys of its lines (a null one ends the list), the builders of its items and examples and
+        /// that of the lines a list makes, which stand after those of the keys (null for none).
         struct PageSpec {
             const char* title;
             Array<const char*, kRulesMaxLines> lines;
             Items (*items)(const UIStrings&, const MahjongSettings&);
             TileRows (*tileRows)(const MahjongSettings&);
+            Items (*listLines)(const UIStrings&, const MahjongSettings&) = nullptr;
         };
 
         // The keys are literals on purpose: the test of the strings finds them in the sources and holds every key of the file to a user.
@@ -561,6 +587,14 @@ namespace BECore::Mahjong {
              {"rules.han.draws.line1", "rules.han.draws.nine", "rules.han.draws.winds", "rules.han.draws.declared", "rules.han.draws.kongs", "rules.han.draws.three"},
              nullptr,
              nullptr},
+            {"rules.han.yaku.title", {"rules.han.yaku.line1", "rules.han.yaku.line2", "rules.han.yaku.line3", nullptr, nullptr, nullptr}, nullptr, nullptr, &HanYakuLines<1, 1>},
+            {"rules.han.yaku.more", {"rules.han.yaku.order", nullptr, nullptr, nullptr, nullptr, nullptr}, nullptr, nullptr, &HanYakuLines<2, 2>},
+            {"rules.han.yaku.more", {"rules.han.yaku.rest", nullptr, nullptr, nullptr, nullptr, nullptr}, nullptr, nullptr, &HanYakuLines<3, kMaxRuleDoubles>},
+            {"rules.han.dora.title", {"rules.han.dora.line1", "rules.han.dora.line2", "rules.han.dora.line3", "rules.han.dora.line4", nullptr, nullptr}, nullptr, nullptr},
+            {"rules.han.yakuman.title", {"rules.han.yakuman.line1", "rules.han.yakuman.line2", nullptr, nullptr, nullptr, nullptr}, nullptr, nullptr, &HanYakumanLines},
+            {"rules.han.fu.title", {"rules.han.fu.line1", "rules.han.fu.line2", "rules.han.fu.line3", nullptr, nullptr, nullptr}, &HanFuItems, nullptr},
+            {"rules.han.setFu.title", {"rules.han.setFu.line1", "rules.han.setFu.line2", nullptr, nullptr, nullptr, nullptr}, &HanSetFuItems, nullptr},
+            {"rules.han.limits.title", {"rules.han.limits.line1", nullptr, nullptr, nullptr, nullptr, nullptr}, nullptr, nullptr, &HanLimitLines},
             {"rules.payments.title", {"rules.han.pay.winner", "rules.han.pay.share", "rules.han.pay.honba", "rules.han.pay.bets", "rules.han.pay.several", "rules.han.pay.pao"}, nullptr, nullptr},
             {"rules.match.title", {"rules.han.match.start", "rules.han.match.round", "rules.han.match.repeat", "rules.han.match.honba", nullptr, nullptr}, nullptr, nullptr},
             {"rules.han.ends.title", {"rules.han.ends.target", "rules.han.ends.dealerFirst", "rules.han.ends.bankrupt", "rules.han.ends.places", "rules.match.preset", nullptr}, nullptr, nullptr},
@@ -593,6 +627,11 @@ namespace BECore::Mahjong {
         for (const char* line : spec.lines) {
             if (const char* key = line != nullptr ? KeyUnder(line, settings) : nullptr; key != nullptr) {
                 out.lines.push_back(args.Text(key));
+            }
+        }
+        if (spec.listLines != nullptr) {
+            for (String& line : spec.listLines(strings, settings)) {
+                out.lines.push_back(eastl::move(line));
             }
         }
         if (spec.items != nullptr) {

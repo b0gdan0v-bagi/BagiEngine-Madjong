@@ -85,6 +85,38 @@ namespace BECore::Mahjong {
     /// when), a limit row's `score` read the same way under the setting `limit`; a row worth nothing is left out. Allocates the result.
     [[nodiscard]] Vector<FanRow> FanRowsOf(const RuleSet& rules, int limit = kDefaultLimit);
 
+    /// A yaku of a table in han, as the rules pages list it.
+    struct YakuRow {
+        ScoreKind kind = ScoreKind::Win;
+        /// What its row counts with no claimed set
+        int closed = 0;
+        /// And with one. A row whose `when` alone asks for a closed hand reads as `closed` here
+        int open = 0;
+    };
+
+    /// For a table in han: every row worth han with no claimed set, the groups in their order and the rows in the table's. As in
+    /// `FanRowsOf` the `when` of a row is not asked; the dora rows count nothing without a hand, so they are no yaku. Allocates.
+    [[nodiscard]] Vector<YakuRow> YakuOf(const RuleSet& rules);
+
+    /// The limit rows a hand may score, in the table's order: those whose switch is on and those that have none. Allocates.
+    [[nodiscard]] Vector<ScoreKind> LimitRowsOf(const RuleSet& rules);
+
+    /// What the `points` of the first row of `kind` worth any come to with the default facts; 0 when the table has none.
+    [[nodiscard]] int LinePointsOf(const RuleSet& rules, ScoreKind kind) noexcept;
+
+    /// The step the totals of the shipped table in han round fu up to; seven pairs keep theirs.
+    inline constexpr int kFuStep = 10;
+
+    /// A limit of a table in han: from `han` han up to the next limit every hand has the base points `base`, whatever its fu.
+    struct LimitTier {
+        int han = 0;
+        int base = 0;
+    };
+
+    /// For a table in han under the setting `limit`: its limits in rising order, from the first number of han whose base points no
+    /// longer depend on the fu. Allocates.
+    [[nodiscard]] Vector<LimitTier> LimitTiersOf(const RuleSet& rules, int limit);
+
     /// For a table in fan: the least fan whose points reach `play.minimumScore`; 0 where no win is asked to reach one (`AsksMinimum`).
     [[nodiscard]] int MinimumFanOf(const RuleSet& rules, int limit = kDefaultLimit) noexcept;
 

@@ -111,6 +111,11 @@ namespace BECore::Mahjong {
         return Tr(strings, "tile.season", {{"n", number}});
     }
 
+    String LimitTierName(const UIStrings& strings, size_t tier) {
+        static constexpr const char* kKeys[] = {"score.tier.mangan", "score.tier.haneman", "score.tier.baiman", "score.tier.sanbaiman", "score.tier.yakuman"};
+        return Tr(strings, kKeys[eastl::min(tier, std::size(kKeys) - 1)]);
+    }
+
     String ScoreKindName(const UIStrings& strings, ScoreKind kind) {
         return Tr(strings, Format("score.kind.{}", EnumUtils<ScoreKind>::ToString(kind)).c_str());
     }

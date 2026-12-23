@@ -35,6 +35,11 @@
         <string key="score.limit" text="Limit: {name}"/>
         <string key="score.fan" text="{name}: {fan} fan"/>
         <string key="score.han" text="{name}: {han} han"/>
+        <string key="score.tier.mangan" text="Mangan"/>
+        <string key="score.tier.haneman" text="Haneman"/>
+        <string key="score.tier.baiman" text="Baiman"/>
+        <string key="score.tier.sanbaiman" text="Sanbaiman"/>
+        <string key="score.tier.yakuman" text="Yakuman"/>
         <string key="score.kind.Win" text="Win"/>
         <string key="score.kind.WinTileFromWall" text="Tile from the wall"/>
         <string key="score.kind.OnlyWinningTile" text="Only winning tile"/>
@@ -401,6 +406,36 @@
         <string key="rules.han.ends.dealerFirst" text="On the last scheduled hand the match also ends if {east} is first with {target} or more and would deal again, except after an abortive draw."/>
         <string key="rules.han.ends.bankrupt" text="A score below zero ends the match at once."/>
         <string key="rules.han.ends.places" text="The most points win; equal scores rank by the order of the first deal. Riichi bets left at the end go to first place."/>
+        <string key="rules.han.yaku.title" text="Yaku"/>
+        <string key="rules.han.yaku.more" text="Yaku, continued"/>
+        <string key="rules.han.yaku.line1" text="A winning hand needs at least one yaku. Each is worth some han, and the han of all of them are added up."/>
+        <string key="rules.han.yaku.line2" text="A closed hand has claimed no set; a concealed kong keeps it closed. 'When open' is what a yaku is worth after a claim."/>
+        <string key="rules.han.yaku.line3" text="A dragon set and a wind set count for each pung or kong; one of both your wind and the round wind counts twice."/>
+        <string key="rules.han.yaku.order" text="A hand that reads both as sets and as seven pairs is scored as sets."/>
+        <string key="rules.han.yaku.rest" text="The yaku of the most han. Dora add han on top of the yaku: see the next page."/>
+        <string key="rules.han.yaku.same" text="{han} han: {names}."/>
+        <string key="rules.han.yaku.closedOnly" text="{han} han, closed only: {names}."/>
+        <string key="rules.han.yaku.openLess" text="{han} han, {open} when open: {names}."/>
+        <string key="rules.han.dora.title" text="Dora"/>
+        <string key="rules.han.dora.line1" text="Dora is no yaku: each adds a han, but a hand with nothing else cannot win. Red fives are dora too."/>
+        <string key="rules.han.dora.line2" text="The indicators are turned at the deal and at each kong. Ura dora, under them, count only for a winner who declared riichi."/>
+        <string key="rules.han.dora.line3" text="The dora follows the indicator: after a nine comes the one of its suit; the winds go {east}, {south}, {west}, {north}, {east}."/>
+        <string key="rules.han.dora.line4" text="The dragons go {dragon1}, {dragon2}, {dragon3}, {dragon1}."/>
+        <string key="rules.han.yakuman.title" text="Yakuman"/>
+        <string key="rules.han.yakuman.line1" text="A yakuman scores its own number: no yaku and no dora add to it, but different yakuman of one hand add up."/>
+        <string key="rules.han.yakuman.line2" text="A heavenly hand is East winning the dealt hand; an earthly one another seat winning its first draw before any claim or kong."/>
+        <string key="rules.han.yakuman.any" text="Open or closed: {names}."/>
+        <string key="rules.han.yakuman.closed" text="Closed hand only: {names}."/>
+        <string key="rules.han.fu.title" text="Fu"/>
+        <string key="rules.han.fu.line1" text="Fu count how a hand is built and won. Their sum is rounded up to the next {fuStep}; the fu of seven pairs stay as they are."/>
+        <string key="rules.han.fu.line2" text="A wait in the middle or on the edge of a chow, or on the pair, adds fu. A pair of both your wind and the round wind counts twice."/>
+        <string key="rules.han.fu.line3" text="A {pinfu} hand won on your own draw has no fu for the tile from the wall."/>
+        <string key="rules.han.setFu.title" text="Fu of sets"/>
+        <string key="rules.han.setFu.line1" text="A chow is worth nothing. A set finished by another seat's tile counts as open; one finished by your own draw counts as concealed."/>
+        <string key="rules.han.setFu.line2" text="A pung or kong of winds or dragons is worth as one of terminals. Some examples:"/>
+        <string key="rules.han.limits.title" text="Limits"/>
+        <string key="rules.han.limits.line1" text="From a {mangan} up only the han count. {lowHan} han from {lowFu} fu, or {lowerHan} han from {lowerFu} fu, make one too."/>
+        <string key="rules.han.limits.tier" text="{name}, {han} han: {ron} on a discard; own draw {other} from each and {eastPays} from {east}. {east} wins: {eastRon}, or {eastEach} each."/>
         <string key="rules.points.title" text="Points"/>
         <string key="rules.points.line1" text="The winner gets {winPoints} points for winning, {wallTilePoints} more for a tile drawn from the wall (a loose tile too) and {onlyTilePoints} more when only one kind of tile could complete the hand."/>
         <string key="rules.points.line2" text="A chow is worth nothing. A pung of simples laid open is worth {simplePung}; a pung of terminals, winds or dragons is worth x{honourFactor}, a concealed set x{concealedFactor}, a kong x{kongFactor}."/>
@@ -690,6 +725,11 @@
         <string key="score.limit" text="Лимит: {name}"/>
         <string key="score.fan" text="{name}: {fan} фан"/>
         <string key="score.han" text="{name}: {han} хан"/>
+        <string key="score.tier.mangan" text="Манган"/>
+        <string key="score.tier.haneman" text="Ханеман"/>
+        <string key="score.tier.baiman" text="Байман"/>
+        <string key="score.tier.sanbaiman" text="Санбайман"/>
+        <string key="score.tier.yakuman" text="Якуман"/>
         <string key="score.kind.Win" text="Победа"/>
         <string key="score.kind.WinTileFromWall" text="Кость из стены"/>
         <string key="score.kind.OnlyWinningTile" text="Ожидание на одну кость"/>
@@ -1056,6 +1096,36 @@
         <string key="rules.han.ends.dealerFirst" text="На последней раздаче по расписанию матч кончается и тогда, когда {east} первый с {target} очками и должен сдавать снова, кроме досрочной ничьей."/>
         <string key="rules.han.ends.bankrupt" text="Счёт меньше нуля сразу кончает матч."/>
         <string key="rules.han.ends.places" text="Побеждает набравший больше всех; при равенстве выше тот, кто раньше в порядке первой сдачи. Оставшиеся ставки достаются первому месту."/>
+        <string key="rules.han.yaku.title" text="Яку"/>
+        <string key="rules.han.yaku.more" text="Яку, продолжение"/>
+        <string key="rules.han.yaku.line1" text="Выигрышной руке нужен хотя бы один яку. Каждый стоит несколько хан, и все они складываются."/>
+        <string key="rules.han.yaku.line2" text="Закрытая рука не брала наборов; тайный конг оставляет её закрытой. «Открытая» это цена яку после взятия."/>
+        <string key="rules.han.yaku.line3" text="Драконы и ветры считаются за каждый пун или конг; набор своего ветра, равного ветру раунда, считается дважды."/>
+        <string key="rules.han.yaku.order" text="Рука, которая читается и наборами, и семью парами, считается по наборам."/>
+        <string key="rules.han.yaku.rest" text="Яку с наибольшим числом хан. Дора добавляет хан поверх яку: о ней на следующей странице."/>
+        <string key="rules.han.yaku.same" text="{han} хан: {names}."/>
+        <string key="rules.han.yaku.closedOnly" text="{han} хан, только закрытая: {names}."/>
+        <string key="rules.han.yaku.openLess" text="{han} хан, открытая {open}: {names}."/>
+        <string key="rules.han.dora.title" text="Дора"/>
+        <string key="rules.han.dora.line1" text="Дора не яку: каждая добавляет хан, но одной доры для победы мало. Красные пятёрки тоже дора."/>
+        <string key="rules.han.dora.line2" text="Индикаторы открываются при раздаче и с каждым конгом. Ура-дора, под ними, считается только победителю, объявившему риичи."/>
+        <string key="rules.han.dora.line3" text="Дора идёт следом за индикатором: после девятки единица той же масти; ветра по кругу: {east}, {south}, {west}, {north}, {east}."/>
+        <string key="rules.han.dora.line4" text="Драконы по кругу: {dragon1}, {dragon2}, {dragon3}, {dragon1}."/>
+        <string key="rules.han.yakuman.title" text="Якуман"/>
+        <string key="rules.han.yakuman.line1" text="Якуман считается сам по себе: ни яку, ни дора к нему не добавляются, но разные якуман одной руки складываются."/>
+        <string key="rules.han.yakuman.line2" text="Небесная рука: Восток выиграл на раздаче; земная: другое место выиграло на первой своей кости, до любых взятий и конгов."/>
+        <string key="rules.han.yakuman.any" text="Открытая или закрытая: {names}."/>
+        <string key="rules.han.yakuman.closed" text="Только закрытая: {names}."/>
+        <string key="rules.han.fu.title" text="Фу"/>
+        <string key="rules.han.fu.line1" text="Фу считают, как рука собрана и выиграна. Сумма округляется вверх до {fuStep}; фу семи пар не округляются."/>
+        <string key="rules.han.fu.line2" text="Ожидание середины или края чи, а также пары, добавляет фу. Пара своего ветра, равного ветру раунда, считается дважды."/>
+        <string key="rules.han.fu.line3" text="Рука {pinfu}, выигранная своей костью, не получает фу за кость из стены."/>
+        <string key="rules.han.setFu.title" text="Фу за наборы"/>
+        <string key="rules.han.setFu.line1" text="Чи не стоит ничего. Набор, завершённый чужой костью, считается открытым, а своим взятием из стены закрытым."/>
+        <string key="rules.han.setFu.line2" text="Пун или конг ветров или драконов стоит столько же, сколько крайних костей. Примеры:"/>
+        <string key="rules.han.limits.title" text="Лимиты"/>
+        <string key="rules.han.limits.line1" text="От руки {mangan} и выше решают только хан. Ею становятся и {lowHan} хан от {lowFu} фу или {lowerHan} хан от {lowerFu} фу."/>
+        <string key="rules.han.limits.tier" text="{name}, {han} хан: {ron} на сбросе; своей костью по {other} и {eastPays} за {east}. {east} выигрывает: {eastRon} или по {eastEach}."/>
         <string key="rules.points.title" text="Очки"/>
         <string key="rules.points.line1" text="Победитель получает: за победу {winPoints}, за кость из стены (запасная тоже) {wallTilePoints}, за ожидание на одну кость {onlyTilePoints}."/>
         <string key="rules.points.line2" text="Чи очков не даёт. Открытый пун из простых костей: {simplePung}; пун из крайних, ветров и драконов: x{honourFactor}; закрытый набор: x{concealedFactor}; конг: x{kongFactor}."/>

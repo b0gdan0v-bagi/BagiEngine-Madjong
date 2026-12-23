@@ -70,6 +70,9 @@ namespace BECore::Mahjong {
     /// "5 Dots", "East Wind", "Flower 1"; "No tile" for an invalid one. The words are the keys `tile.*`, `suit.*`, `wind.*`.
     [[nodiscard]] String TileName(const UIStrings& strings, Tile tile);
 
+    /// The name of the limit number `tier` of a table in han (`LimitTiersOf`: 0 is mangan); past the last one, yakuman.
+    [[nodiscard]] String LimitTierName(const UIStrings& strings, size_t tier);
+
     /// A readable name for every kind of line, the key `score.kind.<ScoreKind>`; never empty.
     [[nodiscard]] String ScoreKindName(const UIStrings& strings, ScoreKind kind);
 
