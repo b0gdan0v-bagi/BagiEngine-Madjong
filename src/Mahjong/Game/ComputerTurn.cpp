@@ -323,6 +323,24 @@ namespace BECore::Mahjong {
             return HandAction::MakeDiscard(best.tile);
         }
 
+        /// Whether discard `a` comes before `b` for a seat that gives the hand up, the tile id left out.
+        bool IsSaferDiscard(const DiscardOption& a, const DiscardOption& b) noexcept {
+            return a.danger != b.danger ? a.danger < b.danger : IsBetterDiscard(a, b);
+        }
+
+        /// The discard of a seat that gives the hand up.
+        Tile ChooseFoldDiscard(const TableView& view, MahjongRng& rng, const HandAim& aim) {
+            const Vector<DiscardOption> options = RateFoldDiscards(view, aim);
+            Vector<Tile> ties;
+            for (const DiscardOption& option : options) {
+                if (IsSaferDiscard(options.front(), option)) {
+                    break;
+                }
+                ties.push_back(option.tile);
+            }
+            return PickOne(ties, rng);
+        }
+
         /// Whether `tile` is a listed discard that leaves the hand waiting, undeclared.
         bool LeavesWaiting(const TableView& view, Tile tile, const LevelProfile& profile) {
             const Vector<WaitingDiscard> waiting = WaitingDiscards(view, false, false, profile.waitsReachMinimum, PlaysForYaku(view, profile));
@@ -361,6 +379,20 @@ namespace BECore::Mahjong {
             read.rating = nullptr;
         }
         return read;
+    }
+
+    bool GivesUpTheHand(const TableView& view, const LevelProfile& profile, const HandAim& aim, int distance) noexcept {
+        return aim.PlaysForYaku() && profile.foldShanten > 0 && distance >= profile.foldShanten && !view.own.callingDeclared && HasDeclaredOpponent(view);
+    }
+
+    Vector<DiscardOption> RateFoldDiscards(const TableView& view, const HandAim& aim) {
+        Vector<DiscardOption> options = RateDiscards(CountTiles(view.own.concealed), MeldCountOf(view), view, false, aim);
+        const DangerTable dangers = DiscardDangers(view);
+        for (DiscardOption& option : options) {
+            option.danger = static_cast<int>(dangers[option.tile.Id()]);
+        }
+        eastl::sort(options.begin(), options.end(), [](const DiscardOption& a, const DiscardOption& b) { return IsSaferDiscard(a, b) || (!IsSaferDiscard(b, a) && a.tile.Id() < b.tile.Id()); });
+        return options;
     }
 
     int UnseenCopies(const TableView& view, Tile tile) noexcept {
@@ -559,6 +591,11 @@ namespace BECore::Mahjong {
         }
         if (IsHandLocked(view)) {
             return DecideLockedTurn(view, aim);
+        }
+        // A wait on a yaku the routes do not aim at keeps the distance up, so it is looked for before the hand is given up.
+        if (aim.PlaysForYaku() && GivesUpTheHand(view, profile, aim, aim.Distance(CountTiles(view.own.concealed), MeldCountOf(view))) &&
+            WaitingDiscards(view, false, false, profile.waitsReachMinimum, true).empty()) {
+            return {HandAction::MakeDiscard(ChooseFoldDiscard(view, rng, aim)), TurnStep::Fold};
         }
         const int plan = ActiveHandPlan(view, profile);
         if (profile.searchWorlds > 0 && plan == kHandPlanSpeed) {

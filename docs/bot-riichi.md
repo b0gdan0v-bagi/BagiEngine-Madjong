@@ -39,6 +39,14 @@ A wait is judged as the discard leaves the hand (`WaitTerms`, `Game/WaitReach.h`
 - **The coach** never says a declaration was for nothing here.
 - **Dora and red fives** are kept as value tiles, among discards that rate the same otherwise.
 
+## Defence
+
+The reading of danger (`Game/DiscardDanger.h`) follows furiten under any profile, so the marks of the table read it too: a kind the declared seat has discarded is safe, and a two-sided way is dead when the seat discarded its other end.
+
+- **Fold** (`GivesUpTheHand`, `Game/ComputerTurn.h`): with an opponent declared, a seat that has not declared and is at least `foldShanten` from a ready hand gives the hand up. It discards the least dangerous tile (then the lower distance, the higher acceptance, the lower keep value), declares nothing, makes no kong and claims nothing but mahjong. A hand that waits, on a yaku the routes do not know too, is at no distance and pushes on. Nine terminals are still called first.
+- **Advice and coach:** the card says the computer defends; the coach agrees with any discard of the same danger grade that does not declare.
+- `foldShanten=0` never folds, the arena's comparator.
+
 ## Nine terminals
 
 Where the abort is listed, a seat with at most `kMaxAbortedOrphanKinds` different terminals and honours calls it (`TurnStep::Abort`, after the win); with more it plays on towards thirteen orphans.

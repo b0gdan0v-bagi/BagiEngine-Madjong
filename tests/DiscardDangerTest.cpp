@@ -216,6 +216,22 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(Grade(view, "4p"), Danger::High) << "another kind is not touched";
     }
 
+    TEST(DiscardDangerTest, UnderFuritenAnOwnDiscardIsSafeAndTheTwoSidedWaysToItAreDead) {
+        TableView view = DeclaredView();
+        view.rules.furiten = true;
+        view.seats[kDeclared].discardedKinds[T("1p").Id()] = 1;
+        view.seats[kDeclared].discardedKinds[T("5s").Id()] = 1;
+        view.seats[kDeclared].discardedKinds[T("7m").Id()] = 1;
+
+        EXPECT_EQ(Grade(view, "1p"), Danger::Safe);
+        EXPECT_EQ(Grade(view, "4p"), Danger::Medium) << "2p 3p would wait on the 1p too";
+        EXPECT_EQ(Grade(view, "2s"), Danger::Low) << "3s 4s would wait on the 5s too, 1s 3s would not";
+        EXPECT_EQ(Grade(view, "8s"), Danger::Low) << "6s 7s would wait on the 5s too, 7s 9s would not";
+        EXPECT_EQ(Grade(view, "3m"), Danger::High) << "7m is no other end of a wait on 3m";
+        EXPECT_EQ(Grade(view, "4m"), Danger::Medium) << "5m 6m would wait on the 7m too";
+        EXPECT_EQ(Grade(view, "6p"), Danger::High) << "another suit is not touched";
+    }
+
     TEST(DiscardDangerTest, ATileThatIsNotPlayableIsSafeAndTheTableAgreesWithDangerOf) {
         TableView view = DeclaredView();
         See(view, "5p", 2);

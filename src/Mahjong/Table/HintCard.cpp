@@ -236,9 +236,10 @@ namespace BECore::Mahjong {
                 case TurnStep::Declare:
                 case TurnStep::KeepWaiting:
                 case TurnStep::Discard:
+                case TurnStep::Fold:
                     break;
             }
-            const bool waiting = turn.step != TurnStep::Discard;
+            const bool waiting = turn.step == TurnStep::Declare || turn.step == TurnStep::KeepWaiting;
             CardRow best = RowOf(strings, CardRowKind::Best, turn.action, Tile{});
             RateOption(strings, best, now, turn.chosen, waiting);
             AddRow(card, eastl::move(best));
@@ -249,6 +250,12 @@ namespace BECore::Mahjong {
             }
             const String danger = turn.declaredOpponents > 0 ? DangerLine(strings, turn.chosen.danger) : String();
             const String tie = TieLine(strings, turn);
+            if (turn.step == TurnStep::Fold) {
+                footer.Add(Tr(strings, "hints.why.fold"));
+                footer.Add(danger);
+                footer.Add(tie);
+                return;
+            }
             // Before the tie line, but the first to go when the lines do not all fit.
             String minimum = waiting ? MinimumLine(strings, rules) : String();
             if (static_cast<size_t>(!danger.empty()) + static_cast<size_t>(!tie.empty()) + static_cast<size_t>(!minimum.empty()) > footer.Free()) {
@@ -299,13 +306,14 @@ namespace BECore::Mahjong {
                         }
                     }
                     break;
-                case ClaimStep::NoGain: {
+                case ClaimStep::NoGain:
+                case ClaimStep::Fold: {
                     // A pass keeps the hand as it is: its steps are the steps now, and nothing counts the tiles that help it
                     CardRow pass = RowOf(strings, CardRowKind::Best, claim.action, view.pendingTile);
                     pass.steps = StepsText(strings, now);
                     pass.trend = CardTrend::Same;
                     AddRow(card, eastl::move(pass));
-                    footer.Add(Tr(strings, "hints.why.pass.noGain"));
+                    footer.Add(Tr(strings, claim.step == ClaimStep::Fold ? "hints.why.pass.fold" : "hints.why.pass.noGain"));
                     break;
                 }
             }
@@ -367,6 +375,8 @@ namespace BECore::Mahjong {
         card.now = Tr(strings, "hints.card.now", {{"now", StepsText(strings, note.stepsBefore)}});
         if (EndsTheHand(note.advised)) {
             footer.Add(Tr(strings, "coach.complete"));
+        } else if (note.defends) {
+            footer.Add(Tr(strings, "coach.fold"));
         } else if (note.advised.kind == ActionKind::Pass) {
             footer.Add(Tr(strings, note.byPoints ? "hints.why.pass.points" : (note.handWaits ? "hints.why.pass.waiting" : "hints.why.pass.noGain")));
         } else if (note.byPoints) {

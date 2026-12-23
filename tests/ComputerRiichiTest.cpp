@@ -127,6 +127,23 @@ namespace BECore::Mahjong::Tests {
             return std::nullopt;
         }
 
+        /// Seat 1 has declared, and it has thrown `safe`, which it therefore cannot win on.
+        TableView AgainstADeclaration(TableView view, const char* safe) {
+            view.seats[kSeat1].callingDeclared = true;
+            view.seats[kSeat1].discardedKinds[T(safe).Id()] = 1;
+            ++view.visible[T(safe).Id()];
+            return view;
+        }
+
+        /// Far from a ready hand whatever it throws.
+        constexpr const char* kFarHand = "1p 4p 7p 2s 5s 8s 3m 6m 9m Ew Sw Ww 5p 2m";
+
+        LevelProfile NeverFolds() {
+            LevelProfile profile = kNormalProfile;
+            profile.foldShanten = 0;
+            return profile;
+        }
+
         constexpr const char* kSixPairs = "1p 1p 3p 3p 5s 5s 7s 7s 9m 9m Ew Ew Gd";
         constexpr const char* kFivePairs = "1p 1p 3p 3p 5s 5s 7s 7s 9m 9m Ew Gd Wd";
         constexpr const char* kThirteenKinds = "1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Wd Gd Rd";
@@ -500,6 +517,84 @@ namespace BECore::Mahjong::Tests {
             }
         }
         EXPECT_GT(declaredWins, static_cast<int>(kSeeds));
+    }
+
+    TEST(ComputerRiichiTest, AFarHandGivesWayToADeclarationWithTheSafestTile) {
+        const TableView view = AgainstADeclaration(RiichiTurn(kFarHand), "3m");
+
+        for (const ComputerLevel level : kAllLevels) {
+            EXPECT_EQ(ComputerPlayer(1, level).Choose(view), HandAction::MakeDiscard(T("3m"))) << LevelNumber(level);
+        }
+        MahjongRng rng(1);
+        EXPECT_EQ(DecideTurn(view, rng).step, TurnStep::Fold);
+        EXPECT_NE(DecideTurn(view, rng, NeverFolds()).step, TurnStep::Fold);
+        EXPECT_NE(Decided(view, NeverFolds()), HandAction::MakeDiscard(T("3m"))) << "efficiency keeps the three of characters";
+        EXPECT_NE(Decided(view, NoYakuPlay()), HandAction::MakeDiscard(T("3m")));
+    }
+
+    TEST(ComputerRiichiTest, AFarHandClaimsNothingAgainstADeclaration) {
+        const HandAction pung = HandAction::MakeClaim(ClaimKind::Pung);
+        const TableView quiet = Window("Rd Rd 1p 2p 4s 5s 8s 9s 3m 4m Sw Nw 7p", "Rd", pung);
+        const TableView view = AgainstADeclaration(quiet, "5s");
+        ASSERT_EQ(Decided(quiet), pung);
+
+        MahjongRng rng(1);
+        const ClaimDecision decision = DecideClaim(view, rng);
+
+        EXPECT_EQ(decision.action, HandAction::MakePass());
+        EXPECT_EQ(decision.step, ClaimStep::Fold);
+        EXPECT_EQ(Decided(view, NeverFolds()), pung);
+        const UIStrings& strings = ShippedWords();
+        const HintCard card = MakeAdviceCard(strings, view, Require(ExplainAdvice(view)), {});
+        ASSERT_FALSE(card.footer.empty());
+        EXPECT_EQ(card.footer.front(), Tr(strings, "hints.why.pass.fold"));
+        const CoachNote note = Require(JudgeMove(view, pung));
+        EXPECT_TRUE(note.defends);
+        EXPECT_EQ(MakeNoteCard(strings, note, {}).footer.front(), Tr(strings, "coach.fold"));
+    }
+
+    TEST(ComputerRiichiTest, AReadyHandPushesAgainstADeclaration) {
+        const TableView view = AgainstADeclaration(RiichiTurn(kRiichiHand), "9m");
+
+        EXPECT_EQ(Decided(view), HandAction::MakeDiscard(T("Ew"), true));
+    }
+
+    TEST(ComputerRiichiTest, TheCoachAgreesWithAnyDiscardAsSafeAndNotesAPush) {
+        TableView view = AgainstADeclaration(AgainstADeclaration(RiichiTurn(kFarHand), "5s"), "8s");
+        const Explanation explained = Require(ExplainAdvice(view));
+        ASSERT_TRUE(explained.turn.has_value());
+        ASSERT_EQ(explained.turn->step, TurnStep::Fold);
+        const HandAction advised = explained.Action();
+        ASSERT_TRUE(advised == HandAction::MakeDiscard(T("5s")) || advised == HandAction::MakeDiscard(T("8s")));
+        const HandAction other = HandAction::MakeDiscard(advised.tile == T("5s") ? T("8s") : T("5s"));
+
+        EXPECT_FALSE(JudgeMove(view, other).has_value());
+        const CoachNote note = Require(JudgeMove(view, HandAction::MakeDiscard(T("5p"))));
+        EXPECT_TRUE(note.defends);
+
+        const UIStrings& strings = ShippedWords();
+        const HintCard card = MakeAdviceCard(strings, view, explained, {});
+        ASSERT_EQ(card.footer.size(), kMaxCardFooter);
+        EXPECT_EQ(card.footer.front(), Tr(strings, "hints.why.fold"));
+        EXPECT_EQ(MakeNoteCard(strings, note, {}).footer.front(), Tr(strings, "coach.fold"));
+    }
+
+    TEST(ComputerRiichiTest, AWaitOnAYakuNoRouteAimsAtIsNeitherBrokenNorGivenUp) {
+        // All pungs, ready on the 2s and the south wind: no value set, a terminal pung and three suits
+        TableView turn = AgainstADeclaration(OpenTurn("9s 9s 9s 5m 5m 5m 2s 2s Sw Sw 7p", {OpenPung(T("1p"))}), "5s");
+        ASSERT_GE(DistanceOf(turn), kFoldShanten) << "the routes call the hand far";
+
+        MahjongRng rng(1);
+        const TurnDecision kept = DecideTurn(turn, rng);
+        EXPECT_EQ(kept.step, TurnStep::KeepWaiting);
+        EXPECT_EQ(kept.action, HandAction::MakeDiscard(T("7p")));
+
+        TableView window = OpenTurn("9s 9s 9s 5m 5m 5m 2s 2s Sw Sw", {OpenPung(T("1p"))});
+        window.phase = Phase::Claim;
+        window.currentSeat = kSeat3;
+        window.pendingTile = T("2s");
+        window.legal = {HandAction::MakePass(), HandAction::MakeClaim(ClaimKind::Pung)};
+        EXPECT_EQ(DecideClaim(window, rng).step, ClaimStep::WaitingHand);
     }
 
 }  // namespace BECore::Mahjong::Tests

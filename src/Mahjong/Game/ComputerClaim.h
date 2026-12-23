@@ -94,7 +94,8 @@ namespace BECore::Mahjong {
               WaitingKong,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth more than the pass
               WaitingPass,  // 2: with `waitingKongByPoints`, a kong that keeps the wait is worth no more than the pass
               Claim,        // 3: an acceptable claim was chosen (also when a roll of `skipClaimPercent` passed it, and a handoff placeholder)
-              NoGain        // 4: nothing acceptable
+              NoGain,       // 4: nothing acceptable
+              Fold          // after 2: a seat that plays for a yaku gives the hand up (`GivesUpTheHand`) and claims nothing
     )
 
     /// The chosen action and the rule that chose it.

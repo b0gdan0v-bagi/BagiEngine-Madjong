@@ -43,6 +43,8 @@ namespace BECore::Mahjong {
      * - `Kong`: `shantenBefore` and `kongAcceptanceBefore` are those of the best discard of the hand as it is, `kongShantenAfter` and
      *   `kongAcceptanceAfter` those of the hand without the kong (`RateKong`); `chosen.tile` is the kong's tile, the other numbers of
      *   `chosen` and `alternatives` are not used.
+     * - `Fold`: as `Discard`, the options in the order of `RateFoldDiscards`; `equalChoices` counts the others of the same danger,
+     *   shanten and acceptance.
      * - `DeclareWin` / `Abort`: only the step.
      *
      * `declaredOpponents` counts the opponents whose calling hand is declared (0: the `danger` of every option is `Safe` and means nothing);
@@ -70,6 +72,7 @@ namespace BECore::Mahjong {
      * - `Claim`: `chosen` is the advised claim; `alternatives` the other listed claims, the acceptable ones first (best first by
      *   `IsBetterClaim`), then the unacceptable ones, at most `kExplainAlternatives`.
      * - `NoGain`: `chosen` is empty (the advice is `Pass`); `alternatives` the best listed claims, all unacceptable.
+     * - `Fold`: `chosen` is empty (the advice is `Pass`); `alternatives` the listed claims as `Claim` orders them.
      * - `WaitingHand`: `waits` are the winning tiles of the held tiles.
      * - `WaitingKong` / `WaitingPass`: `waits` as for `WaitingHand`, `waitingKong` the two values; the kong is `chosen` (taken) or the
      *   one alternative (passed).

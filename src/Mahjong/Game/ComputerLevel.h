@@ -186,6 +186,10 @@ namespace BECore::Mahjong {
 
     /// The search knobs of `LevelProfile` (`ComputerSearch.h`; **no level turns the search on**): the default candidate count (neutral
     /// while `searchWorlds` is 0) and the largest value of each knob, which the arena accepts from the command line.
+    /// The distance from a ready hand from which a seat that plays for a yaku gives way to a declaration.
+    inline constexpr int kFoldShanten = 2;
+    /// No hand is farther from a ready one (`kNoRouteDistance`), so a larger `foldShanten` is the same as this.
+    inline constexpr int kFoldShantenMax = 14;
     inline constexpr int kSearchDefaultCandidates = 4;
     inline constexpr int kSearchMaxWorlds = 4096;
     inline constexpr int kSearchMaxCandidates = 12;
@@ -365,6 +369,10 @@ namespace BECore::Mahjong {
         /// of the knobs tuned on classic points. **Inert under every other rules.** Off is the play of before, the arena's
         /// comparator. Draws nothing from the rng. On in every level.
         bool yakuPlay = true;
+        /// A seat that plays for a yaku and is this far from a ready hand or farther gives the hand up while an opponent has declared:
+        /// it throws the least dangerous tile and claims nothing but mahjong (`docs/bot-riichi.md`, "Defence"). 0 = never. **Read by
+        /// such a seat alone.** Draws nothing from the rng but among discards equal in every respect. The same in every level.
+        int foldShanten = kFoldShanten;
         /// The weighted player (`ComputerWeights.h`): step 5 of the own turn and steps 3 and 4 of a claim window choose by the weights
         /// below instead of `BestDiscard` and `BestClaims`. On in `kLevel7Profile` (the base of level 8); **with the default weights the play is Normal's, rng
         /// stream included**, and off the code path is the unweighted one. Steps 1 to 4 of the turn and 1 and 2 of a window ignore it.

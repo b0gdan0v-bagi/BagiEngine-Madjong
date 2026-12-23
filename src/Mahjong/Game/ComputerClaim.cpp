@@ -206,6 +206,9 @@ namespace BECore::Mahjong {
             }
             return {HandAction::MakePass(), ClaimStep::WaitingHand};
         }
+        if (GivesUpTheHand(view, profile, aim, shantenBefore)) {
+            return {HandAction::MakePass(), ClaimStep::Fold};
+        }
         if (plan != kHandPlanSpeed) {
             return DecidePlanClaim(view, rng, profile, plan);
         }

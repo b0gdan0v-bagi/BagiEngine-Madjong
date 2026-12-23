@@ -107,6 +107,19 @@ namespace BECore::Mahjong {
                     }
                     return note;
                 }
+                case TurnStep::Fold: {
+                    note.defends = true;
+                    note.advisedSide = RatedSide(turn.chosen.shanten, turn.chosen.acceptance);
+                    if (taken.kind == ActionKind::Discard) {
+                        if (const Optional<DiscardOption> option = rate(taken.tile)) {
+                            note.takenSide = RatedSide(option->shanten, option->acceptance);
+                        }
+                        if (!taken.declareCalling && DangerOf(before, taken.tile) == turn.chosen.danger) {
+                            return std::nullopt;
+                        }
+                    }
+                    return note;
+                }
                 case TurnStep::Discard: {
                     note.advisedSide = RatedSide(turn.chosen.shanten, turn.chosen.acceptance);
                     if (taken.kind == ActionKind::Discard) {
@@ -133,6 +146,7 @@ namespace BECore::Mahjong {
             const bool waits = claim.step == ClaimStep::WaitingHand || claim.step == ClaimStep::WaitingPass || claim.step == ClaimStep::WaitingKong;
             note.handWaits = claim.step == ClaimStep::WaitingHand || claim.step == ClaimStep::WaitingPass;
             note.byPoints = claim.step == ClaimStep::WaitingPass || claim.step == ClaimStep::WaitingKong;
+            note.defends = claim.step == ClaimStep::Fold;
             const int copies = WaitCopies(claim);
             if ((claim.step == ClaimStep::Claim || claim.step == ClaimStep::WaitingKong) && claim.chosen.has_value()) {
                 note.advisedSide = RatedSide(claim.chosen->after);

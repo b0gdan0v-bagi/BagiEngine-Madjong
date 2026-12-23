@@ -159,6 +159,16 @@ namespace BECore::Mahjong {
     /// the same one (at shanten 0 only with no lower acceptance). The coach judges a person's kong by it.
     [[nodiscard]] bool KongIsNoWorse(const TableView& view, const TileCounts& counts, const HandAction& action, const DiscardRating& current, const HandAim& aim = {});
 
+    /// Whether a seat that plays for a yaku, `distance` from a ready hand as its aim measures it, gives the hand up: it has not
+    /// declared, an opponent has, and `distance` is at least `LevelProfile::foldShanten` (never with that knob at 0). A hand that waits
+    /// is at no distance: whoever asks has looked for the wait first.
+    [[nodiscard]] bool GivesUpTheHand(const TableView& view, const LevelProfile& profile, const HandAim& aim, int distance) noexcept;
+
+    /// The discards of the seat of `view` as one that gives the hand up ranks them, each with its danger: the lowest danger, the lowest
+    /// distance, the highest acceptance, the lowest `KeepValue`, then the lowest tile id. The entries equal to the first in all four
+    /// are the candidates.
+    [[nodiscard]] Vector<DiscardOption> RateFoldDiscards(const TableView& view, const HandAim& aim);
+
     /// The rule of the turn that decided (the numbers of the list in `ChooseTurnAction`).
     CORE_ENUM(TurnStep, uint8_t,
               DeclareWin,   // 1
@@ -166,7 +176,8 @@ namespace BECore::Mahjong {
               Kong,         // 3
               KeepWaiting,  // 4: a hand that is declared, or wins without it, keeps its wait
               Discard,      // 5: `BestDiscard` (also what a handoff placeholder says)
-              Abort         // after 1, a seat that plays for a yaku: the abort of nine terminals (`kMaxAbortedOrphanKinds`)
+              Abort,        // after 1, a seat that plays for a yaku: the abort of nine terminals (`kMaxAbortedOrphanKinds`)
+              Fold          // before 2, a seat that plays for a yaku: the hand is given up (`GivesUpTheHand`), no declaration and no kong
     )
 
     /// The chosen action and the rule that chose it.
@@ -194,7 +205,8 @@ namespace BECore::Mahjong {
      * thirteen orphans are not aimed at (`Shanten` does not look at them), but steps 1, 2 and 4 take them whenever the model lists
      * them.
      *
-     * A seat that plays for a yaku (`PlaysForYaku`, `docs/bot-riichi.md`) does not ask `DeclarationPays` in step 2: it declares the
+     * A seat that plays for a yaku and gives the hand up (`GivesUpTheHand`) makes the discard of `RateFoldDiscards` and nothing of
+     * steps 2 to 5. A seat that plays for a yaku (`PlaysForYaku`, `docs/bot-riichi.md`) does not ask `DeclarationPays` in step 2: it declares the
      * best listed declaring discard whose wait has an unseen copy, while at least `kSeatCount` tiles are left to draw.
      *
      * While a whole-hand plan is active (`ActiveHandPlan`, `ComputerPlans.h`) no search runs, step 3 takes only a kong the plan

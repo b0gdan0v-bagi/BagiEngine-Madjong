@@ -100,7 +100,8 @@ namespace BECore::Mahjong {
                 if (SameKind(entry.tile, advised)) {
                     continue;
                 }
-                explanation.equalChoices += entry.shanten == explanation.chosen.shanten && entry.acceptance == explanation.chosen.acceptance ? 1 : 0;
+                const bool asSafe = explanation.step != TurnStep::Fold || dangers[entry.tile.Id()] == explanation.chosen.danger;
+                explanation.equalChoices += asSafe && entry.shanten == explanation.chosen.shanten && entry.acceptance == explanation.chosen.acceptance ? 1 : 0;
                 if (static_cast<int>(explanation.alternatives.size()) < kExplainAlternatives) {
                     explanation.alternatives.push_back(MakeTurnOption(view, counts, rated, dangers, entry.tile, profile.waitsReachMinimum, termsOf(entry.tile)));
                 }
@@ -146,6 +147,9 @@ namespace BECore::Mahjong {
                     break;
                 case TurnStep::Discard:
                     ExplainDiscard(view, counts, RateDiscards(counts, melds, view, profile.readDanger, aim), dangers, profile, explanation);
+                    break;
+                case TurnStep::Fold:
+                    ExplainDiscard(view, counts, RateFoldDiscards(view, aim), dangers, profile, explanation);
                     break;
             }
             return explanation;
@@ -198,7 +202,8 @@ namespace BECore::Mahjong {
                     break;
                 }
                 case ClaimStep::Claim:
-                case ClaimStep::NoGain: {
+                case ClaimStep::NoGain:
+                case ClaimStep::Fold: {
                     const Vector<RatedClaim> options = RateClaims(view, explanation.shantenBefore, profile);
                     if (decision.step == ClaimStep::Claim) {
                         for (const RatedClaim& option : options) {
