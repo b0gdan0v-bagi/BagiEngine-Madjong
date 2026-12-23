@@ -58,8 +58,8 @@ namespace BECore::Mahjong {
     [[nodiscard]] String TableCountersText(const UIStrings& strings, const HandModel& hand);
 
     /// Whether the table tells the person who looks at it that they are in furiten: under `RuleSet::furiten`, while the hand runs and
-    /// their tiles are face up (not under the cover, not for a spectator). Only that seat's hand is read; a display hand of a room holds
-    /// no record of furiten.
+    /// their tiles are face up (not under the cover, not for a spectator). Only that seat's hand is read, so the display hand of a room answers
+    /// with what the server told of it.
     [[nodiscard]] bool ShowsFuriten(const TableSession& session, const HandModel& hand);
 
 }  // namespace BECore::Mahjong

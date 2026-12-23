@@ -106,8 +106,7 @@ namespace BECore::Mahjong {
     [[nodiscard]] DoraIndicators RevealedUraIndicators(const HandModel& hand) noexcept;
 
     /// The tile of the concealed kong `move` (an entry of `hand.Moves()`, which never names it) where the rules lay it open
-    /// (`RuleSet::shownConcealedKong`); invalid for any other move, under rules that keep it face down and in a hand that does not
-    /// hold the tile (a room's).
+    /// (`RuleSet::shownConcealedKong`); invalid for any other move and under rules that keep it face down.
     [[nodiscard]] Tile ShownKongTile(const HandModel& hand, const HandMove& move) noexcept;
 
     /// The limit rows a hand may score, in the table's order: those whose switch is on and those that have none. Allocates.
