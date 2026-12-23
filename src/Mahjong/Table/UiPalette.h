@@ -86,14 +86,15 @@ namespace BECore::Mahjong {
     inline constexpr Color kDeclareMark{255, 214, 80, 255};
     inline constexpr Color kAdvisedFrame{255, 214, 80, 230};
 
-    /// The seat plates (the table paints them; the words are labels of the node `SeatPlates`): the fill starts at the `hudPanel` colour; the plate of the seat whose turn it is gets the tint
-    /// `kTurnMark` and the frame `kSeatTurnFrame`, the emblem's turn and calling rings are tinted `kSeatTurnFrame` and `kCallingFrame` (no new gold), the dealer gets a red bar along the top edge.
+    /// The seat plates (elements of the node `TableGround`; the words are labels of the node `SeatPlates`): the fill starts at the `hudPanel` colour; the plate of the seat whose turn it is gets the
+    /// tint `kTurnMark` and the frame `kSeatTurnFrame`, the emblem's turn and calling rings are tinted `kSeatTurnFrame` and `kCallingFrame` (no new gold), the dealer gets a red bar along the top
+    /// edge.
     inline constexpr Color kSeatTurnFrame{255, 214, 80, 240};
     inline constexpr float kSeatTurnFrameWidth = 4.0f;
     inline constexpr Color kDealerMark{200, 70, 60, 255};
     inline constexpr float kDealerMarkHeight = 6.0f;
 
-    /// The centre panel (the table paints it; the words are labels of the node `CenterPanel`): its ground is the plates' panel, the turn
+    /// The centre panel (an element of the node `TableGround`; the words are labels of the node `CenterPanel`): its ground is the plates' panel, the turn
     /// light a gold bar along the edge that faces the seat to play, the dealer a red bar on the inner boundary of the dealer's cell.
     inline constexpr Color kPanelTurnLight{255, 214, 80, 250};
     inline constexpr float kPanelTurnLightWidth = 4.0f;
@@ -142,7 +143,7 @@ namespace BECore::Mahjong {
     }};
     // clang-format on
 
-    /// The roles the table paints itself (`TablePalette`), tokens of `config/UIThemes.xml` beside `kUiPaletteNames`; `stageBackdrop` tints Home's
+    /// The roles of the table alone (`TablePalette`), tokens of `config/UIThemes.xml` beside `kUiPaletteNames`; `stageBackdrop` tints Home's
     /// 3D backdrop. The seat plates and the centre panel take `hudPanel` / `hudPanelDeep` as their fill.
     inline constexpr int kTablePaletteSize = 9;
     // clang-format off
@@ -188,10 +189,9 @@ namespace BECore::Mahjong {
     inline constexpr float kMotionScaleFrom = 0.96f;
     inline constexpr const char* kMotionEase = "QuadOut";
 
-    /// The table's own panels, the four seat plates and the centre panel, painted by `MahjongTableComponent` as one rounded framed box
-    /// (the order of `UIElement::DrawBoxIn`). The radius and the border are those of the scale above times the table's unit; a mark's bar
-    /// along an edge is inset by the radius at both ends so it stays on the straight part. The colours are the `TablePalette` of the theme (the
-    /// fill is `hudPanel` to `hudPanelDeep`), and `SeatPlatesTest` holds the numbers equal to the scale.
+    /// The table's own panels, the four seat plates and the centre panel: one rounded framed box each, elements of the node `TableGround`,
+    /// whose file holds these numbers (`MahjongUiStyleTest`). A mark's bar along an edge is inset by the radius at both ends so it stays on
+    /// the straight part. The fill is `hudPanel` to `hudPanelDeep`, and `SeatPlatesTest` holds the numbers equal to the scale.
     inline constexpr float kSeatPlateCorner = static_cast<float>(kCornerMiddle);
     inline constexpr float kSeatPlateBorder = static_cast<float>(kBorderWidth);
 

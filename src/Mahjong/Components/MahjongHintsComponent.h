@@ -25,29 +25,43 @@ namespace BECore::Mahjong {
 
     /**
      * @brief The hints of the table (`Table/Hints.h`): the node `Hints` (`config/nodes/MahjongHints.xml`) carries this component and the canvas it
-     *        fills. It reads the game and the viewer's view and never changes the match. What each hint shows and when it applies:
-     *        `src/Mahjong/Components/CLAUDE.md`, "The hints (`MahjongHintsComponent`)".
+     *        fills. It reads the game and the viewer's view and never changes the match.
      *
-     * **The switch.** `MahjongSetHints` (`off` | `hints` | `coach`) sets the mode of the game (`MahjongGame::GetHintsMode()`) at once, not at
+     * **When hints apply** (`HintsApply`): they are on (`MahjongGame::HintsActive()`), no screen stands over the table, the hand is being
+     * played, the viewer is a person (never a spectator) and no hot-seat cover is up.
+     *
+     * **What shows while they apply:**
+     * - the waiting row: the tiles the viewer's hand waits for, each with the count of the copies it cannot see; also in the computers' turns;
+     * - `HintButton`, while the viewer is to act and has a legal action: a switch (`MahjongHintAdvice`) that stays across turns and matches
+     *   and is not saved;
+     * - the advice, while the button is shown and on: the sentence `AdviceText` in the mode Hints. In the mode Coach `AdviceText` stays
+     *   hidden and the sentence is the title of the card `CoachCard` (node `HintsWhy`);
+     * - marks over the viewer's hand, while the button is shown: under a tile whose discard declares, the danger bar of a tile that is risky
+     *   against a declared hand (`DangerMarks`), and the frame of the tile the advice discards.
+     *
+     * **The card of the coach** (`MahjongGame::CoachActive()`, hints applying). The ledger of the game (`GetCoach()`) holds the note of the
+     * person's last differing move; while it is up for this hand and viewer the card is the note (`MakeNoteCard`), else the advice
+     * (`MakeAdviceCard`). The note stays through the computers' turns (they move within a second of the person's action). The card is
+     * published only when what it says moved (`CardKey`) and every variable of it is emptied when it goes down. The component only reads
+     * the ledger and clears it.
+     *
+     * **In a room** the mode counts only where the host allowed hints, and every hint is worked out from the viewer's view of the display
+     * copy with the server's list of actions as `legal` and nothing else. While the hand is played and neither the sentence nor the card is
+     * up, `RoomHintsText` says whether the host allowed hints.
+     *
+     * **The mode.** `MahjongSetHints` (`off` | `hints` | `coach`) sets the mode of the game (`MahjongGame::GetHintsMode()`) at once, not at
      * `Start`; the component ignores it while `Options` is not open and any other id, and sets `hintsChoice` from the game, so the variable
-     * keeps the truth. **In a room** the choice counts only where the host allowed hints (`MahjongGame::HintsActive()` / `CoachActive()`), and
-     * every hint is worked out from the viewer's view of the display copy with the server's list of actions as `legal` and nothing else.
+     * keeps the truth.
      *
      * **Zero allocations in a steady frame.** The waiting row is worked out from `MakeTableView(hand, viewer)` only when the session version,
-     * the viewer or the rule `HintsApply` changed, and each frame pushes only what differs from the canvas; it also shows during the
-     * computers' turns. The advice belongs to the table it was worked out on: a change of `Version()`, a cover, hints off or a pause drop
-     * it, and a new language words it again. The room's line is made again only when its word or the language moved.
+     * the viewer or the rule `HintsApply` changed, and each frame pushes only what differs from the canvas. The advice belongs to the
+     * table it was worked out on: a change of `Version()`, a cover, hints off or a pause drop it, and a new language words it again. The room's line is made again only when its word or the language
+     * moved.
      *
      * **The marks** are drawn over the layout of the last draw of `MahjongTableComponent`, which draws first. `HintButton` is shown by name in
-     * both the nodes `HintsButton` and `ActionsCompact` (the table component swaps the canvases) and is a **switch** (`MahjongHintAdvice`,
-     * ignored when the button is not offered; its state is the component's and is not saved); `ExplainAdvice` names the same action as
-     * `AdviceFor(view)`.
-     *
-     * **The card of the coach.** The ledger of the game (`MahjongGame::GetCoach()`) holds the note of the person's last differing move; while it
-     * is up for this hand and viewer the card is the note (`MakeNoteCard`), else the advice (`MakeAdviceCard`). The note stays through the
-     * computers' turns (they move within a second of the person's action). The card is published only when what it says moved (`CardKey`) and
-     * every variable of it is emptied when it goes down. The component only reads the ledger and clears it. **It never acts:** it performs no
-     * action, moves no version and the control API does not know it.
+     * both the nodes `HintsButton` and `ActionsCompact` (the table component swaps the canvases); `MahjongHintAdvice` is ignored while it is
+     * not offered. `ExplainAdvice` names the same action as `AdviceFor(view)`. **The component never acts:** it performs no action, moves no
+     * version and the control API does not know it.
      *
      * **The pointer.** The component is a `PointerTargetComponent` with the whole output window as its shape, on the node `Hints`, which
      * is above the table, so it is asked first and only watches: a press clears a shown note or takes the advice down when it is on the card,

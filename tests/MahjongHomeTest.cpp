@@ -76,6 +76,10 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(_game->CanContinue());
         }
 
+        void ForgetTheSavedMatch() {
+            BECore::Tests::RemoveDirectory(_folder);
+        }
+
         /// The root menu on its page Home, drawn, with the match of `Start(seats)` behind it.
         void OpenHomeOver(const SeatSetup& seats) {
             ASSERT_NO_FATAL_FAILURE(Start(seats));
@@ -622,6 +626,7 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(counter.quits, 0);
 
         _game->CloseSetup();
+        ForgetTheSavedMatch();  // the frames above saved it, and `Start()` would take it up instead of dealing
         _game->Start();
         Draw();
         _game->OpenHome();

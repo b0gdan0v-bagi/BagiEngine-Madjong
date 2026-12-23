@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!--
-  The words of the four seat plates (Table/SeatPlates.h): the seat's number (and You). MahjongTableComponent paints the plate, its turn, its
-  dealer bar and the seat's emblem with its rings; the wind and the points of the seat are in the node CenterPanel. By screen position, not
+  The words of the four seat plates (Table/SeatPlates.h): the seat's number (and You). The plate, its turn, its
+  dealer bar and the seat's emblem with its rings are elements of the node TableGround; the wind and the points of the seat are in the node CenterPanel. By screen position, not
   by seat, so the labels stay at fixed places: 0 bottom, 1 right, 2 top, 3 left (the variables plateName0..3 that MahjongHudComponent
   publishes follow the seat that sits there). Text only, no control.
   A SceneView canvas whose labels name the regions table.plate.0..3 (Table/TableRegions.h, published by the table from the solved layout):

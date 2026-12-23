@@ -104,7 +104,8 @@ finds, then the readers it misses. "Name" rows touch the preset's name, not a ru
 | `Rules/RulePresets.cpp` | reads, bounds and applies presets; `flowers` |
 | `Table/RulesText.cpp` | puts point, factor, threshold, minimum, rounding and East values into texts; lists doubles above 0 and limit hands that are on; picks text variants by switches |
 | `Table/WindMarks.cpp` | `ownWindSet`, `roundWindSet` above 0 |
-| `Components/MahjongTableComponent.cpp` | `play` for the buttons' sentences; `WindMarkOf` |
+| `Components/MahjongTableComponent.cpp` | `play` for the buttons' sentences |
+| `Components/MahjongTableModel.cpp` | `WindMarkOf` |
 | `Arena/ArenaRuleEffects.cpp` | `rounding` and the limit: the added score of a line is `TotalsOf` without it (a counterfactual) |
 | `Arena/ArenaChartsClasses.cpp`, `Arena/ArenaChartsDiscards.cpp` | `IsValueTile` classes |
 | `Arena/ArenaCli.cpp`, `Arena/ArenaMatrix.cpp` | name rows: lists of settings under rules |

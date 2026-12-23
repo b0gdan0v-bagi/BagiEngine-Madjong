@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <!--
   The words of the centre panel (Table/CenterPanel.h): the round wind with the number of the hand in it, the tiles left in the wall and,
-  on each side, the wind letter and the points of the seat that sits there, inside the wall ring. MahjongTableComponent paints the panel's
-  ground, the light of the turn and the mark of the dealer. By screen position, not by seat: 0 bottom, 1 right, 2 top, 3 left, so the
+  on each side, the wind letter and the points of the seat that sits there, inside the wall ring. The panel's ground, the light
+  of the turn and the mark of the dealer are elements of the node TableGround. By screen position, not by seat: 0 bottom, 1 right, 2 top, 3 left, so the
   labels stay put and the variables panelWind0..3 and panelScore0..3 that MahjongHudComponent publishes follow the seat that sits there;
   panelRound and panelWall are whole sentences of the string table. Text only, no control.
   A SceneView canvas whose labels name the region table.centerPanel (Table/TableRegions.h, the inside of the wall ring, published by the

@@ -51,6 +51,32 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(HoveredName(slots[1].rect), "") << "a back has no name";
     }
 
+    TEST_F(MahjongTableIndicatorsTest, ADeclaredWinShowsTheUraRowUnderTheDora) {
+        // East declares with the Rd it drew and wins on the 4m South draws and lets go
+        FixedWallSpec spec = SpecOf("2m 3m 4p 5p 6p 7p 8p 9p 2s 3s 4s 9s 9s", "Rd 4m");
+        spec.dora = "2m";
+        spec.ura = "7s";
+        MahjongSettings settings = RiichiSettings();
+        settings.rules.redFives = false;
+        HandModel model;
+        ASSERT_TRUE(model.Begin(settings, MakeFixedWall(spec, false, kSeat0, WallShapeOf(settings.rules)), MakeSeatWinds(kSeat0), Wind::East).has_value());
+        ASSERT_TRUE(model.Discard(kSeat0, T("Rd"), true).has_value());
+        ASSERT_TRUE(model.Discard(kSeat1, T("4m")).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Mahjong).has_value());
+        ASSERT_EQ(model.GetPhase(), Phase::Finished);
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, model));
+
+        const Vector<TileSlot> slots = IndicatorSlots();
+        ASSERT_EQ(slots.size(), static_cast<size_t>(kIndicatorRows * kIndicatorsPerRow));
+        const Vector<DrawCall> calls = TileCalls();
+        for (const TileSlot& slot : slots) {
+            const auto drawn = eastl::find_if(calls.begin(), calls.end(), [&slot](const DrawCall& call) { return SameBox(call.rect, slot.rect); });
+            ASSERT_NE(drawn, calls.end()) << slot.part << " " << slot.index;
+            const Rect source = slot.index == 0 ? SourceRect(T(slot.part == 0 ? "2m" : "7s")) : BackRect();
+            EXPECT_TRUE(SameSource(*drawn, source)) << slot.part << " " << slot.index;
+        }
+    }
+
     TEST_F(MahjongTableIndicatorsTest, ATableWithoutADoraWallHasNoIndicatorSlot) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(SpecOf(kPlainHand, "9p"))));
         EXPECT_TRUE(IndicatorSlots().empty());

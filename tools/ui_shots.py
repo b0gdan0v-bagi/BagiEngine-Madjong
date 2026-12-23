@@ -34,6 +34,9 @@ saves of the machine. The folder starts with a copy of `tests/golden/stats/stats
 letter), `Back`; the game keeps the choice across the resets of the scenes, and the note of each picture names the theme the game reports in `get_state`. A theme that has no segment fails
 with a message that names it.
 
+`--language <id>` (`en`, `ru`) chooses the language the same way, by the segment `Language<Id>` of the page, and fails unless the segment is the selected one then; the file names do not
+carry it: a label of its own.
+
 The size is the window of the headless game (1920 x 1080 from the engine's `SDLWindowConfig.xml`), and no control call changes it. With
 `--window WxH` that is not the default the tool writes a **temporary** `config/SDLWindowConfig.xml` of the game (next to `SceneConfig.xml`;
 the game's file overrides the engine's) and removes it when it ends, also on Ctrl-C or a signal; it refuses to start when such a file is
@@ -66,7 +69,7 @@ import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Callable, Iterator, Optional
 
 ENGINE_DIR = Path(os.environ.get("BAGI_ENGINE_DIR") or Path(__file__).resolve().parents[1] / "engine")
 sys.path.insert(0, str(ENGINE_DIR / "tools" / "control"))
@@ -397,9 +400,17 @@ def setup_rules(client: BagiControlClient, seed: int) -> str:
     return f"seed {seed}"
 
 
-def choose_theme(client: BagiControlClient, theme: str) -> None:
-    """Chooses the theme in the page Options, as a person does, and checks the game reports it."""
-    segment = "Theme" + theme[:1].upper() + theme[1:]
+def find_element(elements: list[dict[str, Any]], name: str) -> Optional[dict[str, Any]]:
+    """The element `name` among `elements` of `ui_tree` and their descendants."""
+    for element in elements:
+        found = element if element.get("name") == name else find_element(element.get("children", []), name)
+        if found is not None:
+            return found
+    return None
+
+
+def choose_in_options(client: BagiControlClient, segment: str, missing: str, verify: Callable[[], None]) -> None:
+    """Clicks `segment` in the page Options, as a person does, lets `verify` check the choice took effect and closes the page."""
     reset(client, 1, "PCCC")
     settle(client)
     client.call("ui_click", {"name": "Options", "canvas": "HudMenu"})
@@ -408,13 +419,35 @@ def choose_theme(client: BagiControlClient, theme: str) -> None:
     try:
         client.call("ui_click", {"name": segment, "canvas": "Options"})
     except ControlError as error:
-        raise ShotFailure(f"the page Options has no segment {segment} for the theme '{theme}' (add its row in Options and its words): {error}") from error
+        raise ShotFailure(f"{missing}: {error}") from error
     settle(client)
-    chosen = get_state(client).get("theme")
-    check(chosen == theme, f"after the segment {segment} the game has the theme '{chosen}', not '{theme}'")
+    verify()
     client.call("ui_click", {"name": "Back", "canvas": "Options"})
     tree = settle(client, motion=True)
     check(not canvas_visible(tree, "Options"), "Back did not close the page Options")
+
+
+def choose_theme(client: BagiControlClient, theme: str) -> None:
+    """Chooses the theme in the page Options and checks the game reports it."""
+    segment = "Theme" + theme[:1].upper() + theme[1:]
+
+    def verify() -> None:
+        chosen = get_state(client).get("theme")
+        check(chosen == theme, f"after the segment {segment} the game has the theme '{chosen}', not '{theme}'")
+
+    choose_in_options(client, segment, f"the page Options has no segment {segment} for the theme '{theme}' (add its row in Options and its words)", verify)
+
+
+def choose_language(client: BagiControlClient, language: str) -> None:
+    """Chooses the language in the page Options and checks its segment is the selected one."""
+    segment = "Language" + language[:1].upper() + language[1:]
+
+    def verify() -> None:
+        canvases = [canvas for canvas in client.call("ui_tree")["canvases"] if canvas["node"] == "Options"]
+        element = find_element([top for canvas in canvases for top in canvas["elements"]], segment)
+        check(element is not None and element.get("selected") is True, f"after the segment {segment} the language '{language}' is not selected")
+
+    choose_in_options(client, segment, f"the page Options has no segment {segment} for the language '{language}'", verify)
 
 
 def options_screen(client: BagiControlClient, seed: int) -> str:
@@ -695,7 +728,8 @@ def parse_scenes(text: str) -> list[str]:
     return names
 
 
-def run(exe: Path, folder: Path, seed: int, window: tuple[int, int], density: float, safe_area: Optional[dict[str, float]], chosen: list[str] | None, theme: Optional[str]) -> int:
+def run(exe: Path, folder: Path, seed: int, window: tuple[int, int], density: float, safe_area: Optional[dict[str, float]], chosen: list[str] | None, theme: Optional[str],
+        language: Optional[str]) -> int:
     """Takes the scenes (all, or the short names in `chosen`); returns how many pictures were written."""
     scenes = [(name, scene) for name, scene in SCENES if chosen is None or scene_short_name(name) in chosen]
     count = 0
@@ -711,6 +745,8 @@ def run(exe: Path, folder: Path, seed: int, window: tuple[int, int], density: fl
                 client.call("set_window", {"width": window[0], "height": window[1], "density": density, "safeArea": safe_area})
             if theme is not None:
                 choose_theme(client, theme)
+            if language is not None:
+                choose_language(client, language)
             for name, scene in scenes:
                 note = f"{scene(client, seed)}, theme {get_state(client).get('theme')}"
                 for path in write_shots(client, folder, name, output_size(window, density), small_only=chosen is not None):
@@ -741,6 +777,7 @@ def main() -> int:
     parser.add_argument("--scenes", default=None, metavar="a,b",
                         help="only these scenes (names without the NN- prefix), only the small copy; default all twenty-three, both copies")
     parser.add_argument("--theme", help="the theme id to choose in the page Options before the scenes (default: the theme the game starts with)")
+    parser.add_argument("--language", metavar="ID", help="the language (en, ru) to choose in the page Options before the scenes (default: the one the game starts with)")
     parser.add_argument("--seed", type=int, default=1, help="the first seed (scenes that need a state search from here)")
     args = parser.parse_args()
 
@@ -763,7 +800,7 @@ def main() -> int:
     folder = out / args.label
     try:
         with temporary_window_config(args.window), temporary_save_folder():
-            count = run(args.exe.resolve(), folder, args.seed, args.window, args.density, args.safe_area, chosen, args.theme)  # the game runs with its own directory as the working directory
+            count = run(args.exe.resolve(), folder, args.seed, args.window, args.density, args.safe_area, chosen, args.theme, args.language)  # the game runs with its own directory as the working directory
     except (ShotFailure, AppLaunchError, OSError) as error:
         print(f"FAILED: {error}")
         return EXIT_FAILED

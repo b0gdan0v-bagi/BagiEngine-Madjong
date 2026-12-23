@@ -23,8 +23,8 @@ cell 43 = a wall stack seen from above (a STACK_SIZE square in the corner of its
 has a back and a stack of its own colours (BACK_SETS): classic is cells 42 / 43, navy 44 / 45, cells 46 / 47 stay for a next theme.
 The last row holds the red fives from cell RED_FIVE_INDEX (dots, bamboo, characters; 0p 0s 0m): all their marks and the index are red
 on a rosy face, so that one is told from the plain five at the size of a discard.
-The free strip below the classic stack's square holds the white pad (WHITE_PAD_*), a solid opaque white square: the table draws its tile
-shadows by tinting the inner part of it (the sprite Atlas_White), so they share the texture of the tiles.
+The free strip below the classic stack's square holds the white pad (WHITE_PAD_*), a solid opaque white square: its inner part (the
+sprite Atlas_White) tinted is a flat colour that shares the texture of the tiles.
 """
 
 import argparse

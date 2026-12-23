@@ -8,24 +8,11 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        [[nodiscard]] bool Contains(const Rect& rect, float x, float y) noexcept {
-            return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
-        }
-
         [[nodiscard]] bool InRange(int index, size_t count) noexcept {
             return index >= 0 && static_cast<size_t>(index) < count;
         }
 
     }  // namespace
-
-    const TileSlot* SlotAt(const TableLayout& layout, float x, float y) noexcept {
-        for (auto it = layout.slots.rbegin(); it != layout.slots.rend(); ++it) {
-            if (it->role != SlotRole::WallStack && Contains(it->rect, x, y)) {
-                return &*it;
-            }
-        }
-        return nullptr;
-    }
 
     Optional<Tile> MeldFaceShown(const Meld& meld, int part, bool seatFaceUp, bool shownConcealedKong) noexcept {
         const MeldFaceList faces = MeldFaces(meld);

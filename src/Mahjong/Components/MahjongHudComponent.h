@@ -92,7 +92,7 @@ namespace BECore::Mahjong {
      *
      * **Saving.** Every `SceneUpdateEvent` of the active game calls `MahjongGame::FlushSave()`, so a burst of computer steps is one write.
      *
-     * **The end of a hand and of a match.** `HandOver` and `HandOverAction` wait while `MahjongTableComponent::HandOverHeld()`, but their
+     * **The end of a hand and of a match.** `HandOver` and `HandOverAction` wait while `MahjongPaceComponent::HandOverHeld()`, but their
      * variables are published at once. `MahjongNextHand` settles the hand (`TableSession::NextHand`) and deals on; with several winners
      * (`WinnersOf`) it first turns the plate to each of the others, and reads `Next winner` until then. Both end screens read only
      * public data (the hands are open once the hand is over) and are published when the session's or the string table's version moved.

@@ -1,4 +1,4 @@
-#include <Mahjong/Components/MahjongTableComponent.h>
+#include <Mahjong/Components/MahjongPaceComponent.h>
 #include <Mahjong/Save/MatchSave.h>
 #include <Mahjong/Table/AnimationSpeed.h>
 #include <Mahjong/Table/TileFlights.h>

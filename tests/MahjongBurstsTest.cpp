@@ -244,16 +244,17 @@ namespace BECore::Mahjong::Tests {
 
     TEST_F(MahjongBurstsTest, AWinSalutesOnceOverItsScoreTableWhenThatOpens) {
         UseFlights();
-        _table->SetWinHoldSeconds(kWinHoldSeconds);
+        _pace->SetWinHoldSeconds(kWinHoldSeconds);
         ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, AboutToWinTheLimit()));
         AdvanceTime(kTileFlightSeconds + kPastMargin);
         Draw();
         ASSERT_TRUE(_game->GetMatch().Hand().Apply(kSeat0, HandAction::MakeDeclareWin()).has_value());
         MarkChangedAndDraw();
         ASSERT_GT(Live("BurstWin"), 0u);
+        UpdateScene();  // the hold takes no time from a frame until an update has found no winning tile in the air
         AdvanceTime(kWinHoldSeconds - kPastMargin);
         Draw();
-        ASSERT_TRUE(_table->HandOverHeld());
+        ASSERT_TRUE(_pace->HandOverHeld());
         EXPECT_EQ(Live("BurstSalute"), 0u) << "the score table is not there yet";
 
         AdvanceTime(2.0f * kPastMargin);
@@ -267,11 +268,11 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongBurstsTest, ANextHandBeforeTheScoreTableDropsTheSalute) {
-        _table->SetWinHoldSeconds(kWinHoldSeconds);
+        _pace->SetWinHoldSeconds(kWinHoldSeconds);
         ASSERT_NO_FATAL_FAILURE(StartWith(kAllComputers, AboutToWinTheLimit()));
         ASSERT_TRUE(_game->GetMatch().Hand().Apply(kSeat0, HandAction::MakeDeclareWin()).has_value());
         MarkChangedAndDraw();
-        ASSERT_TRUE(_table->HandOverHeld());
+        ASSERT_TRUE(_pace->HandOverHeld());
         _game->Reset();
         Draw();
         AdvanceTime(kWinHoldSeconds + kPastMargin);
@@ -476,7 +477,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST_F(MahjongBurstsTest, OnDemandTheLiveParticlesAskForFramesAndADeadBurstAsksForNone) {
-        _table->SetWinHoldSeconds(kWinHoldSeconds);
+        _pace->SetWinHoldSeconds(kWinHoldSeconds);
         FrameDemand& demand = CoreManager::GetFrameDemand();
         demand.Reset();
         demand.Configure({.mode = FramePacingMode::OnDemand});
@@ -503,7 +504,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_GT(AllLive(), 0u);
         constexpr int kMostFrames = kDemandRestFrames * 4;
         int frames = 0;
-        while (AllLive() > 0 || _table->HandOverHeld()) {
+        while (AllLive() > 0 || _pace->HandOverHeld()) {
             ASSERT_TRUE(frame()) << "the loop sleeps on a live burst after " << frames << " frames";
             ASSERT_LT(++frames, kMostFrames);
         }
@@ -521,14 +522,14 @@ namespace BECore::Mahjong::Tests {
             if (HasFatalFailure()) {
                 return;
             }
-            _table->SetWinHoldSeconds(kWinHoldSeconds);
+            _pace->SetWinHoldSeconds(kWinHoldSeconds);
         }
 
         void LookAt(const Shown& shown) override {
             if (!_game->IsTutorialOpen() || _game->GetSession().GetPhase() != SessionPhase::HandOver) {
                 return;
             }
-            EXPECT_FALSE(_table->HandOverHeld()) << shown.step.c_str();
+            EXPECT_FALSE(_pace->HandOverHeld()) << shown.step.c_str();
             EXPECT_TRUE(shown.target.has_value()) << shown.step.c_str();
             _burstOverTheScore = _burstOverTheScore || LiveOf(TableScene(), "BurstWin") > 0;
         }

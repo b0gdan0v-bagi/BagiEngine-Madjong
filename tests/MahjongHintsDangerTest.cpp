@@ -136,7 +136,12 @@ namespace BECore::Mahjong::Tests {
                 for (size_t j = i + 1; j < bars.size(); ++j) {
                     EXPECT_FALSE(Overlaps(bars[i], bars[j], kDrawCallTolerance)) << where << ": two danger bars";
                 }
-                for (const Color& other : {kDeclareMark, kAdvisedFrame, kKeepsWaitingMark, kSeatWindMark, kRoundWindMark, kCallingFrame}) {
+                // The frame of a declared hand is a ring: the bar lies clear of it or inside its hollow
+                for (const Rect& frame : RectsOf(kCallingFrame)) {
+                    const Rect hollow(frame.x + kCallingFrameWidth, frame.y + kCallingFrameWidth, frame.w - 2.0f * kCallingFrameWidth, frame.h - 2.0f * kCallingFrameWidth);
+                    EXPECT_TRUE(!Overlaps(bars[i], frame, kDrawCallTolerance) || Holds(hollow, bars[i], kDrawCallTolerance)) << where << ": a danger bar over the calling frame";
+                }
+                for (const Color& other : {kDeclareMark, kAdvisedFrame, kKeepsWaitingMark, kSeatWindMark, kRoundWindMark}) {
                     for (const Rect& mark : RectsOf(other)) {
                         EXPECT_FALSE(Overlaps(bars[i], mark, kDrawCallTolerance))
                             << where << ": a danger bar " << bars[i].x << "," << bars[i].y << " " << bars[i].w << "x" << bars[i].h << " over a mark of the hand " << mark.x << "," << mark.y << " "

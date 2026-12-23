@@ -3,10 +3,12 @@
 #include <Apps/AppManager.h>
 #include <BECore/Bindings/BindingsComponent.h>
 #include <BECore/Board/ItemBoardComponent.h>
+#include <BECore/Board/ItemGesturesComponent.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Memory/FrameArena.h>
 #include <BECore/Reflection/XmlDeserializer.h>
 #include <BECore/Renderer/RendererManager.h>
+#include <BECore/Scene/Components/SpriteRendererComponent.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/Scene/SceneManager.h>
 #include <BECore/Scene/SceneNode.h>
@@ -25,10 +27,14 @@
 #include <Events/InputEvents.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
 #include <Mahjong/Components/MahjongHudComponent.h>
+#include <Mahjong/Components/MahjongPaceComponent.h>
+#include <Mahjong/Components/MahjongPointerWatchComponent.h>
 #include <Mahjong/Components/MahjongTableComponent.h>
+#include <Mahjong/Components/MahjongTableGroundComponent.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Table/TablePalette.h>
 #include <Mahjong/Table/TableRegions.h>
+#include <Mahjong/Table/TapSelect.h>
 #include <Mahjong/Table/TileAtlas.h>
 #include <Mahjong/Table/TileFlights.h>
 #include <Mahjong/Table/UiPalette.h>
@@ -85,6 +91,19 @@ namespace BECore::Mahjong::Tests {
         HandModel model = MakeModel(spec);
         EXPECT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
         EXPECT_EQ(model.GetPhase(), Phase::Claim);
+        return model;
+    }
+
+    /// A hand that wins on a 5p.
+    inline constexpr const char* kWaitsOn5p = "4p 6p 1s 2s 3s 4m 5m 6m 7s 8s 9s Rd Rd";
+
+    /// Seat 2 has discarded a 5p, and the claim window is open for seat 1 alone, which declared and wins on it.
+    inline HandModel ModelToWinOnADiscard() {
+        FixedWallSpec spec = SpecOf(kPlainHand, "9p Gd 5p");
+        spec.hands[kSeat1] = kWaitsOn5p;
+        HandModel model = MakeModel(spec);
+        EXPECT_TRUE(Lap(model, "9p Gd", {kSeat1}));
+        EXPECT_TRUE(model.Discard(kSeat2, T("5p")).has_value());
         return model;
     }
 
@@ -242,23 +261,6 @@ namespace BECore::Mahjong::Tests {
         }
     };
 
-    /// The box around the quad that `place` makes (view units), worked out here from the corners; what the renderer records as the `rect` of
-    /// a tile draw.
-    inline Rect BoxOf(const TilePlacement& place) {
-        const auto corners = MakeTransformedQuad(place.upright, DrawTransform{place.rotation, place.pivotX, place.pivotY});
-        float left = corners[0].x;
-        float top = corners[0].y;
-        float right = left;
-        float bottom = top;
-        for (const Vec2& corner : corners) {
-            left = std::min(left, corner.x);
-            top = std::min(top, corner.y);
-            right = std::max(right, corner.x);
-            bottom = std::max(bottom, corner.y);
-        }
-        return Rect(left, top, right - left, bottom - top);
-    }
-
     /// The slot of `layout` with this role, seat, index and part; null when there is none.
     inline const TileSlot* FindSlot(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
         for (const TileSlot& slot : layout.slots) {
@@ -274,6 +276,54 @@ namespace BECore::Mahjong::Tests {
         const TileSlot* slot = FindSlot(layout, role, seat, index, part);
         EXPECT_NE(slot, nullptr) << "role " << static_cast<int>(role) << " seat " << seat << " index " << index << " part " << part;
         return slot != nullptr ? FlightOrigin{slot->rect, slot->rotation} : FlightOrigin{};
+    }
+
+    /// Where a tile is drawn: its unturned rectangle and its turn in degrees clockwise about the centre of that rectangle.
+    struct TilePose {
+        Rect upright;
+        float rotation = 0.0f;
+    };
+
+    /// The pose of a tile that lies in `screenRect` turned by `rotation` (a slot as laid).
+    inline TilePose PoseOf(const Rect& screenRect, float rotation) {
+        return TilePose{UprightRect(screenRect, rotation), rotation};
+    }
+
+    /// Where a tile that flies from `from` into `to` is `eased` of the way, worked out here and not taken from the game: its centre and its
+    /// unturned size run straight from one end to the other, and it turns the shorter way round.
+    inline TilePose PoseBetween(const FlightOrigin& from, const TileSlot& to, float eased) {
+        const TilePose end = PoseOf(to.rect, to.rotation);
+        if (eased >= 1.0f) {
+            return end;
+        }
+        const TilePose start = PoseOf(from.rect, from.rotation);
+        const auto mix = [eased](float a, float b) { return a + (b - a) * eased; };
+        const float width = mix(start.upright.w, end.upright.w);
+        const float height = mix(start.upright.h, end.upright.h);
+        const float x = mix(RectCentreX(from.rect), RectCentreX(to.rect));
+        const float y = mix(RectCentreY(from.rect), RectCentreY(to.rect));
+        return TilePose{Rect(x - width * 0.5f, y - height * 0.5f, width, height), start.rotation + std::remainder(end.rotation - start.rotation, 360.0f) * eased};
+    }
+
+    /// The box around `part`, a rectangle on the unturned tile of `tile`, turned with it; what the renderer records as the `rect` of its draw.
+    inline Rect BoxOf(const Rect& part, const TilePose& tile) {
+        const auto corners = MakeTransformedQuad(part, DrawTransform{tile.rotation, RectCentreX(tile.upright), RectCentreY(tile.upright)});
+        float left = corners[0].x;
+        float top = corners[0].y;
+        float right = left;
+        float bottom = top;
+        for (const Vec2& corner : corners) {
+            left = std::min(left, corner.x);
+            top = std::min(top, corner.y);
+            right = std::max(right, corner.x);
+            bottom = std::max(bottom, corner.y);
+        }
+        return Rect(left, top, right - left, bottom - top);
+    }
+
+    /// The box around the whole tile of `tile`.
+    inline Rect BoxOf(const TilePose& tile) {
+        return BoxOf(tile.upright, tile);
     }
 
     /// A tile that flies to a slot: where it starts, the slot it lands in, and what it shows there (nullopt: a back).
@@ -295,21 +345,59 @@ namespace BECore::Mahjong::Tests {
         return slot;
     }
 
-    /// The bar along `edge` of `rect` that marks a claimed tile, worked out here and not taken from the component; empty for `Edge::None`.
-    inline Rect BarOf(const Rect& rect, Edge edge) {
+    /// The size the item prefabs are made at (`config/nodes/MahjongTile.xml`, `MahjongHandTile.xml`): the item board scales an item, its marks
+    /// with it, to its slot.
+    inline constexpr float kItemWidth = 48.0f;
+    inline constexpr float kItemHeight = 64.0f;
+
+    /// The view units a unit of the prefab of the item on `slot` takes along the screen's horizontal and vertical.
+    inline Vec2 ItemScaleOf(const TileSlot& slot) {
+        const Rect upright = UprightRect(slot.rect, slot.rotation);
+        const Vec2 own{upright.w / kItemWidth, upright.h / kItemHeight};
+        return slot.rotation != 0.0f ? Vec2{own.y, own.x} : own;
+    }
+
+    /// The bar of a claimed tile and the margin of a pending discard in the units of the item prefab (`MahjongTableBoardTest` holds the
+    /// prefabs to them).
+    inline constexpr float kItemClaimedEdgeWidth = 2.0f * kClaimedEdgeWidth;
+    inline constexpr float kItemPendingMargin = 2.0f * kPendingMargin;
+
+    /// The bar along `edge` of `rect` that marks a claimed tile, `width` across, worked out here and not taken from the component; empty for
+    /// `Edge::None`.
+    inline Rect BarOf(const Rect& rect, Edge edge, float width = kClaimedEdgeWidth) {
         switch (edge) {
             case Edge::Left:
-                return Rect(rect.x, rect.y, kClaimedEdgeWidth, rect.h);
+                return Rect(rect.x, rect.y, width, rect.h);
             case Edge::Right:
-                return Rect(rect.x + rect.w - kClaimedEdgeWidth, rect.y, kClaimedEdgeWidth, rect.h);
+                return Rect(rect.x + rect.w - width, rect.y, width, rect.h);
             case Edge::Top:
-                return Rect(rect.x, rect.y, rect.w, kClaimedEdgeWidth);
+                return Rect(rect.x, rect.y, rect.w, width);
             case Edge::Bottom:
-                return Rect(rect.x, rect.y + rect.h - kClaimedEdgeWidth, rect.w, kClaimedEdgeWidth);
+                return Rect(rect.x, rect.y + rect.h - width, rect.w, width);
             case Edge::None:
                 break;
         }
         return Rect();
+    }
+
+    /// The bar of the claimed tile on `slot` as its item draws it.
+    inline Rect ItemClaimBarOf(const TileSlot& slot) {
+        const Vec2 scale = ItemScaleOf(slot);
+        const bool sideways = slot.claimEdge == Edge::Left || slot.claimEdge == Edge::Right;
+        return BarOf(slot.rect, slot.claimEdge, kItemClaimedEdgeWidth * (sideways ? scale.x : scale.y));
+    }
+
+    /// The fill behind the pending discard on `slot` as its item draws it.
+    inline Rect ItemPendingFrameOf(const TileSlot& slot) {
+        const Vec2 scale = ItemScaleOf(slot);
+        const Vec2 margin{kItemPendingMargin * scale.x, kItemPendingMargin * scale.y};
+        return Rect(slot.rect.x - margin.x, slot.rect.y - margin.y, slot.rect.w + 2.0f * margin.x, slot.rect.h + 2.0f * margin.y);
+    }
+
+    /// The hard shadow of the item on `slot`: it falls down and to the right on screen however the tile is turned.
+    inline Rect ItemShadowOf(const TileSlot& slot) {
+        const Vec2 scale = ItemScaleOf(slot);
+        return Rect(slot.rect.x + kTileShadowOffset * scale.x, slot.rect.y + kTileShadowOffset * scale.y, slot.rect.w, slot.rect.h);
     }
 
     /// Whether the draw takes its pixels from `source` of its texture.
@@ -491,6 +579,9 @@ namespace BECore::Mahjong::Tests {
         return found;
     }
 
+    /// What a draw of the item board may differ from its slot by: the board places an item by a transform, in floats
+    inline constexpr float kSlotTolerance = 0.01f;
+
     class MahjongTableTestBase : public ::testing::Test {
     protected:
         static void SetUpTestSuite() {
@@ -524,6 +615,8 @@ namespace BECore::Mahjong::Tests {
             _table = MahjongTableComponent::GetActive();
             ASSERT_NE(_table, nullptr);
             _table->UseLayoutSpec(ShippedTableLayoutSpec());  // `config/` is not mounted, so the table gets no spec of its own
+            _pace = MahjongPaceComponent::GetActive();
+            ASSERT_NE(_pace, nullptr);
             // Nor are the scene's bindings, which are handed from the source tree: the close buttons, `MoveLine` and `MatchOver` work as in the game
             if (HandsBindings()) {
                 BindingsComponent* bindings = Bindings();
@@ -535,14 +628,17 @@ namespace BECore::Mahjong::Tests {
             const Vector<uint8_t> pixels(kTextureSide * kTextureSide * 4, 255);
             IntrusivePtr<ITexture> atlas = _renderer->CreateTexture(pixels.data(), kTextureSide, kTextureSide);
             _atlasTexture = atlas.Get();
-            _table->SetAtlasTexture(std::move(atlas));
+            _standInAtlas = atlas;
+            ASSERT_NO_FATAL_FAILURE(SetUpBoardTiles());
             IntrusivePtr<ITexture> emblems = _renderer->CreateTexture(pixels.data(), kTextureSide, kTextureSide);
             _emblemTexture = emblems.Get();
-            _table->SetEmblemTexture(std::move(emblems));
+            MahjongTableGroundComponent* ground = Ground();
+            ASSERT_NE(ground, nullptr) << "no ground component below the node Table";
+            ground->SetEmblemTexture(std::move(emblems));
             // Tiles are at their slots in every test but those of the flights (`MahjongTableFlightTest`), which switch them on
             _table->SetTileFlightSeconds(0.0f);
             // The score table is up with the end of a hand but in `MahjongWinHoldTest`, which switches the hold of a won one on
-            _table->SetWinHoldSeconds(0.0f);
+            _pace->SetWinHoldSeconds(0.0f);
             ASSERT_NO_FATAL_FAILURE(BeforeFirstUpdate());
             UpdateScene();  // a machine of the bindings starts only at an update; a case then looks after a draw alone
         }
@@ -567,6 +663,7 @@ namespace BECore::Mahjong::Tests {
             EngineEnvironment::UseSceneManager({});
             _manager.Reset();
             _boardSprites.clear();  // takes them out of the library and the cache, which the next test shares
+            _standInAtlas.Reset();
             CoreManager::GetRendererManager().SetRenderer({});
             CoreManager::GetUIVars().Clear();
             CoreManager::GetUIStrings().Clear();
@@ -594,10 +691,28 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        /// One frame: the draw, then the end of the frame as `Application::RunFrame` does it after the present (`FrameArena::Advance`), so the
-        /// frame arena's memory of the box meshes is given back and a steady frame does not take a new chunk of it every few frames
+        /// One frame as the app runs it: the item board is given a table only in an update, so an update with no game time and then the draw
+        /// (`DrawOnly`).
         void Draw() {
+            const float width = _table->GetLayout().viewWidth;
+            const float height = _table->GetLayout().viewHeight;
+            const TableProfile profile = _table->GetLayout().profile;
+            UpdateScene();
+            DrawOnly();
+            // The update takes the view's size and profile from the last draw, so the app needs one more frame after a draw that changed them
+            const TableLayout& drawn = _table->GetLayout();
+            if (drawn.viewWidth != width || drawn.viewHeight != height || !(drawn.profile == profile)) {
+                UpdateScene();
+                DrawOnly();
+            }
+        }
+
+        /// The draw of a frame, then its end as `Application::RunFrame` does it after the present (`FrameArena::Advance`), so the frame arena's
+        /// memory of the box meshes is given back and a steady frame does not take a new chunk of it every few frames. For a case about the draw
+        /// itself; the tiles are those of the last update.
+        void DrawOnly() {
             _renderer->ClearCalls();
+            GiveBoardTilesTheAtlas();
             _manager->DrawAll();
             FrameArena::Advance();
         }
@@ -619,8 +734,8 @@ namespace BECore::Mahjong::Tests {
             _table->SetTileFlightSeconds(kTileFlightSeconds);
         }
 
-        /// The item board of the viewer's hand, below the node `Table`; null when the scene has none.
-        ItemBoardComponent* HandBoard() const {
+        /// The node `name` below the node `Table`; null when the scene has none.
+        SceneNode* TableChild(const char* name) const {
             Scene* scene = TableScene();
             if (scene == nullptr) {
                 return nullptr;
@@ -630,27 +745,56 @@ namespace BECore::Mahjong::Tests {
                     continue;
                 }
                 for (const auto& child : node->GetChildren()) {
-                    if (child->GetName() == "HandBoard"_intern) {
-                        return child->GetComponent<ItemBoardComponent>().Get();
+                    if (child->GetName() == PoolString::Intern(name)) {
+                        return child.Get();
                     }
                 }
             }
             return nullptr;
         }
 
-        /// Puts the viewer's hand on the item board. The item prefab is read from the source tree; the faces are the sprites of the game's
-        /// library with textures of their own, so that a draw of the board is no draw of the table's atlas. An update publishes the hand.
-        void UseBoardHand() {
-            ItemBoardComponent* board = HandBoard();
-            if (board == nullptr) {
-                ADD_FAILURE() << "no item board below the node Table";
+        /// The item board of the table's tiles; null when the scene has none.
+        ItemBoardComponent* TileBoard() const {
+            SceneNode* node = TableChild("TileBoard");
+            return node != nullptr ? node->GetComponent<ItemBoardComponent>().Get() : nullptr;
+        }
+
+        /// The component of what lies under the tiles (node `TableGround`); null when the scene has none.
+        MahjongTableGroundComponent* Ground() const {
+            SceneNode* node = TableChild("TableGround");
+            return node != nullptr ? node->GetComponent<MahjongTableGroundComponent>().Get() : nullptr;
+        }
+
+        /// Gives the table's item board its item prefabs from the source tree, and the tile sprites of the game's library textures of their own
+        /// (`GiveBoardTilesTheAtlas`). `SetUp` does it; an update publishes the tiles.
+        void SetUpBoardTiles() {
+            ItemBoardComponent* board = TileBoard();
+            ASSERT_NE(board, nullptr) << "no item board below the node Table";
+            board->UseNodeLoader(MakeDirectoryNodeLoader(ShippedConfigDirectory()));
+            if (_boardSprites.empty()) {
+                for (const LibrarySprite& sprite : ReadLibrarySprites("Tile_")) {
+                    _boardSprites.push_back(MakeUnique<EvictProbeSprite>(StringView(sprite.name), sprite.rect));
+                }
+            }
+        }
+
+        /// Puts the stand-in atlas on the sprites of the board's items, which is how a draw of a tile of the table is told (`IsTileDraw`). Not
+        /// through the library, whose tile sprites canvases show too: their pictures are no tiles of the table.
+        void GiveBoardTilesTheAtlas() {
+            ItemBoardComponent* board = TileBoard();
+            if (board == nullptr || !_standInAtlas) {
                 return;
             }
-            board->UseNodeLoader(MakeDirectoryNodeLoader(ShippedConfigDirectory()));
-            for (const LibrarySprite& sprite : ReadLibrarySprites("Tile_")) {
-                _boardSprites.push_back(MakeUnique<EvictProbeSprite>(StringView(sprite.name), sprite.rect));
+            board->VisitShownItems([&](const BoardItemShown& item) { SetTextureBelow(*board->FindItemNode(item.key), _standInAtlas); });
+        }
+
+        static void SetTextureBelow(SceneNode& node, const IntrusivePtr<ITexture>& texture) {
+            if (const auto sprite = node.GetComponent<SpriteRendererComponent>()) {
+                sprite->SetTexture(texture);
             }
-            _table->UseBoardHand(true);
+            for (const auto& child : node.GetChildren()) {
+                SetTextureBelow(*child, texture);
+            }
         }
 
         /// Time passes on the clock of the table (`Elapse`).
@@ -669,25 +813,86 @@ namespace BECore::Mahjong::Tests {
             return calls;
         }
 
-        /// Takes the atlas from the table and forgets its address: the texture is freed, and another one made later may be given the same address, which
-        /// `TileCalls` would then count as a tile.
-        void RemoveAtlasTexture() {
-            _table->SetAtlasTexture({});
-            _atlasTexture = nullptr;
-        }
-
-        /// Whether the call draws a tile: from the atlas, and not its white square, which is a flat colour (a tile's shadow).
+        /// Whether the call draws a tile: from the stand-in atlas of the board's sprites.
         bool IsTileDraw(const DrawCall& call) const {
-            return call.kind == DrawKind::Texture && call.texture == _atlasTexture && !SameSource(call, WhiteRect());
+            return call.kind == DrawKind::Texture && call.texture == _atlasTexture;
         }
 
-        /// The draw calls of tiles, in the order of the layout's slots.
+        /// A draw of a tile and, when it was turned, the turn as the renderer was asked for it
+        struct TileDraw {
+            DrawCall call;
+            Optional<TurnedDraw> turn;
+        };
+
+        /// The draws of tiles in the order of the layout's slots. The item board draws zone by zone and places by transforms, so a draw within
+        /// `kSlotTolerance` of a slot (of the viewer's hand also raised) takes the slot's place in the order and its numbers; the other draws
+        /// (tiles in the air) follow as recorded.
+        Vector<TileDraw> TileDraws() const {
+            Vector<TileDraw> drawn;
+            for (size_t i = 0; i < _renderer->calls.size(); ++i) {
+                if (!IsTileDraw(_renderer->calls[i])) {
+                    continue;
+                }
+                TileDraw draw{_renderer->calls[i], std::nullopt};
+                if (const TurnedDraw* turn = _renderer->TurnOf(i)) {
+                    draw.turn = *turn;
+                }
+                drawn.push_back(eastl::move(draw));
+            }
+            const TableLayout& layout = _table->GetLayout();
+            const ViewTransform view = ViewTransform::Fit(layout.viewWidth, layout.viewHeight, _renderer->width, _renderer->height);
+            Vector<TileDraw> ordered;
+            Vector<bool> taken(drawn.size(), false);
+            const auto take = [&](const Rect& rect, float rotation) {
+                const Rect out = view.ToOutput(rect.x, rect.y, rect.w, rect.h);
+                for (size_t i = 0; i < drawn.size(); ++i) {
+                    if (taken[i] || !SameRect(drawn[i].call.rect, out, kSlotTolerance)) {
+                        continue;
+                    }
+                    taken[i] = true;
+                    ordered.push_back(drawn[i]);
+                    ordered.back().call.rect = out;
+                    GiveTurnOfSlot(ordered.back().turn, rect, rotation);
+                    return true;
+                }
+                return false;
+            };
+            for (const TileSlot& slot : layout.slots) {
+                if (!take(slot.rect, slot.rotation) && slot.role == SlotRole::HandTile && slot.seat == layout.viewer) {
+                    take(RaisedRect(slot.rect), slot.rotation);
+                }
+            }
+            for (size_t i = 0; i < drawn.size(); ++i) {
+                if (!taken[i]) {
+                    ordered.push_back(drawn[i]);
+                }
+            }
+            return ordered;
+        }
+
+        /// Writes a turn that is that of a tile on `rect` turned by `rotation`, within `kSlotTolerance`, the way the table asks for it: about the
+        /// centre of the rect. The board turns about another pivot, which makes the same quad. Any other turn stays as it is.
+        static void GiveTurnOfSlot(Optional<TurnedDraw>& turn, const Rect& rect, float rotation) {
+            if (!turn || turn->transform.flipX || turn->transform.flipY || std::abs(std::remainder(turn->transform.rotation - rotation, 360.0f)) > kSlotTolerance) {
+                return;
+            }
+            if (rotation == 0.0f) {
+                turn.reset();
+                return;
+            }
+            const Rect upright = UprightRect(rect, rotation);
+            if (std::abs(turn->upright.w - upright.w) > kSlotTolerance || std::abs(turn->upright.h - upright.h) > kSlotTolerance) {
+                return;
+            }
+            turn->upright = upright;
+            turn->transform = DrawTransform{rotation, RectCentreX(rect), RectCentreY(rect)};
+        }
+
+        /// The draw calls of tiles, in the order of the layout's slots (`TileDraws`).
         Vector<DrawCall> TileCalls() const {
             Vector<DrawCall> calls;
-            for (const DrawCall& call : _renderer->calls) {
-                if (IsTileDraw(call)) {
-                    calls.push_back(call);
-                }
+            for (TileDraw& draw : TileDraws()) {
+                calls.push_back(eastl::move(draw.call));
             }
             return calls;
         }
@@ -710,6 +915,40 @@ namespace BECore::Mahjong::Tests {
             return found;
         }
 
+        /// The index in the recorded calls of the tile drawn on `rect` (the design window: a view point is a pixel), within
+        /// `kSlotTolerance`; the number of calls when none was.
+        size_t TileCallAt(const Rect& rect) const {
+            for (size_t i = 0; i < _renderer->calls.size(); ++i) {
+                if (IsTileDraw(_renderer->calls[i]) && SameRect(_renderer->calls[i].rect, rect, kSlotTolerance)) {
+                    return i;
+                }
+            }
+            return _renderer->calls.size();
+        }
+
+        /// The index of the draw of `color` on `rect`, within `kSlotTolerance`; the number of calls when there is none.
+        size_t MarkCallAt(const Color& color, const Rect& rect) const {
+            for (const MarkDraw& draw : MarksOf(_renderer->calls, color)) {
+                if (SameRect(draw.rect, rect, kSlotTolerance)) {
+                    return draw.call;
+                }
+            }
+            return _renderer->calls.size();
+        }
+
+        /// The index of the first draw of a tile or of its shadow, which the item board draws as a flat quad; the number of calls when no
+        /// tile was drawn.
+        size_t FirstTileCall() const {
+            for (size_t i = 0; i < _renderer->calls.size(); ++i) {
+                const DrawCall& call = _renderer->calls[i];
+                const bool shadow = call.kind == DrawKind::Rect && (SameColor(call.color, kTileShadow) || SameColor(call.color, kTileShadowSoft));
+                if (shadow || (call.kind == DrawKind::Texture && call.texture == _atlasTexture)) {
+                    return i;
+                }
+            }
+            return _renderer->calls.size();
+        }
+
         const HandModel& Hand() const {
             return _game->GetMatch().Hand();
         }
@@ -727,13 +966,39 @@ namespace BECore::Mahjong::Tests {
             Draw();
         }
 
-        /// Whether `handler` is the table or the hints: the two pointer targets of the scene's own, which a press passes through to the table.
+        /// What takes a press on the viewer's hand: the gestures of the item board; null when the scene has none.
+        const IUIInputHandler* BoardGestures() const {
+            const ItemBoardComponent* board = TileBoard();
+            const SceneNode* node = board != nullptr ? board->TryGetNode() : nullptr;
+            return node != nullptr ? static_cast<const IUIInputHandler*>(node->GetComponent<ItemGesturesComponent>().Get()) : nullptr;
+        }
+
+        /// Whether `handler` is a pointer target of the table's own: the table, the hints, the board's gestures or the watcher above them.
         bool IsOwnPointerTarget(const IUIInputHandler* handler) const {
-            return handler != nullptr && (handler == static_cast<const IUIInputHandler*>(_table) || handler == static_cast<const IUIInputHandler*>(MahjongHintsComponent::GetActive()));
+            if (handler == nullptr) {
+                return false;
+            }
+            if (handler == static_cast<const IUIInputHandler*>(_table) || handler == static_cast<const IUIInputHandler*>(MahjongHintsComponent::GetActive())) {
+                return true;
+            }
+            if (handler == BoardGestures()) {
+                return true;
+            }
+            const ItemBoardComponent* board = TileBoard();
+            const SceneNode* node = board != nullptr ? board->TryGetNode() : nullptr;
+            if (node == nullptr) {
+                return false;
+            }
+            for (const auto& child : node->GetChildren()) {
+                if (handler == static_cast<const IUIInputHandler*>(child->GetComponent<MahjongPointerWatchComponent>().Get())) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// A left click (press and release) at a point of the view through the engine's input path: a canvas above the table that takes it
-        /// consumes it, otherwise it reaches the table. True when a handler other than the table and the hints took the press.
+        /// consumes it, otherwise it reaches the table. True when a handler other than the table's own targets took the press.
         bool Click(float x, float y, SDL_MouseID which = 0) {
             UIInput& input = CoreManager::GetUIInput();
             const bool dispatched = input.DispatchMouseButtonDown(MouseButton(x, y, true, which));
@@ -782,7 +1047,7 @@ namespace BECore::Mahjong::Tests {
             if (fraction >= 1.0f) {
                 return slot->rect;
             }
-            return BoxOf(FlightPlacement(TileFlight{SlotKey::Of(*slot), arrival.from.rect, arrival.from.rotation}, *slot, Ease(kTileFlightEase, fraction)));
+            return BoxOf(PoseBetween(arrival.from, *slot, Ease(kTileFlightEase, fraction)));
         }
 
         /// Clicks the middle of the `index`-th concealed tile of the bottom seat as the last draw put it.
@@ -1000,6 +1265,10 @@ namespace BECore::Mahjong::Tests {
                     return At(held.bonus, slot.index);
                 case SlotRole::DiscardTile:
                     return At(Hand().Discards(), slot.index).tile;
+                case SlotRole::Indicator: {
+                    const DoraIndicators indicators = slot.part == 0 ? Hand().OpenDoraIndicators() : RevealedUraIndicators(Hand());
+                    return slot.index < static_cast<int>(indicators.size()) ? Optional<Tile>(indicators[slot.index]) : std::nullopt;
+                }
                 case SlotRole::WallStack:
                     break;
             }
@@ -1009,30 +1278,24 @@ namespace BECore::Mahjong::Tests {
         /// Every slot of the layout was drawn once, in order, at its rect, with the face the model allows; nothing else was a tile. A slot is
         /// drawn turned exactly when its `rotation` is not 0, about the centre of its rect, with the unturned rectangle `UprightRect`.
         void ExpectTableDrawn(bool allFaces, Seat faceSeat) {
-            const Vector<DrawCall> calls = TileCalls();
+            const Vector<TileDraw> draws = TileDraws();
             const TableLayout& layout = _table->GetLayout();
-            ASSERT_EQ(calls.size(), layout.slots.size());
-            size_t callIndex = 0;
-            for (size_t i = 0; i < calls.size(); ++i) {
+            ASSERT_EQ(draws.size(), layout.slots.size());
+            for (size_t i = 0; i < draws.size(); ++i) {
                 const TileSlot& slot = layout.slots[i];
+                const DrawCall& call = draws[i].call;
                 const Optional<Tile> tile = Expected(slot, allFaces, faceSeat);
                 const Rect expected = slot.role == SlotRole::WallStack ? StackRect() : tile ? SourceRect(*tile) : BackRect();
-                ASSERT_TRUE(calls[i].source.has_value()) << "slot " << i;
-                EXPECT_EQ(calls[i].source->x, expected.x) << "slot " << i << " role " << static_cast<int>(slot.role) << " seat " << slot.seat;
-                EXPECT_EQ(calls[i].source->y, expected.y) << "slot " << i << " role " << static_cast<int>(slot.role) << " seat " << slot.seat;
-                EXPECT_EQ(calls[i].rect.x, slot.rect.x) << "slot " << i;
-                EXPECT_EQ(calls[i].rect.y, slot.rect.y) << "slot " << i;
-                EXPECT_EQ(calls[i].rect.w, slot.rect.w) << "slot " << i;
-                EXPECT_EQ(calls[i].rect.h, slot.rect.h) << "slot " << i;
-                // The turn of the call: found by the position of the call in the recording
-                while (callIndex < _renderer->calls.size() && !IsTileDraw(_renderer->calls[callIndex])) {
-                    ++callIndex;
-                }
-                ASSERT_LT(callIndex, _renderer->calls.size()) << "slot " << i;
-                const TurnedDraw* turn = _renderer->TurnOf(callIndex);
-                ++callIndex;
-                EXPECT_EQ(turn != nullptr, slot.rotation != 0.0f) << "slot " << i << " role " << static_cast<int>(slot.role) << " seat " << slot.seat;
-                if (turn != nullptr && slot.rotation != 0.0f) {
+                ASSERT_TRUE(call.source.has_value()) << "slot " << i;
+                EXPECT_EQ(call.source->x, expected.x) << "slot " << i << " role " << static_cast<int>(slot.role) << " seat " << slot.seat;
+                EXPECT_EQ(call.source->y, expected.y) << "slot " << i << " role " << static_cast<int>(slot.role) << " seat " << slot.seat;
+                EXPECT_EQ(call.rect.x, slot.rect.x) << "slot " << i;
+                EXPECT_EQ(call.rect.y, slot.rect.y) << "slot " << i;
+                EXPECT_EQ(call.rect.w, slot.rect.w) << "slot " << i;
+                EXPECT_EQ(call.rect.h, slot.rect.h) << "slot " << i;
+                const Optional<TurnedDraw>& turn = draws[i].turn;
+                EXPECT_EQ(turn.has_value(), slot.rotation != 0.0f) << "slot " << i << " role " << static_cast<int>(slot.role) << " seat " << slot.seat;
+                if (turn && slot.rotation != 0.0f) {
                     const Rect upright = UprightRect(slot.rect, slot.rotation);
                     EXPECT_EQ(turn->transform.rotation, slot.rotation) << "slot " << i;
                     EXPECT_EQ(turn->transform.pivotX, RectCentreX(slot.rect)) << "slot " << i;
@@ -1077,12 +1340,14 @@ namespace BECore::Mahjong::Tests {
         }
 
         const ITexture* _atlasTexture = nullptr;
-        const ITexture* _emblemTexture = nullptr;  // the emblem atlas of the seat plates (`MahjongTableComponent::SetEmblemTexture`)
+        const ITexture* _emblemTexture = nullptr;  // the emblem atlas of the seat plates (`MahjongTableGroundComponent::SetEmblemTexture`)
         IntrusivePtr<TurnRecordingRenderer> _renderer;
         IntrusivePtr<SceneManager> _manager;
         MahjongGame* _game = nullptr;
         MahjongTableComponent* _table = nullptr;
-        Vector<UniquePtr<EvictProbeSprite>> _boardSprites;  // `UseBoardHand`
+        MahjongPaceComponent* _pace = nullptr;
+        IntrusivePtr<ITexture> _standInAtlas;               // what `_atlasTexture` points at, held for the sprites of the board
+        Vector<UniquePtr<EvictProbeSprite>> _boardSprites;  // `SetUpBoardTiles`
     };
 
 }  // namespace BECore::Mahjong::Tests

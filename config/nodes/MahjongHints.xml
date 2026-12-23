@@ -2,7 +2,7 @@
 <!--
   The hints (Table/Hints.h, MahjongHintsComponent). The component answers the row HintsRow of the page Options (MahjongSetHints) and the
   button HintButton (MahjongHintAdvice; it is in the node HintsButton and in ActionsCompact), fills the canvas below and
-  draws the marks over the viewer's hand; it comes after the table (layer 5: it reads the layout the table drew) and before the
+  draws the marks over the viewer's hand; it comes after the table (layer 5: it reads the layout the table made at its draw) and before the
   canvas so that the variables are set when the canvas draws.
   The canvas lies on the view of the table (SceneView). Its two elements fill free regions that config/TableLayout.xml gives each shape
   (Table/TableRegions.h), clear of the node CenterPanel inside the wall ring, which the hints leave free, and of the plates (MahjongHintsTest

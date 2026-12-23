@@ -136,9 +136,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_FALSE(OnScreen("Hud", "MoveLine"));
 
         bindings->SetEnabled(true);
-        Draw();
+        DrawOnly();
         EXPECT_FALSE(OnScreen("Hud", "MoveLine")) << "the facts did not move again, so nothing was announced";
-        UpdateScene();
         Draw();
         EXPECT_TRUE(OnScreen("Hud", "MoveLine"));
     }

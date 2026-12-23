@@ -102,9 +102,26 @@ namespace BECore::Mahjong::Tests {
         const Vector<MarkDraw> sticks = MarksOf(_renderer->calls, kRiichiStick);
         ASSERT_EQ(sticks.size(), 2u);
         EXPECT_EQ(MarksOf(_renderer->calls, kRiichiStickDot).size(), 2u);
-        const TableZones& zones = _table->GetLayout().zones;
-        EXPECT_GT(sticks[0].rect.y, zones.centerPanel.y) << "the viewer's, under the panel";
-        EXPECT_GT(sticks[1].rect.x, zones.centerPanel.x) << "the right seat's";
+        // The viewer's lies along the bottom of the ring, the right seat's down its side: each on its place and over the stacks there
+        int under = 0;
+        const TableLayout& layout = _table->GetLayout();
+        const float unit = LayoutScale(layout.viewWidth, layout.viewHeight);
+        for (int position = 0; position < 2; ++position) {
+            SCOPED_TRACE(position);
+            const Rect place = PanelRiichiStick(layout.zones.centerPanel, layout.zones.wall, position, kRiichiStickLength * unit, kRiichiStickThickness * unit);
+            EXPECT_TRUE(SameRect(sticks[position].rect, place, kSlotTolerance));
+            for (const TileSlot& slot : layout.slots) {
+                const bool across = slot.rect.x < place.x + place.w && place.x < slot.rect.x + slot.rect.w && slot.rect.y < place.y + place.h && place.y < slot.rect.y + slot.rect.h;
+                if (slot.role != SlotRole::WallStack || !across) {
+                    continue;
+                }
+                ++under;
+                const size_t stack = TileCallAt(slot.rect);
+                ASSERT_LT(stack, _renderer->calls.size()) << slot.index;
+                EXPECT_GT(sticks[position].call, stack) << slot.index;
+            }
+        }
+        EXPECT_GT(under, 0) << "no stack under either stick, so the order was not looked at";
     }
 
     TEST_F(TableCountersSceneTest, TheClassicTableHasNoStickNoCountersAndNoFuriten) {

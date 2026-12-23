@@ -3,7 +3,7 @@
 #include <tests/ComputerTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 
-/** The pace of the table on the table itself (`Components/MahjongTableComponent.h`, "Pace"; the factors are `Table/AnimationSpeed.h`): the control API does not wait at any speed. */
+/** The pace of the table on the table itself (`Components/MahjongPaceComponent.h`, "Pace"; the factors are `Table/AnimationSpeed.h`): the control API does not wait at any speed. */
 namespace BECore::Mahjong::Tests {
 
     namespace {
@@ -12,6 +12,9 @@ namespace BECore::Mahjong::Tests {
         constexpr float kMostOf = 0.9f;
         constexpr float kTheRest = 0.2f;
         constexpr float kSettleFrame = 0.125f;
+        /// A frame short beside any flight, and more of them than the longest pause takes.
+        constexpr float kShortFrame = 0.005f;
+        constexpr int kShortFrames = 1000;
 
     }  // namespace
 
@@ -50,7 +53,11 @@ namespace BECore::Mahjong::Tests {
             SCOPED_TRACE(SpeedText(speed).data());
             ASSERT_NO_FATAL_FAILURE(StartWithComputerToAct(speed));
             UseFlights();
-            Elapse(ScaledSeconds(kComputerStepSeconds, speed) * (kMostOf + kTheRest));
+            // The move gets the time of the frame it is made in, so the pause has to end in a short one
+            const uint64_t version = _game->GetSession().Version();
+            for (int frame = 0; frame < kShortFrames && _game->GetSession().Version() == version; ++frame) {
+                Elapse(kShortFrame);
+            }
             Draw();
             ASSERT_GT(_table->FlightCount(), 0u) << "the discard flies";
 

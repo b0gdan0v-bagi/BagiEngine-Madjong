@@ -2,39 +2,452 @@
 <node name="Table" contentVersion="9">
   <components>
     <component type="MahjongTableComponent" />
+    <!-- The computers' steps and the score table's hold; the table calls it from its update -->
+    <component type="MahjongPaceComponent" />
   </components>
   <children>
-    <!-- The viewer's hand on the engine's item board, behind BAGI_MAHJONG_BOARD_HAND; off, the board is never shown a view. The table writes the zones from its layout -->
-    <node name="HandBoard">
+    <!-- What lies under the tiles, elements of one canvas: the component publishes the regions `ground.*` and those of the panels to it at
+         every draw, empty for a mark that is not there, and shows and hides the marks of the plates. After the table's draw and before the
+         board's. The sizes and the colours that are no theme tokens are the constants of Table/UiPalette.h (MahjongUiStyleTest) -->
+    <node name="TableGround">
       <components>
-        <component type="ItemBoardComponent" prefab="nodes/MahjongHandTile">
+        <component type="MahjongTableGroundComponent" />
+        <component type="UICanvasComponent" space="SceneView" inputEnabled="false">
+          <elements>
+            <!-- The felt, its picture set from code (FeltFlat is the flat colour of a renderer that gives none), with the rim round the view
+                 and the lip inside the rim; shown with no match too -->
+            <element type="UIElement" name="FeltFlat" anchor="Stretch" visible="false" color="@felt" />
+            <element type="UIElement" name="Felt" anchor="Stretch">
+              <components>
+                <component type="UIImageComponent" stretch="true" />
+              </components>
+            </element>
+            <element type="UIElement" name="RimTop" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" height="8" color="@feltRim" />
+            <element type="UIElement" name="RimBottom" anchorMin="0%,100%" anchorMax="100%,100%" pivot="0.5,1" height="8" color="@feltRim" />
+            <element type="UIElement" name="RimLeft" anchorMin="0%,0%" anchorMax="0%,100%" pivot="0,0.5" margin="0,8,0,8" width="8" color="@feltRim" />
+            <element type="UIElement" name="RimRight" anchorMin="100%,0%" anchorMax="100%,100%" pivot="1,0.5" margin="0,8,0,8" width="8" color="@feltRim" />
+            <element type="UIElement" name="LipTop" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="8,0,8,0" y="8" height="2" color="@feltLip" />
+            <element type="UIElement" name="LipBottom" anchorMin="0%,100%" anchorMax="100%,100%" pivot="0.5,1" margin="8,0,8,0" y="-8" height="2" color="@feltLip" />
+            <element type="UIElement" name="LipLeft" anchorMin="0%,0%" anchorMax="0%,100%" pivot="0,0.5" margin="0,10,0,10" x="8" width="2" color="@feltLip" />
+            <element type="UIElement" name="LipRight" anchorMin="100%,0%" anchorMax="100%,100%" pivot="1,0.5" margin="0,10,0,10" x="-8" width="2" color="@feltLip" />
+            <element type="UIElement" name="Match" anchor="Stretch" visible="false">
+              <children>
+                <!-- The ground of the centre panel and, by screen position, the four seat plates, in one box style; the words on them are
+                     the nodes CenterPanel and SeatPlates -->
+                <element type="UIElement" name="CenterPanel" region="table.centerPanel" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="PanelLight" region="ground.panelLight" anchor="Stretch" color="255,214,80,250" />
+                    <element type="UIElement" name="PanelDealer" region="ground.panelDealer" anchor="Stretch" color="200,70,60,250" />
+                  </children>
+                </element>
+                <!-- A plate's marks in the order drawn. The emblem and its rings are cells of one atlas over one square, which the component
+                     gives them; CallingBox is the calling mark of a table without the atlas -->
+                <element type="UIElement" name="Plate0" region="table.plate.0" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="Turn" anchor="Stretch" visible="false" color="255,214,80,90" cornerRadius="12" borderWidth="4" borderColor="255,214,80,240" />
+                    <element type="UIElement" name="Dealer" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="12,0,12,0" height="6" visible="false" color="200,70,60,255" />
+                    <element type="UIElement" name="Emblem" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="TurnRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingBox" anchor="Top" y="8" width="44" height="44" visible="false" borderWidth="3" borderColor="255,214,80,160" />
+                    <element type="UIElement" name="Blink" anchor="Stretch" visible="false" color="255,214,80,120" cornerRadius="12" />
+                    <element type="UIElement" name="Lost" anchor="Stretch" visible="false" cornerRadius="12" borderWidth="4" borderColor="255,214,80,180" />
+                  </children>
+                </element>
+                <element type="UIElement" name="Plate1" region="table.plate.1" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="Turn" anchor="Stretch" visible="false" color="255,214,80,90" cornerRadius="12" borderWidth="4" borderColor="255,214,80,240" />
+                    <element type="UIElement" name="Dealer" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="12,0,12,0" height="6" visible="false" color="200,70,60,255" />
+                    <element type="UIElement" name="Emblem" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="TurnRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingBox" anchor="Top" y="8" width="44" height="44" visible="false" borderWidth="3" borderColor="255,214,80,160" />
+                    <element type="UIElement" name="Blink" anchor="Stretch" visible="false" color="255,214,80,120" cornerRadius="12" />
+                    <element type="UIElement" name="Lost" anchor="Stretch" visible="false" cornerRadius="12" borderWidth="4" borderColor="255,214,80,180" />
+                  </children>
+                </element>
+                <element type="UIElement" name="Plate2" region="table.plate.2" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="Turn" anchor="Stretch" visible="false" color="255,214,80,90" cornerRadius="12" borderWidth="4" borderColor="255,214,80,240" />
+                    <element type="UIElement" name="Dealer" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="12,0,12,0" height="6" visible="false" color="200,70,60,255" />
+                    <element type="UIElement" name="Emblem" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="TurnRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingBox" anchor="Top" y="8" width="44" height="44" visible="false" borderWidth="3" borderColor="255,214,80,160" />
+                    <element type="UIElement" name="Blink" anchor="Stretch" visible="false" color="255,214,80,120" cornerRadius="12" />
+                    <element type="UIElement" name="Lost" anchor="Stretch" visible="false" cornerRadius="12" borderWidth="4" borderColor="255,214,80,180" />
+                  </children>
+                </element>
+                <element type="UIElement" name="Plate3" region="table.plate.3" anchor="Stretch" color="@hudPanel" cornerRadius="12" borderWidth="2" borderColor="@plateFrame" gradientDirection="Vertical" gradientColor="@hudPanelDeep" shadow="0,4,8,0,@plateShadow" highlight="@plateHighlight">
+                  <children>
+                    <element type="UIElement" name="Turn" anchor="Stretch" visible="false" color="255,214,80,90" cornerRadius="12" borderWidth="4" borderColor="255,214,80,240" />
+                    <element type="UIElement" name="Dealer" anchorMin="0%,0%" anchorMax="100%,0%" pivot="0.5,0" margin="12,0,12,0" height="6" visible="false" color="200,70,60,255" />
+                    <element type="UIElement" name="Emblem" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="TurnRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingRing" anchor="Top" y="8" width="44" height="44" visible="false">
+                      <components>
+                        <component type="UIImageComponent" stretch="true" />
+                      </components>
+                    </element>
+                    <element type="UIElement" name="CallingBox" anchor="Top" y="8" width="44" height="44" visible="false" borderWidth="3" borderColor="255,214,80,160" />
+                    <element type="UIElement" name="Blink" anchor="Stretch" visible="false" color="255,214,80,120" cornerRadius="12" />
+                    <element type="UIElement" name="Lost" anchor="Stretch" visible="false" cornerRadius="12" borderWidth="4" borderColor="255,214,80,180" />
+                  </children>
+                </element>
+                <!-- The whole plate is the lip, the wood lies on it and leaves the lip on three sides -->
+                <element type="UIElement" name="Rack" region="ground.rack" anchor="Stretch" color="@handRackLip">
+                  <children>
+                    <element type="UIElement" name="RackWood" anchor="Stretch" margin="2,0,2,2" color="@handRack" />
+                  </children>
+                </element>
+                <element type="UIElement" name="Acting" region="ground.acting" anchor="Stretch" color="255,214,80,90" />
+                <element type="UIElement" name="NewSet" region="ground.newSet" anchor="Stretch" color="255,214,80,120" />
+                <element type="UIElement" name="Calling0" region="ground.calling0" anchor="Stretch" borderWidth="3" borderColor="255,214,80,160" />
+                <element type="UIElement" name="Calling1" region="ground.calling1" anchor="Stretch" borderWidth="3" borderColor="255,214,80,160" />
+                <element type="UIElement" name="Calling2" region="ground.calling2" anchor="Stretch" borderWidth="3" borderColor="255,214,80,160" />
+                <element type="UIElement" name="Calling3" region="ground.calling3" anchor="Stretch" borderWidth="3" borderColor="255,214,80,160" />
+              </children>
+            </element>
+          </elements>
+        </component>
+      </components>
+    </node>
+    <!-- The table's tiles on the engine's item board (a row for the viewer's hand, a one-row grid for each other hand). The table writes the zones from its layout.
+         Every flight is one move, whatever the two zones, and a tile in the air lies over the marks of the resting ones, its shadow too -->
+    <node name="TileBoard">
+      <components>
+        <component type="ItemBoardComponent" prefab="nodes/MahjongHandTile" flightLayer="4">
           <moves>
             <!-- kTileFlightSeconds and kTileFlightEase of Table/TileFlights.h; the component scales them by the speed -->
-            <move from="Source" to="Hand" duration="0.3" ease="CubicOut" />
-            <move from="Hand" to="Hand" duration="0.3" ease="CubicOut" />
+            <move duration="0.3" ease="CubicOut" />
           </moves>
+        </component>
+        <!-- A tap on the hand strip; the table picks the tile by the point of the press. The threshold is past any window, so the release alone says
+             whether it was a tap. A hover marks the tile under the pointer, and the table names it -->
+        <component type="ItemGesturesComponent" dragThreshold="100000">
+          <rules>
+            <rule gesture="Tap" from="HandStrip" action="MahjongTapHand" />
+            <rule gesture="Hover" state="hover" />
+          </rules>
         </component>
       </components>
       <children>
-        <node name="Hand">
+        <node name="DiscardsBottom">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="DiscardsRight">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="DiscardsTop">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="DiscardsLeft">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="WallTop">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="RowZoneComponent" />
+          </components>
+        </node>
+        <node name="WallRight">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" columns="1" />
+          </components>
+        </node>
+        <node name="WallBottom">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="RowZoneComponent" />
+          </components>
+        </node>
+        <node name="WallLeft">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" columns="1" />
+          </components>
+        </node>
+        <!-- The dora indicators, and over the wall ring the riichi sticks: after the walls, so that a stick lies on its stacks -->
+        <node name="Indicators">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="StickBottom">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="StickRight">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="StickTop">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="StickLeft">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <!-- The melds and bonus rows come before the hand: the board draws zone by zone, and a raised tile rises over the bonus row -->
+        <node name="MeldBottom0">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldBottom1">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldBottom2">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldBottom3">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="BonusBottom">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldRight0">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldRight1">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldRight2">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldRight3">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="BonusRight">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldTop0">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldTop1">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldTop2">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldTop3">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="BonusTop">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldLeft0">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldLeft1">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldLeft2">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="MeldLeft3">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="BonusLeft">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="HandRight">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="HandTop">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="HandLeft">
+          <components>
+            <component type="TransformComponent" />
+            <component type="RectComponent" width="0" height="0" />
+            <component type="GridZoneComponent" />
+          </components>
+        </node>
+        <node name="HandBottom">
           <components>
             <component type="TransformComponent" />
             <component type="RectComponent" width="0" height="64" />
             <component type="RowZoneComponent" />
           </components>
         </node>
-        <node name="Raised">
+        <node name="HandStrip">
           <components>
             <component type="TransformComponent" />
-            <component type="RectComponent" width="0" height="64" />
+            <component type="RectComponent" width="0" height="0" />
             <component type="RowZoneComponent" />
           </components>
         </node>
-        <node name="Source">
+        <!-- A child of the board, so it is asked before the board's gestures: it sees a press and takes none -->
+        <node name="PointerWatch">
           <components>
-            <component type="TransformComponent" />
-            <component type="RectComponent" width="0" height="64" />
-            <component type="RowZoneComponent" />
+            <component type="MahjongPointerWatchComponent" />
           </components>
         </node>
       </children>
