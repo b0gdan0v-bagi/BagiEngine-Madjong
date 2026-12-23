@@ -201,6 +201,7 @@ As built (`src/Mahjong/Table/CLAUDE.md`, `src/Mahjong/Components/CLAUDE.md`); th
 - **On the table:** a stick for each declared seat, the honba and the bets of earlier hands in words, and "Furiten" by the viewer's own hand while it is in furiten.
 - **The turn:** the declaration is "Riichi", nine terminals have a button of their own, a claim with the red five and one without are two buttons told apart by their pictures, and the tiles a locked hand or kuikae bars are veiled.
 - **Words:** hints and the coach speak of riichi and yaku.
+- **Statistics:** every winner of a hand has won it, at what the hand alone pays it (no bets, no honba), and the best hand says its han. Over all rules no score is averaged while numbers of this preset stand beside those of another scale.
 
 ## What the preset does not have yet
 
@@ -208,4 +209,3 @@ The computer players know riichi (`docs/bot-riichi.md`). The list below is what 
 
 - **The computer** aims at no yaku of all pungs, three suits, the straight or the outside hands, and weighs no han or fu against speed (`docs/bot-riichi.md`, "Not aimed at").
 - **Online:** a rating; rooms play the preset unrated.
-- **Statistics:** several winners and points under han.

@@ -94,15 +94,16 @@ namespace BECore::Mahjong {
         const OnlineResult& result = *table.result;
         if (result.kind == ResultKind::Drawn) {
             hand.kind = StatsHandKind::Drawn;
-        } else if (result.winner == person) {
+        } else if (result.winner == person || result.alsoWon[person]) {
             hand.kind = StatsHandKind::Won;
-            hand.score = result.scores[person];
+            const HandResult ended = HandResultOf(result);
+            hand.score = table.rules != nullptr ? HandScoreOf(result.scores, table.east, ended, person, table.rules->rules) : result.scores[person];
             hand.doubles = result.breakdowns[static_cast<size_t>(person)].doubles;
             const OnlineResultSeat& own = result.seats[static_cast<size_t>(person)];
             PlayerHand tiles;
             tiles.concealed = own.concealed;
             tiles.melds = own.melds;
-            hand.tiles = WinningTilesOf(HandResultOf(result), &tiles);
+            hand.tiles = WinningTilesOf(ended, &tiles, !result.alsoWon[person]);
         } else if (result.from == person && result.source != WinSource::SelfDraw) {
             hand.kind = StatsHandKind::GivenAway;
         }

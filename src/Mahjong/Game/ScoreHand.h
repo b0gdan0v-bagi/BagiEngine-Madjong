@@ -57,6 +57,10 @@ namespace BECore::Mahjong {
     /// the one of the three wins that abort it.
     [[nodiscard]] bool IsStakeVoided(const HandModel& model, Seat seat) noexcept;
 
+    /// The number a won hand counts as, on the end screen and in the statistics: the seat's own score of `scores`, and under a table in
+    /// han what the hand alone pays `winner` (no stake and no honba, and all of it whoever is liable). `result` is the win.
+    [[nodiscard]] int HandScoreOf(const SeatScores& scores, Seat east, const HandResult& result, Seat winner, const RuleSet& rules);
+
     /**
      * @brief Scores the four seats of a finished hand and settles the payments.
      *

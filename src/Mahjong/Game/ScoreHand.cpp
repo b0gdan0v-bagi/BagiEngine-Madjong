@@ -2,6 +2,7 @@
 
 #include <Mahjong/Game/Deal.h>
 #include <Mahjong/Game/HandShape.h>
+#include <Mahjong/Game/ScoreTable.h>
 
 namespace BECore::Mahjong {
 
@@ -182,6 +183,13 @@ namespace BECore::Mahjong {
             }
         }
         return input;
+    }
+
+    int HandScoreOf(const SeatScores& scores, Seat east, const HandResult& result, Seat winner, const RuleSet& rules) {
+        if (ScoreUnitOf(rules) != ScoreUnit::Han) {
+            return scores[winner];
+        }
+        return Settle(scores, {.winner = winner, .east = east, .from = result.from, .source = result.source}, rules)[winner];
     }
 
     HandSettlement SettleHand(const HandModel& finished) {

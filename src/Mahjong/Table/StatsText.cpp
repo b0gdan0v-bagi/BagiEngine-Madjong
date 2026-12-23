@@ -64,6 +64,19 @@ namespace BECore::Mahjong {
             return count > 0 ? Number(Rounded(sum, count)) : String(kNoValue.data(), kNoValue.size());
         }
 
+        /// The unit of the numbers kept under @p rules; points for a name this program has no preset of.
+        ScoreUnit UnitOfRules(StringView rules) {
+            const RulePreset* preset = FindRulePreset(rules);
+            return preset != nullptr ? ScoreUnitOf(preset->rules) : ScoreUnit::Points;
+        }
+
+        /// Whether the source holds numbers of a table in han and of another one: their scores are of two scales, which no average joins.
+        bool MixesHan(const MahjongStatsSave& stats, StatsSource source) {
+            const Vector<MahjongRulesStats>& totals = TotalsOf(stats, source);
+            const auto isHan = [](const MahjongRulesStats& entry) { return UnitOfRules(StringView(entry.rules.c_str(), entry.rules.size())) == ScoreUnit::Han; };
+            return eastl::any_of(totals.begin(), totals.end(), isHan) && !eastl::all_of(totals.begin(), totals.end(), isHan);
+        }
+
         String Share(const UIStrings& strings, int64_t part, int64_t whole) {
             if (whole <= 0) {
                 return Number(part);
@@ -75,29 +88,34 @@ namespace BECore::Mahjong {
             page.rows.push_back({Tr(strings, captionKey), eastl::move(value)});
         }
 
-        void AddMatches(const UIStrings& strings, const MahjongRulesStats& totals, StatsPage& page) {
+        void AddMatches(const UIStrings& strings, const MahjongRulesStats& totals, bool averaged, StatsPage& page) {
             AddRow(strings, page, "stats.row.matches", Number(totals.matches));
             AddRow(strings, page, "stats.row.first", Number(totals.firsts));
             AddRow(strings, page, "stats.row.second", Number(totals.seconds));
             AddRow(strings, page, "stats.row.third", Number(totals.thirds));
             AddRow(strings, page, "stats.row.fourth", Number(totals.fourths));
-            AddRow(strings, page, "stats.row.meanScore", Mean(totals.matchScoreSum, totals.matches));
+            AddRow(strings, page, "stats.row.meanScore", Mean(totals.matchScoreSum, averaged ? totals.matches : 0));
         }
 
-        void AddHands(const UIStrings& strings, const MahjongRulesStats& totals, StatsPage& page) {
+        void AddHands(const UIStrings& strings, const MahjongRulesStats& totals, bool averaged, StatsPage& page) {
             AddRow(strings, page, "stats.row.hands", Number(totals.hands));
             AddRow(strings, page, "stats.row.won", Share(strings, totals.handsWon, totals.hands));
             AddRow(strings, page, "stats.row.givenAway", Share(strings, totals.handsGivenAway, totals.hands));
             AddRow(strings, page, "stats.row.drawn", Number(totals.handsDrawn));
-            AddRow(strings, page, "stats.row.meanWon", Mean(totals.wonScoreSum, totals.handsWon));
+            AddRow(strings, page, "stats.row.meanWon", Mean(totals.wonScoreSum, averaged ? totals.handsWon : 0));
         }
 
-        /// The score of a hand won under @p rules, with its fan under a table of fan.
+        /// The score of a hand won under @p rules, with its fan or han under a table that counts them.
         String BestScore(const UIStrings& strings, const MahjongBestHand& best, StringView rules) {
-            const RulePreset* preset = FindRulePreset(rules);
-            if (preset == nullptr || ScoreUnitOf(preset->rules) != ScoreUnit::Fan) {
+            const ScoreUnit unit = UnitOfRules(rules);
+            // A yakuman counts no han
+            if (unit == ScoreUnit::Han && best.doubles > 0) {
+                return Tr(strings, "stats.value.han", {{"score", Number(best.score)}, {"han", Number(best.doubles)}});
+            }
+            if (unit != ScoreUnit::Fan) {
                 return Number(best.score);
             }
+            const RulePreset* preset = FindRulePreset(rules);
             // A limit hand counts no doubles: its fan is its score read back through the table, as on the end screen
             const int fan = best.doubles > 0 ? best.doubles : FanOfScore(preset->rules, kDefaultLimit, best.score);
             return Tr(strings, "stats.value.fan", {{"score", Number(best.score)}, {"fan", Number(fan)}});
@@ -339,12 +357,13 @@ namespace BECore::Mahjong {
         }
         const StatsTotals all = own == nullptr ? TotalsOverAll(stats, source) : StatsTotals{};
         const MahjongRulesStats& totals = own != nullptr ? *own : all.sums;
+        const bool averaged = own != nullptr || !MixesHan(stats, source);
         switch (page.section) {
             case StatsSection::Matches:
-                AddMatches(strings, totals, page);
+                AddMatches(strings, totals, averaged, page);
                 break;
             case StatsSection::Hands:
-                AddHands(strings, totals, page);
+                AddHands(strings, totals, averaged, page);
                 break;
             case StatsSection::BestHand: {
                 const String& rules = own != nullptr ? own->rules : all.bestRules;

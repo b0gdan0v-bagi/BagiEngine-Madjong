@@ -617,6 +617,7 @@
         <string key="stats.row.lastChange" text="Last change"/>
         <string key="stats.value.share" text="{count} ({percent}%)"/>
         <string key="stats.value.fan" text="{score} ({fan} fan)"/>
+        <string key="stats.value.han" text="{score} ({han} han)"/>
         <string key="stats.recent.head" text="{date}, {rules}"/>
         <string key="stats.recent.place" text="Place: {place}"/>
         <string key="stats.recent.levels" text="Levels: {levels}"/>
@@ -1357,6 +1358,7 @@
         <string key="stats.row.lastChange" text="Последнее изменение"/>
         <string key="stats.value.share" text="{count} ({percent}%)"/>
         <string key="stats.value.fan" text="{score} ({fan} фан)"/>
+        <string key="stats.value.han" text="{score} ({han} хан)"/>
         <string key="stats.recent.head" text="{date}, {rules}"/>
         <string key="stats.recent.place" text="Место: {place}"/>
         <string key="stats.recent.levels" text="Уровни: {levels}"/>

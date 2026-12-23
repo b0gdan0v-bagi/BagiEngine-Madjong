@@ -74,11 +74,6 @@ namespace BECore::Mahjong {
             return winner;
         }
 
-        /// What the hand alone pays a seat that won it: no stake and no honba, and all of it whoever is liable.
-        int HandPointsOf(const HandSettlement& settlement, const HandResult& result, Seat winner, const RuleSet& rules) {
-            return Settle(settlement.scores, {.winner = winner, .east = settlement.east, .from = result.from, .source = result.source}, rules)[winner];
-        }
-
         /// The name of the limit a hand of `base` points reaches in a table in han; none below the first.
         Optional<String> LimitNameOf(const UIStrings& strings, int base, const MahjongSettings& settings) {
             const Vector<LimitTier> tiers = LimitTiersOf(settings.rules, settings.limit);
@@ -107,7 +102,7 @@ namespace BECore::Mahjong {
             return Tr(strings, "handover.summary.han", {{"tile", tile}, {"han", han}, {"fu", Format("{}", fu)}, {"points", points}});
         }
 
-        /// The winner's sum and the winning tile; `won`: what the hand alone pays it, read by a table in han only.
+        /// The winner's sum and the winning tile; `won`: `HandScoreOf` the winner, read by a table in han only.
         String WinSummary(const UIStrings& strings, const ScoreBreakdown& breakdown, const HandResult& result, int won, const MahjongSettings& settings) {
             const String tile = TileName(strings, result.winningTile);
             const String score = Format("{}", breakdown.score);
@@ -304,10 +299,8 @@ namespace BECore::Mahjong {
             // Only a table in points settles by every seat's number: elsewhere a loser's is its standing sets, which no payment reads
             if (unit != ScoreUnit::Points && seat != settlement.winner && !settlement.alsoWon[seat]) {
                 row.hand = kNoCell;
-            } else if (unit == ScoreUnit::Han) {
-                row.hand = Format("{}", HandPointsOf(settlement, result, seat, settings.rules));
             } else {
-                row.hand = Format("{}", settlement.scores[seat]);
+                row.hand = Format("{}", HandScoreOf(settlement.scores, settlement.east, result, seat, settings.rules));
             }
         }
         if (!won) {
@@ -319,8 +312,8 @@ namespace BECore::Mahjong {
         table.winningTiles = WinningTilesOf(result, winnerHand, table.winner == settlement.winner);
         table.headline = WinHeadline(strings, settlement, result, who);
         const ScoreBreakdown& breakdown = settlement.breakdowns[table.winner];
-        const int points = unit == ScoreUnit::Han ? HandPointsOf(settlement, result, table.winner, settings.rules) : 0;
-        table.summary = WinSummary(strings, breakdown, result, points, settings);
+        const int handScore = HandScoreOf(settlement.scores, settlement.east, result, table.winner, settings.rules);
+        table.summary = WinSummary(strings, breakdown, result, handScore, settings);
         const int count = static_cast<int>(breakdown.lines.size());
         const int listed = count > kMaxScoreLines ? kMaxScoreLines - 1 : count;
         for (int i = 0; i < listed; ++i) {
