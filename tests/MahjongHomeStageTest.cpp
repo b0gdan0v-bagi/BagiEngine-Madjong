@@ -403,9 +403,9 @@ namespace BECore::Mahjong::Tests {
         constexpr Window kShortLandscape{360.0f, 240.0f};
         constexpr Window kShortPortrait{240.0f, 280.0f};
 
-        /// The Menu of Home in `tools/web_smoke.py` at 1280x720 (its `PLATE_REGION`: x, y, width and height in pixels). The shots of the browser smoke are clipped
-        /// to it and compared, so a table that turns by itself must never reach it.
-        constexpr Rect kSmokeMenuRegion{844.0f, 160.0f, 420.0f, 480.0f};
+        /// The play group of Home in `tools/web_smoke.py` at 1280x720 (its `PLATE_REGION`: x, y, width and height in pixels). The shots of the browser smoke are
+        /// clipped to it and compared, so a table that turns by itself must never reach it.
+        constexpr Rect kSmokePlayRegion{224.0f, 608.0f, 832.0f, 96.0f};
 
         /// Every window the table is held to (the matrix, the phones, the narrow ones) and the two short ones where Home hides `Stage`.
         void ForEachStageWindow(FunctionRef<void(const MatrixWindow&)> fn) {
@@ -1646,20 +1646,20 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(windows, 10u);
     }
 
-    TEST_F(MahjongHomeStageTest, TheTableAtItsWidestStaysClearOfTheMenuRegionOfTheBrowserSmoke) {
+    TEST_F(MahjongHomeStageTest, TheTableAtItsWidestStaysClearOfThePlayRegionOfTheBrowserSmoke) {
         ASSERT_NO_FATAL_FAILURE(ShowStage(kLandscape));
         const auto home = Canvas("Home");
-        const UIElement* menu = Element("Home", "Menu");
-        ASSERT_TRUE(home && menu != nullptr);
-        const Rect laid = home->GetLayout().GetResolved().transform.ToOutput(menu->rect.x, menu->rect.y, menu->rect.w, menu->rect.h);
-        EXPECT_NEAR(laid.x, kSmokeMenuRegion.x, 1.0f) << "the smoke's region is the Menu of Home: `PLATE_REGION` of tools/web_smoke.py is out of date";
-        EXPECT_NEAR(laid.y, kSmokeMenuRegion.y, 1.0f);
-        EXPECT_NEAR(laid.w, kSmokeMenuRegion.w, 1.0f);
-        EXPECT_NEAR(laid.h, kSmokeMenuRegion.h, 1.0f);
+        const UIElement* group = Element("Home", "PlayGroup");
+        ASSERT_TRUE(home && group != nullptr);
+        const Rect laid = home->GetLayout().GetResolved().transform.ToOutput(group->rect.x, group->rect.y, group->rect.w, group->rect.h);
+        EXPECT_NEAR(laid.x, kSmokePlayRegion.x, 1.0f) << "the smoke's region is the play group of Home: `PLATE_REGION` of tools/web_smoke.py is out of date";
+        EXPECT_NEAR(laid.y, kSmokePlayRegion.y, 1.0f);
+        EXPECT_NEAR(laid.w, kSmokePlayRegion.w, 1.0f);
+        EXPECT_NEAR(laid.h, kSmokePlayRegion.h, 1.0f);
 
         const StageFit fit = ExpectedFit(kLandscape);
         ASSERT_TRUE(fit.valid);
-        float rightmost = 0.0f;
+        float lowest = 0.0f;
         for (const float pitch : {kStagePitchMinDegrees, kStagePitchDegrees, kStagePitchMaxDegrees}) {
             for (const float yaw : {0.0f, 90.0f, 200.0f}) {
                 TurnState turn;
@@ -1667,11 +1667,11 @@ namespace BECore::Mahjong::Tests {
                 turn.yawDegrees = yaw;
                 for (int sample = 0; sample < kCircleSamples; ++sample) {
                     const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(sample) / static_cast<float>(kCircleSamples);
-                    rightmost = std::max(rightmost, Project(TablePoint(fit, {kTableRadius * std::cos(angle), 0.0f, kTableRadius * std::sin(angle)}, turn), kLandscape).x);
+                    lowest = std::max(lowest, Project(TablePoint(fit, {kTableRadius * std::cos(angle), 0.0f, kTableRadius * std::sin(angle)}, turn), kLandscape).y);
                 }
             }
         }
-        EXPECT_LT(rightmost, kSmokeMenuRegion.x) << "the turning table never reaches the region the smoke compares";
+        EXPECT_LT(lowest, kSmokePlayRegion.y) << "the turning table never reaches the region the smoke compares";
     }
 
 }  // namespace BECore::Mahjong::Tests
