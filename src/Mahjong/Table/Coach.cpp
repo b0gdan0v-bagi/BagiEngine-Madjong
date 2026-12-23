@@ -35,7 +35,7 @@ namespace BECore::Mahjong {
 
         const DiscardOption* FindOption(const Vector<DiscardOption>& rated, Tile tile) {
             for (const DiscardOption& option : rated) {
-                if (option.tile == tile) {
+                if (SameKind(option.tile, tile)) {
                     return &option;
                 }
             }
@@ -46,7 +46,7 @@ namespace BECore::Mahjong {
         /// declaring or not), counted as the advice player counts them (`profile`).
         Optional<int> WaitingCopiesOf(const TableView& before, const HandAction& taken, const LevelProfile& profile) {
             for (const WaitingDiscard& discard : WaitingDiscards(before, taken.declareCalling, profile.readDanger, profile.waitsReachMinimum)) {
-                if (discard.tile == taken.tile) {
+                if (SameKind(discard.tile, taken.tile)) {
                     return discard.copies;
                 }
             }

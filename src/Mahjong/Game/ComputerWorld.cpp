@@ -38,7 +38,7 @@ namespace BECore::Mahjong {
         /// Whether `melds` holds an open pung of `tile` (what an upgraded kong grows from).
         bool HasOpenPung(const Vector<Meld>& melds, Tile tile) noexcept {
             for (const Meld& meld : melds) {
-                if (meld.kind == MeldKind::Pung && !meld.concealed && meld.first == tile) {
+                if (meld.kind == MeldKind::Pung && !meld.concealed && SameKind(meld.first, tile)) {
                     return true;
                 }
             }
@@ -97,7 +97,7 @@ namespace BECore::Mahjong {
                 }
                 --counts[tile.Id()];
                 for (const Tile wait : WinningTiles(counts, meldCount, meldTiles, view.rules.sevenPairsAnySuits)) {
-                    if (wait == tile) {
+                    if (SameKind(wait, tile)) {
                         candidates.push_back(tile);
                         break;
                     }

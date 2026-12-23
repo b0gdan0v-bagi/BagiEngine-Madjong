@@ -24,7 +24,7 @@ namespace BECore::Mahjong::Arena {
         /// The entry of `rated` for `tile`; the first entry (never reached for a pair of a measured turn) when there is none.
         const DiscardOption& OptionOf(const Vector<DiscardOption>& rated, Tile tile) {
             for (const DiscardOption& option : rated) {
-                if (option.tile == tile) {
+                if (SameKind(option.tile, tile)) {
                     return option;
                 }
             }
@@ -33,7 +33,8 @@ namespace BECore::Mahjong::Arena {
         }
 
         bool Lists(const TableView& view, Tile tile) {
-            return eastl::find(view.legal.begin(), view.legal.end(), HandAction::MakeDiscard(tile)) != view.legal.end();
+            return eastl::any_of(view.legal.begin(), view.legal.end(),
+                                 [tile](const HandAction& action) { return action.kind == ActionKind::Discard && !action.declareCalling && SameKind(action.tile, tile); });
         }
 
         bool SameRating(const DiscardOption& a, const DiscardOption& b) noexcept {
@@ -97,7 +98,7 @@ namespace BECore::Mahjong::Arena {
             if (!SameRating(option, rated.front())) {
                 break;
             }
-            if (option.tile == valued) {
+            if (SameKind(option.tile, valued)) {
                 selection.outcome = DiscardOutcome::SameAsNormal;
                 return selection;
             }

@@ -308,7 +308,7 @@ namespace BECore::Mahjong {
         /// Whether `tile` is a listed discard that leaves the hand waiting, undeclared.
         bool LeavesWaiting(const TableView& view, Tile tile, bool waitsReachMinimum) {
             const Vector<WaitingDiscard> waiting = WaitingDiscards(view, false, false, waitsReachMinimum);
-            return eastl::any_of(waiting.begin(), waiting.end(), [tile](const WaitingDiscard& discard) { return discard.tile == tile; });
+            return eastl::any_of(waiting.begin(), waiting.end(), [tile](const WaitingDiscard& discard) { return SameKind(discard.tile, tile); });
         }
 
         /// The step a searched choice stands for: the rule whose kind of action it is (the advice never searches, so this only has to

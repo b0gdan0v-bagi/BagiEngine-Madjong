@@ -47,7 +47,7 @@ namespace BECore::Mahjong {
     }
 
     Wall MakeWall(MahjongRng& rng, const MahjongSettings& settings, Seat east) {
-        Vector<Tile> ring = BuildTileSet(settings.flowers);
+        Vector<Tile> ring = BuildTileSet(settings.flowers, settings.rules.redFives);
         rng.Shuffle(ring);
 
         WallBreak wallBreak;

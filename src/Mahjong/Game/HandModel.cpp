@@ -23,7 +23,7 @@ namespace BECore::Mahjong {
         /// The open pung of `tile` in `hand`, nullptr when there is none (a pung is the meld an upgraded kong grows from).
         const Meld* FindPung(const PlayerHand& hand, Tile tile) {
             for (const Meld& meld : hand.melds) {
-                if (meld.kind == MeldKind::Pung && !meld.concealed && meld.first == tile) {
+                if (meld.kind == MeldKind::Pung && !meld.concealed && SameKind(meld.first, tile)) {
                     return &meld;
                 }
             }
@@ -105,7 +105,7 @@ namespace BECore::Mahjong {
                 const Tile first{static_cast<uint8_t>(tile.Id() - tile.Rank() + rank)};
                 bool complete = true;
                 for (const Tile member : ChowTiles(first)) {
-                    complete = complete && (member == tile || hand.CountConcealed(member) > 0);
+                    complete = complete && (SameKind(member, tile) || hand.CountKind(member) > 0);
                 }
                 if (complete) {
                     starts.push_back(first);
@@ -170,7 +170,7 @@ namespace BECore::Mahjong {
             const Vector<DiscardEntry>& pile = model.Discards();
             // With one discard of each and no meld, the pile holds those four.
             if (oneDiscardEach && !HasAnyMeld(model) &&
-                eastl::all_of(pile.begin(), pile.end(), [&pile](const DiscardEntry& entry) { return entry.tile.IsWind() && entry.tile == pile.front().tile; })) {
+                eastl::all_of(pile.begin(), pile.end(), [&pile](const DiscardEntry& entry) { return entry.tile.IsWind() && SameKind(entry.tile, pile.front().tile); })) {
                 return DrawnKind::FourWinds;
             }
             if (declared == kSeatCount) {
@@ -208,7 +208,7 @@ namespace BECore::Mahjong {
             if (!IsLocked(model, seat)) {
                 return true;
             }
-            if (model.DrawnTile(seat) != tile) {
+            if (!SameKind(model.DrawnTile(seat), tile)) {
                 return false;
             }
             const PlayerHand& hand = model.GetHand(seat);
@@ -1225,8 +1225,9 @@ namespace BECore::Mahjong {
             meld.kind = MeldKind::Chow;
             meld.first = claim.chowFirst;
             for (const Tile member : ChowTiles(claim.chowFirst)) {
-                if (member != tile) {
-                    [[maybe_unused]] const bool removed = hand.RemoveConcealed(member);
+                if (!SameKind(member, tile)) {
+                    // The plain copy when the hand holds one
+                    const bool removed = hand.RemoveConcealed(member) || hand.RemoveConcealed(Tile::RedFive(member.Suit()));
                     ASSERT(removed, "ExposeClaim: a tile of the chow is not in the hand");
                 }
             }

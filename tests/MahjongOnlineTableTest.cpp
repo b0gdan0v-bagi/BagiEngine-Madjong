@@ -705,7 +705,7 @@ namespace BECore::Mahjong::Tests {
             ASSERT_TRUE(NodeAt(goodDoc, path).IsValid()) << path;
             ExpectRefused(SetAt(good, path, raw), actions, NamedPath(path), OnlineViewErrorKind::Malformed, Format("{} = {}", path, raw));
         };
-        for (const char* tile : {"9z", "", "0p", "10p", "Zz", "1P", "5p "}) {
+        for (const char* tile : {"9z", "", "0w", "10p", "Zz", "1P", "5p "}) {
             const String quoted = Quoted(tile);
             refuse("hand/0", quoted);
             refuse("seats/2/bonus/0", quoted);

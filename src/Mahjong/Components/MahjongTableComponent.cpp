@@ -1044,7 +1044,7 @@ namespace BECore::Mahjong {
             look.chowTakes = ChowTilesTaken(_published, hand.PendingTile(), _hoveredButton);
             for (int k = 0; k < look.chowTakes.count; ++k) {
                 for (size_t i = 0; i < concealed.size(); ++i) {
-                    if (concealed[i] == look.chowTakes.tiles[static_cast<size_t>(k)]) {
+                    if (SameKind(concealed[i], look.chowTakes.tiles[static_cast<size_t>(k)])) {
                         chowIndex[static_cast<size_t>(k)] = static_cast<int>(i);
                         break;  // one copy of each tile of the sequence
                     }

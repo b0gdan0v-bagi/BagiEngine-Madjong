@@ -147,7 +147,7 @@ namespace BECore::Mahjong::Tests {
     }
 
     TEST(TileTest, BadNotationIsRejected) {
-        for (const char* text : {"", "1", "0p", "10p", "1x", "p1", "1P", "ew", "EW", "Xw", "Bd", "F0", "F5", "T0", "T5", "1p ", " 1p", "1pp", "Ew1", "??"}) {
+        for (const char* text : {"", "1", "0w", "0d", "00", "10p", "1x", "p1", "1P", "ew", "EW", "Xw", "Bd", "F0", "F5", "T0", "T5", "1p ", " 1p", "1pp", "Ew1", "??"}) {
             EXPECT_FALSE(TryParse(text).has_value()) << '"' << text << '"';
         }
     }
@@ -209,6 +209,56 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(eastl::equal(plain.begin(), plain.end(), withBonus.begin()));  // the flowers only append
         EXPECT_EQ(withBonus[136], Tile::FromFlower(0));
         EXPECT_EQ(withBonus.back(), Tile::FromSeason(3));
+    }
+
+    TEST(TileTest, ARedFiveIsAFaceOfItsKind) {
+        for (const TileSuit suit : {TileSuit::Dots, TileSuit::Bamboo, TileSuit::Characters}) {
+            const Tile red = Tile::RedFive(suit);
+            const Tile five = Tile::Suited(suit, Tile::kRedRank);
+            EXPECT_TRUE(red.IsValid());
+            EXPECT_TRUE(red.IsRed());
+            EXPECT_FALSE(five.IsRed());
+            EXPECT_EQ(red.Id(), five.Id());
+            EXPECT_EQ(red.Plain(), five);
+            EXPECT_TRUE(SameKind(red, five));
+            EXPECT_NE(red, five);
+            // Right after the plain five, before the six
+            EXPECT_TRUE(five < red);
+            EXPECT_FALSE(red < five);
+            EXPECT_TRUE(red < Tile::Suited(suit, Tile::kRedRank + 1));
+        }
+        EXPECT_FALSE(Tile::RedFive(TileSuit::None).IsValid());
+        EXPECT_FALSE(Tile::RedFive(TileSuit::None).IsRed());
+    }
+
+    TEST(TileTest, TheNotationOfARedFiveIsAZero) {
+        const auto tiles = ParseTiles("0p 0s 0m 5p");
+        ASSERT_TRUE(tiles.has_value());
+        ASSERT_EQ(tiles->size(), 4u);
+        EXPECT_EQ((*tiles)[0], Tile::RedFive(TileSuit::Dots));
+        EXPECT_EQ((*tiles)[1], Tile::RedFive(TileSuit::Bamboo));
+        EXPECT_EQ((*tiles)[2], Tile::RedFive(TileSuit::Characters));
+        EXPECT_EQ((*tiles)[3], Tile::Suited(TileSuit::Dots, Tile::kRedRank));
+        EXPECT_EQ(Str((*tiles)[0]), "0p");
+        EXPECT_EQ(Str((*tiles)[1]), "0s");
+        EXPECT_EQ(Str((*tiles)[2]), "0m");
+    }
+
+    TEST(TileTest, TheSetWithRedFivesSwapsOneFiveOfEachSuit) {
+        for (const bool flowers : {false, true}) {
+            const Vector<Tile> plain = BuildTileSet(flowers);
+            const Vector<Tile> red = BuildTileSet(flowers, true);
+            ASSERT_EQ(red.size(), plain.size());
+            Array<int, kSuitCount> reds{};
+            for (size_t i = 0; i < red.size(); ++i) {
+                EXPECT_TRUE(SameKind(red[i], plain[i])) << i;
+                EXPECT_FALSE(plain[i].IsRed()) << i;
+                if (red[i].IsRed()) {
+                    ++reds[static_cast<size_t>(red[i].Suit()) - 1];
+                }
+            }
+            EXPECT_EQ(reds, (Array<int, kSuitCount>{1, 1, 1})) << flowers;
+        }
     }
 
 }  // namespace BECore::Mahjong::Tests

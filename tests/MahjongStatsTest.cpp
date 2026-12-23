@@ -525,7 +525,7 @@ namespace BECore::Mahjong::Tests {
         refused("sum of scores", [](MahjongStatsSave& stats) { stats.totals[0].matchScoreSum = -kMaxStatsSum - 1; });
         refused("negative", [](MahjongStatsSave& stats) { stats.totals[0].best.score = -1; });
         refused("negative", [](MahjongStatsSave& stats) { stats.totals[0].best.doubles = -1; });
-        refused("tiles", [](MahjongStatsSave& stats) { stats.totals[0].best.tiles = "1p 0p"; });
+        refused("tiles", [](MahjongStatsSave& stats) { stats.totals[0].best.tiles = "1p 0w"; });
         refused("tiles", [](MahjongStatsSave& stats) { stats.totals[0].best.tiles = "1p 1p 1p 1p 2p 2p 2p 2p 3p 3p 3p 3p 4p 4p 4p 4p 5p 5p 5p"; });
         refused("hands", [](MahjongStatsSave& stats) { stats.recent[0].hands = -1; });
         refused("place", [](MahjongStatsSave& stats) { stats.recent[0].place = 0; });
@@ -547,7 +547,7 @@ namespace BECore::Mahjong::Tests {
         refusedOnline("count", [](MahjongOnlineStats& online) { online.totals[0].hands = -1; });
         refusedOnline("sum of scores", [](MahjongOnlineStats& online) { online.totals[1].matchScoreSum = kMaxStatsSum + 1; });
         refusedOnline("negative", [](MahjongOnlineStats& online) { online.totals[0].best.doubles = -1; });
-        refusedOnline("tiles", [](MahjongOnlineStats& online) { online.totals[0].best.tiles = "1p 0p"; });
+        refusedOnline("tiles", [](MahjongOnlineStats& online) { online.totals[0].best.tiles = "1p 0w"; });
         refusedOnline("hands", [](MahjongOnlineStats& online) { online.recent[0].hands = -1; });
         refusedOnline("seat", [](MahjongOnlineStats& online) { online.recent[0].seat = kNoSeat; });
         refusedOnline("place", [](MahjongOnlineStats& online) { online.recent[1].place = 0; });

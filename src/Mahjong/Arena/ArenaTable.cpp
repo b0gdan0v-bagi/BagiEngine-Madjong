@@ -70,7 +70,7 @@ namespace BECore::Mahjong::Arena {
             exposure.seat = view.seat;
             for (uint8_t id = 0; id < kKindCount; ++id) {
                 const Tile kind{id};
-                const int unseen = UnseenCopies(view, kind) + (kind == drawn ? 1 : 0);
+                const int unseen = UnseenCopies(view, kind) + (SameKind(kind, drawn) ? 1 : 0);
                 exposure.unseenTotal += unseen;
                 if (eastl::find(winning.begin(), winning.end(), kind) != winning.end()) {
                     exposure.unseenWinning += unseen;
@@ -86,7 +86,7 @@ namespace BECore::Mahjong::Arena {
         void Count(HitCount& count, const Exposure& exposure, Tile tile) {
             ++count.exposures;
             count.expectedMicro += (exposure.unseenWinning * kMicroPerHit + exposure.unseenTotal / 2) / exposure.unseenTotal;
-            const bool hit = eastl::find(exposure.winning.begin(), exposure.winning.end(), tile) != exposure.winning.end();
+            const bool hit = eastl::find(exposure.winning.begin(), exposure.winning.end(), tile.Plain()) != exposure.winning.end();
             count.hits += hit ? 1 : 0;
         }
 

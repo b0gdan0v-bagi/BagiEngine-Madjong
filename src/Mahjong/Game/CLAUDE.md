@@ -6,7 +6,7 @@ Classic Chinese mahjong for four seats. No scene, renderer, XML or JSON: a test 
 
 | File | What |
 |------|------|
-| `Tile`, `TileSet`, `Seats` | tile ids, notation `1p 9s 5m Ew Rd F1 T4`; `Seat` 0..3 counter-clockwise |
+| `Tile`, `TileSet`, `Seats` | tile ids, notation `1p 9s 5m Ew Rd F1 T4`, `0p 0s 0m` the red fives; `==` of tiles is the face, a rule that means the kind asks `SameKind`; `Seat` 0..3 counter-clockwise |
 | `MahjongRng.h` | seeded mt19937 with a hand-written Fisher-Yates. **Never `std::shuffle` or `std::*_distribution`**: one seed must give one game on every platform |
 | `Wall`, `Deal`, `PlayerHand.h`, `FixedWall` | the wall, the deal, melds; `FixedWall`: a wall laid out tile by tile (a position to start from) |
 | `HandShape`, `Shanten`, `ShantenTable` | pure functions on tile counts (`Shanten` knows four sets and a pair only). It looks its answer up in `ShantenTables`: built on the first use, in static storage, never written after, so any thread may read; a caller that rates one hand with one tile more or less asks a `ShantenHand`. |

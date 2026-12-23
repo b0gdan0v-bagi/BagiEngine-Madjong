@@ -206,6 +206,37 @@ namespace BECore::Mahjong::Tests {
         ExpectRefused(TryDeal([](FixedDeal& deal) { deal.live = Vector<Tile>(kFullWall, *TryParse("Ew")); }), "deal.live");
     }
 
+    TEST(FixedWallTest, ASetWithRedFivesHasThreePlainFivesAndTheRedOne) {
+        const auto deal = [](const char* live, bool redFives) {
+            FixedDeal made;
+            // Four of a kind a seat, so that the hands leave every five free
+            made.hands = {*ParseTiles("1p 1p 1p 1p 2p 2p 2p 2p 3p 3p 3p 3p 4p"), *ParseTiles("6p 6p 6p 6p 7p 7p 7p 7p 8p 8p 8p 8p 4p"), *ParseTiles("1s 1s 1s 1s 2s 2s 2s 2s 3s 3s 3s 3s 4s"),
+                          *ParseTiles("6s 6s 6s 6s 7s 7s 7s 7s 8s 8s 8s 8s 4s")};
+            made.live = *ParseTiles(live);
+            return TryBuildFixedWall(made, false, {}, redFives);
+        };
+
+        const std::expected<Wall, String> built = deal("0p 5p 5p 5p", true);
+        ASSERT_TRUE(built.has_value()) << ToStd(built.error());
+        ExpectRefused(deal("5p 5p 5p 5p", true), "deal.live: uses more copies of 5p");
+        ExpectRefused(deal("0p 0p", true), "deal.live: uses more copies of 0p");
+        ExpectRefused(deal("0p", false), "deal.live: uses more copies of 0p than the set has (the set has no red fives: redFives is off)");
+        EXPECT_TRUE(deal("5p 5p 5p 5p", false).has_value());
+
+        // Padding and the dead wall take what the deal does not name, the red one included: each suit's red five is there once.
+        const std::expected<Wall, String> padded = deal("5p", true);
+        ASSERT_TRUE(padded.has_value()) << ToStd(padded.error());
+        Wall dealing = *padded;
+        [[maybe_unused]] const auto hands = DealHands(dealing, 0, false);
+        Vector<Tile> rest = dealing.LiveTiles();
+        rest.insert(rest.end(), dealing.LooseTiles().begin(), dealing.LooseTiles().end());
+        rest.insert(rest.end(), dealing.DeadWall().begin(), dealing.DeadWall().end());
+        for (const TileSuit suit : {TileSuit::Dots, TileSuit::Bamboo, TileSuit::Characters}) {
+            EXPECT_EQ(eastl::count(rest.begin(), rest.end(), Tile::RedFive(suit)), 1);
+            EXPECT_EQ(eastl::count(rest.begin(), rest.end(), Tile::Suited(suit, Tile::kRedRank)), 3);
+        }
+    }
+
     TEST(FixedWallTest, TheStrictBuilderRefusesALiveWallThatDoesNotFit) {
         ExpectRefused(TryDeal([](FixedDeal& deal) {
                           deal.liveAfterDeal = 1;

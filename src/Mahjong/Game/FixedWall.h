@@ -28,7 +28,8 @@ namespace BECore::Mahjong {
      *
      * Whatever the deal does not name is padded with unused tiles of the full set, never more than four of a kind (a bonus tile only
      * with `flowers`), in the order of the set (1p 1p 1p 1p 2p ...), so a caller that relies on what a draw brings, or on no claim
-     * being possible, names those tiles itself.
+     * being possible, names those tiles itself. In a set with red fives a suit five is three plain copies and the red one (`0p`), so
+     * a fourth plain one is one too many, and in a set without them a red five is.
      */
     struct FixedDeal {
         Array<Vector<Tile>, kSeatCount> hands;
@@ -78,9 +79,9 @@ namespace BECore::Mahjong {
      * wall comes out through `Wall::FromOrder`, so `DealHands(wall, east, flowers)` gives each seat exactly its `hands[seat]` when
      * there are none.
      */
-    [[nodiscard]] FixedWallBuild BuildFixedWall(const FixedDeal& deal, bool flowers, WallShape shape = {});
+    [[nodiscard]] FixedWallBuild BuildFixedWall(const FixedDeal& deal, bool flowers, WallShape shape = {}, bool redFives = false);
 
     /// The same wall, or the first problem as a text that names the member (`deal.hands[2]: needs 13 tiles, has 12`).
-    [[nodiscard]] std::expected<Wall, String> TryBuildFixedWall(const FixedDeal& deal, bool flowers, WallShape shape = {});
+    [[nodiscard]] std::expected<Wall, String> TryBuildFixedWall(const FixedDeal& deal, bool flowers, WallShape shape = {}, bool redFives = false);
 
 }  // namespace BECore::Mahjong

@@ -42,15 +42,21 @@ namespace BECore::Mahjong::Arena {
             int keepShanten = options.front().shanten;
             if (normal.kind == ActionKind::Discard) {
                 for (const DiscardOption& option : options) {
-                    if (option.tile == normal.tile) {
+                    if (SameKind(option.tile, normal.tile)) {
                         keepShanten = option.shanten;
                     }
                 }
             }
             for (const DiscardOption& option : options) {
-                const HandAction safe = HandAction::MakeDiscard(option.tile, normal.declareCalling);
-                if (option.shanten == keepShanten && wins[option.tile.Id()] == 0 && eastl::find(view.legal.begin(), view.legal.end(), safe) != view.legal.end()) {
-                    return safe;
+                if (option.shanten != keepShanten || wins[option.tile.Id()] != 0) {
+                    continue;
+                }
+                // The listed face of the kind, the plain one first
+                const auto safe = eastl::find_if(view.legal.begin(), view.legal.end(), [&option, &normal](const HandAction& action) {
+                    return action.kind == ActionKind::Discard && action.declareCalling == normal.declareCalling && SameKind(action.tile, option.tile);
+                });
+                if (safe != view.legal.end()) {
+                    return *safe;
                 }
             }
             return normal;

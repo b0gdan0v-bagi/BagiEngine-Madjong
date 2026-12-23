@@ -76,7 +76,7 @@ namespace BECore::Mahjong {
         TileCounts counts = CountTiles(view.own.concealed);
         if (claim.claim == ClaimKind::Chow) {
             for (const Tile member : ChowTiles(claim.chowFirst)) {
-                if (member != view.pendingTile) {
+                if (!SameKind(member, view.pendingTile)) {
                     --counts[member.Id()];
                 }
             }
@@ -99,7 +99,7 @@ namespace BECore::Mahjong {
         Meld meld;
         meld.kind = claim.claim == ClaimKind::Kong ? MeldKind::Kong : (claim.claim == ClaimKind::Chow ? MeldKind::Chow : MeldKind::Pung);
         meld.concealed = false;
-        meld.first = claim.claim == ClaimKind::Chow ? claim.chowFirst : view.pendingTile;
+        meld.first = claim.claim == ClaimKind::Chow ? claim.chowFirst : view.pendingTile.Plain();
         meld.from = view.currentSeat;
         meld.fromDiscard = true;
         meld.claimed = view.pendingTile;

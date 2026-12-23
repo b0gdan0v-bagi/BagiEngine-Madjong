@@ -29,10 +29,10 @@ namespace BECore::Mahjong {
 
         bool HoldsTile(const ScoreSetFacts& set, Tile tile) noexcept {
             if (set.kind != MeldKind::Chow) {
-                return set.first.tile == tile;
+                return SameKind(set.first.tile, tile);
             }
             for (const Tile member : ChowTiles(set.first.tile)) {
-                if (member == tile) {
+                if (SameKind(member, tile)) {
                     return true;
                 }
             }
@@ -82,7 +82,7 @@ namespace BECore::Mahjong {
                     }
                 }
                 // The winning tile as the pair completes no set: every set stays concealed.
-                if (found.pair == winning) {
+                if (SameKind(found.pair, winning)) {
                     ScoreReadingFacts reading = base;
                     if (waits) {
                         reading.wait = WaitShape::Tanki;
@@ -158,7 +158,7 @@ namespace BECore::Mahjong {
             }
             --before[winning.Id()];
             const Vector<Tile> waits = WinningTiles(before, static_cast<int>(input.hand.melds.size()), CountMeldTiles(input.hand.melds), input.rules.sevenPairsAnySuits);
-            return waits.size() == 1 && waits[0] == winning;
+            return waits.size() == 1 && SameKind(waits[0], winning);
         }
 
         /// The suits and honours of the tiles the seat holds; a chow lies in one suit, so the first tile of a meld tells.

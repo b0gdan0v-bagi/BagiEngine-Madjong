@@ -305,6 +305,34 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(Decompose(Counts(thirteenOrphans), kSetsInHand).empty());
     }
 
+    TEST(HandShapeTest, ARedFiveIsBarredAndBarsAsAFive) {
+        const Tile red = Tile::RedFive(TileSuit::Dots);
+        const Tile five = Tile::Suited(TileSuit::Dots, 5);
+        const Tile two = Tile::Suited(TileSuit::Dots, 2);
+        // Claimed at one end of 3 4 5, so the two is barred too
+        const BarredTiles barred = BarredAfter({.kind = MeldKind::Chow, .first = Tile::Suited(TileSuit::Dots, 3), .fromDiscard = true, .claimed = red});
+        EXPECT_TRUE(IsBarred(barred, five));
+        EXPECT_TRUE(IsBarred(barred, red));
+        EXPECT_TRUE(IsBarred(barred, two));
+        const BarredTiles plain = BarredAfter({.kind = MeldKind::Pung, .first = five, .fromDiscard = true, .claimed = five});
+        EXPECT_TRUE(IsBarred(plain, red));
+    }
+
+    TEST(HandShapeTest, TheFacesOfAMeldPutTheRedFiveInItsPlace) {
+        const auto faces = [](const Meld& meld) {
+            const MeldFaceList list = MeldFaces(meld);
+            return Vector<Tile>(list.begin(), list.end());
+        };
+        const Tile three = Tile::Suited(TileSuit::Bamboo, 3);
+        const Tile five = Tile::Suited(TileSuit::Bamboo, 5);
+        EXPECT_EQ(faces({.kind = MeldKind::Chow, .first = three, .red = true}), *ParseTiles("3s 4s 0s"));
+        EXPECT_EQ(faces({.kind = MeldKind::Chow, .first = five, .red = true}), *ParseTiles("0s 6s 7s"));
+        EXPECT_EQ(faces({.kind = MeldKind::Chow, .first = three}), *ParseTiles("3s 4s 5s"));
+        EXPECT_EQ(faces({.kind = MeldKind::Pung, .first = five, .red = true}), *ParseTiles("5s 5s 0s"));
+        EXPECT_EQ(faces({.kind = MeldKind::Kong, .first = five, .red = true}), *ParseTiles("5s 5s 5s 0s"));
+        EXPECT_EQ(faces(MakeHiddenKong()), Vector<Tile>(kTilesPerKong, Tile{}));
+    }
+
     TEST(HandShapeTest, CountMeldTilesCountsEveryTileOfEveryMeld) {
         Vector<Meld> melds;
         melds.push_back({MeldKind::Chow, false, Tile::Suited(TileSuit::Dots, 7)});

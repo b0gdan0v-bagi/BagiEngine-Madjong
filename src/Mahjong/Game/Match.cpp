@@ -158,7 +158,7 @@ namespace BECore::Mahjong {
         if (state.honba < 0 || state.honba > MaxStartHonba(settings.rules) || state.tableStakes < 0 || state.tableStakes > MaxStartTableStakes(settings.rules)) {
             return std::unexpected(MatchError::BadDeal);
         }
-        std::expected<Wall, String> wall = TryBuildFixedWall(state.deal, settings.flowers, WallShapeOf(settings.rules));
+        std::expected<Wall, String> wall = TryBuildFixedWall(state.deal, settings.flowers, WallShapeOf(settings.rules), settings.rules.redFives);
         if (!wall.has_value()) {
             return std::unexpected(MatchError::BadDeal);
         }

@@ -84,7 +84,7 @@ namespace BECore::Mahjong {
             return kFaceDownKeys + static_cast<uint32_t>(index);
         }
         const Tile tile = concealed[static_cast<size_t>(index)];
-        const auto copy = eastl::count(concealed.begin(), concealed.begin() + index, tile);
+        const auto copy = eastl::count_if(concealed.begin(), concealed.begin() + index, [tile](Tile held) { return SameKind(held, tile); });
         return 1 + static_cast<uint32_t>(tile.Id()) * kCopiesPerTile + static_cast<uint32_t>(copy);
     }
 

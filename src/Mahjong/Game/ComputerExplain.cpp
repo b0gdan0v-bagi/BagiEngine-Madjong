@@ -39,7 +39,7 @@ namespace BECore::Mahjong {
             option.tile = tile;
             option.danger = dangers[tile.Id()];
             for (const DiscardOption& entry : rated) {
-                if (entry.tile == tile) {
+                if (SameKind(entry.tile, tile)) {
                     option.shanten = entry.shanten;
                     option.acceptance = entry.acceptance;
                     option.keep = entry.keep;
@@ -76,7 +76,7 @@ namespace BECore::Mahjong {
             explanation.chosen = MakeTurnOption(view, counts, rated, dangers, advised, profile.waitsReachMinimum);
             explanation.waits = WaitsAfterDiscard(view, counts, advised, profile.waitsReachMinimum);
             for (const WaitingDiscard& discard : RankWaitingDiscards(view, declaring, profile)) {
-                if (discard.tile == advised) {
+                if (SameKind(discard.tile, advised)) {
                     continue;
                 }
                 explanation.equalChoices += discard.copies == explanation.chosen.waitCopies ? 1 : 0;
@@ -91,7 +91,7 @@ namespace BECore::Mahjong {
             const Tile advised = explanation.action.tile;
             explanation.chosen = MakeTurnOption(view, counts, rated, dangers, advised, profile.waitsReachMinimum);
             for (const DiscardOption& entry : rated) {
-                if (entry.tile == advised) {
+                if (SameKind(entry.tile, advised)) {
                     continue;
                 }
                 explanation.equalChoices += entry.shanten == explanation.chosen.shanten && entry.acceptance == explanation.chosen.acceptance ? 1 : 0;

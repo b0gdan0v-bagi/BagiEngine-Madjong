@@ -160,6 +160,19 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST(WallTest, RedFivesKeepTheKindOfEveryPlaceOfASeed) {
+        MahjongRng plainRng(kSeed);
+        MahjongRng redRng(kSeed);
+        MahjongSettings settings = SettingsWithFlowers(false);
+        const Wall plain = MakeWall(plainRng, settings, 0);
+        settings.rules.redFives = true;
+        const Wall red = MakeWall(redRng, settings, 0);
+
+        EXPECT_EQ(WallTileIds(red), WallTileIds(plain));
+        const auto reds = [](const Vector<Tile>& tiles) { return static_cast<int>(eastl::count_if(tiles.begin(), tiles.end(), [](Tile tile) { return tile.IsRed(); })); };
+        EXPECT_EQ(reds(red.LooseTiles()) + reds(red.LiveTiles()) + reds(red.DeadWall()), static_cast<int>(kSuitCount));
+    }
+
     TEST(WallTest, BreakSeatFollowsEast) {
         MahjongRng first(kSeed);
         MahjongRng second(kSeed);

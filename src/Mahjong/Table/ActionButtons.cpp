@@ -167,7 +167,7 @@ namespace BECore::Mahjong {
         bool skipped = false;
         for (int t = 0; t < button.tileCount; ++t) {
             const Tile tile = button.tiles[static_cast<size_t>(t)];
-            if (!skipped && tile == pending) {
+            if (!skipped && SameKind(tile, pending)) {
                 skipped = true;
             } else if (takes.count < 2) {
                 takes.tiles[static_cast<size_t>(takes.count++)] = tile;

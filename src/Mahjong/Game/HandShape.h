@@ -68,6 +68,12 @@ namespace BECore::Mahjong {
     /// pung or a kong is `meld.first` (invalid for a kong the viewer may not see).
     [[nodiscard]] Tile MeldTileAt(const Meld& meld, int part) noexcept;
 
+    using MeldFaceList = FixedVector<Tile, kTilesPerKong>;
+
+    /// The faces of a meld in the order it lies (`MeldTileAt`), the red five of a `Meld::red` one in its place: the five of a chow,
+    /// the last tile of a pung or a kong.
+    [[nodiscard]] MeldFaceList MeldFaces(const Meld& meld) noexcept;
+
     /// Counts the playable tiles of `tiles` (a bonus or an invalid tile is skipped).
     [[nodiscard]] TileCounts CountTiles(const Vector<Tile>& tiles) noexcept;
 

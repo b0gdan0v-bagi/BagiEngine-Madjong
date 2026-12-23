@@ -56,6 +56,7 @@ namespace BECore::Mahjong {
         constexpr StringView kDealerFirstEndsField = "dealerFirstEnds";
         constexpr StringView kStartingScoreField = "startingScore";
         constexpr StringView kHandsPerMatchField = "handsPerMatch";
+        constexpr StringView kRedFivesField = "redFives";
         /// Room for any `int` in decimal
         constexpr size_t kDecimalBytes = 12;
 
@@ -77,7 +78,7 @@ namespace BECore::Mahjong {
                    (name == kDrawPoolField && rules.drawPool == 0) || (name == kNagashiScoreField && rules.nagashiScore == 0) || (name == kLiabilityField && !rules.liability) ||
                    (name == kAllRonWinField && !rules.allRonWin) || (name == kAbortiveDrawsField && !rules.abortiveDraws) || (name == kDealerRepeatsField && !rules.dealerRepeats) ||
                    (name == kTargetScoreField && rules.targetScore == 0) || (name == kBankruptEndsField && !rules.bankruptEnds) || (name == kDealerFirstEndsField && !rules.dealerFirstEnds) ||
-                   (name == kStartingScoreField && rules.startingScore == 0) || (name == kHandsPerMatchField && rules.handsPerMatch == 0);
+                   (name == kStartingScoreField && rules.startingScore == 0) || (name == kHandsPerMatchField && rules.handsPerMatch == 0) || (name == kRedFivesField && !rules.redFives);
         }
 
         /// A number or a switch as `name=value;`, a nested struct as `name{...}`: no two rule sets give one text.

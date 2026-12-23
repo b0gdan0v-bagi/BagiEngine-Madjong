@@ -167,9 +167,9 @@ namespace BECore::Mahjong {
         if (!meld.fromDiscard || meld.kind == MeldKind::Kong) {
             return barred;
         }
-        barred.push_back(meld.claimed);
+        barred.push_back(meld.claimed.Plain());
         if (meld.kind == MeldKind::Chow && meld.first.IsSuit()) {
-            if (meld.claimed == meld.first && meld.first.Rank() + kTilesPerSet <= kRanksPerSuit) {
+            if (SameKind(meld.claimed, meld.first) && meld.first.Rank() + kTilesPerSet <= kRanksPerSuit) {
                 barred.push_back(Tile{static_cast<uint8_t>(meld.first.Id() + kTilesPerSet)});
             } else if (meld.claimed.Id() == meld.first.Id() + kTilesPerSet - 1 && meld.first.Rank() > 1) {
                 barred.push_back(Tile{static_cast<uint8_t>(meld.first.Id() - 1)});
@@ -179,7 +179,7 @@ namespace BECore::Mahjong {
     }
 
     bool IsBarred(const BarredTiles& barred, Tile tile) noexcept {
-        return eastl::find(barred.begin(), barred.end(), tile) != barred.end();
+        return eastl::find(barred.begin(), barred.end(), tile.Plain()) != barred.end();
     }
 
     Tile MeldTileAt(const Meld& meld, int part) noexcept {
@@ -187,6 +187,17 @@ namespace BECore::Mahjong {
             return Tile::Suited(meld.first.Suit(), meld.first.Rank() + part);
         }
         return meld.first;
+    }
+
+    MeldFaceList MeldFaces(const Meld& meld) noexcept {
+        MeldFaceList faces;
+        const int count = MeldTileCount(meld.kind);
+        for (int part = 0; part < count; ++part) {
+            const Tile tile = MeldTileAt(meld, part);
+            const bool redHere = meld.red && tile.Rank() == Tile::kRedRank && (meld.kind == MeldKind::Chow || part == count - 1);
+            faces.push_back(redHere ? Tile::RedFive(tile.Suit()) : tile);
+        }
+        return faces;
     }
 
     TileCounts CountMeldTiles(const Vector<Meld>& melds) noexcept {
@@ -306,10 +317,10 @@ namespace BECore::Mahjong {
 
     bool KongKeepsWait(const TileCounts& held, Tile drawn, int meldCount, const TileCounts& meldTiles, bool anySuits) {
         const Vector<Tile> waits = WinningTiles(held, meldCount, meldTiles, anySuits);
-        if (waits.empty() || eastl::find(waits.begin(), waits.end(), drawn) != waits.end()) {
+        if (waits.empty() || eastl::find(waits.begin(), waits.end(), drawn.Plain()) != waits.end()) {
             return false;
         }
-        const ShapeSet pung{MeldKind::Pung, drawn};
+        const ShapeSet pung{MeldKind::Pung, drawn.Plain()};
         TileCounts probe = held;
         for (const Tile wait : waits) {
             ++probe[wait.Id()];

@@ -9,7 +9,6 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 - **Its preset file is the one place its values are written.** `ClassicRules()` (declared in `../Game/RuleSet.h`) reads them at the first call (`ReadClassicRules`), as strictly as any preset's, and a default `RuleSet`, so default settings, score inputs and views, is a copy of it.
 - **The read never asks for the classic:** it starts from the empty rules (`kEmptyRules`) and nothing on its way makes a default `RuleSet` or `MahjongSettings`, so it calls neither `ParseRulePreset` nor `ShippedRulePresets()`.
 - **A file that does not read** (`classic` is not found, has a `base`, a value is wrong, the rules are not playable) logs an error and gives the empty rules: every value 0 and the table pointer null, and no match starts.
-- **Not before `main`:** no object of namespace scope holds a default rule set.
 
 ## The files
 
@@ -46,6 +45,8 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 
 `flowers` of a preset says its match is played with the 144-tile set. A hand reads `MahjongSettings::flowers` alone, which `ApplyPreset` sets: on under such a preset; under any other it stays on only when something else turned it on (the `flowers` option beside rules without them), so the tiles a preset brought go with it. Settings with flowers in the rules and the switch off are not playable (`IsPlayable`), so no start, log or request makes a preset name mean another tile set.
 
+`redFives` makes one copy of each suit five the red one in its place (`../Game/TileSet.h`), so a seed gives the same ring of kinds.
+
 ## The limit of a hand
 
 `limit` of a preset is the `MahjongSettings::limit` it brings, for rules whose numbers make no sense under the default one; 0 brings none. `ApplyPreset` sets it, and rules without one give the default back only while the setting still is the earlier preset's own; `startingScore` and `handsPerMatch` go the same way, but a length the earlier preset brought never stays. Whoever reads one beside the rules (a log, `set_state`, `reset`) reads it after them, so it wins. A reader of a view, which holds no limit, takes the preset's (`AssumedLimit`, `../Game/ComputerView.h`).
@@ -80,7 +81,7 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 - `closedCalling`: only with no open meld (concealed kongs are fine) and while the live wall has a tile.
 - `callingStake`: a seat with fewer points cannot declare; the points move when the hand is settled ("The end of a hand"). A hand keeps no scores, so its `Begin` is told who is short: the match does, from the scores after the last settlement. A hand begun without a match lets every seat declare.
 
-`lockedCalling` keeps a declared hand as it is: the seat discards only what it has drawn, adds no kong and claims nothing but mahjong. A claim would open the hand, and any other discard would change the wait that was declared. A concealed kong is made only of the drawn tile and only when the wait stays (`KongKeepsWait`, `../Game/HandShape.h`). Which tile was drawn then decides the legal actions, so the view names it (`TableView::drawnTile`) and a sampled world takes it instead of guessing. A computer decides such a turn with no search: a sampled hand of a declared opponent need not wait, so a choice made from its tiles could be a refused one. With `closedCalling` too, no play gives a declared seat an open meld, and `Restore` refuses one.
+`lockedCalling` keeps a declared hand as it is: the seat discards only what it has drawn, adds no kong and claims nothing but mahjong. A claim would open the hand, and any other discard would change the wait that was declared. A concealed kong is made only of the drawn tile and only when the wait stays (`KongKeepsWait`, `../Game/HandShape.h`). Which tile was drawn then decides the legal actions, so the view names it (`TableView::drawnTile`) and a sampled world takes it instead of guessing. A computer decides such a turn with no search: a sampled hand of a declared opponent need not wait, so a choice made from its tiles could be a refused one.
 
 ## The end of a hand
 

@@ -14,12 +14,12 @@ namespace BECore::Mahjong {
             switch (meld.kind) {
                 case MeldKind::Chow: {
                     const Array<Tile, kTilesPerSet> members = ChowTiles(meld.first);
-                    return static_cast<int>(eastl::count(members.begin(), members.end(), tile));
+                    return static_cast<int>(eastl::count_if(members.begin(), members.end(), [tile](Tile member) { return SameKind(member, tile); }));
                 }
                 case MeldKind::Pung:
-                    return meld.first == tile ? kTilesPerSet : 0;
+                    return SameKind(meld.first, tile) ? kTilesPerSet : 0;
                 case MeldKind::Kong:
-                    return meld.first == tile ? kCopiesPerTile : 0;
+                    return SameKind(meld.first, tile) ? kCopiesPerTile : 0;
             }
             return 0;
         }
@@ -150,7 +150,7 @@ namespace BECore::Mahjong {
     }  // namespace
 
     int CountVisibleCopies(const HandModel& model, Tile winningTile) noexcept {
-        int copies = static_cast<int>(eastl::count_if(model.Discards().begin(), model.Discards().end(), [winningTile](const DiscardEntry& entry) { return entry.tile == winningTile; }));
+        int copies = static_cast<int>(eastl::count_if(model.Discards().begin(), model.Discards().end(), [winningTile](const DiscardEntry& entry) { return SameKind(entry.tile, winningTile); }));
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             for (const Meld& meld : model.GetHand(seat).melds) {
                 copies += CopiesInMeld(meld, winningTile);

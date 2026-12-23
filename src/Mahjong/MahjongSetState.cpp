@@ -165,7 +165,7 @@ namespace BECore::Mahjong {
                 return InvalidParams(Format("'deal': {}", deal.error()));
             }
             request.start.deal = std::move(*deal);
-            if (const auto wall = TryBuildFixedWall(request.start.deal, request.settings.flowers, WallShapeOf(request.settings.rules)); !wall) {
+            if (const auto wall = TryBuildFixedWall(request.start.deal, request.settings.flowers, WallShapeOf(request.settings.rules), request.settings.rules.redFives); !wall) {
                 return InvalidParams(Format("the deal cannot be played: {}", wall.error()));
             }
             return request;
