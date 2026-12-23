@@ -140,9 +140,10 @@ As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`,
 - **Wall:** the classic ring and dice, cut into 4 replacement tiles, the live wall (70 tiles after the deal) and a dead part of 5 dora and 5 ura indicators `*`. A replacement is refilled from the live tail, so each kong makes the live wall one tile shorter.
 - **Dora:** one indicator is open at the deal and each kong adds one. A concealed kong opens its own at once; an added or a claimed one after the next discard, before anyone may claim it, or before the next replacement draw [T]. A robbed kong opens none. The ura indicators count only for a winner who declared.
 - **Kongs:** at most 4 a hand over all seats `*`, and none without a live tile. A concealed or an added kong is declared only on a turn with a drawn tile, not right after a chow or a pung, and any own fourth tile may be added `*`. Only kokushi robs a concealed kong `*`.
+- **A concealed kong lies open** [T]: every seat sees its tiles (`shownConcealedKong`), so the computer, the hints and the analyzer count them.
 - **Last tile** `*`: with the live wall empty a discard is claimed only for mahjong and no kong is declared.
 
-Not here yet: the screens show no indicator, and the kind of another seat's concealed kong stays hidden.
+Not here yet: the screens show neither an indicator nor the tiles of another seat's concealed kong.
 
 ## Riichi, furiten and kuikae
 

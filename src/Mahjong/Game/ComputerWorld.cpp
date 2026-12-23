@@ -59,13 +59,13 @@ namespace BECore::Mahjong {
             Array<int, kSuitCount> placed{};
             const auto place = [&placed](Tile tile) {
                 if (tile.IsRed()) {
-                    ++placed[static_cast<size_t>(tile.Suit()) - 1];
+                    ++placed[SuitIndex(tile.Suit())];
                 }
             };
             const auto placeMelds = [&placed](const Vector<Meld>& melds) {
                 for (const Meld& meld : melds) {
                     if (meld.red && meld.first.IsSuit()) {
-                        ++placed[static_cast<size_t>(meld.first.Suit()) - 1];
+                        ++placed[SuitIndex(meld.first.Suit())];
                     }
                 }
             };
@@ -76,6 +76,7 @@ namespace BECore::Mahjong {
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 if (seat != view.seat) {
                     placeMelds(view.seats[seat].openMelds);
+                    placeMelds(view.seats[seat].shownKongs);
                 }
             }
             for (const Tile indicator : view.doraIndicators) {
@@ -109,7 +110,7 @@ namespace BECore::Mahjong {
             if (!kind.IsSuit() || kind.Rank() != Tile::kRedRank) {
                 return false;
             }
-            return eastl::exchange(reds[static_cast<size_t>(kind.Suit()) - 1], false);
+            return eastl::exchange(reds[SuitIndex(kind.Suit())], false);
         }
 
         /// The face of one more copy of the kind `id`: the red five the first time where `reds` marks it.
@@ -234,9 +235,6 @@ namespace BECore::Mahjong {
         if (!reds) {
             return std::nullopt;
         }
-        // The red one of the tiles the owner of a robbed concealed kong holds besides the pending one.
-        bool ownerRed = false;
-
         // The pool: the copies nobody here can see.
         KindNumbers unseen{};
         for (uint8_t id = 0; id < kKindCount; ++id) {
@@ -248,10 +246,10 @@ namespace BECore::Mahjong {
                 return std::nullopt;
             }
             unseen[view.pendingTile.Id()] = 0;
-            ownerRed = TakeRed(reds->unseen, view.pendingTile);
         }
 
-        // The other seats: the melds (the concealed kongs are kinds of the pool with all four copies) and the number of hidden tiles.
+        // The other seats: the melds (a concealed kong the view does not name is a kind of the pool with all four copies) and the number
+        // of hidden tiles.
         Array<SeatSample, kSeatCount> samples;
         int hiddenTotal = 0;
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -261,7 +259,8 @@ namespace BECore::Mahjong {
             SeatSample& sample = samples[seat];
             const PublicSeat& info = view.seats[seat];
             sample.melds = info.openMelds;
-            for (int kong = 0; kong < info.concealedKongs; ++kong) {
+            sample.melds.insert(sample.melds.end(), info.shownKongs.begin(), info.shownKongs.end());
+            for (int kong = static_cast<int>(info.shownKongs.size()); kong < info.concealedKongs; ++kong) {
                 Vector<Tile> kinds;
                 for (uint8_t id = 0; id < kKindCount; ++id) {
                     if (unseen[id] == kCopiesPerTile) {
@@ -373,15 +372,17 @@ namespace BECore::Mahjong {
         const TileCounts ownTiles = CountTiles(view.own.concealed);
         const TileCounts ownMeldTiles = CountMeldTiles(view.own.melds);
         Array<TileCounts, kSeatCount> openMeldTiles{};
+        Array<TileCounts, kSeatCount> shownKongTiles{};
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             openMeldTiles[seat] = CountMeldTiles(view.seats[seat].openMelds);
+            shownKongTiles[seat] = CountMeldTiles(view.seats[seat].shownKongs);
         }
         Array<int, kSeatCount> quota{};
         int pileSize = 0;
         for (uint8_t id = 0; id < kKindCount; ++id) {
             int count = view.visible[id] - ownTiles[id] - ownMeldTiles[id];
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                count -= seat == view.seat ? 0 : openMeldTiles[seat][id];
+                count -= seat == view.seat ? 0 : openMeldTiles[seat][id] + shownKongTiles[seat][id];
             }
             for (const Tile indicator : view.doraIndicators) {
                 count -= indicator.Id() == id ? 1 : 0;
@@ -480,7 +481,7 @@ namespace BECore::Mahjong {
             if (seat == view.currentSeat && robbedCopies > 0) {
                 hand.concealed.push_back(view.pendingTile);
                 for (int copy = 1; copy < robbedCopies; ++copy) {
-                    hand.concealed.push_back(copy == 1 && ownerRed ? Tile::RedFive(view.pendingTile.Suit()) : view.pendingTile.Plain());
+                    hand.concealed.push_back(view.pendingTile.Plain());
                 }
             }
             eastl::sort(hand.concealed.begin(), hand.concealed.end());

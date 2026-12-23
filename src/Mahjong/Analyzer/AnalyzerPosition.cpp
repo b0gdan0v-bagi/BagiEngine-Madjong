@@ -142,7 +142,7 @@ namespace BECore::Mahjong::Analyzer {
 
         /// The red fives of `tile`'s suit named so far; `tile` is a suit five.
         int& RedUsed(Draft& draft, Tile tile) noexcept {
-            return draft.usedRed[static_cast<size_t>(tile.Suit()) - 1];
+            return draft.usedRed[SuitIndex(tile.Suit())];
         }
 
         /// Notes a copy of `tile` as named; the problem when the set has no such face or no further copy of it.
@@ -225,15 +225,14 @@ namespace BECore::Mahjong::Analyzer {
                     return LineError(line, Format("a chow is only claimed from the seat before: seat {} cannot take it from seat {}", *owner, *from));
                 }
             }
-            const int rank = meld.first.Rank();
-            const bool holdsFive = meld.first.IsSuit() && rank <= Tile::kRedRank && Tile::kRedRank < rank + (chow ? kTilesPerSet : 1);
+            const bool holdsFive = HoldsSuitFive(meld);
             if (saysRed && !holdsFive) {
                 return LineError(line, Format("'red' needs a meld that holds a five"));
             }
             // A kong holds every copy of its tile, the red one with them.
             meld.red = saysRed || tile->IsRed() || (draft.redFives && meld.kind == MeldKind::Kong && holdsFive);
             // The claimed tile of a chow is taken as its lowest: a five there is the only one the chow holds.
-            if (meld.red && chow && meld.fromDiscard && rank == Tile::kRedRank) {
+            if (meld.red && chow && meld.fromDiscard && meld.first.Rank() == Tile::kRedRank) {
                 meld.claimed = Tile::RedFive(meld.first.Suit());
             }
             for (const Tile face : MeldFaces(meld)) {

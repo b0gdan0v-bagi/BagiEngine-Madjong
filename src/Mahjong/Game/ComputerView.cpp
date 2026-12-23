@@ -13,11 +13,14 @@ namespace BECore::Mahjong {
             }
         }
 
-        PublicSeat MakePublicSeat(const PlayerHand& hand) {
+        PublicSeat MakePublicSeat(const PlayerHand& hand, bool shownConcealedKong) {
             PublicSeat info;
             for (const Meld& meld : hand.melds) {
                 if (meld.concealed) {
                     ++info.concealedKongs;
+                    if (shownConcealedKong) {
+                        info.shownKongs.push_back(meld);
+                    }
                 } else {
                     info.openMelds.push_back(meld);
                 }
@@ -31,14 +34,14 @@ namespace BECore::Mahjong {
 
         void SeeRed(Array<bool, kSuitCount>& red, Tile tile) noexcept {
             if (tile.IsRed()) {
-                red[static_cast<size_t>(tile.Suit()) - 1] = true;
+                red[SuitIndex(tile.Suit())] = true;
             }
         }
 
         void SeeRed(Array<bool, kSuitCount>& red, const Vector<Meld>& melds) noexcept {
             for (const Meld& meld : melds) {
                 if (meld.red) {
-                    red[static_cast<size_t>(meld.first.Suit()) - 1] = true;
+                    red[SuitIndex(meld.first.Suit())] = true;
                 }
             }
         }
@@ -56,6 +59,8 @@ namespace BECore::Mahjong {
                 if (other != seat) {
                     AddCounts(visible, CountMeldTiles(seats[other].openMelds));
                     SeeRed(red, seats[other].openMelds);
+                    AddCounts(visible, CountMeldTiles(seats[other].shownKongs));
+                    SeeRed(red, seats[other].shownKongs);
                 }
             }
             for (const DiscardEntry& entry : model.Discards()) {
@@ -114,7 +119,7 @@ namespace BECore::Mahjong {
         view.roundWind = model.RoundWind();
         view.own = model.GetHand(seat);
         for (Seat other = 0; other < kSeatCount; ++other) {
-            view.seats[other] = MakePublicSeat(model.GetHand(other));
+            view.seats[other] = MakePublicSeat(model.GetHand(other), model.GetSettings().rules.shownConcealedKong);
         }
         FillDiscardHistory(model, view.seats);
         if (model.GetSettings().rules.furiten) {

@@ -38,7 +38,7 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 - **Formulas** are computed values (`engine/src/Modules/BECore/Values/`) over the facts of `../Game/ScoreFacts.h`; the group or element decides the levels (`ScoreScope`), and the `pair` group has no `lines`. A parameter is read from `rules` (`rules.points.win`), so a preset changes it as a value. `&&` and `<` are XML-escaped; a long formula may break across lines.
 - **Over a base** a file lists only what changes: a row is found by group and kind and replaced attribute by attribute (an attribute cannot be taken away, only set); `off="true"` removes it; a new row goes to the end of its group, or `before="Kind"`, a row the group has at that point; a new limit row needs `score`. `totals`, `payment`, `win` and `claim` are replaced per attribute. A moved row is `off` in one preset and added again in one based on it. A preset may score in fan (`unit="fan"`, kept by a preset over it): a fan is the `doubles` of a line, the table of fan to points is the `at` list of `totals raw` (its last entry is the limit), and the minimum is `play.minimumScore` in points (`hong-kong`).
 - **A table with no base** has every group (an empty element for none), `limits`, and every attribute of `totals` (but `unit`; `stack` of `limits` is optional too), `payment`, `win` and `claim`.
-- **Load errors** name the preset, the group, the row, the attribute and for a formula its column: an unknown element, attribute, kind or tile source, one the group has not, a name written twice, a kind twice in a group, `off` of a row the base lacks or with another attribute, `before` on a row the base has or naming none, a formula the compiler refuses.
+- **Load errors** name the preset, the group, the row, the attribute and for a formula its column.
 - **Identity:** the canonical text of a table is its rows in order, then the formulas of the other elements, every formula as `PrintExpression` writes it, so comments, spaces, attribute order and spare parentheses move nothing. Equal texts give one object, which lives as long as the process: tables compare by pointer.
 
 ## The tile set
@@ -68,11 +68,12 @@ The hand under this wall (`../Game/HandModel.h`):
 
 ## Kongs and the last tile
 
-Three switches of their own, each with or without the wall above:
+Four switches of their own, each with or without the wall above:
 
 - `heldTileKongs`: a concealed or an added kong is declared only on a turn with a drawn tile, so never right after a chow or a pung, and an added kong takes any held fourth tile, not only the drawn one.
 - `orphansRobConcealedKong`: thirteen orphans may rob a concealed kong, under the conditions of any claim (the calling hand, `claim robKong`, the minimum). The kong is made only when the window closes unclaimed: until then its owner holds the four tiles and no indicator opens. A robbed one never was.
 - `quietLastTile`: with the live wall empty a discard is claimed only for mahjong, and no kong is declared.
+- `shownConcealedKong`: a concealed kong lies open: views name it (`PublicSeat::shownKongs`) and count its tiles as seen.
 
 ## The declaration
 
@@ -94,7 +95,7 @@ Two switches narrow when the calling hand may be declared; a waiting hand is ask
 - `nagashiScore`: nagashi mangan, paid through the table's `payment` as a self-draw. It replaces the tenpai payments of that draw; it is no win, so it takes no honba and leaves the stakes. Claims the seat made itself do not spoil it.
 - `liability` (pao): the liable seat is the one whose tile a pung or kong claimed for the third dragon set, or the fourth wind set, of a winner whose hand scores that yakuman; a concealed kong or a set in the hand makes nobody liable. After a self-draw it pays all the winner is paid for the hand, after another seat's tile it and the giver pay halves, and the honba are its own. It pays the whole hand, other yakuman of it too.
 - `allRonWin`: every mahjong claim of one tile wins, so the window waits for each seat that could make one. `winner` is then the claimer nearest after the giver (without the switch the farthest one wins alone) and the only one to hold the tile, so the tiles stay the set's; the others are `alsoWon`. Each is scored and paid by a `Settle` of its own, so the payment formula has to pay the winner alone, each with its own pao; the stakes and the honba are `winner`'s. East keeps the deal when it is any of them.
-- `abortiveDraws`: a hand may end with no winner before the wall runs out (`DrawnKind`), with no tenpai payments and no nagashi; the stakes stay. Nine terminals is the one a seat chooses, on its first turn with no meld on the table (no computer does). A discard that leaves four equal winds as the first four discards, all four seats declared, or four kongs of more than one seat is offered for mahjong only, and with no win ends the hand; three wins on one tile end it too (with `allRonWin`). Every one is read from what a view holds.
+- `abortiveDraws`: a hand may end with no winner before the wall runs out (`DrawnKind`), with no tenpai payments and no nagashi; the stakes stay. Nine terminals is the one a seat chooses, on its first turn with no meld on the table. A discard that leaves four equal winds as the first four discards, all four seats declared, or four kongs of more than one seat is offered for mahjong only, and with no win ends the hand; three wins on one tile end it too (with `allRonWin`). Every one is read from what a view holds.
 
 ## The match
 

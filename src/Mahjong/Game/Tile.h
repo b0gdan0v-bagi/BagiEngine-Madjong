@@ -33,6 +33,11 @@ namespace BECore::Mahjong {
     /// `None` for honours and bonus tiles.
     CORE_ENUM(TileSuit, uint8_t, None, Dots, Bamboo, Characters)
 
+    /// The place of a suit in an array of `kSuitCount` (dots first); `suit` is not `None`.
+    [[nodiscard]] constexpr size_t SuitIndex(TileSuit suit) noexcept {
+        return static_cast<size_t>(suit) - 1;
+    }
+
     /**
      * @brief One tile, a value type: its kind (the id, layout above) and whether it is the red five of its suit.
      *
@@ -54,7 +59,7 @@ namespace BECore::Mahjong {
             if (suit == TileSuit::None || suit > TileSuit::Characters || rank < 1 || rank > kRanksPerSuit) {
                 return Tile{};
             }
-            return Tile{static_cast<uint8_t>((static_cast<int>(suit) - 1) * kRanksPerSuit + rank - 1)};
+            return Tile{static_cast<uint8_t>(static_cast<int>(SuitIndex(suit)) * kRanksPerSuit + rank - 1)};
         }
 
         /// The red five of a suit; an invalid suit gives an invalid tile.

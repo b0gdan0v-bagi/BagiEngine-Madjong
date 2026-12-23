@@ -219,6 +219,9 @@ namespace BECore::Mahjong::Tests {
             if (left.concealedKongs != right.concealedKongs) {
                 return differs(Format("seat {} concealedKongs", seat));
             }
+            if (left.shownKongs != right.shownKongs) {
+                return differs(Format("seat {} shownKongs", seat));
+            }
             if (left.bonus != right.bonus || left.bonusCount != right.bonusCount) {
                 return differs(Format("seat {} bonus", seat));
             }

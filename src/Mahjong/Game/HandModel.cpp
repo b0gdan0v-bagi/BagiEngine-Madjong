@@ -453,7 +453,7 @@ namespace BECore::Mahjong {
 
         Array<int, kTileIdCount> counts{};
         Array<int, kSuitCount> reds{};
-        const auto addRed = [&reds](TileSuit suit) { ++reds[static_cast<size_t>(suit) - 1]; };
+        const auto addRed = [&reds](TileSuit suit) { ++reds[SuitIndex(suit)]; };
         const auto add = [&counts, &addRed](Tile tile, int copies = 1) {
             if (!tile.IsValid()) {
                 return false;
@@ -504,9 +504,7 @@ namespace BECore::Mahjong {
                     add(meld.first, MeldTileCount(meld.kind));
                 }
                 if (meld.red) {
-                    const int rank = meld.first.Rank();
-                    const bool holdsFive = meld.first.IsSuit() && rank <= Tile::kRedRank && Tile::kRedRank < rank + (meld.kind == MeldKind::Chow ? kTilesPerSet : 1);
-                    if (!holdsFive) {
+                    if (!HoldsSuitFive(meld)) {
                         return std::unexpected(Format("seat {} has a red five in a meld that holds no five", seat));
                     }
                     addRed(meld.first.Suit());
@@ -540,7 +538,7 @@ namespace BECore::Mahjong {
             }
         }
         for (const TileSuit suit : {TileSuit::Dots, TileSuit::Bamboo, TileSuit::Characters}) {
-            const int held = reds[static_cast<size_t>(suit) - 1];
+            const int held = reds[SuitIndex(suit)];
             const int expected = state.settings.rules.redFives ? 1 : 0;
             if (held != expected) {
                 return std::unexpected(Format("the red five {} is there {} times, not {}", ToString(Tile::RedFive(suit)), held, expected));

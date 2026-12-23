@@ -273,7 +273,7 @@ namespace BECore::Mahjong::Tests {
 
     TEST(RulePresetsTest, AChangedValueOfAnyPartMovesTheHash) {
         const uint64_t classic = RulesHash(RuleSet{});
-        Vector<RuleSet> changed(7);
+        Vector<RuleSet> changed(8);
         changed[0].points.bonus += 1;
         changed[1].doubles.callingFirstHand = 0;
         changed[2].limitHands.looseTileFiveDots = false;
@@ -281,6 +281,7 @@ namespace BECore::Mahjong::Tests {
         changed[4].rounding = 5;
         changed[5].eastPaymentFactor = 3;
         changed[6].flowers = true;
+        changed[7].shownConcealedKong = true;
         Vector<uint64_t> seen{classic};
         for (const RuleSet& rules : changed) {
             const uint64_t hash = RulesHash(rules);

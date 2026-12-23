@@ -5,7 +5,7 @@
   tests read it, so it stands outside config/. The score of a hand is its base points; each payment is what is rounded up to 100.
   The rules, what later work adds and what is unverified: docs/rules-riichi.md.
 -->
-<rules name="riichi" base="classic" rounding="1" eastPaymentFactor="1" flowers="false" limit="64000" sevenPairsAnySuits="true" waitShapes="true" doraWall="true" heldTileKongs="true" orphansRobConcealedKong="true" quietLastTile="true" closedCalling="true" callingStake="1000" lockedCalling="true" furiten="true" noKuikae="true" allRonWin="true" abortiveDraws="true" drawPool="3000" honbaPayment="100" nagashiScore="2000" liability="true" startingScore="25000" handsPerMatch="8" dealerRepeats="true" targetScore="30000" bankruptEnds="true" dealerFirstEnds="true" redFives="true">
+<rules name="riichi" base="classic" rounding="1" eastPaymentFactor="1" flowers="false" limit="64000" sevenPairsAnySuits="true" waitShapes="true" doraWall="true" heldTileKongs="true" orphansRobConcealedKong="true" quietLastTile="true" closedCalling="true" callingStake="1000" lockedCalling="true" furiten="true" noKuikae="true" allRonWin="true" abortiveDraws="true" drawPool="3000" honbaPayment="100" nagashiScore="2000" liability="true" startingScore="25000" handsPerMatch="8" dealerRepeats="true" targetScore="30000" bankruptEnds="true" dealerFirstEnds="true" redFives="true" shownConcealedKong="true">
   <!-- The points are fu. -->
   <points win="20" winTileFromWall="2" onlyWinningTile="0" openSimplePung="2" pair="2" bonus="0" />
   <!-- The doubles are han; of the suit lines these are the han of a concealed hand. -->

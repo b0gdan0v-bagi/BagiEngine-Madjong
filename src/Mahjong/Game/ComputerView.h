@@ -9,11 +9,14 @@
 
 namespace BECore::Mahjong {
 
-    /// What everybody sees of a seat. A concealed kong lies face down, so it is only counted, not named.
+    /// What everybody sees of a seat. A concealed kong lies face down, so it is only counted, not named, unless the rules show it
+    /// (`RuleSet::shownConcealedKong`).
     struct PublicSeat {
         /// The melds with `!concealed`: chows, pungs, open and upgraded kongs.
         Vector<Meld> openMelds;
         int concealedKongs = 0;
+        /// The concealed kongs by their tiles under `RuleSet::shownConcealedKong`, else empty; `concealedKongs` counts them either way.
+        Vector<Meld> shownKongs;
         /// The flowers and seasons laid open; `bonusCount` is their number.
         Vector<Tile> bonus;
         int bonusCount = 0;
@@ -36,11 +39,13 @@ namespace BECore::Mahjong {
      *
      * The computer player (and the control API) never get the `HandModel`: a view is made by `MakeTableView` from the own hand of one
      * seat and from what lies open, so "no peeking at the others' tiles" holds by construction. The view holds neither the live wall
-     * nor any other concealed hand; two models that differ only there give equal views.
+     * nor any other concealed hand (nor, unless the rules show them, the tiles of its concealed kongs); two models that differ only
+     * there give equal views.
      *
      * `visible` counts, per kind, the copies the seat can see: its own concealed tiles and melds (the four of a concealed kong
-     * too), the open melds of the others, the pile (`Discards()`, the pending discard included), the open dora indicators and, in
-     * `Phase::RobKong`, the tile of the kong that is being robbed (the owner holds it in hand, everybody else sees it). Bonus tiles are not counted. What is not
+     * too), the open melds and the shown concealed kongs of the others, the pile (`Discards()`, the pending discard included), the
+     * open dora indicators and, in `Phase::RobKong`, the tile of the kong that is being robbed (the owner holds it in hand, everybody
+     * else sees it). Bonus tiles are not counted. What is not
      * visible is unseen: `UnseenCopies` (`ComputerTurn.h`). `redVisible` says, per suit, that the red five is among those copies.
      *
      * `PublicSeat::discardedKinds` and `passedKinds` come from `HandModel::Moves()` (public data); a view of a sampled world

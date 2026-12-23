@@ -32,18 +32,15 @@ namespace BECore::Mahjong {
                     const Tile tile{id};
                     unused.insert(unused.end(), static_cast<size_t>(_left[id]), tile);
                     if (tile.Rank() == Tile::kRedRank) {
-                        unused.insert(unused.end(), static_cast<size_t>(_redLeft[SuitIndex(tile)]), Tile::RedFive(tile.Suit()));
+                        unused.insert(unused.end(), static_cast<size_t>(_redLeft[SuitIndex(tile.Suit())]), Tile::RedFive(tile.Suit()));
                     }
                 }
                 return unused;
             }
 
         private:
-            [[nodiscard]] static size_t SuitIndex(Tile tile) noexcept {
-                return static_cast<size_t>(tile.Suit()) - 1;
-            }
             [[nodiscard]] int& Count(Tile tile) noexcept {
-                return tile.IsRed() ? _redLeft[SuitIndex(tile)] : _left[tile.Id()];
+                return tile.IsRed() ? _redLeft[SuitIndex(tile.Suit())] : _left[tile.Id()];
             }
             /// Why the set has no `tile` at all; empty when it has some.
             [[nodiscard]] StringView WhyNone(Tile tile) const noexcept {

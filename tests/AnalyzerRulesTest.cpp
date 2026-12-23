@@ -64,6 +64,16 @@ namespace BECore::Mahjong::Analyzer {
             return StringView(text).find(part) != StringView::npos;
         }
 
+        /// How many lines of `text` start with `start`.
+        int RowsStarting(const String& text, StringView start) {
+            const String row = Format("\n{}", start);
+            int rows = 0;
+            for (size_t at = text.find(row); at != String::npos; at = text.find(row, at + 1)) {
+                ++rows;
+            }
+            return rows;
+        }
+
         String TextLineOf(StringView preset) {
             const RulePreset* found = FindRulePreset(preset);
             EXPECT_NE(found, nullptr);
@@ -295,9 +305,10 @@ namespace BECore::Mahjong::Analyzer {
         const String path = Format("--rules={}", Mahjong::Tests::RiichiPresetPath().View());
         const CliRun run = RunOn(claim, {kPositionArg, kFewWorlds, path.c_str()});
         ASSERT_EQ(run.code, kExitOk) << run.err.c_str();
-        for (const char* row : {"claim pung red", "claim kong red", "claim pung "}) {
-            EXPECT_TRUE(Has(run.out, row)) << row << "\n" << run.out.c_str();
-        }
+        // Two rows of a pung: with the red five and with the two plain ones.
+        EXPECT_EQ(RowsStarting(run.out, "claim pung"), 2) << run.out.c_str();
+        EXPECT_EQ(RowsStarting(run.out, "claim pung red"), 1) << run.out.c_str();
+        EXPECT_EQ(RowsStarting(run.out, "claim kong red"), 1) << run.out.c_str();
         const CliRun meld = RunOn("seat 0\n"
                                   "hand 0p 5p 6p 7p 1s 2s 3s 4s 5s 6s 9s\n"
                                   "meld 0 pung 5m from 1 red\n"
@@ -306,6 +317,21 @@ namespace BECore::Mahjong::Analyzer {
         ASSERT_EQ(meld.code, kExitOk) << meld.err.c_str();
         EXPECT_TRUE(Has(meld.out, "pung 5m from seat 1 red")) << meld.out.c_str();
         EXPECT_TRUE(Has(meld.out, "discard 0p")) << meld.out.c_str();
+    }
+
+    TEST(AnalyzerRulesTest, TheReportNamesTheConcealedKongOfAnotherSeatWhereTheRulesShowIt) {
+        constexpr const char* kKongOfAnother = "seat 0\n"
+                                               "hand 1p 2p 3p 4p 5p 6p 4s 5s 6s 7s 8s 9s 9p 9p\n"
+                                               "meld 1 ckong 5m\n";
+        const String path = Format("--rules={}", Mahjong::Tests::RiichiPresetPath().View());
+        const String shownPosition = Format("{}dora 1m\n", kKongOfAnother);
+        const CliRun shown = RunOn(shownPosition, {kPositionArg, kFewWorlds, path.c_str()});
+        ASSERT_EQ(shown.code, kExitOk) << shown.err.c_str();
+        EXPECT_TRUE(Has(shown.out, "seat 1: discards 0, kong 5m concealed red\n")) << shown.out.c_str();
+
+        const CliRun hidden = RunOn(kKongOfAnother, {kPositionArg, kFewWorlds});
+        ASSERT_EQ(hidden.code, kExitOk) << hidden.err.c_str();
+        EXPECT_TRUE(Has(hidden.out, "seat 1: discards 0, concealed kongs 1\n")) << hidden.out.c_str();
     }
 
     TEST(AnalyzerRulesTest, ARedFiveTheSetDoesNotHaveIsRefusedWithItsLine) {

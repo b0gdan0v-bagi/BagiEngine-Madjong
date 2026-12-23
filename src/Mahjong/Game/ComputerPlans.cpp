@@ -205,7 +205,7 @@ namespace BECore::Mahjong {
             const Tile tile{id};
             const int held = counts[id] + melded[id];
             if (tile.IsSuit()) {
-                suits[static_cast<size_t>(tile.Suit()) - 1] += held;
+                suits[SuitIndex(tile.Suit())] += held;
             } else {
                 result.honours += held;
             }

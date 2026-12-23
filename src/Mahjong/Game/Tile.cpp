@@ -26,7 +26,7 @@ namespace BECore::Mahjong {
                     char* name = text[id];
                     if (tile.IsSuit()) {
                         name[0] = static_cast<char>('0' + tile.Rank());
-                        name[1] = kSuitLetters[static_cast<int>(tile.Suit()) - 1];
+                        name[1] = kSuitLetters[SuitIndex(tile.Suit())];
                     } else if (tile.IsWind()) {
                         name[0] = kWindNames[id - kFirstWindId];
                         name[1] = kWindLetter;
@@ -49,10 +49,6 @@ namespace BECore::Mahjong {
         /// Indexed by suit: dots, bamboo, characters.
         constexpr char kRedNames[kSuitCount][kTokenLength + 1] = {"0p", "0s", "0m"};
 
-        [[nodiscard]] constexpr size_t RedIndex(TileSuit suit) noexcept {
-            return static_cast<size_t>(suit) - 1;
-        }
-
     }  // namespace
 
     StringView ToString(Tile tile) noexcept {
@@ -60,7 +56,7 @@ namespace BECore::Mahjong {
             return kInvalidName;
         }
         if (tile.IsRed()) {
-            return StringView(kRedNames[RedIndex(tile.Suit())], kTokenLength);
+            return StringView(kRedNames[SuitIndex(tile.Suit())], kTokenLength);
         }
         return StringView(kNames.text[tile.Id()], kTokenLength);
     }
@@ -75,7 +71,7 @@ namespace BECore::Mahjong {
             }
         }
         for (const TileSuit suit : {TileSuit::Dots, TileSuit::Bamboo, TileSuit::Characters}) {
-            if (text == StringView(kRedNames[RedIndex(suit)], kTokenLength)) {
+            if (text == StringView(kRedNames[SuitIndex(suit)], kTokenLength)) {
                 return Tile::RedFive(suit);
             }
         }

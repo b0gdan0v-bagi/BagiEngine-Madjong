@@ -96,6 +96,7 @@ namespace BECore::Mahjong::Tests {
                 const auto named = [seat](const char* member) { return Format("seat {} {}", seat, member); };
                 AddChange(list, base, named("open melds"), Hidden::Never, [seat](TableView& v) { v.seats[seat].openMelds.push_back(Meld{}); });
                 AddChange(list, base, named("concealedKongs"), Hidden::Never, [seat](TableView& v) { ++v.seats[seat].concealedKongs; });
+                AddChange(list, base, named("shownKongs"), Hidden::Never, [seat](TableView& v) { v.seats[seat].shownKongs.push_back(Meld{}); });
                 AddChange(list, base, named("bonus"), Hidden::Never, [seat](TableView& v) { v.seats[seat].bonus.push_back(T("F2")); });
                 AddChange(list, base, named("bonus"), Hidden::Never, [seat](TableView& v) { ++v.seats[seat].bonusCount; });
                 AddChange(list, base, named("discardCount or callingDeclared"), Hidden::Never, [seat](TableView& v) { ++v.seats[seat].discardCount; });
@@ -259,12 +260,39 @@ namespace BECore::Mahjong::Tests {
 
         EXPECT_EQ(other.seats[kSeat0].concealedKongs, 1);
         EXPECT_TRUE(other.seats[kSeat0].openMelds.empty());
+        EXPECT_TRUE(other.seats[kSeat0].shownKongs.empty());
         EXPECT_EQ(Visible(other, "Ew"), 0) << "a concealed kong is face down";
         EXPECT_EQ(UnseenCopies(other, T("Ew")), kCopiesPerTile);
         EXPECT_EQ(Visible(other, "Gd"), 2);  // the discard and the seat's own
         EXPECT_EQ(Visible(owner, "Ew"), kKongTiles) << "the owner sees its own kong";
         EXPECT_EQ(owner.own.melds.size(), 1u);
         EXPECT_TRUE(owner.own.melds[0].concealed);
+    }
+
+    TEST(ComputerViewTest, AConcealedKongTheRulesShowIsNamedAndItsTilesAreSeen) {
+        FixedWallSpec spec;
+        spec.hands[kSeat0] = "Ew Ew Ew 1p 4p 7p 1s 4s 7s 1m 4m 7m Gd";
+        spec.hands[kSeat1] = kQuiet1;
+        spec.hands[kSeat2] = kQuiet2;
+        spec.hands[kSeat3] = kQuiet3;
+        spec.live = "Ew 2p";
+        spec.loose = "9p";
+        MahjongSettings settings;
+        settings.rules.shownConcealedKong = true;
+        HandModel model;
+        ASSERT_TRUE(model.Begin(settings, MakeFixedWall(spec, false), MakeSeatWinds(kSeat0), Wind::East).has_value());
+        ASSERT_TRUE(model.Apply(kSeat0, HandAction::MakeConcealedKong(T("Ew"))).has_value());
+
+        for (Seat seat = 0; seat < kSeatCount; ++seat) {
+            const TableView view = MakeTableView(model, seat);
+            const PublicSeat& owner = view.seats[kSeat0];
+            EXPECT_EQ(owner.concealedKongs, 1) << "seat " << seat;
+            EXPECT_TRUE(owner.openMelds.empty()) << "seat " << seat;
+            ASSERT_EQ(owner.shownKongs.size(), 1U) << "seat " << seat;
+            EXPECT_EQ(owner.shownKongs[0], model.GetHand(kSeat0).melds[0]) << "seat " << seat;
+            EXPECT_EQ(Visible(view, "Ew"), kKongTiles) << "seat " << seat;
+            EXPECT_EQ(UnseenCopies(view, T("Ew")), 0) << "seat " << seat;
+        }
     }
 
     TEST(ComputerViewTest, TheOthersDeclarationBonusTilesAndDiscardsArePublic) {

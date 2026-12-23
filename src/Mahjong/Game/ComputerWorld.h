@@ -22,12 +22,12 @@ namespace BECore::Mahjong {
      * whole world, and a rollout can play it on.
      *
      * How it is made:
-     * - The pool is the unseen copies of every kind (`UnseenCopies`). Every other seat gets its concealed kongs first (a kind with all
-     *   four copies unseen, picked at random, as many as the view counts), then `13 - 3 * (open melds + concealed kongs)` concealed
-     *   tiles drawn at random from the pool (the seat to act holds one more, and so does the owner of a kong that is being robbed: it
-     *   holds the pending tile besides, and for a concealed kong, one with no open pung, its three other copies too). A declared
-     *   opponent's tiles are drawn again, up to `kWorldDeclaredTries` times, until its 13 tiles wait (`IsWaiting`); after the last try
-     *   it keeps the last draw.
+     * - The pool is the unseen copies of every kind (`UnseenCopies`). Every other seat gets its concealed kongs first: those the view
+     *   names (`PublicSeat::shownKongs`), and for each further one it counts a kind with all four copies unseen, picked at random.
+     *   Then `13 - 3 * (open melds + concealed kongs)` concealed tiles drawn at random from the pool (the seat to act holds one more,
+     *   and so does the owner of a kong that is being robbed: it holds the pending tile besides, and for a concealed kong, one with no
+     *   open pung, its three other copies too). A declared opponent's tiles are drawn again, up to `kWorldDeclaredTries` times, until
+     *   its 13 tiles wait (`IsWaiting`); after the last try it keeps the last draw.
      * - What is left of the pool goes to the wall with the unseen bonus tiles, shuffled: `view.liveCount` live tiles, the dead wall
      *   and the rest as the loose reserve, their sizes those of `WallShapeOf(view.rules)`. The set has the bonus tiles when
      *   `view.rules` play with them or anyone has one laid open. The view does not say whether they were turned on beside rules
@@ -35,15 +35,16 @@ namespace BECore::Mahjong {
      *   eight (never under `doraWall`, which has none). A bonus tile is never in a hidden hand (a drawn one is laid open and replaced
      *   at once), only in the wall.
      * - Under `redFives` the red five of a suit the view does not see is one of the unseen copies of its five (no further draw of
-     *   `rng`: the draws and shuffles mix it with the rest), and a concealed kong of fives holds it. One the view sees in none of its
-     *   places is one tile of the pile.
+     *   `rng`: the draws and shuffles mix it with the rest), and a concealed kong of fives drawn here holds it. One the view sees in
+     *   none of its places is one tile of the pile.
      * - Under `doraWall` the dead wall starts with the open indicators of the view, the rest of it is drawn with the wall; the
      *   indicators that still wait are one per kong on the table and the first, less the open ones.
      * - The world is played under `view.rules`. The view holds no other setting: the limit is `AssumedLimit`, the starting score the
      *   default.
-     * - The pile is rebuilt from `visible`: what is visible and neither held by the seat nor in an open meld is in the pile (the kind
-     *   counts are exact); how many tiles each seat put in it follows from its `discardCount` less the claimed tiles taken from it;
-     *   which kind belongs to which seat and in which order is drawn at random (the pending discard of a claim window is the last).
+     * - The pile is rebuilt from `visible`: what is visible and neither held by the seat nor in an open meld or a shown kong is in
+     *   the pile (the kind counts are exact); how many tiles each seat put in it follows from its `discardCount` less the claimed
+     *   tiles taken from it; which kind belongs to which seat and in which order is drawn at random (the pending discard of a claim
+     *   window is the last).
      * - Under `furiten` every other seat has the discarded kinds of the view. A declared one has let a win go by (`passedWin`) when a
      *   kind of its `passedKinds` (the pending discard of a claim window left out) completes the sampled hand; an undeclared one never
      *   has: the view does not tell what passed it since its last discard.

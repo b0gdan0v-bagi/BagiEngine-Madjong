@@ -165,7 +165,7 @@ namespace BECore::Mahjong {
         _valueMeld = _valueMeld || (!chow && _values.Contains(first));
         _simpleMelds = _simpleMelds && first.IsSimple() && (!chow || MeldTileAt(meld, kTilesPerSet - 1).IsSimple());
         if (first.IsSuit()) {
-            _meldSuits = static_cast<uint8_t>(_meldSuits | (1U << (static_cast<int>(first.Suit()) - 1)));
+            _meldSuits = static_cast<uint8_t>(_meldSuits | (1U << SuitIndex(first.Suit())));
         }
     }
 

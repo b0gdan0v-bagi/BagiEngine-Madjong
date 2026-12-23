@@ -189,6 +189,11 @@ namespace BECore::Mahjong {
         return meld.first;
     }
 
+    bool HoldsSuitFive(const Meld& meld) noexcept {
+        const int rank = meld.first.Rank();
+        return meld.first.IsSuit() && rank <= Tile::kRedRank && Tile::kRedRank < rank + (meld.kind == MeldKind::Chow ? kTilesPerSet : 1);
+    }
+
     MeldFaceList MeldFaces(const Meld& meld) noexcept {
         MeldFaceList faces;
         const int count = MeldTileCount(meld.kind);

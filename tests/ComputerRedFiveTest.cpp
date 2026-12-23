@@ -29,8 +29,7 @@ namespace BECore::Mahjong::Tests {
         constexpr const char* kQuiet = "1p 4p 7p 2s 5s 8s 3m 7m Ew Sw Ww Nw Rd";
         constexpr const char* kQuietToo = "2p 8p 4s 6s 2m 8m Ew Sw Ww Nw Wd Gd Rd";
 
-        HandModel Begin(const FixedWallSpec& spec) {
-            const MahjongSettings settings = RiichiSettings();
+        HandModel Begin(const FixedWallSpec& spec, const MahjongSettings& settings = RiichiSettings()) {
             HandModel model;
             EXPECT_TRUE(model.Begin(settings, MakeFixedWall(spec, false, kSeat0, WallShapeOf(settings.rules), true), MakeSeatWinds(kSeat0), Wind::East).has_value());
             return model;
@@ -199,8 +198,31 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(redSeen, 0);
     }
 
-    TEST(ComputerRedFiveTest, AHiddenConcealedKongOfFivesHoldsTheRedOne) {
+    TEST(ComputerRedFiveTest, AConcealedKongOfFivesTheRulesShowIsInEveryWorld) {
         HandModel model = Begin(Spec("5p 5p 5p 0p 1s 2s 3s 4m 5m 6m 9s 9s 1m", "1m"));
+        ASSERT_TRUE(model.DeclareConcealedKong(kSeat0, T("5p")).has_value());
+        ASSERT_TRUE(model.Discard(kSeat0, T("1m")).has_value());
+        while (model.GetPhase() == Phase::Claim) {
+            ASSERT_TRUE(model.Pass(model.PendingClaimSeats().front()).has_value());
+        }
+        const TableView view = MakeTableView(model, kSeat1);
+        ASSERT_EQ(view.seats[kSeat0].shownKongs.size(), 1U);
+        EXPECT_TRUE(view.seats[kSeat0].shownKongs[0].red);
+        EXPECT_TRUE(view.redVisible[0]);
+        EXPECT_EQ(UnseenCopies(view, T("5p")), 0);
+        MahjongRng rng(kSeed);
+        for (int world = 0; world < kWorlds; ++world) {
+            const Optional<HandModel> sampled = SampleWorld(view, rng);
+            ASSERT_TRUE(sampled.has_value());
+            EXPECT_EQ(sampled->GetHand(kSeat0).melds, model.GetHand(kSeat0).melds);
+            EXPECT_TRUE(SameTableView(view, MakeTableView(*sampled, kSeat1), {.moves = true}));
+        }
+    }
+
+    TEST(ComputerRedFiveTest, AHiddenConcealedKongOfFivesHoldsTheRedOne) {
+        MahjongSettings faceDown = RiichiSettings();
+        faceDown.rules.shownConcealedKong = false;
+        HandModel model = Begin(Spec("5p 5p 5p 0p 1s 2s 3s 4m 5m 6m 9s 9s 1m", "1m"), faceDown);
         ASSERT_TRUE(model.DeclareConcealedKong(kSeat0, T("5p")).has_value());
         ASSERT_TRUE(model.Discard(kSeat0, T("1m")).has_value());
         while (model.GetPhase() == Phase::Claim) {

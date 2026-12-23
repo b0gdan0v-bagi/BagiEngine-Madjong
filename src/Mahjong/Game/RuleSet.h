@@ -203,6 +203,8 @@ namespace BECore::Mahjong {
         BE_REFLECT_FIELD int handsPerMatch = 0;
         /// One copy of each suit five is the red one (`Tile::RedFive`, `BuildTileSet`).
         BE_REFLECT_FIELD bool redFives = false;
+        /// A concealed kong lies open: every seat sees its tiles (`PublicSeat::shownKongs`).
+        BE_REFLECT_FIELD bool shownConcealedKong = false;
         /// The score table (`ScoreTable.h`), not reflected: **null means the classic's** (`ScoreTableOf`), which is never stored here,
         /// so rules with equal tables are equal. A table is shared and lives as long as the process.
         const ScoreRuleTable* table = nullptr;

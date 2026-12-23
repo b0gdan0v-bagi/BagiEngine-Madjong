@@ -156,9 +156,12 @@ namespace BECore::Mahjong::Tests {
     TEST(RiichiWorldTest, EveryDecisionOfPlayoutsHasAWorld) {
         int added = 0;
         int waiting = 0;
+        int shown = 0;
         for (uint32_t seed = 0; seed < kSeeds; ++seed) {
             MahjongRng rng(seed + 700);
-            const MahjongSettings settings = Settings(seed % 3 == 0 ? kSomeHandsMinimum : 0);
+            MahjongSettings settings = Settings(seed % 3 == 0 ? kSomeHandsMinimum : 0);
+            // Half the hands with the concealed kongs of the others named in the view, half with them face down.
+            settings.rules.shownConcealedKong = seed % 4 < 2;
             const Seat east = static_cast<Seat>(seed % kSeatCount);
             HandModel model;
             ASSERT_TRUE(model.Begin(settings, MakeWall(rng, settings, east), MakeSeatWinds(east), Wind::East).has_value());
@@ -175,6 +178,9 @@ namespace BECore::Mahjong::Tests {
                         added += action.kind == ActionKind::UpgradeKong ? 1 : 0;
                     }
                     waiting += model.Capture().pendingIndicators > 0 ? 1 : 0;
+                    for (const PublicSeat& info : MakeTableView(model, seat).seats) {
+                        shown += static_cast<int>(info.shownKongs.size());
+                    }
                     ASSERT_NO_FATAL_FAILURE(ExpectWorldFits(model, seat, worldRng, Format("seed {} step {} seat {}", seed, step, seat)));
                 }
                 const Seat actor = NextActor(model, rng);
@@ -183,6 +189,7 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_GT(added, 0) << "the playouts reach a turn with an added kong";
         EXPECT_GT(waiting, 0) << "the playouts reach a hand with an indicator that waits";
+        EXPECT_GT(shown, 0) << "the playouts reach a concealed kong the view names";
     }
 
     TEST(RiichiWorldTest, EveryDecisionOfDeclaredHandsHasAWorld) {

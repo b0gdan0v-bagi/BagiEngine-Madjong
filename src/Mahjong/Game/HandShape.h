@@ -68,6 +68,9 @@ namespace BECore::Mahjong {
     /// pung or a kong is `meld.first` (invalid for a kong the viewer may not see).
     [[nodiscard]] Tile MeldTileAt(const Meld& meld, int part) noexcept;
 
+    /// Whether the tiles of `meld` include a five of a suit, the one a red five can take the place of.
+    [[nodiscard]] bool HoldsSuitFive(const Meld& meld) noexcept;
+
     using MeldFaceList = FixedVector<Tile, kTilesPerKong>;
 
     /// The faces of a meld in the order it lies (`MeldTileAt`), the red five of a `Meld::red` one in its place: the five of a chow,
