@@ -160,7 +160,7 @@ One five of each suit is red (choice 2), written `0p` `0s` `0m`. It is a five in
 
 - **Han:** each red five a winner holds, melds and kongs included, is a dora (`RedDora`, apart from the indicators' `Dora`; one that an indicator points at counts in both).
 - **Claims:** a seat that holds the red five and enough plain copies may claim with it or without it, and the two are different actions (`"red": true` in the control API). A kong takes it with the other copies.
-- **Computer:** it never gives a red five away for nothing (a plain five is discarded before it, a claim lays it down), and weighs its han nowhere else.
+- **Computer:** it never gives a red five away for nothing (a plain five is discarded before it, a claim lays it down), keeps it as a value tile among discards that rate the same, and weighs its han nowhere else.
 - **Analyzer:** `0p` in any tile word of a position, `red` at the end of a `meld` line whose meld holds the red five (`docs/ev-analyzer.md`).
 
 ## The end of a hand

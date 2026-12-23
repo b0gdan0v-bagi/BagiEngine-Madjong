@@ -205,9 +205,9 @@ namespace BECore::Mahjong {
      * 4 and 5 is chosen by its orders (`BotRating.h`) wherever the step would have ranked by the order of `BestDiscard` or of the
      * unseen winning copies. Step 2 is taken only where declaring pays (`DeclarationPays`; else skipped, with no
      * `skipDeclarationPercent` roll), and where `view.rules` let an undeclared hand win (`MayWinUndeclared`) step 4 keeps its wait
-     * too, so a kong of step 3 comes before it. Always an element of `view.legal`. Seven pairs and
-     * thirteen orphans are not aimed at (`Shanten` does not look at them), but steps 1, 2 and 4 take them whenever the model lists
-     * them.
+     * too, so a kong of step 3 comes before it. Always an element of `view.legal`. A seat that does not play for a yaku does
+     * not aim at seven pairs or thirteen orphans (`Shanten` does not look at them), but steps 1, 2 and 4 take them whenever the
+     * model lists them.
      *
      * A seat that plays for a yaku and gives the hand up (`GivesUpTheHand`) makes the discard of `RateFoldDiscards` and nothing of
      * steps 2 to 5. A seat that plays for a yaku (`PlaysForYaku`, `docs/bot-riichi.md`) does not ask `DeclarationPays` in step 2: it declares the

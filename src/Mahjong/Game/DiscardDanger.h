@@ -45,8 +45,9 @@ namespace BECore::Mahjong {
      * 4. `OwnDiscard`: when `d` itself discarded the kind at any time (`PublicSeat::discardedKinds`), the grade is `Safe` under
      *    `RuleSet::furiten`, else at most `Low`: with no furiten it is a strong habit and not a certainty.
      *
-     * Not read: seven pairs and thirteen orphans waits (the computer player never aims at them), the number of melds of `d`, how long
-     * `d` has been declared. The reading uses `view.seats`, `view.visible` and `view.seat` only; it is pure (no rng, no static state).
+     * Not read: seven pairs and thirteen orphans waits (a computer that does not play for a yaku never aims at them), the number of
+     * melds of `d`, how long `d` has been declared. The reading uses `view.seats`, `view.visible` and `view.seat` only; it is pure
+     * (no rng, no static state).
      * A view of a sampled world has no discard history (`TableView`; under furiten `discardedKinds` alone), so there rule 1 never
      * applies, and without furiten it rests on the counts alone.
      * Meant for `Phase::Discard` (in `Phase::Claim` the pending discard counts as passed).

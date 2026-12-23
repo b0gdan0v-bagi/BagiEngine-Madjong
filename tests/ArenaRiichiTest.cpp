@@ -10,7 +10,7 @@ namespace BECore::Mahjong::Arena {
 
     namespace {
 
-        /// Enough hands that some are won: computers that do not know the yaku win few.
+        /// Enough hands for the focus player to win one and for a won hand to hold a red five.
         constexpr int kSeeds = 16;
 
         /// Two ron on one tile are rare; the case stops at the first such hand, well inside this.

@@ -124,7 +124,8 @@ namespace BECore::Mahjong {
      * (`PlanAllowsClaim`), and `DecidePlanClaim` replaces everything after it: steps 3 and 4, the own-draws value, the search, the
      * weights and the roll of `skipClaimPercent`. The steps reported stay these.
      *
-     * No defence: every loser pays the winner the same, so a discard that wins for another seat costs the discarder nothing extra.
+     * No defence for a seat that does not play for a yaku: in the classic every loser pays the winner the same, so a discard that
+     * wins for another seat costs the discarder nothing extra.
      * Always an element of `view.legal` (`Pass` is, for a seat that has not decided).
      *
      * `handoff` as in `ChooseTurnAction`: a searched decision is handed back as a begun run and `Pass` is a placeholder.
