@@ -377,11 +377,6 @@ namespace BECore::Mahjong {
         const auto& concealed = game.GetMatch().Hand().GetHand(viewer).concealed;
         const Tile advised = _advice && _advice->kind == ActionKind::Discard ? _advice->tile : Tile{};
         const Optional<int> raised = table->SelectedHandIndex();
-        // The danger bar sits between the bars the table draws along the top and the bottom edge of a hand tile
-        const Scene& scene = GetScene();
-        const float unit = LayoutScale(scene.GetViewWidth(), scene.GetViewHeight());
-        const float dangerTop = eastl::max(kWindMarkBarHeight * unit, kFrameThickness);
-        const float dangerBottom = eastl::max(kKeepsWaitingBarHeight * unit, kFrameThickness);
         for (const TileSlot& slot : table->GetLayout().slots) {
             // The layout is of the table's last draw: it may be of another hand
             if (slot.role != SlotRole::HandTile || slot.seat != viewer || slot.index < 0 || slot.index >= static_cast<int>(concealed.size())) {
@@ -393,6 +388,10 @@ namespace BECore::Mahjong {
                 renderer->DrawFilledRect(rect.x, rect.y + rect.h + kMarkGap, rect.w, kMarkThickness, kDeclareMark);
             }
             if (const DangerMark danger = _dangers[tile.Id()]; danger != DangerMark::None) {
+                // Between the bars along the top and the bottom edge of a hand tile, which scale with the tile
+                const float markScale = rect.h / kViewerHandTileH;
+                const float dangerTop = eastl::max(kWindMarkBarHeight * markScale, kFrameThickness);
+                const float dangerBottom = eastl::max(kKeepsWaitingBarHeight * markScale, kFrameThickness);
                 renderer->DrawFilledRect(rect.x + kFrameThickness, rect.y + dangerTop, kDangerMarkWidth, rect.h - dangerTop - dangerBottom, DangerMarkColor(danger));
             }
             if (advised.IsValid() && tile == advised) {

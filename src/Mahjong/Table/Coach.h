@@ -100,7 +100,7 @@ namespace BECore::Mahjong {
         bool operator==(const CoachTally&) const = default;
     };
 
-    /// One hand of one match, as `MahjongTableComponent::SeenHand` tells it: a replayed drawn hand is a hand of its own.
+    /// One hand of one match, as `SeenHand` (`Components/MahjongTableState.h`) tells it: a replayed drawn hand is a hand of its own.
     struct CoachHandKey {
         uint64_t starts = 0;
         int handsPlayed = 0;

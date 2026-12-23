@@ -1,14 +1,11 @@
 #include "MahjongTableComponent.h"
 
 #include <BECore/Config/ConfigManager.h>
-#include <BECore/Control/ControlService.h>
 #include <BECore/GameManager/CoreManager.h>
 #include <BECore/Input/PointerId.h>
 #include <BECore/Renderer/IRenderer.h>
-#include <BECore/Resource/ResourceManager.h>
 #include <BECore/Scene/Scene.h>
 #include <BECore/Time/FrameDemand.h>
-#include <BECore/UI/UIBoxMesh.h>
 #include <BECore/UI/UICanvasComponent.h>
 #include <BECore/UI/UIColor.h>
 #include <BECore/UI/UIEnvironment.h>
@@ -16,35 +13,26 @@
 #include <BECore/UI/UITextComponent.h>
 #include <BECore/UI/UIThemes.h>
 #include <BECore/UI/UIVars.h>
-#include <Events/ApplicationEvents.h>
 #include <Events/ConfigEvents.h>
 #include <Events/InputEvents.h>
-#include <Events/RenderEvents.h>
 #include <Events/SceneEvents.h>
 #include <Generated/MahjongTableComponent.gen.hpp>
 #include <Mahjong/Components/ComponentHelpers.h>
 #include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Components/MahjongHintsComponent.h>
+#include <Mahjong/Components/MahjongPaceComponent.h>
 #include <Mahjong/Components/WindowPointerShape.h>
 #include <Mahjong/Game/HandShape.h>
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Platform.h>
-#include <Mahjong/Table/CallingMarks.h>
-#include <Mahjong/Table/CenterPanel.h>
-#include <Mahjong/Table/EmblemAtlas.h>
 #include <Mahjong/Table/ScoreText.h>
 #include <Mahjong/Table/SeatName.h>
-#include <Mahjong/Table/SeatPlates.h>
 #include <Mahjong/Table/TableBursts.h>
 #include <Mahjong/Table/TableLayoutSpecXml.h>
-#include <Mahjong/Table/TableLook.h>
 #include <Mahjong/Table/TapSelect.h>
-#include <Mahjong/Table/TileAtlas.h>
 #include <Mahjong/Table/TileHover.h>
 #include <Mahjong/Table/TouchRegime.h>
 #include <Mahjong/Table/UiPalette.h>
-#include <Mahjong/Table/WindMarks.h>
-#include <cstdlib>
 
 namespace BECore::Mahjong {
 
@@ -69,26 +57,6 @@ namespace BECore::Mahjong {
         };
 
         constexpr StringView kRevealAction = "MahjongReveal";
-        /// The tint of a turned tile: white leaves the atlas as it is (the plain `DrawTexture` has the same default).
-        constexpr Color kUntinted{255, 255, 255, 255};
-        constexpr Color kPlainFace{238, 230, 205, 255};
-        constexpr Color kPlainBack{36, 120, 118, 255};
-        constexpr Color kPlainSuit{70, 110, 200, 255};
-        constexpr Color kPlainHonour{200, 60, 50, 255};
-        constexpr Color kPlainBonus{60, 160, 90, 255};
-        /// The inner mark of a tile drawn without the atlas, as a fraction of the tile.
-        constexpr float kPlainMarkInset = 0.25f;
-
-        /// Whose concealed tiles are drawn face up: all once the hand is over and while no seat is a person (a watched match), else the
-        /// viewer's. `seat` is the viewer alone, whom the marks that follow the viewer are for: a spectator and the cover have none.
-        struct Faces {
-            bool all = false;
-            Seat seat = kNoSeat;
-
-            [[nodiscard]] bool Shows(Seat other) const noexcept {
-                return all || other == seat;
-            }
-        };
 
         /// The two nodes of the action buttons (the names of the scene file).
         PoolString ActionsNode() {
@@ -157,171 +125,6 @@ namespace BECore::Mahjong {
             return event.touch || IsPenPointer(event.which);
         }
 
-        Faces FacesOf(const TableSession& session) {
-            BE_PROFILE_SCOPE("MahjongTable::FacesOf");
-            Faces faces;
-            faces.all = session.GetPhase() != SessionPhase::Playing || session.PersonCount() == 0;
-            faces.seat = session.HandoffPending() ? kNoSeat : session.Viewer();
-            return faces;
-        }
-
-        /// Whether the table is played now: not while a screen is open over it (`IsTablePaused()`).
-        bool TableIsLive(const MahjongGame& game) {
-            return !game.IsTablePaused();
-        }
-
-        /// In a room the person to act is the viewer, and only while the server lists an action for it (a frozen table in `Reconnecting` lists none).
-        bool ServerListsActions(const MahjongGame& game) {
-            const OnlineClient* client = game.FindOnline();
-            const TableSession& session = game.GetSession();
-            return client != nullptr && client->Stage() == OnlineStage::Game && !client->Table().actions.empty() && session.Actor() == session.Viewer();
-        }
-
-        /// Whether the tutorial's table is held: its player is reading, and nobody plays.
-        bool TutorialHolds(const MahjongGame& game) {
-            return game.IsTutorialOpen() && game.GetTutorialTable().Held();
-        }
-
-        /// Whether a person is to act and may; in a room, when the server lists an action for the viewer; in the practice, while the
-        /// position has no answer; in the tutorial, while its table is not held.
-        bool PersonActs(const MahjongGame& game) {
-            const TableSession& session = game.GetSession();
-            if (!TableIsLive(game) || session.GetPhase() != SessionPhase::Playing || session.HandoffPending()) {
-                return false;
-            }
-            if (game.IsOnlineTable()) {
-                return ServerListsActions(game);
-            }
-            return game.IsPracticeOpen() ? !game.GetPractice().Answered() : session.ActorIsPerson() && !TutorialHolds(game);
-        }
-
-        /// Whether a computer is to act and may. Never in a room: the server plays its computers.
-        bool ComputerActs(const MahjongGame& game) {
-            const TableSession& session = game.GetSession();
-            return !game.IsOnlineTable() && TableIsLive(game) && !TutorialHolds(game) && session.GetPhase() == SessionPhase::Playing && !session.ActorIsPerson();
-        }
-
-        /// A claim window: a discard or an upgraded kong waits for the other seats to decide.
-        bool IsClaimWindow(Phase phase) noexcept {
-            return phase == Phase::Claim || phase == Phase::RobKong;
-        }
-
-        /// The index, in the concealed tiles of `seat`, of the tile it has just drawn; -1 when it drew none.
-        int DrawnIndexOf(const HandModel& hand, Seat seat) {
-            const Tile drawn = hand.DrawnTile(seat);
-            if (!drawn.IsValid()) {
-                return -1;
-            }
-            const int index = LastCopyIndex(hand.GetHand(seat).concealed, drawn);
-            ASSERT(index >= 0, "DrawnIndexOf: the drawn tile of a hand is among its concealed tiles");
-            return index;
-        }
-
-        /// The entry of the pile that is the last move (a discard nobody has claimed yet); -1 when the last move is something else.
-        int LastDiscardEntry(const HandModel& hand) {
-            if (hand.Moves().empty() || hand.Discards().empty()) {
-                return -1;
-            }
-            // A discard that took a win left the pile: the entry at the end is an earlier one, even when it has the same seat and tile
-            if (hand.Result() && hand.Result()->source == WinSource::Discard) {
-                return -1;
-            }
-            const HandMove& move = hand.Moves().back();
-            const DiscardEntry& last = hand.Discards().back();
-            if (move.kind != MoveKind::Discard || last.seat != move.seat || last.tile != move.tile) {
-                return -1;
-            }
-            return static_cast<int>(hand.Discards().size()) - 1;
-        }
-
-        /// The blink of `kClaimHighlight`: on for the first half of each period `blinkSeconds` of the `elapsed` time of a mark.
-        bool BlinkIsOn(float elapsed, float blinkSeconds) {
-            return std::fmod(elapsed, blinkSeconds) < blinkSeconds * 0.5f;
-        }
-
-        /// The serial of the last claim window of the hand, 0 for none (`ClaimWindowResult::serial`).
-        int WindowSerial(const HandModel& hand) {
-            return hand.LastClaimWindow() ? hand.LastClaimWindow()->serial : 0;
-        }
-
-        /// The bar of `kClaimedEdge` along the edge `edge` of `rect`, inside the tile.
-        Rect EdgeBar(const Rect& rect, Edge edge, float width) {
-            switch (edge) {
-                case Edge::Left:
-                    return Rect(rect.x, rect.y, width, rect.h);
-                case Edge::Right:
-                    return Rect(rect.x + rect.w - width, rect.y, width, rect.h);
-                case Edge::Top:
-                    return Rect(rect.x, rect.y, rect.w, width);
-                case Edge::Bottom:
-                    return Rect(rect.x, rect.y + rect.h - width, rect.w, width);
-                case Edge::None:
-                    break;
-            }
-            return Rect();
-        }
-
-        /// What the flights need besides the layout (`TableSnapshot`): the face-up hands, the pile, the open sets, the wall and the tile just
-        /// drawn (for an opponent only that there was one, never which: its slot is the last of its backs).
-        void FillSnapshot(TableSnapshot& snapshot, const HandModel& hand, const Faces& faces, Seat bottom) {
-            BE_PROFILE_SCOPE("MahjongTable::FillSnapshot");
-            for (const DiscardEntry& entry : hand.Discards()) {
-                snapshot.pile.push_back(entry.tile);
-            }
-            for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                snapshot.melds[seat] = hand.GetHand(seat).melds;
-                if (faces.Shows(seat)) {
-                    snapshot.openHand[seat] = hand.GetHand(seat).concealed;
-                }
-                if (snapshot.drawSeat == kNoSeat && hand.DrawnTile(seat).IsValid()) {
-                    snapshot.drawSeat = seat;
-                    snapshot.drawIndex = faces.Shows(seat) ? DrawnIndexOf(hand, seat) : static_cast<int>(hand.GetHand(seat).concealed.size()) - 1;
-                }
-            }
-            snapshot.wallRemaining = static_cast<int>(hand.GetWall().Remaining());
-            // A mahjong on a discard: the winning tile joined the winner's concealed tiles, the last copy of it is the one that flew in
-            if (hand.GetPhase() == Phase::Finished && hand.Result() && hand.Result()->source == WinSource::Discard && IsSeat(hand.Result()->winner)) {
-                snapshot.winSeat = hand.Result()->winner;
-                snapshot.winIndex = WinningTileIndex(hand);
-            }
-        }
-
-        /// The input of the layout of `hand` for `viewer`, written over `input` so that its lists keep their capacity.
-        void FillInput(TableInput& input, const HandModel& hand, Seat viewer) {
-            BE_PROFILE_SCOPE("MahjongTable::FillInput");
-            input.viewer = viewer;
-            input.profile = TableProfile{};
-            for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                const PlayerHand& held = hand.GetHand(seat);
-                input.concealedCount[seat] = static_cast<int>(held.concealed.size());
-                input.melds[seat] = held.melds;
-                input.bonusCount[seat] = static_cast<int>(held.bonus.size());
-            }
-            input.discardSeats.clear();
-            for (const DiscardEntry& entry : hand.Discards()) {
-                input.discardSeats.push_back(entry.seat);
-            }
-            input.wallRemaining = static_cast<int>(hand.GetWall().Remaining());
-        }
-
-        /// `snapshot` emptied for the next draw with the capacity of its lists kept.
-        void ClearSnapshot(TableSnapshot& snapshot) {
-            TableSnapshot cleared;
-            cleared.layout.slots = eastl::move(snapshot.layout.slots);
-            cleared.layout.slots.clear();
-            cleared.layout.zones.freeRegions = eastl::move(snapshot.layout.zones.freeRegions);
-            cleared.layout.zones.freeRegions.clear();
-            cleared.pile = eastl::move(snapshot.pile);
-            cleared.pile.clear();
-            for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                cleared.melds[seat] = eastl::move(snapshot.melds[seat]);
-                cleared.melds[seat].clear();
-                cleared.openHand[seat] = eastl::move(snapshot.openHand[seat]);
-                cleared.openHand[seat].clear();
-            }
-            snapshot = eastl::move(cleared);
-        }
-
         /// The size of the view the scene draws in now (the active view); the landscape design size before the scene has a view.
         struct ViewSize {
             float width = kViewWidth;
@@ -344,143 +147,20 @@ namespace BECore::Mahjong {
             return UsesTapToSelect(false, context.outputWidth, context.outputHeight, context.pixelDensity, window.minTouchSize, profile.handTileW, view.width, view.height);
         }
 
-        Color PlainMarkColor(Tile tile) {
-            if (tile.IsBonus()) {
-                return kPlainBonus;
-            }
-            return tile.IsHonour() ? kPlainHonour : kPlainSuit;
-        }
-
-        Rect Padded(const Rect& rect, float margin) {
-            return Rect(rect.x - margin, rect.y - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin);
-        }
-
-        /// Four bars of `width` on the border of `rect`, inside it; the two side bars lie between the top and the bottom one, so no
-        /// corner is drawn twice (the colour is translucent).
-        void DrawFrame(IRenderer& renderer, const Rect& rect, float width, const Color& color) {
-            renderer.DrawFilledRect(rect.x, rect.y, rect.w, width, color);
-            renderer.DrawFilledRect(rect.x, rect.y + rect.h - width, rect.w, width, color);
-            renderer.DrawFilledRect(rect.x, rect.y + width, width, rect.h - 2.0f * width, color);
-            renderer.DrawFilledRect(rect.x + rect.w - width, rect.y + width, width, rect.h - 2.0f * width, color);
-        }
-
-        /// The first capacity of the scratch lists of a panel: above what a base with its shadow, tint and frame needs (`UIBoxMesh` has the most one call can add).
-        constexpr size_t kPanelVertexReserve = 1536;
-        constexpr size_t kPanelIndexReserve = 6144;
-
-        UICorners PanelCorners(float unit) {
-            return UICorners::Uniform(kSeatPlateCorner * unit);
-        }
-
-        /// `bar`, a bar along an edge of a rounded panel, shortened by `inset` at both ends along its length, so it stays on the straight part of the edge.
-        Rect InsetAlong(const Rect& bar, float inset) {
-            if (bar.w >= bar.h) {
-                return bar.w > 2.0f * inset ? Rect(bar.x + inset, bar.y, bar.w - 2.0f * inset, bar.h) : bar;
-            }
-            return bar.h > 2.0f * inset ? Rect(bar.x, bar.y + inset, bar.w, bar.h - 2.0f * inset) : bar;
-        }
-
-        /// The emblem of a seat in its ring box, then the turn ring and the calling ring over it (both can show together). Without the atlas
-        /// the calling ring falls back to a frame on the box; the turn is the plate's own frame then.
-        void DrawEmblem(IRenderer& renderer, ITexture* atlas, const Rect& box, const SeatPlateFacts& facts, float unit) {
-            const auto drawCell = [&](int cell, const Color& tint) {
-                const Rect source = EmblemRect(cell);
-                renderer.DrawTexture(*atlas, &source, box.x, box.y, box.w, box.h, tint);
-            };
-            if (atlas == nullptr) {
-                if (facts.calling) {
-                    DrawFrame(renderer, box, kCallingFrameWidth * unit, kCallingFrame);
-                }
-                return;
-            }
-            drawCell(facts.kind == SeatKind::Computer ? ComputerCell(facts.level) : PersonCell(), kUntinted);
-            if (facts.turn) {
-                drawCell(kTurnRingCell, kSeatTurnFrame);
-            }
-            if (facts.calling) {
-                drawCell(kCallingRingCell, kCallingFrame);
-            }
-        }
-
     }  // namespace
 
     MahjongTableComponent* MahjongTableComponent::s_active = nullptr;
 
     MahjongTableComponent::~MahjongTableComponent() {
-        ReleaseFelt();
         if (s_active == this) {
             s_active = nullptr;
         }
     }
 
-    void MahjongTableComponent::ReleaseFelt() {
-        if (_felt) {
-            // A frame in flight may still read the texture: the GPU has to be idle before it is freed, unless another renderer made it
-            const auto& renderer = CoreManager::GetRenderer();
-            if (renderer && renderer->GetId() == _feltRenderer) {
-                renderer->WaitIdle();
-            }
-            _felt = {};
-        }
-        _feltRenderer = 0;
-    }
-
-    void MahjongTableComponent::OnApplicationCleanUp() {
-        // A GPU object must go before the renderer is destroyed, and components outlive the renderer
-        ReleaseFelt();
-    }
-
-    void MahjongTableComponent::OnDeviceReset(const RenderEvents::DeviceResetEvent& event) {
-        if (event.targetsOnly) {
-            return;  // only what was drawn into render targets is lost, the felt is made from pixels
-        }
-        // Phase 1 of the engine's two-phase reset: every handle of IRenderer::CreateTexture() goes now and none is made, whichever listener
-        // runs first. The felt is not made again in phase 2 (DeviceRestoredEvent): the next draw's FeltTexture() does it, once, from the
-        // key it keeps, so a steady frame has nothing to do and no second handler has to agree with it
-        ReleaseFelt();
-    }
-
-    void MahjongTableComponent::RefreshPalette() {
-        const UIThemes& themes = CoreManager::GetUIThemes();
-        if (themes.GetVersion() != _paletteVersion) {
-            _palette = MakeTablePalette(themes);
-            _backSet = &BackSetOf(themes.GetTheme().ToStringView());
-            _paletteVersion = themes.GetVersion();
-        }
-    }
-
-    ITexture* MahjongTableComponent::FeltTexture(IRenderer& renderer) {
-        BE_PROFILE_SCOPE("MahjongTable::FeltTexture");
-        if (_feltRenderer != 0 && !ColorsEqual(_feltColor, _palette.felt)) {
-            ReleaseFelt();  // the frame before may still read the old texture
-        }
-        if (renderer.GetId() != _feltRenderer) {
-            _felt = {};  // made by another renderer, which has its own way of freeing it
-            _feltRenderer = renderer.GetId();
-            _feltColor = _palette.felt;
-            // A failure is not retried until the renderer, the colour or the device changes (the flat felt is drawn then)
-            const FeltPixels pixels = MakeFeltPixels(kFeltTextureWidth, kFeltTextureHeight, _palette.felt);
-            _felt = renderer.CreateTexture(pixels.rgba.data(), pixels.width, pixels.height);
-        }
-        return _felt.Get();
-    }
-
     void MahjongTableComponent::OnTargetAttached() {
         s_active = this;
-        _atlas = CoreManager::GetResourceManager().Load<ITexture>(kAtlasPath);
-        if (!_atlas) {
-            LOG_WARNING("MahjongTableComponent: the tile atlas '{}' did not load, the tiles are drawn as plain rectangles", kAtlasPath);
-        }
-        _emblems = CoreManager::GetResourceManager().Load<ITexture>(kEmblemAtlasPath);
-        if (!_emblems) {
-            LOG_WARNING("MahjongTableComponent: the emblem atlas '{}' did not load, the seat plates have no emblems", kEmblemAtlasPath);
-        }
         OfferTableLayoutConfig();
-        const char* const boardHand = std::getenv(kBoardHandVariable);
-        _useBoardHand = boardHand != nullptr && StringView(boardHand) != "0";
-        Subscribe<ApplicationEvents::ApplicationCleanUpEvent, &MahjongTableComponent::OnApplicationCleanUp>(this);
         Subscribe<ConfigEvents::ConfigChangedEvent, &MahjongTableComponent::OnConfigChanged>(this);
-        Subscribe<RenderEvents::DeviceResetEvent, &MahjongTableComponent::OnDeviceReset>(this);
         SubscribeInScene<InputEvents::ActionEvent, &MahjongTableComponent::OnAction>(this);
         SubscribeInScene<SceneEvents::SceneUpdateEvent, &MahjongTableComponent::OnUpdate>(this);
     }
@@ -599,11 +279,11 @@ namespace BECore::Mahjong {
         ActionButtons buttons;
         const TableSession& session = game.GetSession();
         if (PersonActs(game)) {
-            const ButtonsKey key{&game, &session, session.Version(), session.StartCount(), session.Actor()};
+            const TableAnswerKey key{&game, &session, session.Version(), session.StartCount(), session.Actor()};
             if (_offeredKey != key) {
                 const HandModel& hand = game.GetMatch().Hand();
                 // The tile of the window: the discard that waits for a claim, the tile of a kong that waits to be robbed (invalid in a turn)
-                const Vector<HandAction>& legal = LegalFor(game, key.actor);
+                const Vector<HandAction>& legal = LegalFor(game, key.seat);
                 _offered = MakeActionButtons(legal, hand.PendingTile(), hand.GetSettings().rules);
                 _declaring.fill(false);
                 for (const HandAction& action : legal) {
@@ -783,35 +463,70 @@ namespace BECore::Mahjong {
             return false;
         }
         RefreshSelection(game);
-        const Optional<int> hit = HitHandTile(_shown.layout, event.sceneX, event.sceneY);
-        const Seat actor = game->GetSession().Actor();
-        const PlayerHand& held = game->GetMatch().Hand().GetHand(actor);
-        // The layout is the last frame's: it must be of this hand
-        if (hit && (SeenHandOf(*game) != _seenHand || _shown.layout.viewer != actor || *hit < 0 || *hit >= static_cast<int>(held.concealed.size()))) {
-            return true;
+        // A tile is the gestures' (`TapFromBoard`): a press that gets here only clears, also a second finger's on the hand
+        if (!HitHandTile(_model.GetLayout(), event.sceneX, event.sceneY)) {
+            TapHandTile(*game, std::nullopt);
         }
+        return true;
+    }
+
+    void MahjongTableComponent::ClickHand(MahjongGame& game, const Optional<int>& hit) {
+        const Seat actor = game.GetSession().Actor();
+        const PlayerHand& held = game.GetMatch().Hand().GetHand(actor);
+        // The layout is the last frame's: it must be of this hand
+        if (hit && (!_model.Follows(game) || _model.GetLayout().viewer != actor || *hit < 0 || *hit >= static_cast<int>(held.concealed.size()))) {
+            return;
+        }
+        TapHandTile(game, hit);
+    }
+
+    void MahjongTableComponent::NoteBoardPress(const PointerEvent& event) {
+        if (IsTouchOrPen(event)) {
+            _touchSeen = true;
+        }
+        // While the board holds a press this one is another pointer's, and the tap to come is not its
+        if (event.button != SDL_BUTTON_LEFT || (_boardPress && _model.HoldsPress(_boardPress->which))) {
+            return;
+        }
+        _boardPress.reset();
+        if (const MahjongGame* game = MahjongGame::GetActive()) {
+            const TableSession& session = game->GetSession();
+            _boardPress = BoardPress{event.sceneX, event.sceneY, event.which, &session, session.StartCount(), session.Version()};
+        }
+    }
+
+    void MahjongTableComponent::NoteBoardMotion(const PointerEvent& event) {
+        _boardPointerHovers = !IsTouchOrPen(event);
+        // The gestures mark for a pen too, after this: the update takes that mark off again
+        _unmarkBoard = !_boardPointerHovers;
+    }
+
+    void MahjongTableComponent::DropBoardHover() noexcept {
+        if (_boardPointerHovers) {
+            _boardPointerHovers = false;
+            _unmarkBoard = true;
+        }
+    }
+
+    void MahjongTableComponent::TapFromBoard() {
+        const Optional<BoardPress> press = _boardPress;
+        _boardPress.reset();
+        MahjongGame* game = PersonToAct();
+        if (!press || game == nullptr) {
+            return;
+        }
+        const TableSession& session = game->GetSession();
+        if (press->session != &session || press->starts != session.StartCount() || press->version != session.Version()) {
+            return;
+        }
+        RefreshSelection(game);
         // A handler of the action this makes may switch the scene and destroy the component: nothing of it is touched after the call
-        TapHandTile(*game, hit);
-        return true;
+        ClickHand(*game, HitHandTile(_model.GetLayout(), press->x, press->y));
     }
 
-    void MahjongTableComponent::OnPointerEnter(const PointerEvent& event) {
-        // A touch or a pen has no pointer to rest on a tile
-        _pointerSeen = !IsTouchOrPen(event);
-        _pointerX = event.outputX;
-        _pointerY = event.outputY;
-    }
-
-    bool MahjongTableComponent::OnPointerMove(const PointerEvent& event) {
+    bool MahjongTableComponent::OnPointerMove(const PointerEvent& /*event*/) {
         ++_pointerMotions;
-        _pointerSeen = !IsTouchOrPen(event);
-        _pointerX = event.outputX;
-        _pointerY = event.outputY;
         return true;
-    }
-
-    void MahjongTableComponent::OnPointerExit(const PointerEvent& /*event*/) {
-        _pointerSeen = false;
     }
 
     void MahjongTableComponent::OnAction(const InputEvents::ActionEvent& event) {
@@ -825,6 +540,10 @@ namespace BECore::Mahjong {
             if (session.HandoffPending()) {
                 session.Reveal();
             }
+            return;
+        }
+        if (event.action.ToStringView() == kTapHandAction) {
+            TapFromBoard();
             return;
         }
         const Optional<ButtonKind> kind = ButtonOf(event.action.ToStringView(), event.value.ToStringView());
@@ -851,422 +570,83 @@ namespace BECore::Mahjong {
             LOG_WARNING("MahjongTableComponent: the button '{}' was refused: {}", SpecOf(*kind).element, EnumUtils<HandError>::ToString(performed.error()));
             return;
         }
-        HoldScoreTableIfBeaten(*game, serialBefore);
-    }
-
-    bool MahjongTableComponent::HandOverHeld() const {
-        const MahjongGame* game = MahjongGame::GetActive();
-        return _handOverHoldLeft > 0.0f && game != nullptr && SeenHandOf(*game) == _handOverHoldOf;
-    }
-
-    MahjongTableComponent::SeenHand MahjongTableComponent::SeenHandOf(const MahjongGame& game) {
-        const Match& match = game.GetMatch();
-        const TableSession& session = game.GetSession();
-        return SeenHand{&game, &session, match.HandsPlayed(), match.History().size(), session.StartCount()};
-    }
-
-    void MahjongTableComponent::HoldScoreTableIfBeaten(const MahjongGame& game, int serialBefore) {
-        const HandModel& hand = game.GetMatch().Hand();
-        const Optional<ClaimWindowResult>& window = hand.LastClaimWindow();
-        if (!window || window->serial == serialBefore || hand.GetPhase() != Phase::Finished || !hand.Result()) {
-            return;
+        // Looked up after the action, a handler of which may switch the scene
+        if (MahjongPaceComponent* pace = MahjongPaceComponent::GetActive()) {
+            pace->HoldScoreTableIfBeaten(*game, serialBefore);
         }
-        // The window ended the hand: a mahjong on its discard won it, and a claim of a person lost to it
-        if (hand.Result()->source != WinSource::Discard || hand.Result()->winner != window->winner) {
-            return;
-        }
-        const bool personBeaten = eastl::any_of(window->beaten.begin(), window->beaten.end(), [&](const LostClaim& lost) { return game.GetSession().KindOf(lost.seat) == SeatKind::Person; });
-        if (personBeaten) {
-            HoldScoreTable(game, kClaimLostSeconds);
-        }
-    }
-
-    void MahjongTableComponent::HoldScoreTable(const MahjongGame& game, float baseSeconds) {
-        const SeenHand now = SeenHandOf(game);
-        const float left = now == _handOverHoldOf ? _handOverHoldLeft : 0.0f;
-        _handOverHoldLeft = eastl::max(left, ScaledSeconds(baseSeconds, game.GetAnimationSpeed()));
-        _handOverHoldOf = now;
     }
 
     void MahjongTableComponent::FollowEvents(const MahjongGame& game) {
         BE_PROFILE_SCOPE("MahjongTable::FollowEvents");
         const TableEventBatch& batch = _eventWatch.Follow(game.GetMatch(), game.GetSession());
         const bool won = eastl::any_of(batch.events.begin(), batch.events.end(), [](const TableEvent& event) { return event.kind == TableEventKind::Win; });
-        // The tutorial keeps the pace of its script, whose step on the score table points at the plate
-        if (won && _winHoldSeconds > 0.0f && !game.IsTutorialOpen()) {
-            // Counted from the landing: a tile won on a discard still flies to the hand
-            const bool flies = game.GetMatch().Hand().Result()->source == WinSource::Discard;
-            HoldScoreTable(game, _winHoldSeconds + (flies ? _flightSeconds : 0.0f));
-            // This is a draw: the update that asks for the frames of a running clock is already past
-            CoreManager::GetFrameDemand().Request();
+        if (MahjongPaceComponent* pace = MahjongPaceComponent::GetActive(); won && pace != nullptr) {
+            pace->HoldWonHand(game);
         }
     }
 
-    bool MahjongTableComponent::FliesTo(SlotRole role, Seat seat, int index) const noexcept {
-        if (role == SlotRole::HandTile && seat == _shown.layout.viewer && BoardHoldsHand() && _handBoard.IsMoving(index)) {
-            return true;
-        }
-        return eastl::any_of(_flights.begin(), _flights.end(), [&](const TileFlight& flight) { return flight.key.role == role && flight.key.seat == seat && flight.key.index == index; });
-    }
-
-    MahjongTableComponent::NewMoves MahjongTableComponent::FollowMoves(const MahjongGame& game) {
-        BE_PROFILE_SCOPE("MahjongTable::FollowMoves");
-        const Match& match = game.GetMatch();
-        const Vector<HandMove>& moves = match.Hand().Moves();
-        const SeenHand now = SeenHandOf(game);
-        if (now != _seenHand || moves.size() < _movesSeen) {
-            // Another hand, match or game: what is on the table now is not news
-            _seenHand = now;
-            _movesSeen = moves.size();
-            _highlightLeft = 0.0f;
-            _highlightWaits = false;
-            _lostLeft = 0.0f;
-            _windowSeen = WindowSerial(match.Hand());
-            _handOverHoldLeft = 0.0f;
-            return NewMoves{true, moves.size(), false};
-        }
-        const size_t first = _movesSeen;
-        bool setLaid = false;
-        for (size_t i = moves.size(); i > _movesSeen; --i) {
-            if (moves[i - 1].meld >= 0) {
-                _highlightSeat = moves[i - 1].seat;
-                _highlightMeld = moves[i - 1].meld;
-                _highlightLeft = Seconds(kClaimHighlightSeconds);
-                _highlightWaits = false;  // `PlanBatch` makes it wait when the tiles of the set fly
-                setLaid = true;
-                break;
-            }
-        }
-        _movesSeen = moves.size();
-        // A pass is no claim: a window that nobody claimed in marks nothing
-        if (const Optional<ClaimWindowResult>& window = match.Hand().LastClaimWindow(); window && window->serial != _windowSeen) {
-            _windowSeen = window->serial;
-            _lostLeft = 0.0f;
-            if (!window->beaten.empty()) {
-                _lostWinner = window->winner;
-                _lostSeats.fill(false);
-                for (const LostClaim& lost : window->beaten) {
-                    _lostSeats[lost.seat] = true;
-                }
-                _lostLeft = Seconds(kClaimLostSeconds);
-            }
-        }
-        return NewMoves{false, first, setLaid};
-    }
-
-    void MahjongTableComponent::PlanBatch(const TableSnapshot& before, const NewMoves& news, const HandModel& hand) {
-        BE_PROFILE_SCOPE("MahjongTable::PlanBatch");
-        const TableLayout& was = before.layout;
-        const TableLayout& now = _shown.layout;
-        const bool sameView = was.viewer == now.viewer && was.shape == now.shape && was.viewWidth == now.viewWidth && was.viewHeight == now.viewHeight && was.profile == now.profile;
-        if (news.restarted || !sameView || _flightSeconds <= 0.0f) {
-            EndFlights();
-            return;
-        }
-        // The common frame: no move since the last draw, no tile drawn from the wall and no win (a win is no move)
-        const Vector<HandMove>& moves = hand.Moves();
-        const Span<const HandMove> fresh(moves.data() + news.first, moves.size() - news.first);
-        const bool newWin = _shown.winSeat != kNoSeat && before.winSeat == kNoSeat;
-        if (fresh.empty() && _shown.wallRemaining >= before.wallRemaining && !newWin) {
-            return;
-        }
-        Vector<TileFlight> planned = PlanFlights(before, _shown, fresh);
-        if (!planned.empty()) {
-            EndFlights();  // the running flights end at their targets: their slots are drawn in place from now on
-            _flights = eastl::move(planned);
-            // The board flies what comes into the viewer's hand (`PublishHandBoard`)
-            if (BoardHoldsHand()) {
-                eastl::erase_if(_flights, [&](const TileFlight& flight) { return flight.key.role == SlotRole::HandTile && flight.key.seat == now.viewer; });
-            }
-        }
-        if (news.setLaid) {
-            _highlightWaits = eastl::any_of(_flights.begin(), _flights.end(),
-                                            [&](const TileFlight& flight) { return flight.key.role == SlotRole::MeldTile && flight.key.seat == _highlightSeat && flight.key.index == _highlightMeld; });
-        }
-    }
-
-    void MahjongTableComponent::EndFlights() {
-        _flights.clear();
-        _flightElapsed = 0.0f;
-        _highlightWaits = false;
+    bool MahjongTableComponent::WinningTileFlies(const MahjongGame& game) const {
+        const HandModel& hand = game.GetMatch().Hand();
+        return hand.Result() && hand.Result()->winner != kNoSeat && FliesTo(SlotRole::HandTile, hand.Result()->winner, WinningTileIndex(hand));
     }
 
     void MahjongTableComponent::OnUpdate(const SceneEvents::SceneUpdateEvent& event) {
         BE_PROFILE_SCOPE("MahjongTable::OnUpdate");
         MahjongGame* game = MahjongGame::GetActive();
+        MahjongPaceComponent* pace = MahjongPaceComponent::GetActive();
         if (game == nullptr) {
-            DropComputerStep();
-            PublishHandBoard(nullptr);
+            if (pace != nullptr) {
+                pace->DropComputerStep();
+            }
+            PublishTableBoard(nullptr);
             return;
         }
-        _speed = game->GetAnimationSpeed();
         RefreshSelection(game);
-        if (_highlightLeft > 0.0f && !_highlightWaits && TableIsLive(*game)) {
-            _highlightLeft = eastl::max(0.0f, _highlightLeft - event.deltaTime);
+        // Before the board is given the table: a computer's action is on it in this update
+        if (pace != nullptr) {
+            pace->PlayFrame(*game, event.deltaTime);
         }
-        if (_lostLeft > 0.0f && TableIsLive(*game)) {
-            _lostLeft = eastl::max(0.0f, _lostLeft - event.deltaTime);
+        PublishTableBoard(game);
+        if (std::exchange(_unmarkBoard, false)) {
+            _model.DropHover();
         }
-        if (_handOverHoldLeft > 0.0f && TableIsLive(*game)) {
-            _handOverHoldLeft = eastl::max(0.0f, _handOverHoldLeft - event.deltaTime);
+        // What waits for a landing on the board is let go once the board has this update's table
+        if (pace != nullptr) {
+            pace->FinishFrame(*game, WinningTileFlies(*game));
         }
-        if (!_flights.empty() && TableIsLive(*game)) {
-            _flightElapsed += event.deltaTime;
-            if (_flightElapsed >= Seconds(_flightSeconds)) {
-                EndFlights();  // the set that waited for its tiles blinks from the next draw on, at the start of its time
-            }
-        }
-        PlayComputers(*game, event.deltaTime);
-        PublishHandBoard(game);
         if (ClockRuns(*game)) {
             CoreManager::GetFrameDemand().Need(AnimationFrameClass::FiniteEffect);
         }
     }
 
-    MahjongTableComponent::ViewerHandLook MahjongTableComponent::LookAtViewerHand(const MahjongGame& game) {
-        BE_PROFILE_SCOPE("MahjongTable::LookAtViewerHand");
-        ViewerHandLook look;
-        const TableSession& session = game.GetSession();
-        const HandModel& hand = game.GetMatch().Hand();
-        const Faces faces = FacesOf(session);
-        const Seat bottom = BottomSeat(session);
-        if (!IsSeat(bottom)) {
-            return look;
-        }
-        look.faceUp = faces.Shows(bottom);
-        const bool own = faces.seat == bottom;
-        const Vector<Tile>& concealed = hand.GetHand(bottom).concealed;
-
-        // The two tiles an offered chow takes are framed only in a face-up hand of the person to act (so not under the cover)
-        Array<int, 2> chowIndex{-1, -1};
-        const bool acts = own && PersonActs(game) && session.Actor() == bottom;
-        if (acts) {
-            look.chowTakes = ChowTilesTaken(_published, hand.PendingTile(), _hoveredButton);
-            for (int k = 0; k < look.chowTakes.count; ++k) {
-                for (size_t i = 0; i < concealed.size(); ++i) {
-                    if (concealed[i] == look.chowTakes.tiles[static_cast<size_t>(k)]) {
-                        chowIndex[static_cast<size_t>(k)] = static_cast<int>(i);
-                        break;  // one copy of each tile of the sequence
-                    }
-                }
-            }
-        }
-        // The selected tile is the viewer's own and drawn raised, in a face-up hand
-        if (_selected && acts) {
-            look.selected = _selected;
-        }
-        // The drawn tile is tinted only in a face-up hand: under the cover and for a spectator nothing marks it
-        const int drawnIndex = session.GetPhase() == SessionPhase::Playing && own ? DrawnIndexOf(hand, bottom) : -1;
-        // The computer's tile, framed once the position of the practice is answered and not a frame before
-        const Tile advised = game.IsPracticeOpen() && game.GetPractice().Answered() ? game.GetPractice().Current()->explained.Action().tile : Tile{};
-
-        // The keeps-waiting bars, not tied to the hints switch: only on the viewer's own turn in a face-up hand, the guard before the
-        // view because the view allocates
-        Array<bool, kTileIdCount> keepsWaiting{};
-        if (session.GetPhase() == SessionPhase::Playing && own && hand.GetPhase() == Phase::Discard && hand.CurrentSeat() == bottom && hand.GetHand(bottom).callingDeclared) {
-            // The same key as the buttons: the bars are worked out again only when the session moved
-            const ButtonsKey key{&game, &session, session.Version(), session.StartCount(), bottom};
-            if (_keepsKey != key) {
-                // In a room `legal` is the server's list (a display hand lists nothing): it says what may be discarded
-                _keeps = KeepsWaitingDiscards(game.ViewerTableView(bottom));
-                _keepsKey = key;
-            }
-            keepsWaiting = _keeps;
-        } else {
-            _keepsKey.reset();
-        }
-
-        // The wind marks follow the viewer: under the cover and for a spectator nothing marks them, and the winds are read only then
-        const bool windMarks = session.GetPhase() == SessionPhase::Playing && own;
-        if (windMarks) {
-            const ButtonsKey key{&game, &session, session.Version(), session.StartCount(), bottom};
-            if (_windKey != key) {
-                _windDoubles = WindDoublesOf(hand.GetSettings().rules, hand.SeatWind(bottom), hand.RoundWind());
-                _windKey = key;
-            }
-        }
-
-        if (!look.faceUp) {
-            return look;  // a back says nothing about its tile
-        }
-        for (size_t i = 0; i < concealed.size() && i < look.marks.size(); ++i) {
-            const Tile tile = concealed[i];
-            HandTileMarks& marks = look.marks[i];
-            const int index = static_cast<int>(i);
-            marks.drawn = index == drawnIndex;
-            marks.chow = index == chowIndex[0] || index == chowIndex[1];
-            marks.keepsWaiting = keepsWaiting[tile.Id()];
-            marks.wind = windMarks ? WindMarkOf(tile, _windDoubles) : WindMark::None;
-            marks.advised = advised.IsValid() && tile == advised;
-            marks.veiled = _declareNext && bottom == session.Actor() && !_declaring[tile.Id()];
-            marks.raised = look.selected == index;
-        }
-        return look;
+    TableChoices MahjongTableComponent::Choices() const {
+        return TableChoices{.buttons = _published, .declaring = _declaring, .selected = _selected, .hoveredButton = _hoveredButton, .declareNext = _declareNext};
     }
 
-    HandBoardInput MahjongTableComponent::BoardInputOf(const MahjongGame& game, const ViewerHandLook& look) const {
-        const Vector<Tile>& concealed = game.GetMatch().Hand().GetHand(BottomSeat(game.GetSession())).concealed;
-        return HandBoardInput{.concealed = {concealed.data(), concealed.size()}, .marks = {look.marks.data(), look.marks.size()}, .faceUp = look.faceUp, .backs = _backSet};
-    }
-
-    void MahjongTableComponent::PublishHandBoard(const MahjongGame* game) {
-        BE_PROFILE_SCOPE("MahjongTable::PublishHandBoard");
-        if (!_useBoardHand) {
-            _handBoard.Clear();
-            return;
-        }
-        if (!_handBoard.Found() && !_handBoard.Find(GetNode())) {
+    void MahjongTableComponent::PublishTableBoard(const MahjongGame* game) {
+        BE_PROFILE_SCOPE("MahjongTable::PublishTableBoard");
+        if (!_model.FindBoard(GetNode())) {
+            // A wiring mistake the player would otherwise see only as a table without tiles
+            if (!_noBoardLogged) {
+                _noBoardLogged = true;
+                LOG_ERROR("MahjongTableComponent: the node 'Table' has no item board 'TileBoard' with all its zones, the table has no tiles");
+            }
+            _model.DropUngivenFlights();
             return;
         }
         if (game == nullptr || HomeStageOn(game) || game->GetMatch().GetPhase() == MatchPhase::NotStarted || !_layoutSpec || !CoreManager::GetRenderer()) {
-            _handBoard.Clear();
+            _model.ClearBoard();
             return;
         }
-        RefreshPalette();
-        const TableSession& session = game->GetSession();
-        const bool drawn = !_shown.layout.slots.empty();
-        const ViewSize view = drawn ? ViewSize{_shown.layout.viewWidth, _shown.layout.viewHeight} : ActiveViewSize(GetScene());
-        const TableProfile profile = drawn ? _shown.layout.profile : ProfileOf(ReadWindow(), view);
-        FillInput(_input, game->GetMatch().Hand(), BottomSeat(session));
-        _input.profile = profile;
-        RebuildTableLayout(_boardLayout, _input, *_layoutSpec, view.width, view.height);
-        const ViewerHandLook look = LookAtViewerHand(*game);
-        _handBoard.Publish(_boardLayout, BoardInputOf(*game, look), BoardMotionOf(*game));
-    }
-
-    HandBoardMotion MahjongTableComponent::BoardMotionOf(const MahjongGame& game) const {
-        const HandModel& hand = game.GetMatch().Hand();
-        const Seat viewer = BottomSeat(game.GetSession());
-        HandBoardMotion motion;
-        motion.durationScale = _flightSeconds > 0.0f ? Seconds(_flightSeconds) / kTileFlightSeconds : 0.0f;
-        // `_seenHand` is that of the last draw
-        motion.settle = !TableIsLive(game) || SeenHandOf(game) != _seenHand;
-        // Nothing flies into an empty board: it was just switched on, or the table was away
-        if (motion.settle || !_handBoard.HasHand()) {
-            return motion;
-        }
-        if (hand.DrawnTile(viewer).IsValid()) {
-            motion.from = DrawSourceSlot(_shown, static_cast<int>(hand.GetWall().Remaining()));
-        } else if (hand.GetPhase() == Phase::Finished && hand.Result() && hand.Result()->source == WinSource::Discard && hand.Result()->winner == viewer) {
-            motion.from = WinSourceSlot(_shown, hand.Discards().size());
-        }
-        return motion;
+        const TableLayout& shown = _model.GetLayout();
+        const bool drawn = !shown.slots.empty();
+        const ViewSize view = drawn ? ViewSize{shown.viewWidth, shown.viewHeight} : ActiveViewSize(GetScene());
+        const TableProfile profile = drawn ? shown.profile : ProfileOf(ReadWindow(), view);
+        _model.Publish(*game, Choices(), *_layoutSpec, profile, view.width, view.height);
     }
 
     bool MahjongTableComponent::ClockRuns(const MahjongGame& game) const {
-        if (!TableIsLive(game)) {
-            return false;
-        }
-        if (_highlightLeft > 0.0f || _lostLeft > 0.0f || _handOverHoldLeft > 0.0f || !_flights.empty()) {
-            return true;
-        }
-        return ComputerActs(game) && !IsRefused(game.GetSession());
-    }
-
-    bool MahjongTableComponent::IsRefused(const TableSession& session) const {
-        return _refused && _refused->version == session.Version() && _refused->starts == session.StartCount();
-    }
-
-    void MahjongTableComponent::DropComputerStep() {
-        _thinking.Drop();
-        _step.reset();
-        _burst = Burst::None;
-        _firstInWindow = false;
-    }
-
-    bool MahjongTableComponent::BeginComputerStep(TableSession& session, const HandModel& hand) {
-        BE_PROFILE_SCOPE("MahjongTable::BeginComputerStep");
-        Optional<ComputerStepJob> job = session.BeginComputerStep();
-        if (!job) {
-            return false;
-        }
-        if (_burst == Burst::None) {
-            _firstInWindow = IsClaimWindow(hand.GetPhase());
-            _burstSerial = WindowSerial(hand);
-        }
-        _step = StepInProgress{job->Version(), job->StartCount()};
-        if (CoreManager::GetControlService().IsManualClock()) {
-            job->Run();  // frames are `step`s of a script there: the answer is computed at once, whatever the clock of the machine says
-        }
-        _thinking.Start(std::move(*job));
-        return true;
-    }
-
-    void MahjongTableComponent::PlayComputers(MahjongGame& game, float deltaTime) {
-        BE_PROFILE_SCOPE("MahjongTable::PlayComputers");
-        TableSession& session = game.GetSession();
-        if (&session != _pacedSession) {
-            // Another table is shown. The counts of two sessions can agree, so nothing begun on the one before may reach this one
-            DropComputerStep();
-            _refused.reset();
-            _computerClock = 0.0f;
-            _pacedSession = &session;
-        }
-        if (!ComputerActs(game)) {
-            DropComputerStep();
-            _computerClock = 0.0f;
-            return;
-        }
-        if (IsRefused(session)) {
-            return;  // the same table would refuse again, once every frame
-        }
-        if (_step && (_step->version != session.Version() || _step->starts != session.StartCount())) {
-            // A control action, a new match or a person got in between: the answer is for a table that is gone. The pause already spent stays
-            _thinking.Drop();
-            _step.reset();
-            _burst = Burst::None;
-        }
-        const HandModel& hand = game.GetMatch().Hand();
-        const float pause = Seconds(kComputerStepSeconds);
-        if (_burst == Burst::None && _computerClock < pause) {
-            if (!_step && !BeginComputerStep(session, hand)) {
-                return;
-            }
-            _computerClock += deltaTime;
-        }
-        // Past the pause the answer is applied when it is there; a search that is still running is not waited for (no blocking)
-        while (_burst != Burst::None || _computerClock >= pause) {
-            if (!_step && !BeginComputerStep(session, hand)) {
-                return;
-            }
-            Optional<ComputerStepJob> job = _thinking.TakeFinished();
-            if (!job) {
-                return;
-            }
-            _step.reset();
-            const Optional<StepResult> stepped = session.FinishComputerStep(*job);
-            if (!stepped) {
-                _burst = Burst::None;
-                continue;
-            }
-            if (!stepped->has_value()) {
-                LOG_ERROR("MahjongTableComponent: a computer seat's action was refused");
-                _refused = StepInProgress{job->Version(), job->StartCount()};
-                DropComputerStep();
-                return;
-            }
-            if (_burst == Burst::None) {
-                _computerClock = 0.0f;  // one action a period, whatever the frame took
-                if (!_firstInWindow) {
-                    return;
-                }
-                _burst = Burst::Window;
-            } else if (_burst == Burst::Discard) {
-                _burst = Burst::None;
-                HoldScoreTableIfBeaten(game, _burstSerial);
-                return;
-            }
-            // The pause after a discard is one whether or not a window opened (a longer one would tell a person that a computer holds a
-            // claim): the computers settle a window within the pause, and a computer that is to discard after it does so in the same pause.
-            if (_burst == Burst::Window && !(ComputerActs(game) && IsClaimWindow(hand.GetPhase()))) {
-                _burst = Burst::Discard;
-            }
-            if (_burst == Burst::Discard && !ComputerActs(game)) {
-                _burst = Burst::None;
-                HoldScoreTableIfBeaten(game, _burstSerial);
-                return;
-            }
-        }
+        return TableIsLive(game) && _model.HasUngivenFlights();
     }
 
     void MahjongTableComponent::PublishSelectedText(Tile tile) {
@@ -1292,24 +672,15 @@ namespace BECore::Mahjong {
         BE_PROFILE_SCOPE("MahjongTable::PublishHover");
         Scene& scene = GetScene();
         const bool live = game != nullptr && game->GetMatch().GetPhase() != MatchPhase::NotStarted;
-        // A pointer that the table cannot follow any more is forgotten, not kept: the pause and the cover take it without a motion to say so
-        // (a canvas that takes the motion ends it through `OnPointerExit`)
-        if (_pointerSeen && (!live || game->IsTablePaused() || game->GetSession().HandoffPending())) {
-            _pointerSeen = false;
+        // The pause and the cover take the pointer from the tiles without a motion to say so (a canvas that takes the motion ends the name
+        // by itself: the board's gestures take their mark off)
+        if (!live || game->IsTablePaused() || game->GetSession().HandoffPending()) {
+            DropBoardHover();
         }
-        const TileSlot* slot = nullptr;
+        const TileSlot* slot = _boardPointerHovers ? _model.HoveredSlot() : nullptr;
         Tile tile;
-        if (_pointerSeen) {
-            slot = SlotAt(_shown.layout, scene.ScreenToSceneX(_pointerX), scene.ScreenToSceneY(_pointerY));
-            // A tile in the air is not where its slot is
-            const auto flying = [&](const TileFlight& flight) { return flight.key.Matches(*slot); };
-            if (slot != nullptr && (eastl::any_of(_flights.begin(), _flights.end(), flying) || (slot->role == SlotRole::HandTile && FliesTo(slot->role, slot->seat, slot->index)))) {
-                slot = nullptr;
-            }
-            if (slot != nullptr) {
-                const Optional<Tile> shown = TileOfSlot(game->GetMatch().Hand(), *slot, FacesOf(game->GetSession()).Shows(slot->seat));
-                tile = shown.value_or(Tile{});
-            }
+        if (slot != nullptr) {
+            tile = TileOfSlot(game->GetMatch().Hand(), *slot, FacesOf(game->GetSession()).Shows(slot->seat)).value_or(Tile{});
             if (!tile.IsValid()) {
                 slot = nullptr;
             }
@@ -1324,7 +695,7 @@ namespace BECore::Mahjong {
         }
         // A tile of the viewer's own hand says what the bar of the hints on it means (the hints draw it a frame ahead of this word at most)
         DangerMark danger = DangerMark::None;
-        if (slot != nullptr && slot->role == SlotRole::HandTile && slot->seat == _shown.layout.viewer) {
+        if (slot != nullptr && slot->role == SlotRole::HandTile && slot->seat == _model.GetLayout().viewer) {
             if (const MahjongHintsComponent* hints = MahjongHintsComponent::GetActive()) {
                 danger = hints->DangerOf(tile);
             }
@@ -1419,63 +790,9 @@ namespace BECore::Mahjong {
         _publishedRegions = _regions;
     }
 
-    void MahjongTableComponent::SetAtlasTexture(IntrusivePtr<ITexture> texture) {
-        _atlas = ResourceHandle<ITexture>(std::move(texture));
-    }
-
-    void MahjongTableComponent::SetEmblemTexture(IntrusivePtr<ITexture> texture) {
-        _emblems = ResourceHandle<ITexture>(std::move(texture));
-    }
-
-    void MahjongTableComponent::BeginPanelMesh() {
-        if (_panelVertices.capacity() == 0) {
-            _panelVertices.reserve(kPanelVertexReserve);
-            _panelIndices.reserve(kPanelIndexReserve);
-        }
-        _panelVertices.clear();
-        _panelIndices.clear();
-    }
-
-    void MahjongTableComponent::DrawPanel(IRenderer& renderer, const Rect& rect, float unit, bool turn) {
-        BeginPanelMesh();
-        const float pixelsPerUnit = renderer.GetViewTransform().scale;
-        const UICorners corners = PanelCorners(unit);
-        // The order of `UIElement::DrawBoxIn`, with the marks of the turn over it
-        const UIShadowSpec shadow{0.0f, kShadowOffsetY * unit, kShadowBlur * unit, 0.0f, _palette.seatPlateShadow};
-        UIBoxMesh::AppendShadow(_panelVertices, _panelIndices, rect, corners, shadow, pixelsPerUnit);
-        UIBoxMesh::AppendFill(_panelVertices, _panelIndices, rect, corners, _palette.seatPlate, UIGradientSpec{UIGradientDirection::Vertical, _palette.seatPlateDeep}, pixelsPerUnit);
-        UIBoxMesh::AppendBorder(_panelVertices, _panelIndices, rect, corners, kSeatPlateBorder * unit, _palette.seatPlateFrame, pixelsPerUnit);
-        UIBoxMesh::AppendHighlight(_panelVertices, _panelIndices, rect, corners, _palette.seatPlateHighlight, pixelsPerUnit);
-        if (turn) {
-            UIBoxMesh::AppendFill(_panelVertices, _panelIndices, rect, corners, kTurnMark, UIGradientSpec{}, pixelsPerUnit);
-            UIBoxMesh::AppendBorder(_panelVertices, _panelIndices, rect, corners, kSeatTurnFrameWidth * unit, kSeatTurnFrame, pixelsPerUnit);
-        }
-        if (!_panelVertices.empty()) {
-            renderer.DrawGeometry(nullptr, _panelVertices, _panelIndices, 0.0f, 0.0f);
-        }
-    }
-
-    void MahjongTableComponent::DrawPanelTint(IRenderer& renderer, const Rect& rect, float unit, const Color& color) {
-        BeginPanelMesh();
-        UIBoxMesh::AppendFill(_panelVertices, _panelIndices, rect, PanelCorners(unit), color, UIGradientSpec{}, renderer.GetViewTransform().scale);
-        if (!_panelVertices.empty()) {
-            renderer.DrawGeometry(nullptr, _panelVertices, _panelIndices, 0.0f, 0.0f);
-        }
-    }
-
-    void MahjongTableComponent::DrawPanelFrame(IRenderer& renderer, const Rect& rect, float unit, float width, const Color& color) {
-        BeginPanelMesh();
-        UIBoxMesh::AppendBorder(_panelVertices, _panelIndices, rect, PanelCorners(unit), width, color, renderer.GetViewTransform().scale);
-        if (!_panelVertices.empty()) {
-            renderer.DrawGeometry(nullptr, _panelVertices, _panelIndices, 0.0f, 0.0f);
-        }
-    }
-
     void MahjongTableComponent::OnTargetDraw() {
         BE_PROFILE_SCOPE("MahjongTable::OnDraw");
         SetShape(WholeWindowShape(GetScene(), *CoreManager::GetRenderer()));
-        RefreshPalette();
-        IRenderer& renderer = *CoreManager::GetRenderer();
         const ViewSize view = ActiveViewSize(GetScene());
         const WindowNumbers window = ReadWindow();
         // This node draws first, so every canvas lays out with the floor of this window in the same frame
@@ -1487,321 +804,39 @@ namespace BECore::Mahjong {
         // Under Home's 3D table nothing of the 2D one is drawn: it would lie over the 3D (the stage component paints the other canvases away)
         const MahjongGame* game = MahjongGame::GetActive();
         const bool underStage = HomeStageOn(game);
-        // The layout is built in design units and scaled to the view: widths measured in units here are scaled the same way
-        const float unit = LayoutScale(viewWidth, viewHeight);
-        const float rim = kRimWidth * unit;
-        if (!underStage) {
-            // Stretched over whichever view is active, the vignette and the grain hide the change of aspect (a portrait texture of its own is for
-            // a look that asks for it); the flat colour without a texture (the backend refused it, a test renderer)
-            if (ITexture* felt = FeltTexture(renderer)) {
-                renderer.DrawTexture(*felt, nullptr, 0.0f, 0.0f, viewWidth, viewHeight);
-            } else {
-                renderer.DrawFilledRect(0.0f, 0.0f, viewWidth, viewHeight, _palette.felt);
-            }
-            renderer.DrawFilledRect(0.0f, 0.0f, viewWidth, rim, _palette.feltRim);
-            renderer.DrawFilledRect(0.0f, viewHeight - rim, viewWidth, rim, _palette.feltRim);
-            renderer.DrawFilledRect(0.0f, rim, rim, viewHeight - 2.0f * rim, _palette.feltRim);
-            renderer.DrawFilledRect(viewWidth - rim, rim, rim, viewHeight - 2.0f * rim, _palette.feltRim);
-            const float lip = kFeltLipWidth * unit;
-            renderer.DrawFilledRect(rim, rim, viewWidth - 2.0f * rim, lip, _palette.feltLip);
-            renderer.DrawFilledRect(rim, viewHeight - rim - lip, viewWidth - 2.0f * rim, lip, _palette.feltLip);
-            renderer.DrawFilledRect(rim, rim + lip, lip, viewHeight - 2.0f * (rim + lip), _palette.feltLip);
-            renderer.DrawFilledRect(viewWidth - rim - lip, rim + lip, lip, viewHeight - 2.0f * (rim + lip), _palette.feltLip);
-        }
-
-        // The two snapshots trade places and one is refilled in place, so a table at rest draws without the heap
-        eastl::swap(_previous, _shown);
-        ClearSnapshot(_shown);
-        const TableSnapshot& before = _previous;
-        _chowTakes = ChowTakes{};
-        _drawnSelected.reset();
-        if (game != nullptr) {
-            _speed = game->GetAnimationSpeed();
-        }
+        _model.BeginDraw();
         PublishScreen(game, window.context, window.minTouchSize);
         RefreshSelection(game);
         // Under the 3D table the table is as one that has no match: nothing is selected, hovered or in flight, and it starts as a new one when Home closes
         if (game == nullptr || underStage || game->GetMatch().GetPhase() == MatchPhase::NotStarted) {
-            if (_useBoardHand && _handBoard.HasHand()) {
-                CoreManager::GetFrameDemand().Request();  // the next update takes the hand off the board
+            if (_model.HasTiles()) {
+                CoreManager::GetFrameDemand().Request();  // the next update takes the tiles off the board
             }
             PublishSelectedText(Tile{});
             PublishHover(nullptr, viewWidth, viewHeight);
-            EndFlights();
+            _model.DropUngivenFlights();
             _eventWatch.Forget();
             return;
         }
-        const TableSession& session = game->GetSession();
-        const HandModel& hand = game->GetMatch().Hand();
-        const NewMoves news = FollowMoves(*game);
+        const MahjongTableModel::NewMoves news = _model.FollowMoves(*game);
         FollowEvents(*game);
-        const Faces faces = FacesOf(session);
-        const Seat bottom = BottomSeat(session);
-        FillInput(_input, hand, bottom);
-        TableInput& input = _input;
-        input.profile = profile;
         if (!_layoutSpec && !_noLayoutSpecLogged) {
             // A wiring mistake the player would otherwise see only as an empty table
             _noLayoutSpecLogged = true;
             LOG_ERROR("MahjongTableComponent: no table layout spec (the config 'TableLayout'), the table has no tiles");
         }
         static const TableLayoutSpec kNoLayoutSpec;  // describes no shape, so it gives no slots
-        RebuildTableLayout(_shown.layout, input, _layoutSpec ? *_layoutSpec : kNoLayoutSpec, viewWidth, viewHeight);
-        PublishRegions(_shown.layout);
-        FillSnapshot(_shown, hand, faces, bottom);
-        PlanBatch(before, news, hand);
-        const TableLayout& layout = _shown.layout;
-        const ViewerHandLook look = LookAtViewerHand(*game);
-        _chowTakes = look.chowTakes;
-        _drawnSelected = look.selected;
-        PublishSelectedText(_drawnSelected ? _selectedTile : Tile{});
-        // The board shows the viewer's hand of the last update; a change the draw is the first to see needs one more frame
-        const bool boardHand = BoardHoldsHand();
-        if (boardHand && !_handBoard.Shows(layout, BoardInputOf(*game, look))) {
+        _model.Lay(*game, _layoutSpec ? *_layoutSpec : kNoLayoutSpec, profile, viewWidth, viewHeight);
+        const TableLayout& layout = _model.GetLayout();
+        PublishRegions(layout);
+        _model.PlanBatch(*game, news);
+        const ViewerHandLook& look = _model.LookAtDrawnHand(*game, Choices());
+        PublishSelectedText(look.selected ? _selectedTile : Tile{});
+        // The board shows the table of the last update; a change the draw is the first to see needs one more frame
+        if (_layoutSpec && _model.BoardLags(*game)) {
             CoreManager::GetFrameDemand().Request();
         }
-        const auto drawnByBoard = [&](const TileSlot& slot) { return boardHand && slot.role == SlotRole::HandTile && slot.seat == bottom; };
 
-        // A face or the back (nullopt) placed as `place` says, from the atlas else a plain rectangle; `stack` draws the wall stack seen from
-        // above instead. A turned tile gets the unturned rectangle and the turn about the pivot; else `place.upright` is the screen rectangle.
-        const auto drawFace = [&](const TilePlacement& place, Optional<Tile> face, bool stack = false) {
-            const Rect& upright = place.upright;
-            const DrawTransform turn{place.rotation, place.pivotX, place.pivotY};
-            const bool turned = !turn.IsIdentity();
-            if (_atlas) {
-                const Rect source = stack ? StackRect(*_backSet) : face ? SourceRect(*face) : BackRect(*_backSet);
-                if (turned) {
-                    renderer.DrawTransformedTexture(*_atlas, &source, upright.x, upright.y, upright.w, upright.h, kUntinted, turn);
-                } else {
-                    renderer.DrawTexture(*_atlas, &source, upright.x, upright.y, upright.w, upright.h);
-                }
-                return;
-            }
-            const auto fill = [&](const Rect& part, const Color& color) {
-                if (turned) {
-                    renderer.DrawTransformedRect(part.x, part.y, part.w, part.h, color, turn);
-                } else {
-                    renderer.DrawFilledRect(part.x, part.y, part.w, part.h, color);
-                }
-            };
-            fill(upright, face ? kPlainFace : kPlainBack);
-            if (face) {
-                const float insetX = upright.w * kPlainMarkInset;
-                const float insetY = upright.h * kPlainMarkInset;
-                fill(Rect{upright.x + insetX, upright.y + insetY, upright.w - 2.0f * insetX, upright.h - 2.0f * insetY}, PlainMarkColor(*face));
-            }
-        };
-        // A shadow layer is the atlas's white tinted, not a plain fill, which would end the batch of the faces at every tile
-        constexpr Rect white = WhiteRect();
-        const auto drawShadowLayer = [&](const Rect& part, const Color& color) {
-            if (_atlas) {
-                renderer.DrawTexture(*_atlas, &white, part.x, part.y, part.w, part.h, color);
-            } else {
-                renderer.DrawFilledRect(part.x, part.y, part.w, part.h, color);
-            }
-        };
-        // Two layers, drawn under the marks so the gold frame of a pending discard lies even over both
-        const auto drawShadow = [&](const Rect& rect) {
-            const float margin = kTileShadowSoftMargin * unit;
-            const float offset = kTileShadowOffset * unit;
-            drawShadowLayer(Rect(rect.x + offset - margin, rect.y + offset - margin, rect.w + 2.0f * margin, rect.h + 2.0f * margin), kTileShadowSoft);
-            drawShadowLayer(Rect(rect.x + offset, rect.y + offset, rect.w, rect.h), kTileShadow);
-        };
-        const auto drawTile = [&](const Rect& rect, const TilePlacement& place, Optional<Tile> face) {
-            drawShadow(rect);
-            drawFace(place, face);
-        };
-
-        // The centre panel and the seat plates show public facts only, so they show under the cover and for a spectator
-        const Array<SeatPlateFacts, kSeatCount> facts = MakeSeatPlateFacts(session, hand);
-        const Seat turnSeat = TurnSeat(session, hand);
-        const Rect& panel = layout.zones.centerPanel;
-        DrawPanel(renderer, panel, unit, false);
-        const float corner = kSeatPlateCorner * unit;
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            if (facts[seat].turn) {
-                const Rect light = InsetAlong(PanelTurnLight(panel, SeatPosition(bottom, seat), kPanelTurnLightWidth * unit), corner);
-                renderer.DrawFilledRect(light.x, light.y, light.w, light.h, kPanelTurnLight);
-            }
-        }
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            if (facts[seat].dealer) {
-                const Rect mark = PanelDealerMark(panel, SeatPosition(bottom, seat), kDealerMarkHeight * unit);
-                renderer.DrawFilledRect(mark.x, mark.y, mark.w, mark.h, kPanelDealerMark);
-            }
-        }
-
-        // The blink and frame of the last claim window go over the plate, its dealer bar and its emblem
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            const Rect& box = layout.zones.seatPlates[seat];
-            DrawPanel(renderer, box, unit, facts[seat].turn);
-            if (facts[seat].dealer) {
-                const Rect bar = InsetAlong(Rect(box.x, box.y, box.w, kDealerMarkHeight * unit), corner);
-                renderer.DrawFilledRect(bar.x, bar.y, bar.w, bar.h, kDealerMark);
-            }
-            DrawEmblem(renderer, _emblems.Get(), EmblemBox(box, unit), facts[seat], unit);
-            if (_lostLeft > 0.0f) {
-                if (seat == _lostWinner && BlinkIsOn(Seconds(kClaimLostSeconds) - _lostLeft, Seconds(kClaimBlinkSeconds))) {
-                    DrawPanelTint(renderer, box, unit, kClaimHighlight);
-                }
-                if (_lostSeats[seat]) {
-                    DrawPanelFrame(renderer, box, unit, kSeatTurnFrameWidth * unit, kClaimLostFrame);
-                }
-            }
-        }
-
-        // The rack under the bottom seat's hand is public, face up or not; it ends at the rim, which the hand's own padding would reach
-        if (IsSeat(bottom)) {
-            const Rect bounds = BoundsOf(layout, SlotRole::HandTile, bottom);
-            if (bounds.w > 0.0f) {
-                Rect plate = Padded(bounds, kRackPadding * unit);
-                plate.h = eastl::min(plate.h, viewHeight - rim - plate.y);
-                const float edge = kHandRackLipWidth * unit;
-                renderer.DrawFilledRect(plate.x, plate.y, plate.w, plate.h, _palette.handRackLip);
-                renderer.DrawFilledRect(plate.x + edge, plate.y, plate.w - 2.0f * edge, plate.h - edge, _palette.handRack);
-            }
-        }
-
-        if (IsSeat(turnSeat)) {
-            const Rect bounds = BoundsOf(layout, SlotRole::HandTile, turnSeat);
-            if (bounds.w > 0.0f) {
-                const Rect marked = Padded(bounds, kActingMargin * unit);
-                renderer.DrawFilledRect(marked.x, marked.y, marked.w, marked.h, kTurnMark);
-            }
-        }
-        // Nothing while a tile of the set is in the air
-        if (_highlightLeft > 0.0f && !_highlightWaits) {
-            const Rect bounds = BoundsOfMeld(layout, _highlightSeat, _highlightMeld);
-            if (bounds.w > 0.0f && BlinkIsOn(Seconds(kClaimHighlightSeconds) - _highlightLeft, Seconds(kClaimBlinkSeconds))) {
-                const Rect marked = Padded(bounds, kActingMargin * unit);
-                renderer.DrawFilledRect(marked.x, marked.y, marked.w, marked.h, kClaimHighlight);
-            }
-        }
-        // Public: reads the flag only, so it shows under the cover and at the end of the hand too
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            if (!hand.GetHand(seat).callingDeclared) {
-                continue;
-            }
-            const Rect bounds = BoundsOf(layout, SlotRole::HandTile, seat);
-            if (bounds.w > 0.0f) {
-                DrawFrame(renderer, Padded(bounds, kActingMargin * unit), kCallingFrameWidth * unit, kCallingFrame);
-            }
-        }
-        // Only the viewer who is asked sees the frame: a window that only computers may claim in shows nothing
-        bool claimPending = false;
-        if (session.GetPhase() == SessionPhase::Playing && hand.GetPhase() == Phase::Claim && !hand.Discards().empty() && IsSeat(faces.seat)) {
-            claimPending = hand.AwaitsClaim(faces.seat);
-        }
-        const int pendingEntry = static_cast<int>(hand.Discards().size()) - 1;
-        const int lastDiscard = LastDiscardEntry(hand);
-
-        const auto drawWindMark = [&](const Rect& rect, WindMark mark) {
-            if (mark == WindMark::None) {
-                return;
-            }
-            const float bar = kWindMarkBarHeight * unit;
-            if (mark == WindMark::Both) {
-                const float half = rect.w * 0.5f;
-                renderer.DrawFilledRect(rect.x, rect.y, half, bar, kSeatWindMark);
-                renderer.DrawFilledRect(rect.x + half, rect.y, rect.w - half, bar, kRoundWindMark);
-                return;
-            }
-            renderer.DrawFilledRect(rect.x, rect.y, rect.w, bar, mark == WindMark::Seat ? kSeatWindMark : kRoundWindMark);
-        };
-
-        // The face turns as `place` says, every mark of the slot follows the screen rectangle `rect`
-        const auto drawSlot = [&](const TileSlot& slot, const Rect& rect, const TilePlacement& place) {
-            const PlayerHand& held = hand.GetHand(slot.seat);
-            switch (slot.role) {
-                case SlotRole::HandTile:
-                    drawTile(rect, place, faces.Shows(slot.seat) ? Optional<Tile>(held.concealed[slot.index]) : std::nullopt);
-                    if (slot.seat == bottom) {
-                        const HandTileMarks& marks = look.marks[slot.index];
-                        if (marks.drawn) {
-                            renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kDrawnTileMark);
-                        }
-                        if (marks.chow) {
-                            DrawFrame(renderer, rect, kPendingMargin * unit, kPendingFrame);
-                        }
-                        if (marks.keepsWaiting) {
-                            const float bar = kKeepsWaitingBarHeight * unit;
-                            renderer.DrawFilledRect(rect.x, rect.y + rect.h - bar, rect.w, bar, kKeepsWaitingMark);
-                        }
-                        drawWindMark(rect, marks.wind);
-                        if (marks.advised) {
-                            DrawFrame(renderer, rect, kPendingMargin * unit, kAdvisedFrame);
-                        }
-                        if (marks.veiled) {
-                            renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kVeil);
-                        }
-                    }
-                    break;
-                case SlotRole::MeldTile: {
-                    const Meld& meld = held.melds[slot.index];
-                    // An open set is public; a concealed kong is as hidden as the hand it was made from.
-                    const bool shown = !meld.concealed || faces.Shows(slot.seat);
-                    drawTile(rect, place, shown ? Optional<Tile>(MeldTileAt(meld, slot.part)) : std::nullopt);
-                    if (slot.claimEdge != Edge::None) {
-                        const Rect bar = EdgeBar(rect, slot.claimEdge, kClaimedEdgeWidth * unit);
-                        renderer.DrawFilledRect(bar.x, bar.y, bar.w, bar.h, kClaimedEdge);
-                    }
-                    break;
-                }
-                case SlotRole::BonusTile:
-                    drawTile(rect, place, held.bonus[slot.index]);
-                    break;
-                case SlotRole::DiscardTile:
-                    if (claimPending && slot.index == pendingEntry) {
-                        drawShadow(rect);
-                        const Rect framed = Padded(rect, kPendingMargin * unit);
-                        renderer.DrawFilledRect(framed.x, framed.y, framed.w, framed.h, kPendingFrame);
-                        drawFace(place, hand.Discards()[slot.index].tile);
-                    } else {
-                        drawTile(rect, place, hand.Discards()[slot.index].tile);
-                    }
-                    if (slot.index == lastDiscard) {
-                        renderer.DrawFilledRect(rect.x, rect.y, rect.w, rect.h, kLastDiscardMark);
-                    }
-                    break;
-                case SlotRole::WallStack:
-                    drawFace(place, std::nullopt, /*stack=*/true);
-                    break;
-            }
-        };
-
-        // A slot whose tile is in the air is drawn in the second pass; a flight whose slot the layout no longer has is ignored
-        const auto flightOf = [&](const TileSlot& slot) -> const TileFlight* {
-            for (const TileFlight& flight : _flights) {
-                if (flight.key.Matches(slot)) {
-                    return &flight;
-                }
-            }
-            return nullptr;
-        };
-        // The raised tile is drawn after the other slots: it rises over the bonus row above the hand, which comes later in the layout
-        const TileSlot* raised = nullptr;
-        for (const TileSlot& slot : layout.slots) {
-            if (flightOf(slot) != nullptr || drawnByBoard(slot)) {
-                continue;
-            }
-            if (_drawnSelected && slot.role == SlotRole::HandTile && slot.seat == bottom && slot.index == *_drawnSelected) {
-                raised = &slot;
-                continue;
-            }
-            drawSlot(slot, slot.rect, PlacementOf(slot.rect, slot.rotation));
-        }
-        if (raised != nullptr) {
-            const Rect lifted = RaisedRect(raised->rect);
-            drawSlot(*raised, lifted, PlacementOf(lifted, raised->rotation));
-        }
-        if (!_flights.empty()) {
-            const float progress = Ease(kTileFlightEase, _flightSeconds > 0.0f ? _flightElapsed / Seconds(_flightSeconds) : 1.0f);
-            for (const TileSlot& slot : layout.slots) {
-                if (const TileFlight* flight = flightOf(slot); flight != nullptr && !drawnByBoard(slot)) {
-                    drawSlot(slot, FlightRect(*flight, slot.rect, progress), FlightPlacement(*flight, slot, progress));
-                }
-            }
-        }
         PublishHover(game, viewWidth, viewHeight);
     }
 

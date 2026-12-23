@@ -18,17 +18,6 @@ namespace BECore::Mahjong::Tests {
 
     class MahjongHandRackTest : public MahjongTableTestBase {
     protected:
-        /// The first call of a tile, its shadow included: a texture other than the felt and the seat emblems.
-        size_t FirstTile() const {
-            for (size_t i = 1; i < _renderer->calls.size(); ++i) {
-                const DrawCall& call = _renderer->calls[i];
-                if (call.kind == DrawKind::Texture && call.texture != _emblemTexture) {
-                    return i;
-                }
-            }
-            return _renderer->calls.size();
-        }
-
         /// The plate and the body of the rack of the last draw; fails when it is not drawn exactly once.
         void RackOf(Rect& plate, Rect& body) const {
             const Vector<size_t> lip = CallsOf(Palette().handRackLip);
@@ -68,7 +57,7 @@ namespace BECore::Mahjong::Tests {
         const Vector<size_t> feltLip = CallsOf(Palette().feltLip);
         ASSERT_EQ(feltLip.size(), 4u);
         EXPECT_GT(rack, feltLip.back());
-        EXPECT_LT(rack, FirstTile());
+        EXPECT_LT(rack, FirstTileCall());
         // The turn tints are the seat plate of the seat to move and the backdrop behind its hand, the last of them
         ASSERT_EQ(CallsOf(kTurnMark).size(), 2u);
         EXPECT_LT(rack, CallsOf(kTurnMark).back());

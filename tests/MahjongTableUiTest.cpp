@@ -1,9 +1,11 @@
 #include <BECore/Renderer/RendererManager.h>
 #include <Events/RenderEvents.h>
+#include <Mahjong/Components/HomeStageState.h>
 #include <Mahjong/Table/TableLook.h>
 #include <Mahjong/Table/UiPalette.h>
 #include <Mahjong/Table/WindMarks.h>
 #include <tests/ComputerTestSupport.h>
+#include <tests/MahjongHomeStageTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
 #include <tests/ShippedTableLayout.h>
@@ -124,7 +126,7 @@ namespace BECore::Mahjong::Tests {
 
         Draw();
 
-        // The table draws the felt and nothing else (the canvases of the scene draw their own, with no match behind them)
+        // The ground shows the felt, the rim and the lip and nothing of a match (the canvases of the scene draw their own, with no match behind them)
         ASSERT_FALSE(_renderer->calls.empty());
         EXPECT_EQ(_renderer->calls[0].kind, DrawKind::Texture);
         EXPECT_TRUE(TileCalls().empty());
@@ -132,6 +134,28 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(RectsOf(Palette().feltRim).size(), 4u);
         EXPECT_EQ(RectsOf(Palette().feltLip).size(), 4u);
         EXPECT_TRUE(RectsOf(kTileShadow).empty());
+    }
+
+    TEST_F(MahjongTableUiTest, UnderHomesStageNoFeltRimOrLipIsDrawn) {
+        Scene* scene = TableScene();
+        ASSERT_NE(scene, nullptr);
+        ASSERT_NO_FATAL_FAILURE(KeepTheStage3DAsleep(*scene));
+        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
+        _game->OpenHome();
+        SetHomeStageForced(true);
+
+        Draw();
+        SetHomeStageForced(std::nullopt);  // before any assertion: the flag outlives the fixture
+
+        EXPECT_TRUE(RectsOf(Palette().feltRim).empty());
+        EXPECT_TRUE(RectsOf(Palette().feltLip).empty());
+        EXPECT_TRUE(RectsOf(Palette().felt).empty());
+        for (const DrawCall& call : _renderer->calls) {
+            EXPECT_FALSE(call.kind == DrawKind::Texture && call.rect.w == kViewWidth && call.rect.h == kViewHeight) << "no picture of the felt";
+        }
+
+        Draw();
+        EXPECT_EQ(RectsOf(Palette().feltRim).size(), 4u) << "the ground is back with the stage off";
     }
 
     TEST_F(MahjongTableUiTest, TheTableReadsItsColoursAgainWhenTheThemeChanges) {
@@ -155,7 +179,9 @@ namespace BECore::Mahjong::Tests {
         const DrawCall& felt = _renderer->calls[0];
         ASSERT_EQ(felt.kind, DrawKind::Texture);
         EXPECT_NE(felt.texture, _atlasTexture);
-        EXPECT_FALSE(felt.source.has_value()) << "the whole texture";
+        const Rect source = felt.source.value_or(Rect{});
+        EXPECT_FLOAT_EQ(source.w, static_cast<float>(kFeltTextureWidth)) << "the whole texture";
+        EXPECT_FLOAT_EQ(source.h, static_cast<float>(kFeltTextureHeight));
         EXPECT_FLOAT_EQ(felt.rect.x, 0.0f);
         EXPECT_FLOAT_EQ(felt.rect.y, 0.0f);
         EXPECT_FLOAT_EQ(felt.rect.w, kViewWidth);
@@ -239,9 +265,9 @@ namespace BECore::Mahjong::Tests {
 
     namespace {
 
-        /// The renderer backend's side of a reset, subscribed after the table, so the channel (last subscribed first) calls it **before** the
-        /// table's drop: the felt is still held when its first phase runs. Makes its textures only in the second phase, as the real backend
-        /// does, and notes what the table held at each phase.
+        /// The renderer backend's side of a reset, subscribed after the ground of the table, so the channel (last subscribed first) calls it
+        /// **before** the ground's drop: the felt is still held when its first phase runs. Makes its textures only in the second phase, as the
+        /// real backend does, and notes what the ground held at each phase.
         class EarlyCalledBackend : public SubscriptionHolder {
         public:
             EarlyCalledBackend(TurnRecordingRenderer& renderer, const IntrusivePtr<const ITexture>& watched) : _renderer(renderer), _watched(watched) {
@@ -282,12 +308,12 @@ namespace BECore::Mahjong::Tests {
 
         RenderEvents::DeviceResetEvent::Emit(false);
 
-        EXPECT_EQ(backend.refsInFirstPhase, 2) << "the backend ran first, while the table still held the felt";
+        EXPECT_EQ(backend.refsInFirstPhase, 2) << "the backend ran first, while the ground still held the felt";
         EXPECT_EQ(backend.madeInFirstPhase, before) << "no texture is made in the first phase";
 
         RenderEvents::DeviceRestoredEvent::Emit(false);
         EXPECT_EQ(backend.refsInSecondPhase, 1) << "the felt is gone before the backend remakes its textures: no live texture is freed after that";
-        EXPECT_EQ(_renderer->texturesCreated, before + 1) << "the table makes nothing in the second phase, the next draw does";
+        EXPECT_EQ(_renderer->texturesCreated, before + 1) << "the ground makes nothing in the second phase, the next draw does";
         ASSERT_TRUE(backend.remade);
 
         Draw();
@@ -409,22 +435,6 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
-    TEST_F(MahjongTableUiTest, TwoDrawsOfAnUnchangedTableLeaveTheScratchListsOfThePanelsAsTheyWere) {
-        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
-        Draw();
-        const MahjongTableComponent::PanelScratch first = _table->PanelScratchCapacity();
-        EXPECT_GT(first.vertices, 0u);
-        EXPECT_GT(first.indices, 0u);
-        Draw();
-        EXPECT_EQ(_table->PanelScratchCapacity(), first);
-        Draw();
-        EXPECT_EQ(_table->PanelScratchCapacity(), first);
-        // A table that moves on (the turn goes to another plate) does not outgrow the first capacity either
-        ASSERT_TRUE(_game->GetSession().StepComputer().has_value());
-        Draw();
-        EXPECT_EQ(_table->PanelScratchCapacity(), first);
-    }
-
     TEST_F(MahjongTableUiTest, EveryTileThatIsNotAWallStackHasAShadowOfTwoOffsetLayers) {
         ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
         Draw();
@@ -434,76 +444,26 @@ namespace BECore::Mahjong::Tests {
         const Vector<Rect> soft = RectsOf(kTileShadowSoft);
         ASSERT_EQ(static_cast<int>(tight.size()), NotWallStacks(layout));
         ASSERT_EQ(soft.size(), tight.size()) << "one pair per tile";
-        // Every tight layer comes right after its soft one
-        const Vector<size_t> tightCalls = CallsOf(kTileShadow);
-        const Vector<size_t> softCalls = CallsOf(kTileShadowSoft);
-        for (size_t i = 0; i < softCalls.size(); ++i) {
-            EXPECT_EQ(tightCalls[i], softCalls[i] + 1) << "pair " << i;
+        // The shadows lie under all faces: no tile drops one on its neighbour
+        size_t firstFace = 0;
+        while (firstFace < _renderer->calls.size() && !IsTileDraw(_renderer->calls[firstFace])) {
+            ++firstFace;
         }
-        size_t next = 0;
+        EXPECT_LT(CallsOf(kTileShadowSoft).back(), CallsOf(kTileShadow).front()) << "the wider layer is under the tight one";
+        EXPECT_LT(CallsOf(kTileShadow).back(), firstFace);
+        const auto countOf = [](const Vector<Rect>& rects, const Rect& want) {
+            return std::count_if(rects.begin(), rects.end(), [&](const Rect& rect) { return SameRect(rect, want, kSlotTolerance); });
+        };
         for (const TileSlot& slot : layout.slots) {
             if (slot.role == SlotRole::WallStack) {
                 continue;
             }
-            EXPECT_EQ(tight[next].x, slot.rect.x + kTileShadowOffset);
-            EXPECT_EQ(tight[next].y, slot.rect.y + kTileShadowOffset);
-            EXPECT_EQ(tight[next].w, slot.rect.w);
-            EXPECT_EQ(tight[next].h, slot.rect.h);
-            // The soft layer reaches past the tight one on every side and is drawn before it
-            EXPECT_LT(soft[next].x, tight[next].x);
-            EXPECT_LT(soft[next].y, tight[next].y);
-            EXPECT_GT(soft[next].x + soft[next].w, tight[next].x + tight[next].w);
-            EXPECT_GT(soft[next].y + soft[next].h, tight[next].y + tight[next].h);
-            EXPECT_LT(kTileShadowSoft.a, kTileShadow.a) << "the wider layer is the fainter";
-            ++next;
+            const Vec2 scale = ItemScaleOf(slot);
+            const Rect wider(slot.rect.x, slot.rect.y, slot.rect.w + 2.0f * kTileShadowSoftMargin * scale.x, slot.rect.h + 2.0f * kTileShadowSoftMargin * scale.y);
+            EXPECT_EQ(countOf(tight, ItemShadowOf(slot)), 1) << "seat " << slot.seat << " role " << static_cast<int>(slot.role) << " index " << slot.index;
+            EXPECT_EQ(countOf(soft, wider), 1) << "seat " << slot.seat << " role " << static_cast<int>(slot.role) << " index " << slot.index;
         }
-    }
-
-    TEST_F(MahjongTableUiTest, EveryShadowIsTheWhiteSquareOfTheAtlasDrawnUpright) {
-        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
-        Draw();
-
-        for (const Color& color : {kTileShadowSoft, kTileShadow}) {
-            const Vector<size_t> shadows = CallsOf(color);
-            ASSERT_EQ(static_cast<int>(shadows.size()), NotWallStacks(_table->GetLayout()));
-            for (const size_t i : shadows) {
-                const DrawCall& call = _renderer->calls[i];
-                EXPECT_EQ(call.kind, DrawKind::Texture) << "call " << i;
-                EXPECT_EQ(call.texture, _atlasTexture) << "call " << i;
-                EXPECT_TRUE(SameSource(call, WhiteRect())) << "call " << i;
-                EXPECT_EQ(_renderer->TurnOf(i), nullptr) << "call " << i << ": a shadow lies on the screen rectangle, also under a turned tile";
-            }
-        }
-    }
-
-    TEST_F(MahjongTableUiTest, WithNoMarkOverATileNothingComesBetweenTheTilesAndTheirShadowsToEndTheBatch) {
-        // A fresh deal watched by computers: no seat has a mark on its tiles
-        ASSERT_NO_FATAL_FAILURE(Start(kAllComputers));
-        Draw();
-
-        const auto fromAtlas = [this](const DrawCall& call) { return call.kind == DrawKind::Texture && call.texture == _atlasTexture; };
-        const Vector<DrawCall>& calls = _renderer->calls;
-        const auto first = std::find_if(calls.begin(), calls.end(), fromAtlas);
-        ASSERT_NE(first, calls.end());
-        const auto end = std::find_if(calls.rbegin(), calls.rend(), fromAtlas).base();
-        EXPECT_TRUE(std::all_of(first, end, fromAtlas));
-        const TableLayout& layout = _table->GetLayout();
-        EXPECT_EQ(end - first, static_cast<ptrdiff_t>(layout.slots.size()) + 2 * NotWallStacks(layout));
-    }
-
-    TEST_F(MahjongTableUiTest, WithoutAnAtlasEveryShadowIsAPlainRectangle) {
-        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
-        Draw();
-        RemoveAtlasTexture();
-        Draw();
-
-        for (const Color& color : {kTileShadowSoft, kTileShadow}) {
-            const Vector<size_t> shadows = CallsOf(color);
-            ASSERT_EQ(static_cast<int>(shadows.size()), NotWallStacks(_table->GetLayout()));
-            for (const size_t i : shadows) {
-                EXPECT_EQ(_renderer->calls[i].kind, DrawKind::Rect) << "call " << i;
-            }
-        }
+        EXPECT_LT(kTileShadowSoft.a, kTileShadow.a) << "the wider layer is the fainter";
     }
 
     TEST_F(MahjongTableUiTest, TheWallIsDrawnFromTheStackCellAndHasNoShadow) {
@@ -681,20 +641,6 @@ namespace BECore::Mahjong::Tests {
         EXPECT_LE(stacksAfter, stacksBefore);
     }
 
-    TEST_F(MahjongTableUiTest, WithoutAnAtlasTheTilesAreRectanglesAndTheLayoutIsTheSame) {
-        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
-        Draw();
-        const size_t slots = _table->GetLayout().slots.size();
-        ASSERT_GT(slots, 0u);
-
-        RemoveAtlasTexture();
-        Draw();
-
-        EXPECT_TRUE(TileCalls().empty());
-        EXPECT_EQ(_table->GetLayout().slots.size(), slots);
-        EXPECT_GE(_renderer->calls.size(), slots) << "a rectangle for every tile";
-    }
-
     TEST_F(MahjongTableUiTest, TheTilesOfTheSideSeatsAreTurnedTowardsTheTableForEveryViewerAndNoOtherTileIs) {
         const HandModel table = TableWithMeldBonusAndDiscards();
         ASSERT_FALSE(HasFailure());
@@ -717,56 +663,12 @@ namespace BECore::Mahjong::Tests {
                 }
             }
             ASSERT_GT(sideSlots, 0u);
+            // A tile is turned exactly when its slot is
             ASSERT_NO_FATAL_FAILURE(ExpectTableDrawn(false, viewer));
-            // Every turned draw is a tile of a side seat: the viewer's and the top seat's tiles are plain texture calls (`ExpectTableDrawn`)
-            EXPECT_EQ(_renderer->turned.size(), sideSlots) << "viewer " << viewer;
+            // The shadows and the marks of a turned tile turn with it, by quarter turns
             for (const TurnedDraw& draw : _renderer->turned) {
-                EXPECT_EQ(_renderer->calls[draw.call].kind, DrawKind::Texture);
-                EXPECT_TRUE(draw.transform.rotation == 90.0f || draw.transform.rotation == 270.0f);
+                EXPECT_FLOAT_EQ(std::abs(std::remainder(draw.transform.rotation, 180.0f)), 90.0f) << "viewer " << viewer;
             }
-        }
-    }
-
-    TEST_F(MahjongTableUiTest, WithoutAnAtlasTheSideSeatsFacesAreTurnedRectanglesOverTheSameScreenRectangle) {
-        const HandModel table = TableWithMeldBonusAndDiscards();
-        ASSERT_FALSE(HasFailure());
-        ASSERT_NO_FATAL_FAILURE(Start(kDefaultSeatSetup));
-        Draw();
-        Lay(table);
-        RemoveAtlasTexture();
-        Draw();
-
-        const TableLayout& layout = _table->GetLayout();
-        EXPECT_TRUE(TileCalls().empty());
-        size_t sideSlots = 0;
-        for (const TileSlot& slot : layout.slots) {
-            if (slot.rotation == 0.0f) {
-                continue;
-            }
-            ++sideSlots;
-            const Rect upright = UprightRect(slot.rect, slot.rotation);
-            // The face: a turned rectangle with the unturned rectangle of the slot, about the centre of the slot, over the slot's screen rectangle
-            bool found = false;
-            for (const TurnedDraw& draw : _renderer->turned) {
-                const DrawCall& call = _renderer->calls[draw.call];
-                if (draw.upright.x == upright.x && draw.upright.y == upright.y && draw.upright.w == upright.w && draw.upright.h == upright.h && draw.transform.rotation == slot.rotation) {
-                    EXPECT_EQ(call.kind, DrawKind::Rect);
-                    EXPECT_EQ(draw.transform.pivotX, RectCentreX(slot.rect));
-                    EXPECT_EQ(draw.transform.pivotY, RectCentreY(slot.rect));
-                    EXPECT_EQ(call.rect.x, slot.rect.x);
-                    EXPECT_EQ(call.rect.y, slot.rect.y);
-                    EXPECT_EQ(call.rect.w, slot.rect.w);
-                    EXPECT_EQ(call.rect.h, slot.rect.h);
-                    found = true;
-                    break;
-                }
-            }
-            EXPECT_TRUE(found) << "seat " << slot.seat << " role " << static_cast<int>(slot.role) << " index " << slot.index;
-        }
-        ASSERT_GT(sideSlots, 0u);
-        for (const TurnedDraw& draw : _renderer->turned) {
-            EXPECT_TRUE(draw.transform.rotation == 90.0f || draw.transform.rotation == 270.0f);
-            EXPECT_EQ(_renderer->calls[draw.call].kind, DrawKind::Rect);
         }
     }
 
@@ -789,14 +691,9 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(claimed->claimEdge, Edge::Bottom) << "seat 0, where the claim came from, is at the bottom of the screen";
             const Vector<Rect> bars = RectsOf(kClaimedEdge);
             ASSERT_EQ(bars.size(), 1u) << "seat " << claimer;
-            const Rect& bar = bars[0];
-            const Rect& tile = claimed->rect;
-            EXPECT_GE(bar.x, tile.x);
-            EXPECT_LE(bar.x + bar.w, tile.x + tile.w);
-            EXPECT_GE(bar.y, tile.y);
-            EXPECT_EQ(bar.y + bar.h, tile.y + tile.h) << "flush with the bottom edge of the screen rectangle";
-            EXPECT_EQ(bar.w, tile.w) << "the whole width of the lying tile";
-            EXPECT_LT(bar.h, tile.h);
+            EXPECT_TRUE(SameRect(bars[0], ItemClaimBarOf(*claimed), kSlotTolerance))
+                << "flush with the bottom edge of the screen rectangle and as wide as the lying tile: " << bars[0].x << "," << bars[0].y << " " << bars[0].w << "x" << bars[0].h;
+            EXPECT_LT(bars[0].h, claimed->rect.h);
         }
     }
 

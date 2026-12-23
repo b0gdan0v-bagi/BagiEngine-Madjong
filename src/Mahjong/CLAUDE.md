@@ -19,7 +19,7 @@ Subfolders have their own `CLAUDE.md`: `Game/` (the rules), `Online/` (the room:
 
 ## ComputerThinking
 
-`ComputerThinking` runs the search of one `ComputerStepJob` as a background task for the table component. **The task captures only its shared state** and its own copy of the job, never the owner, the session or the game, so a dropped run, or one that outlives its owner, ends by itself; every `Start` makes a state of its own, so an answer of an earlier run is never handed out. **Test-only hold:** `ComputerThinking::SetHeld(true)` makes every task of the process yield without a rollout, so a test has a search that runs as long as it wants (`tests/ComputerThinkingHold.h`); the table owns its runner, so a test cannot reach the instance. The main thread only polls: no `Wait()` (it deadlocks in the single-thread build), no `SwitchToMainThread`.
+`ComputerThinking` runs the search of one `ComputerStepJob` as a background task for `MahjongPaceComponent`. **The task captures only its shared state** and its own copy of the job, never the owner, the session or the game, so a dropped run, or one that outlives its owner, ends by itself; every `Start` makes a state of its own, so an answer of an earlier run is never handed out. **Test-only hold:** `ComputerThinking::SetHeld(true)` makes every task of the process yield without a rollout, so a test has a search that runs as long as it wants (`tests/ComputerThinkingHold.h`); the pace component owns its runner, so a test cannot reach the instance. The main thread only polls: no `Wait()` (it deadlocks in the single-thread build), no `SwitchToMainThread`.
 
 ## Control API
 

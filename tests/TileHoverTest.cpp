@@ -13,21 +13,6 @@ namespace BECore::Mahjong::Tests {
         constexpr float kPlateW = 200.0f;
         constexpr float kPlateH = 48.0f;
 
-        TableInput InputOfModel(const HandModel& hand) {
-            TableInput input;
-            for (Seat seat = 0; seat < kSeatCount; ++seat) {
-                const PlayerHand& held = hand.GetHand(seat);
-                input.concealedCount[seat] = static_cast<int>(held.concealed.size());
-                input.melds[seat] = held.melds;
-                input.bonusCount[seat] = static_cast<int>(held.bonus.size());
-            }
-            for (const DiscardEntry& entry : hand.Discards()) {
-                input.discardSeats.push_back(entry.seat);
-            }
-            input.wallRemaining = static_cast<int>(hand.GetWall().Remaining());
-            return input;
-        }
-
         const TileSlot* Find(const TableLayout& layout, SlotRole role, Seat seat, int index, int part = 0) {
             for (const TileSlot& slot : layout.slots) {
                 if (slot.role == role && slot.seat == seat && slot.index == index && slot.part == part) {
@@ -43,58 +28,6 @@ namespace BECore::Mahjong::Tests {
         }
 
     }  // namespace
-
-    TEST(TileHoverTest, SlotAtFindsTheTileUnderThePointForTheViewerAndForATurnedSideSeat) {
-        const HandModel model = MakeModel(SpecOf("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s", "5s"));
-        const TableLayout layout = MakeTableLayout(InputOfModel(model));
-        const TileSlot* viewerTile = Find(layout, SlotRole::HandTile, kSeat0, 3);
-        const TileSlot* sideTile = Find(layout, SlotRole::HandTile, kSeat1, 2);
-        ASSERT_NE(viewerTile, nullptr);
-        ASSERT_NE(sideTile, nullptr);
-        ASSERT_NE(sideTile->rotation, 0.0f) << "the right seat's tiles are turned";
-        const TileSlot* hitViewer = SlotAt(layout, RectCentreX(viewerTile->rect), RectCentreY(viewerTile->rect));
-        ASSERT_NE(hitViewer, nullptr);
-        EXPECT_EQ(hitViewer->role, SlotRole::HandTile);
-        EXPECT_EQ(hitViewer->seat, kSeat0);
-        EXPECT_EQ(hitViewer->index, 3);
-        const TileSlot* hitSide = SlotAt(layout, RectCentreX(sideTile->rect), RectCentreY(sideTile->rect));
-        ASSERT_NE(hitSide, nullptr);
-        EXPECT_EQ(hitSide->seat, kSeat1);
-        EXPECT_EQ(hitSide->index, 2) << "the screen rectangle of a turned tile is what the point is tested against";
-    }
-
-    TEST(TileHoverTest, SlotAtTakesTheLaterSlotWhereTwoOverlap) {
-        const HandModel model = MakeModel(SpecOf("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s", "5s"));
-        TableLayout layout = MakeTableLayout(InputOfModel(model));
-        ASSERT_GE(layout.slots.size(), 2u);
-        // Two hand tiles of the layout made to overlap exactly: whatever lies later in the layout is drawn over the other
-        const TileSlot* first = Find(layout, SlotRole::HandTile, kSeat0, 0);
-        const TileSlot* second = Find(layout, SlotRole::HandTile, kSeat0, 1);
-        ASSERT_NE(first, nullptr);
-        ASSERT_NE(second, nullptr);
-        ASSERT_LT(first, second);
-        layout.slots[static_cast<size_t>(second - layout.slots.data())].rect = first->rect;
-        const TileSlot* hit = SlotAt(layout, RectCentreX(first->rect), RectCentreY(first->rect));
-        ASSERT_NE(hit, nullptr);
-        EXPECT_EQ(hit->index, 1);
-    }
-
-    TEST(TileHoverTest, SlotAtFindsNothingOffTheTilesAndNothingOverAWallStack) {
-        const HandModel model = MakeModel(SpecOf("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s", "5s"));
-        const TableLayout layout = MakeTableLayout(InputOfModel(model));
-        EXPECT_EQ(SlotAt(layout, -10.0f, -10.0f), nullptr);
-        EXPECT_EQ(SlotAt(layout, layout.viewWidth + 10.0f, layout.viewHeight + 10.0f), nullptr);
-        const TileSlot* stack = nullptr;
-        for (const TileSlot& slot : layout.slots) {
-            if (slot.role == SlotRole::WallStack) {
-                stack = &slot;
-                break;
-            }
-        }
-        ASSERT_NE(stack, nullptr);
-        const TileSlot* hit = SlotAt(layout, RectCentreX(stack->rect), RectCentreY(stack->rect));
-        EXPECT_TRUE(hit == nullptr || hit->role != SlotRole::WallStack);
-    }
 
     TEST(TileHoverTest, TileOfSlotNamesTheViewersHandTileAndNoOpponentsWhileTheyAreFaceDown) {
         const HandModel model = MakeModel(SpecOf("1p 2p 3p 4p 5p 6p 7p 8p 9p 1s 2s 3s 4s", "5s"));

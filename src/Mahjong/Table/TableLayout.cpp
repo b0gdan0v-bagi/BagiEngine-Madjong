@@ -10,7 +10,7 @@ namespace BECore::Mahjong {
 
     namespace {
 
-        /// The margin under the viewer's hand tiles that still belongs to the hand strip (`HitHandTile`).
+        /// The margin under the viewer's hand tiles that still belongs to the hand strip (`HandStripOf`).
         constexpr float kEdge = 8.0f;
 
         constexpr float Centered(float total, float span) noexcept {
@@ -227,24 +227,10 @@ namespace BECore::Mahjong {
             }
         }
 
-        /// The cell `n` along the ring, clockwise from the top left corner, its cells squares of side `stack`.
+        /// The rectangle of the stack `n`, the cells of the ring squares of side `stack`.
         Rect WallCellIn(const Rect& ring, float stack, int n) {
-            constexpr int kRight = kWallRingColumns - 1;
-            constexpr int kBottom = kWallRingRows - 1;
-            int column = 0;
-            int row = 0;
-            if (n < kRight) {
-                column = n;
-            } else if (n < kRight + kBottom) {
-                column = kRight;
-                row = n - kRight;
-            } else if (n < 2 * kRight + kBottom) {
-                column = kRight - (n - kRight - kBottom);
-                row = kBottom;
-            } else {
-                row = kBottom - (n - 2 * kRight - kBottom);
-            }
-            return Rect(ring.x + static_cast<float>(column) * stack, ring.y + static_cast<float>(row) * stack, stack, stack);
+            const WallCell cell = WallCellOf(n);
+            return Rect(ring.x + static_cast<float>(cell.column) * stack, ring.y + static_cast<float>(cell.row) * stack, stack, stack);
         }
 
     }  // namespace
@@ -264,6 +250,21 @@ namespace BECore::Mahjong {
         const float centreX = RectCentreX(screenRect);
         const float centreY = RectCentreY(screenRect);
         return Rect(centreX - screenRect.h / 2.0f, centreY - screenRect.w / 2.0f, screenRect.h, screenRect.w);
+    }
+
+    WallCell WallCellOf(int stack) noexcept {
+        constexpr int kRight = kWallRingColumns - 1;
+        constexpr int kBottom = kWallRingRows - 1;
+        if (stack < kRight) {
+            return {stack, 0};
+        }
+        if (stack < kRight + kBottom) {
+            return {kRight, stack - kRight};
+        }
+        if (stack < 2 * kRight + kBottom) {
+            return {kRight - (stack - kRight - kBottom), kBottom};
+        }
+        return {0, kBottom - (stack - 2 * kRight - kBottom)};
     }
 
     int WallStackCount(int wallRemaining) noexcept {
@@ -306,14 +307,12 @@ namespace BECore::Mahjong {
         return BoundsWhere(layout, [seat, meldIndex](const TileSlot& slot) { return slot.role == SlotRole::MeldTile && slot.seat == seat && slot.index == meldIndex; });
     }
 
-    Optional<int> HitHandTile(const TableLayout& layout, float x, float y) {
+    Rect HandStripOf(const TableLayout& layout) {
         bool any = false;
         float left = 0.0f;
         float right = 0.0f;
         float top = 0.0f;
         float bottom = 0.0f;
-        Optional<int> nearest;
-        float nearestDistance = 0.0f;
         for (const TileSlot& slot : layout.slots) {
             if (slot.role != SlotRole::HandTile || slot.seat != layout.viewer) {
                 continue;
@@ -326,15 +325,27 @@ namespace BECore::Mahjong {
             top = any ? eastl::min(top, rect.y) : rect.y;
             bottom = any ? eastl::max(bottom, tileBottom) : tileBottom;
             any = true;
+        }
+        return any ? Rect(left, top, right - left, bottom - top) : Rect();
+    }
+
+    Optional<int> HitHandTile(const TableLayout& layout, float x, float y) {
+        const Rect strip = HandStripOf(layout);
+        if (strip.w <= 0.0f || x < strip.x || x > strip.x + strip.w || y < strip.y || y >= strip.y + strip.h) {
+            return std::nullopt;
+        }
+        Optional<int> nearest;
+        float nearestDistance = 0.0f;
+        for (const TileSlot& slot : layout.slots) {
+            if (slot.role != SlotRole::HandTile || slot.seat != layout.viewer) {
+                continue;
+            }
             // the tile whose span is nearest in x; on a tie the later tile (slots are in index order)
-            const float distance = eastl::max(eastl::max(rect.x - x, x - (rect.x + rect.w)), 0.0f);
+            const float distance = eastl::max(eastl::max(slot.rect.x - x, x - (slot.rect.x + slot.rect.w)), 0.0f);
             if (!nearest || distance <= nearestDistance) {
                 nearest = slot.index;
                 nearestDistance = distance;
             }
-        }
-        if (!any || x < left || x > right || y < top || y >= bottom) {
-            return std::nullopt;
         }
         return nearest;
     }

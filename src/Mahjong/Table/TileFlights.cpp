@@ -1,8 +1,6 @@
 #include "TileFlights.h"
 
-#include <BECore/Animation/Lerp.h>
 #include <Mahjong/Game/HandShape.h>
-#include <cmath>
 
 namespace BECore::Mahjong {
 
@@ -86,9 +84,9 @@ namespace BECore::Mahjong {
             }
 
         private:
-            /// `source` is the slot of `before` the tile leaves: its rectangle and its turn are where the flight starts.
+            /// `source` is the slot of `before` the tile leaves.
             void Add(const TileSlot& slot, const TileSlot& source) {
-                _flights.push_back(TileFlight{SlotKey::Of(slot), source.rect, source.rotation});
+                _flights.push_back(TileFlight{SlotKey::Of(slot), SlotKey::Of(source)});
             }
 
             /// The slot of `before` a tile of `seat` leaves its hand from; null when the seat has no hand slot there.
@@ -221,46 +219,6 @@ namespace BECore::Mahjong {
             return {};
         }
         return Planner(before, after, newMoves).Run();
-    }
-
-    TilePlacement PlacementOf(const Rect& screenRect, float rotation) noexcept {
-        return TilePlacement{UprightRect(screenRect, rotation), rotation, RectCentreX(screenRect), RectCentreY(screenRect)};
-    }
-
-    TilePlacement FlightPlacement(const TileFlight& flight, const TileSlot& to, float progress) {
-        const float t = progress > 0.0f ? (progress < 1.0f ? progress : 1.0f) : 0.0f;
-        if (t <= 0.0f) {
-            return PlacementOf(flight.from, flight.fromRotation);
-        }
-        if (t >= 1.0f) {
-            return PlacementOf(to.rect, to.rotation);
-        }
-        // The centre follows the curve of FlightRect, the size is that of the unturned tile, the turn takes the shorter way round
-        const Rect screen = FlightRect(flight, to.rect, t);
-        const Rect fromUpright = UprightRect(flight.from, flight.fromRotation);
-        const Rect toUpright = UprightRect(to.rect, to.rotation);
-        const float width = Lerp(fromUpright.w, toUpright.w, t);
-        const float height = Lerp(fromUpright.h, toUpright.h, t);
-        constexpr float kFullTurn = 360.0f;
-        constexpr float kHalfTurn = 180.0f;
-        float delta = std::fmod(to.rotation - flight.fromRotation, kFullTurn);
-        if (delta > kHalfTurn) {
-            delta -= kFullTurn;
-        } else if (delta <= -kHalfTurn) {
-            delta += kFullTurn;
-        }
-        float rotation = std::fmod(flight.fromRotation + delta * t, kFullTurn);
-        if (rotation < 0.0f) {
-            rotation += kFullTurn;
-        }
-        const float centreX = RectCentreX(screen);
-        const float centreY = RectCentreY(screen);
-        return TilePlacement{Rect(centreX - width / 2.0f, centreY - height / 2.0f, width, height), rotation, centreX, centreY};
-    }
-
-    Rect FlightRect(const TileFlight& flight, const Rect& to, float progress) {
-        const float t = progress > 0.0f ? (progress < 1.0f ? progress : 1.0f) : 0.0f;
-        return Rect(Lerp(flight.from.x, to.x, t), Lerp(flight.from.y, to.y, t), Lerp(flight.from.w, to.w, t), Lerp(flight.from.h, to.h, t));
     }
 
 }  // namespace BECore::Mahjong

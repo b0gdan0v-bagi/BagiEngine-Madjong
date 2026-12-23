@@ -220,6 +220,7 @@ namespace BECore::Mahjong::Tests {
             {"table.hintButton", false, "a region name"},
             {"table.advice", false, "a region name"},
             {"upload.txt", false, "the file name of the tester's choice (UploadPrefs.h)"},
+            {"ground.", true, "the region names of the marks under the tiles (MahjongTableGroundComponent.cpp)"},
         };
 
         /// The literals of key form that name no key of the file and are no listed non-key.

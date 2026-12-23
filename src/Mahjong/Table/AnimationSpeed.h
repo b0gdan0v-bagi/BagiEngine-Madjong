@@ -8,8 +8,8 @@ namespace BECore::Mahjong {
     /**
      * The speed of the table, the player's one setting (the page `Options`) that scales together the pause of the computers
      * (`kComputerStepSeconds`), the flights of the tiles (`kTileFlightSeconds`) and the marks of a claim (also the hold of the score table
-     * behind it). The table component multiplies those base times by `SpeedFactor`: one factor for all, so a flight stays inside the step
-     * at every speed. The control API does not wait, so it ignores the speed.
+     * behind it). `MahjongTableComponent` and `MahjongPaceComponent` multiply those base times by `SpeedFactor`: one factor for all, so a
+     * flight stays inside the step at every speed. The control API does not wait, so it ignores the speed.
      */
     CORE_ENUM(AnimationSpeed, uint8_t, Slow, Normal, Fast)
 

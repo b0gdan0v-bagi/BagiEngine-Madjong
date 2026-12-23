@@ -1031,11 +1031,13 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(Join(cy, code, "Cy", {&host, &cy}));
         ASSERT_TRUE(PumpUntil([&] { return SeatText(2) == "Cy"; }, {&host, &cy}));
         ASSERT_TRUE(ItemShown(kOnline, "OnlineSit3"));
+        SettleTransitions();
+        const Rect taken = Require(Element(kOnline, "OnlineSit3")).rect;
         ASSERT_TRUE(cy.Client().ChooseSeat(3));
         cy.Sync();
         ASSERT_TRUE(LetOthersRun({&host, &cy}, [&] { return host.Client().Lobby().seats[3].kind == BECore::SeatKind::Human; })) << "the host did not hear that Cy took seat 3";
-        ASSERT_TRUE(ItemShown(kOnline, "OnlineSit3")) << "the screen was not drawn since";
-        ASSERT_TRUE(ClickElement(kOnline, "OnlineSit3"));
+        ASSERT_TRUE(ItemShown(kOnline, "OnlineSit3")) << "the screen had no frame since";
+        ASSERT_TRUE(Click(taken.x + taken.w * 0.5f, taken.y + taken.h * 0.5f));  // no frame first, which would show the seat taken
         ASSERT_TRUE(PumpUntil([&] { return !Notice().empty(); }, {&host, &cy}));
         EXPECT_EQ(Notice(), String(OnlineNoticeText(CoreManager::GetUIStrings(), OnlineErrorKey(RoomErrors::kSeatTaken)).c_str()));
         ASSERT_TRUE(PumpUntil([&] { return SeatText(3) == "Cy"; }, {&host, &cy}));
@@ -1232,7 +1234,8 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NO_FATAL_FAILURE(OpenPanel());
         EXPECT_TRUE(ItemShown(kOnline, "OnlineMenuRooms"));
         EXPECT_EQ(Text(kOnline, "OnlineMenuRooms"), "Open rooms");
-        Act("MahjongOnlineRooms");
+        EmitAction("MahjongOnlineRooms");
+        DrawOnly();  // no update, which would take the answer
         ASSERT_EQ(Screens().Page(), OnlinePage::Rooms);
         EXPECT_TRUE(ItemShown(kOnline, "OnlineTitleRooms"));
         EXPECT_FALSE(ItemShown(kOnline, "OnlineMenuRooms"));
