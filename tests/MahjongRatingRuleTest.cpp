@@ -209,6 +209,22 @@ namespace BECore::Mahjong::Tests {
 
     // ----- what counts -----
 
+    TEST(MahjongRatingRuleTest, ARiichiMatchRatesNobody) {
+        for (const int hands : {4, 8}) {
+            MahjongSeatedGame game = StartedGame(kSeed, Format(R"({{"hands":{},"level":{},"rules":"riichi"}})", hands, kLevel));
+            ASSERT_TRUE(PlayToLastScoreTable(game)) << hands;
+            const RatingMatchResult result = ResultOf(game);
+            ASSERT_EQ(result.rules, "riichi") << hands;
+            Records records;
+
+            EXPECT_FALSE(Rate(MatchOf(result, Person('a'), Person('b'), Computer(), Computer()), records)) << hands;
+
+            for (const SeatedRecord& record : records) {
+                ExpectUntouched(record);
+            }
+        }
+    }
+
     TEST(MahjongRatingRuleTest, AComputerIsAnOpponentAtTheRatingOfItsLevelAndKeepsNothing) {
         Records records;
 

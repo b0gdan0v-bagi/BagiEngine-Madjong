@@ -1,10 +1,20 @@
 #include "OnlineWords.h"
 
 #include <Mahjong/Online/ComputerRatings.h>
+#include <Mahjong/Online/OnlineWire.h>
 #include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/Words.h>
 
 namespace BECore::Mahjong {
+
+    namespace {
+
+        bool IsUnratedInRooms(StringView rules) {
+            const Optional<int> code = RulesCodeOf(rules);
+            return code && !RatingUnitOf(*code);
+        }
+
+    }  // namespace
 
     StringView OnlineErrorKey(StringView code) {
         for (const OnlineCodeWord& word : kKnownOnlineCodes) {
@@ -23,10 +33,13 @@ namespace BECore::Mahjong {
         return Tr(strings, key, {{"code", arg}});
     }
 
-    String OnlineLevelRatingText(const UIStrings& strings, int level) {
+    String OnlineLevelRatingText(const UIStrings& strings, int level, StringView rules) {
         const Optional<ComputerLevel> known = LevelOf(level);
         if (!known) {
             return String();
+        }
+        if (IsUnratedInRooms(rules)) {
+            return Tr(strings, kOnlineHostUnratedKey);
         }
         return Tr(strings, kOnlineHostLevelRatingKey, {{"n", Format("{}", level)}, {"rating", Format("{}", *ComputerRatingOf(*known))}});
     }
@@ -41,7 +54,8 @@ namespace BECore::Mahjong {
             return line;
         }
         const String name = RulePresetName(strings, rules);
-        return Tr(strings, kOnlineLobbyRulesKey, {{"rules", StringView(name)}, {"text", StringView(line)}});
+        const StringView key = IsUnratedInRooms(rules) ? kOnlineLobbyRulesUnratedKey : kOnlineLobbyRulesKey;
+        return Tr(strings, key, {{"rules", StringView(name)}, {"text", StringView(line)}});
     }
 
     String OnlineSeatText(const UIStrings& strings, BECore::SeatKind kind, StringView name, bool mine, bool connected, Optional<int> rating, bool unrated) {

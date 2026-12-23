@@ -54,22 +54,11 @@ namespace BECore::Mahjong::Tests {
             return name;
         }
 
-        /// The presets the `Host` form offers: the offered ones that rooms play, in their order.
-        Vector<RulePresetWords> PresetsOfRooms() {
-            Vector<RulePresetWords> presets;
-            for (const RulePresetWords& words : OfferedRulePresets()) {
-                if (IsPlayedInRooms(words.preset)) {
-                    presets.push_back(words);
-                }
-            }
-            return presets;
-        }
-
         /// The offered preset whose name is the longest in the language of @p strings.
         StringView PresetOfTheLongestName(const UIStrings& strings) {
             StringView preset;
             size_t most = 0;
-            for (const RulePresetWords& words : PresetsOfRooms()) {
+            for (const RulePresetWords& words : OfferedRulePresets()) {
                 const size_t length = Utf8::CountCodePoints(RulePresetName(strings, words.preset));
                 if (length > most) {
                     most = length;
@@ -84,7 +73,9 @@ namespace BECore::Mahjong::Tests {
         String LongestLobbyLine(const UIStrings& strings, const StringView (&keys)[kCount]) {
             Vector<String> lines;
             for (const StringView key : keys) {
-                lines.push_back(OnlineLobbyLine(strings, PresetOfTheLongestName(strings), kLongestTurnLimitSeconds, Tr(strings, key)));
+                for (const RulePresetWords& words : OfferedRulePresets()) {
+                    lines.push_back(OnlineLobbyLine(strings, words.preset, kLongestTurnLimitSeconds, Tr(strings, key)));
+                }
             }
             return LongestText(lines);
         }
@@ -178,6 +169,7 @@ namespace BECore::Mahjong::Tests {
             for (int level = kMinLevel; level <= kMaxLevel; ++level) {
                 levelCaptions.push_back(OnlineLevelRatingText(strings, level));
             }
+            levelCaptions.push_back(OnlineLevelRatingText(strings, kMinLevel, "riichi"));
             vars.Set("onlineLevelRating"_intern, StringView(LongestText(levelCaptions)));
             vars.Set("onlineRules"_intern, preset);
             Vector<String> people;
@@ -313,7 +305,7 @@ namespace BECore::Mahjong::Tests {
         ASSERT_NE(rules, nullptr);
         ASSERT_NE(rules->Cast<UIDropdown>(), nullptr);
         EXPECT_EQ(rules->Cast<UIDropdown>()->action, "MahjongOnlineRules"_intern);
-        const Vector<RulePresetWords> offered = PresetsOfRooms();
+        const Span<const RulePresetWords> offered = OfferedRulePresets();
         ForEachLanguage(CoreManager::GetUIStrings(), [&](PoolString language) {
             SCOPED_TRACE(language.ToStringView().data());
             ASSERT_TRUE(_game->SetLanguage(language));
@@ -339,10 +331,29 @@ namespace BECore::Mahjong::Tests {
             ExpectPassesTheMatrix(kOnline, EngineTouchMinimum());
         });
         Require(Canvas(kOnline)).UpdateLayout(kViewWidth, kViewHeight);
-        for (size_t index = 0; index < PresetsOfRooms().size(); ++index) {
+        for (size_t index = 0; index < OfferedRulePresets().size(); ++index) {
             EXPECT_GE(Require(Element(kOnline, Format("OnlineRules{}", index).c_str())).rect.h, kMinControlHeight) << index << " at the design size";
         }
         dropdown.Close();
+    }
+
+    TEST_F(MahjongHudOnlineTest, TheHandsAndTheRatingCaptionOfTheHostFormFollowThePickedRules) {
+        ASSERT_NO_FATAL_FAILURE(OpenPanel());
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineMenuHost"));
+        EXPECT_EQ(Text(kOnline, "OnlineHands16"), "16");
+        EXPECT_EQ(Text(kOnline, "OnlineHands8"), "8");
+
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineRules"));
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineRules6"));
+        ASSERT_EQ(Screens().Options().rules, "riichi"_intern);
+        EXPECT_EQ(Text(kOnline, "OnlineHands16"), "8");
+        EXPECT_EQ(Text(kOnline, "OnlineHands8"), "4");
+        EXPECT_EQ(Text(kOnline, "OnlineLevelRatingLine"), "Matches under these rules are unrated");
+
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineRules"));
+        ASSERT_NO_FATAL_FAILURE(Press(kOnline, "OnlineRules0"));
+        EXPECT_EQ(Text(kOnline, "OnlineHands16"), "16");
+        EXPECT_EQ(Text(kOnline, "OnlineLevelRatingLine"), OnlineLevelRatingText(CoreManager::GetUIStrings(), Screens().Options().level));
     }
 
     TEST_F(MahjongHudOnlineTest, TheOpenListOfTheLevelsPassesTheSizeMatrixInEveryLanguage) {

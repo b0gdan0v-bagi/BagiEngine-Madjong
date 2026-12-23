@@ -98,9 +98,6 @@ namespace BECore::Mahjong {
         if (const std::expected<void, ControlError> read = ReadRulesOption(options, kRulesOptionKey, kRulesOptionKey, settings); !read) {
             return read;
         }
-        if (!IsPlayedInRooms(RulesNameOf(settings))) {
-            return InvalidParams(Format("'{}': a room does not play the rules preset '{}'", kRulesOptionKey, RulesNameOf(settings)));
-        }
         // After the rules, which say how many hands a match of each length has
         if (const std::expected<void, ControlError> read = ReadHandsOption(options, kHandsOptionKey, kHandsOptionKey, settings.rules, settings.handsPerMatch); !read) {
             return read;

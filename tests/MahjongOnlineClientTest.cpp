@@ -266,12 +266,56 @@ namespace BECore::Mahjong::Tests {
         _client->Disconnect();
         MakeClient();
         const size_t links = _transports.Count();
-        for (const PoolString refused : {PoolString("my-house"_intern), PoolString("riichi"_intern)}) {  // no preset, and one no room plays
-            OnlineRoomOptions options{8, 1};
-            options.rules = refused;
-            EXPECT_FALSE(_client->Host(kUrl, "Ann", options)) << refused.CStr();
-            EXPECT_EQ(_transports.Count(), links) << refused.CStr();
-            EXPECT_STREQ(KeyOf(*_client), "online.error.server");
+        OnlineRoomOptions unknown{8, 1};
+        unknown.rules = "my-house"_intern;
+        EXPECT_FALSE(_client->Host(kUrl, "Ann", unknown));
+        EXPECT_EQ(_transports.Count(), links);
+        EXPECT_STREQ(KeyOf(*_client), "online.error.server");
+    }
+
+    TEST_F(MahjongOnlineClientTest, HostAsksForTheHandsTheRulesMakeOfTheLength) {
+        const Pair<int, int> lengths[] = {{kShortMatchHands, 4}, {kFullMatchHands, 8}};
+        for (const auto& [asked, hands] : lengths) {
+            MakeClient();
+            OnlineRoomOptions options{asked, 1};
+            options.rules = "riichi"_intern;
+            ASSERT_TRUE(_client->Host(kUrl, "Ann", options));
+            Link().PushOpened();
+            Pump();
+            EXPECT_EQ(Sent<CreateRoomMessage>(0).options, Format(R"({{"hands":{},"hintsAllowed":false,"level":1,"rules":"riichi","rulesCode":6}})", hands));
+        }
+    }
+
+    TEST_F(MahjongOnlineClientTest, TheListReadsTheHandsThatAreALengthOfTheRoomsRules) {
+        RoomListMessage list;
+        list.game = kSeatedGameName;
+        const Pair<StringView, Optional<int>> cases[] = {
+            {R"({"hands":4,"rulesCode":6})", 4},
+            {R"({"hands":8,"rulesCode":6})", 8},
+            {R"({"hands":16,"rulesCode":6})", std::nullopt},
+            {R"({"hands":16,"rulesCode":0})", 16},
+            {R"({"hands":4,"rulesCode":0})", std::nullopt},
+            {R"({"hands":8})", 8},
+            {R"({"hands":4})", std::nullopt},
+        };
+        for (const auto& [options, hands] : cases) {
+            RoomListing listing;
+            listing.room = Format("AAAA{}", list.rooms.size() + 2);
+            listing.host = "Ann";
+            listing.taken = 1;
+            listing.seats = kSeatCount;
+            listing.options = options;
+            list.rooms.push_back(std::move(listing));
+        }
+
+        ASSERT_TRUE(_client->Browse(kUrl));
+        Link().PushOpened();
+        Pump();
+        Receive(MakeRoomListMessage(list));
+        const OnlineRoomList& read = _client->Rooms();
+        ASSERT_EQ(read.rooms.size(), list.rooms.size());
+        for (size_t i = 0; i < read.rooms.size(); ++i) {
+            EXPECT_EQ(read.rooms[i].hands, cases[i].second) << String(cases[i].first).c_str();
         }
     }
 

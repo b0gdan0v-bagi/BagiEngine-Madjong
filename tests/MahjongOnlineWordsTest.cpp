@@ -27,7 +27,7 @@ namespace BECore::Mahjong::Tests {
             if (key == kOnlineUnknownKey.data()) {
                 return {"code"};
             }
-            if (key == kOnlineLobbyRulesKey.data()) {
+            if (key == kOnlineLobbyRulesKey.data() || key == kOnlineLobbyRulesUnratedKey.data()) {
                 return {"rules", "text"};
             }
             if (key == kOnlineLobbyTurnLimitKey.data()) {
@@ -224,6 +224,7 @@ namespace BECore::Mahjong::Tests {
             EXPECT_EQ(OnlineLobbyLine(strings, "hong-kong", 0, "abc"), (russian ? "Правила: Гонконг. abc" : "Rules: Hong Kong. abc"));
             EXPECT_EQ(OnlineLobbyLine(strings, "", 30, "abc"), (russian ? "Ход: 30 с. abc" : "Turn: 30 s. abc"));
             EXPECT_EQ(OnlineLobbyLine(strings, "hong-kong", 45, "abc"), (russian ? "Правила: Гонконг. Ход: 45 с. abc" : "Rules: Hong Kong. Turn: 45 s. abc"));
+            EXPECT_EQ(OnlineLobbyLine(strings, "riichi", 45, "abc"), (russian ? "Правила: Риичи, без рейтинга. Ход: 45 с. abc" : "Rules: Riichi, unrated. Turn: 45 s. abc"));
         });
     }
 
@@ -240,6 +241,9 @@ namespace BECore::Mahjong::Tests {
                 EXPECT_FALSE(caption.empty()) << level;
                 EXPECT_EQ(caption.find('{'), String::npos) << caption.c_str() << ": a placeholder is left";
             }
+            EXPECT_EQ(OnlineLevelRatingText(strings, 3, "hong-kong"), OnlineLevelRatingText(strings, 3));
+            EXPECT_EQ(OnlineLevelRatingText(strings, 3, "riichi"), russian ? "Матчи по этим правилам идут без рейтинга" : "Matches under these rules are unrated");
+            EXPECT_TRUE(OnlineLevelRatingText(strings, kMinLevel - 1, "riichi").empty());
             EXPECT_TRUE(OnlineLevelRatingText(strings, kMinLevel - 1).empty());
             EXPECT_TRUE(OnlineLevelRatingText(strings, kMaxLevel + 1).empty());
         });

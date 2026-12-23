@@ -124,8 +124,7 @@ namespace BECore::Mahjong {
         /// The turn limit the game remembers for the `Host` form; a value that is no choice (`kTurnLimitChoices`) changes nothing.
         void SetStoredTurnLimit(int seconds);
 
-        /// The rule preset the `Host` form offers until the player picks one there; a name no shipped preset has changes nothing, and
-        /// one no room plays (`IsPlayedInRooms`) offers the classic.
+        /// The rule preset the `Host` form offers until the player picks one there; a name no shipped preset has changes nothing.
         void SetDefaultRules(StringView preset);
 
         /// The room of a session an earlier run kept (empty: none). Dropped when the client's session moves (`SessionRevision()`), because
@@ -161,7 +160,7 @@ namespace BECore::Mahjong {
         bool SetPublic(bool isPublic);
         /// One of `kTurnLimitChoices`, in seconds (0: no limit). A form starts at `kDefaultTurnLimitSeconds`.
         bool SetTurnLimit(int seconds);
-        /// The name of a shipped rule preset that rooms play. The pick is the form's from here on, whatever `SetDefaultRules` says later.
+        /// The name of a shipped rule preset. The pick is the form's from here on, whatever `SetDefaultRules` says later.
         bool SetRules(StringView preset);
 
         /// Sends the form; incomplete fields send nothing and say why in the notice (`bad_name`, `unknown_room`).

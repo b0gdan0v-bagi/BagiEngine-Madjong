@@ -56,12 +56,6 @@ namespace BECore::Mahjong {
         return std::nullopt;
     }
 
-    /// Whether a room plays that preset. One with a code that no room plays is known to a log and a lobby line and is refused at `Start`:
-    /// riichi, whose table the view and the screens of a room do not carry yet. The one place of this question
-    [[nodiscard]] constexpr bool IsPlayedInRooms(StringView preset) noexcept {
-        return preset != StringView("riichi");
-    }
-
     /// The preset of that code, a static text; empty for a number that is no code. Any number a client sent may be asked.
     [[nodiscard]] constexpr StringView RulesNameOfCode(int64_t code) noexcept {
         return code >= 0 && static_cast<uint64_t>(code) < std::size(kRulesByCode) ? kRulesByCode[code] : StringView();

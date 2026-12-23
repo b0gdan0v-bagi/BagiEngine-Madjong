@@ -132,21 +132,29 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(RulesNameOfCode(static_cast<int64_t>(std::size(kRulesByCode))).empty());
     }
 
-    TEST(MahjongSeatedRulesTest, APresetNoRoomPlaysIsRefusedByNameAndTheMatchStays) {
+    TEST(MahjongSeatedRulesTest, ARiichiRoomPlaysItsOwnLengthsAndTheFullOneUnasked) {
+        const Pair<const char*, int> cases[] = {
+            {R"({"rules":"riichi"})", 8},
+            {R"({"rules":"riichi","rulesCode":6})", 8},
+            {R"({"rules":"riichi","hands":8})", 8},
+            {R"({"rulesCode":6,"rules":"riichi","hands":4,"level":1})", 4},
+        };
+        for (const auto& [options, hands] : cases) {
+            MahjongSeatedGame game = RoomOf("no-calling");
+            ASSERT_TRUE(StartWith(game, options).has_value()) << options;
+            EXPECT_EQ(RulesNameOf(game.GetMatch().GetSettings()), StringView("riichi")) << options;
+            EXPECT_EQ(game.GetMatch().GetSettings().handsPerMatch, hands) << options;
+        }
+
         MahjongSeatedGame game = RoomOf("no-calling");
         const String before = ViewTextOf(game, 0);
         const uint64_t version = game.GetStateVersion();
-        for (const char* options : {R"({"rules":"riichi"})", R"({"rules":"riichi","rulesCode":6})", R"({"rules":"riichi","hands":8})", R"({"rulesCode":6,"rules":"riichi","level":1})"}) {
-            const std::expected<void, ControlError> started = StartWith(game, options);
-            ASSERT_FALSE(started.has_value()) << options;
-            EXPECT_EQ(started.error().code, ControlErrors::kInvalidParams) << options;
-            EXPECT_NE(started.error().message.find("'riichi'"), String::npos) << started.error().message.c_str();
-            EXPECT_EQ(game.GetStateVersion(), version) << options;
-            EXPECT_EQ(ViewTextOf(game, 0), before) << options;
-        }
-        for (const RulePreset& preset : ShippedRulePresets()) {
-            EXPECT_EQ(IsPlayedInRooms(preset.name.ToStringView()), ScoreUnitOf(preset.rules) != ScoreUnit::Han) << preset.name.ToStringView().data();
-        }
+        const std::expected<void, ControlError> started = StartWith(game, R"({"rules":"riichi","hands":16})");
+        ASSERT_FALSE(started.has_value());
+        EXPECT_EQ(started.error().code, ControlErrors::kInvalidParams);
+        EXPECT_NE(started.error().message.find("'hands'"), String::npos) << started.error().message.c_str();
+        EXPECT_EQ(game.GetStateVersion(), version);
+        EXPECT_EQ(ViewTextOf(game, 0), before);
     }
 
     TEST(MahjongSeatedRulesTest, AStartIsAcceptedWithTheCodeOfThePresetItPlaysAndWithNone) {

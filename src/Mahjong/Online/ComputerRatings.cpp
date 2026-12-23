@@ -18,7 +18,7 @@ namespace BECore::Mahjong {
             5.42,                // no-one-suit
             4.77,                // no-east-factor
             6.08,                // no-calling
-            kNoUnit,             // riichi: no room plays it, so it is unrated
+            kNoUnit,             // riichi: unrated
         };
         static_assert(std::size(kUnits) == std::size(kRulesByCode), "a new preset needs its unit: docs/rating-by-points.md");
 

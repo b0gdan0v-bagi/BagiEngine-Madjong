@@ -16,6 +16,7 @@
 #include <Mahjong/MahjongGame.h>
 #include <Mahjong/Online/OnlineServerUrl.h>
 #include <Mahjong/Online/OnlineWords.h>
+#include <Mahjong/Rules/RulePresets.h>
 #include <Mahjong/Table/RulePresetWords.h>
 #include <Mahjong/Table/Words.h>
 
@@ -31,6 +32,8 @@ namespace BECore::Mahjong {
             static constexpr auto onlineCode = "onlineCode"_intern;
             static constexpr auto onlineCopy = "onlineCopy"_intern;
             static constexpr auto onlineHands = "onlineHands"_intern;
+            static constexpr auto onlineHandsFull = "onlineHandsFull"_intern;
+            static constexpr auto onlineHandsShort = "onlineHandsShort"_intern;
             static constexpr auto onlineLevel = "onlineLevel"_intern;
             static constexpr auto onlineLevelRating = "onlineLevelRating"_intern;
             static constexpr auto onlineOpen = "onlineOpen"_intern;
@@ -568,13 +571,18 @@ namespace BECore::Mahjong {
         vars.Set(Ids::onlineCopy, StringView(Tr(strings, CopyKeyOf(_screens.CopyState()))));
         vars.Set(Ids::onlineHands, _screens.Options().hands);
         vars.Set(Ids::onlineLevel, _screens.Options().level);
-        vars.Set(Ids::onlineLevelRating, StringView(OnlineLevelRatingText(strings, _screens.Options().level)));
         vars.Set(Ids::onlineOpen, _screens.Options().isPublic ? kOpenValue : kCodeValue);
         vars.Set(Ids::onlineHints, _screens.Options().hintsAllowed ? kHintsAllowedValue : kHintsOffValue);
         vars.Set(Ids::onlineTurn, _screens.Options().turnLimitSeconds);
         const StringView formRules = _screens.Options().rules.Empty() ? kClassicRulesName : _screens.Options().rules.ToStringView();
         vars.Set(Ids::onlineRules, formRules);
         vars.Set(Ids::onlineRulesLine, StringView(RulePresetLine(strings, formRules)));
+        vars.Set(Ids::onlineLevelRating, StringView(OnlineLevelRatingText(strings, _screens.Options().level, formRules)));
+        // The two buttons keep the values 16 and 8 and show the hands the picked rules make of them
+        if (const RulePreset* picked = FindRulePreset(formRules)) {
+            vars.Set(Ids::onlineHandsFull, MatchHandsOf(picked->rules, MatchLength::Full));
+            vars.Set(Ids::onlineHandsShort, MatchHandsOf(picked->rules, MatchLength::Short));
+        }
         // A host who did not make the room (the role passed to him) has only what the lobby says
         const OnlineRoomOptions* hosted = client.HostedOptions();
         const Optional<bool> hostHints = hosted != nullptr ? Optional<bool>(hosted->hintsAllowed) : lobby.hintsAllowed;

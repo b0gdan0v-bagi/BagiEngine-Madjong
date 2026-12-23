@@ -25,7 +25,8 @@ namespace BECore::Mahjong {
 
     /// What the host asks of the game when the room is made (`create_room options`, read by `MahjongSeatedGame::Start`).
     struct OnlineRoomOptions {
-        /// `kShortMatchHands` or `kFullMatchHands`.
+        /// The length of the match as its default number, `kShortMatchHands` or `kFullMatchHands`; the room is asked for the hands the
+        /// rules make of that length (`MatchHandsOf`).
         int hands = kFullMatchHands;
         /// The level of every computer seat, `kMinLevel` .. `kMaxLevel`.
         int level = LevelNumber(kDefaultLevel);

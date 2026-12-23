@@ -683,6 +683,7 @@
         <string key="online.title" text="Play online"/>
         <string key="online.host" text="Host a room"/>
         <string key="online.host.levelRating" text="Level {n} plays like a rating of {rating}"/>
+        <string key="online.host.unrated" text="Matches under these rules are unrated"/>
         <string key="online.join" text="Join a room"/>
         <string key="online.return" text="Return to room {onlineRoom}"/>
         <string key="online.field.name" text="Name"/>
@@ -698,6 +699,7 @@
         <string key="online.lobby.hintsAllowed" text="Hints and the coach are allowed in this room"/>
         <string key="online.lobby.hintsOff" text="Hints and the coach are not allowed in this room"/>
         <string key="online.lobby.rules" text="Rules: {rules}. {text}"/>
+        <string key="online.lobby.rules.unrated" text="Rules: {rules}, unrated. {text}"/>
         <string key="online.lobby.turnLimit" text="Turn: {n} s. {text}"/>
         <string key="online.create" text="Create"/>
         <string key="online.enter" text="Enter"/>
@@ -1421,6 +1423,7 @@
         <string key="online.title" text="Игра по сети"/>
         <string key="online.host" text="Создать комнату"/>
         <string key="online.host.levelRating" text="Уровень {n} играет как рейтинг {rating}"/>
+        <string key="online.host.unrated" text="Матчи по этим правилам идут без рейтинга"/>
         <string key="online.join" text="Войти в комнату"/>
         <string key="online.return" text="Вернуться в комнату {onlineRoom}"/>
         <string key="online.field.name" text="Имя"/>
@@ -1436,6 +1439,7 @@
         <string key="online.lobby.hintsAllowed" text="В комнате разрешены советы и тренер"/>
         <string key="online.lobby.hintsOff" text="В комнате советы и тренер запрещены"/>
         <string key="online.lobby.rules" text="Правила: {rules}. {text}"/>
+        <string key="online.lobby.rules.unrated" text="Правила: {rules}, без рейтинга. {text}"/>
         <string key="online.lobby.turnLimit" text="Ход: {n} с. {text}"/>
         <string key="online.create" text="Создать"/>
         <string key="online.enter" text="Войти"/>
