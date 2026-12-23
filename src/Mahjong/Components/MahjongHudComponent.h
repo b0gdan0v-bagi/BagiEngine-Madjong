@@ -93,7 +93,8 @@ namespace BECore::Mahjong {
      * **Saving.** Every `SceneUpdateEvent` of the active game calls `MahjongGame::FlushSave()`, so a burst of computer steps is one write.
      *
      * **The end of a hand and of a match.** `HandOver` and `HandOverAction` wait while `MahjongTableComponent::HandOverHeld()`, but their
-     * variables are published at once. `MahjongNextHand` settles the hand (`TableSession::NextHand`) and deals on. Both end screens read only
+     * variables are published at once. `MahjongNextHand` settles the hand (`TableSession::NextHand`) and deals on; with several winners
+     * (`WinnersOf`) it first turns the plate to each of the others, and reads `Next winner` until then. Both end screens read only
      * public data (the hands are open once the hand is over) and are published when the session's or the string table's version moved.
      *
      * **A room** (`MahjongGame::IsOnlineTable()`): the plates and sentences name the players (`SeatWho`); `newGameWord`, the caption of
@@ -184,8 +185,15 @@ namespace BECore::Mahjong {
         void SetNextHandDisabled(bool disabled);
         /// What the button `NewGame` does: opens Home, in a room leaves the room.
         void PressNewGame(MahjongGame& game);
-        /// What the button `NextHand` does: in a room sends the server's `next_hand`, else closes the review, settles the hand and deals on.
+        /// What the button `NextHand` does: closes the review, then shows the next winner while one is left; else in a room sends the
+        /// server's `next_hand`, else settles the hand and deals on.
         void PressNextHand(MahjongGame& game);
+        /// Turns the score table to the next of `WinnersOf`; false when none is left or the hand is not over.
+        bool ShowNextWinner(const MahjongGame& game);
+        /// The place in `WinnersOf` of the winner the score table shows: 0 for a hand it has not been turned on.
+        [[nodiscard]] size_t WinnerPageOf(const TableSession& session) const;
+        /// The settlement the score table shows: the server's in a room, else that of the hand on the table.
+        [[nodiscard]] static HandSettlement ShownSettlement(const MahjongGame& game);
         void LeaveRoom(MahjongGame& game);
         void SendNextHand(MahjongGame& game);
         /// Shows `Home` exactly while the root menu is on its page Home, and `Continue` (with the small `Play`, instead of the large one) while a saved match is on offer.
@@ -262,6 +270,9 @@ namespace BECore::Mahjong {
         uint64_t _endScreenStrings = 0;
         bool _endScreenCoach = false;  // the mode the tally line was published for
         bool _endScreenPublished = false;
+        size_t _winnerPage = 0;  // of the hand the two below name; `Version()` never goes back, so a later hand is never taken for it
+        const TableSession* _winnerPageOf = nullptr;
+        uint64_t _winnerPageVersion = 0;
         const TableSession* _roomTallyOf = nullptr;  // the display session and the versions the tally row of a room shows
         uint64_t _roomTallyVersion = 0;
         uint64_t _roomTallyStrings = 0;

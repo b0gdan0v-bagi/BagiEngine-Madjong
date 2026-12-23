@@ -115,6 +115,8 @@
         <string key="handover.win.discardUnknown" text="{winner} wins on a discard"/>
         <string key="handover.win.robbedKong" text="{winner} wins by robbing the kong of {from}"/>
         <string key="handover.win.robbedKongUnknown" text="{winner} wins by robbing a kong"/>
+        <string key="handover.win.discardSeveral" text="{winners} win on the discard of {from}"/>
+        <string key="handover.win.robbedKongSeveral" text="{winners} win by robbing the kong of {from}"/>
         <string key="handover.drawn" text="Drawn hand"/>
         <string key="handover.drawn.nagashi" text="Nagashi mangan: {names}"/>
         <string key="handover.drawn.NineTerminals" text="Drawn hand: nine terminals"/>
@@ -144,6 +146,7 @@
         <string key="handover.more" text="+{n} more"/>
         <string key="handover.next" text="Next hand"/>
         <string key="handover.finish" text="Finish match"/>
+        <string key="handover.nextWinner" text="Next winner"/>
         <string key="handover.review" text="Review"/>
         <string key="endscreen.rules" text="Rules: {preset}"/>
         <string key="matchover.wins" text="{winner} wins the match"/>
@@ -821,6 +824,8 @@
         <string key="handover.win.discardUnknown" text="{winner} побеждает на сброшенной кости"/>
         <string key="handover.win.robbedKong" text="{winner} побеждает, забрав конг: {from}"/>
         <string key="handover.win.robbedKongUnknown" text="{winner} побеждает, забрав конг"/>
+        <string key="handover.win.discardSeveral" text="{winners} побеждают на сбросе: {from}"/>
+        <string key="handover.win.robbedKongSeveral" text="{winners} побеждают, забрав конг: {from}"/>
         <string key="handover.drawn" text="Ничья"/>
         <string key="handover.drawn.nagashi" text="Нагаши манган: {names}"/>
         <string key="handover.drawn.NineTerminals" text="Ничья: девять крайних и почётных"/>
@@ -850,6 +855,7 @@
         <string key="handover.more" text="ещё +{n}"/>
         <string key="handover.next" text="Следующая раздача"/>
         <string key="handover.finish" text="Закончить матч"/>
+        <string key="handover.nextWinner" text="Следующий победитель"/>
         <string key="handover.review" text="Разбор"/>
         <string key="endscreen.rules" text="Правила: {preset}"/>
         <string key="matchover.wins" text="{winner} выигрывает матч"/>

@@ -99,6 +99,37 @@ namespace BECore::Mahjong::Tests {
         EXPECT_STREQ(Summary(ShippedWords(), 26, 1).c_str(), "Winning tile 5 Dots: 1 han 30 fu, 1000 points") << "fu as the totals round them";
     }
 
+    TEST(ScoreTextRiichiTest, SeveralWinnersShareTheHeadlineAndEachHasItsOwnPlate) {
+        HandSettlement settlement;
+        settlement.kind = ResultKind::Win;
+        settlement.winner = kSeat2;
+        settlement.alsoWon = {true, false, false, true};
+        for (const Seat winner : {kSeat2, kSeat3, kSeat0}) {
+            settlement.breakdowns[winner] = ScoreSeat(Declared(kPinfu, "2p", WinSource::Discard, winner));
+            settlement.scores[winner] = settlement.breakdowns[winner].score;
+        }
+        const FixedVector<Seat, kSeatCount> winners = WinnersOf(settlement);
+        EXPECT_EQ(Vector<Seat>(winners.begin(), winners.end()), (Vector<Seat>{kSeat2, kSeat3, kSeat0})) << "in turn order after the first";
+
+        HandResult result{ResultKind::Win, kSeat2, T("2p"), WinSource::Discard, kSeat1};
+        const auto screen = [&](Seat shown) { return FormatScoreTable(ShippedWords(), settlement, result, SeatScores{}, kAllComputers, nullptr, RiichiSettings(), shown); };
+        const ScoreTable first = screen(kNoSeat);
+        const auto name = [](Seat seat) { return SeatLabel(ShippedWords(), seat, kAllComputers); };
+        EXPECT_EQ(first.headline, Format("{}, {}, {} win on the discard of {}", name(kSeat2), name(kSeat3), name(kSeat0), name(kSeat1)));
+        EXPECT_EQ(first.winner, kSeat2);
+        EXPECT_STREQ(first.summary.c_str(), "Winning tile 2 Dots: 3 han 30 fu, 3900 points");
+        EXPECT_STREQ(first.rows[kSeat0].hand.c_str(), "5800");
+        EXPECT_STREQ(first.rows[kSeat1].hand.c_str(), "-");
+
+        const ScoreTable east = screen(kSeat0);
+        EXPECT_EQ(east.winner, kSeat0);
+        EXPECT_EQ(east.headline, first.headline);
+        EXPECT_STREQ(east.summary.c_str(), "Winning tile 2 Dots: 3 han 30 fu, 5800 points");
+
+        result.source = WinSource::RobbedKong;
+        EXPECT_NE(screen(kNoSeat).headline.find(" win by robbing the kong of "), String::npos);
+    }
+
     TEST(ScoreTextRiichiTest, FromTheFirstLimitUpItsNameStandsForTheFu) {
         const auto summary = [](int fu, int han) { return Summary(ShippedWords(), fu, han); };
         EXPECT_STREQ(summary(30, 4).c_str(), "Winning tile 5 Dots: 4 han 30 fu, 7700 points");

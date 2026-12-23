@@ -200,4 +200,4 @@ As built; the switches: `src/Mahjong/Rules/CLAUDE.md`, "The match", and `Match::
 Of the screens only the rules pages and the end of a hand know riichi; the computer players do (`docs/bot-riichi.md`). The list below is what later work brings.
 
 - **The computer** aims at no yaku of all pungs, three suits, the straight or the outside hands, and weighs no han or fu against speed (`docs/bot-riichi.md`, "Not aimed at").
-- **Screens and online:** the art and the name of a red five, two buttons for one claim, the words of the table, the buttons of riichi and nine terminals, indicators, the end of a hand with several winners, rooms and statistics.
+- **Screens and online:** the art and the name of a red five, two buttons for one claim, the words of the table, the buttons of riichi and nine terminals, indicators, rooms and statistics.

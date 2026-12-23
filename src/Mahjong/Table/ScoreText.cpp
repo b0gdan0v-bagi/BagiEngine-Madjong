@@ -53,6 +53,16 @@ namespace BECore::Mahjong {
             const auto label = [&](Seat seat) { return SeatLabel(strings, seat, winds[seat], who); };
             const String winner = label(settlement.winner);
             const bool knowsFrom = IsSeat(result.from);
+            const FixedVector<Seat, kSeatCount> winners = WinnersOf(settlement);
+            if (winners.size() > 1 && knowsFrom) {
+                // Without the winds, which the rows show: two winners and the giver do not fit the plate with them
+                String names = SeatLabel(strings, winners.front(), who);
+                for (size_t i = 1; i < winners.size(); ++i) {
+                    names = Format("{}, {}", names, SeatLabel(strings, winners[i], who));
+                }
+                const StringView key = result.source == WinSource::RobbedKong ? StringView("handover.win.robbedKongSeveral") : StringView("handover.win.discardSeveral");
+                return Tr(strings, key, {{"winners", names}, {"from", SeatLabel(strings, result.from, who)}});
+            }
             switch (result.source) {
                 case WinSource::SelfDraw:
                     return Tr(strings, "handover.win.selfDraw", {{"winner", winner}});
@@ -218,7 +228,21 @@ namespace BECore::Mahjong {
         return Tr(strings, "score.points", {{"name", text}, {"points", points}});
     }
 
-    Vector<Tile> WinningTilesOf(const HandResult& result, const PlayerHand* hand) {
+    FixedVector<Seat, kSeatCount> WinnersOf(const HandSettlement& settlement) {
+        FixedVector<Seat, kSeatCount> winners;
+        if (settlement.kind != ResultKind::Win || !IsSeat(settlement.winner)) {
+            return winners;
+        }
+        winners.push_back(settlement.winner);
+        for (Seat seat = NextSeat(settlement.winner); seat != settlement.winner; seat = NextSeat(seat)) {
+            if (settlement.alsoWon[seat]) {
+                winners.push_back(seat);
+            }
+        }
+        return winners;
+    }
+
+    Vector<Tile> WinningTilesOf(const HandResult& result, const PlayerHand* hand, bool holdsWinningTile) {
         Vector<Tile> tiles;
         if (hand == nullptr) {
             if (result.winningTile.IsValid()) {
@@ -235,7 +259,8 @@ namespace BECore::Mahjong {
                 }
             }
         }
-        bool skipped = !result.winningTile.IsValid();  // the winning tile has its own place at the end: leave one copy out here
+        // The winning tile has its own place at the end: a hand that holds it leaves one copy out here
+        bool skipped = !holdsWinningTile || !result.winningTile.IsValid();
         for (const Tile tile : hand->concealed) {
             if (!tile.IsValid()) {
                 continue;
@@ -256,7 +281,7 @@ namespace BECore::Mahjong {
     }
 
     ScoreTable FormatScoreTable(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatScores& totalsAfter, const SeatWho& who, const PlayerHand* winnerHand,
-                                const MahjongSettings& settings) {
+                                const MahjongSettings& settings, Seat shown) {
         ScoreTable table;
         const ScoreUnit unit = ScoreUnitOf(settings.rules);
         const SeatWinds winds = MakeSeatWinds(settlement.east);
@@ -291,19 +316,19 @@ namespace BECore::Mahjong {
             table.summary = DrawnSummary(strings, settlement, settings.rules);
             return table;
         }
-        table.winner = settlement.winner;
-        table.winningTiles = WinningTilesOf(result, winnerHand);
+        table.winner = IsSeat(shown) ? shown : settlement.winner;
+        table.winningTiles = WinningTilesOf(result, winnerHand, table.winner == settlement.winner);
         table.headline = WinHeadline(strings, settlement, result, who);
-        const ScoreBreakdown& breakdown = settlement.breakdowns[settlement.winner];
-        const int points = unit == ScoreUnit::Han ? HandPointsOf(settlement, result, settlement.winner, settings.rules) : 0;
+        const ScoreBreakdown& breakdown = settlement.breakdowns[table.winner];
+        const int points = unit == ScoreUnit::Han ? HandPointsOf(settlement, result, table.winner, settings.rules) : 0;
         table.summary = WinSummary(strings, breakdown, result, points, settings);
         const int count = static_cast<int>(breakdown.lines.size());
-        const int shown = count > kMaxScoreLines ? kMaxScoreLines - 1 : count;
-        for (int i = 0; i < shown; ++i) {
+        const int listed = count > kMaxScoreLines ? kMaxScoreLines - 1 : count;
+        for (int i = 0; i < listed; ++i) {
             table.lines.push_back(ScoreLineText(strings, breakdown.lines[i], breakdown.limitHand.has_value(), unit));
         }
-        if (shown < count) {
-            table.lines.push_back(Tr(strings, "handover.more", {{"n", Format("{}", count - shown)}}));
+        if (listed < count) {
+            table.lines.push_back(Tr(strings, "handover.more", {{"n", Format("{}", count - listed)}}));
         }
         return table;
     }

@@ -543,12 +543,13 @@ namespace BECore::Mahjong {
         const Match& match = game.GetMatch();
         const TableSession& session = game.GetSession();
         const OnlineClient* room = game.IsOnlineTable() ? game.FindOnline() : nullptr;
-        // A display hand cannot be scored (it lacks the other hands and what the room scored with, `src/Mahjong/Online/CLAUDE.md`): the
-        // screen of a room shows the server's settlement whole, so the headline, the lines and the cells are one number
-        const HandSettlement settlement = room != nullptr && room->Table().result.has_value() ? SettlementOf(room->Table()) : SettleHand(match.Hand());
+        const HandSettlement settlement = ShownSettlement(game);
+        const FixedVector<Seat, kSeatCount> winners = WinnersOf(settlement);
+        const size_t page = WinnerPageOf(session);
+        const Seat shown = page < winners.size() ? winners[page] : settlement.winner;
         const UIStrings& strings = CoreManager::GetUIStrings();
         const ScoreTable table = FormatScoreTable(strings, settlement, match.Hand().Result().value_or(HandResult{}), match.ScoresOnceSettled(settlement), SeatWho(session),
-                                                  IsSeat(settlement.winner) ? &match.Hand().GetHand(settlement.winner) : nullptr, match.GetSettings());
+                                                  IsSeat(shown) ? &match.Hand().GetHand(shown) : nullptr, match.GetSettings(), shown);
 
         UIVars& vars = CoreManager::GetUIVars();
         vars.Set(Ids::handOverHeadline, StringView(table.headline));
@@ -568,7 +569,8 @@ namespace BECore::Mahjong {
             vars.Set(PoolString::Intern(Format("scoreLine{}", i)), has ? StringView(table.lines[i]) : StringView());
         }
         ShowScoreLines(static_cast<int>(table.lines.size()));
-        vars.Set(Ids::handOverButton, StringView(Tr(strings, match.EndsMatch(settlement) ? "handover.finish" : "handover.next")));
+        const StringView button = page + 1 < winners.size() ? "handover.nextWinner" : match.EndsMatch(settlement) ? "handover.finish" : "handover.next";
+        vars.Set(Ids::handOverButton, StringView(Tr(strings, button)));
         // The plate has one tally row. In a room it is the ready check (`PublishRoomTally`), so the hand's coach tally is not shown here (the
         // match-over screen shows the match tally in a room too)
         if (room != nullptr) {
@@ -967,12 +969,42 @@ namespace BECore::Mahjong {
         }
     }
 
+    HandSettlement MahjongHudComponent::ShownSettlement(const MahjongGame& game) {
+        const OnlineClient* room = game.IsOnlineTable() ? game.FindOnline() : nullptr;
+        // A display hand cannot be scored (it lacks the other hands and what the room scored with, `src/Mahjong/Online/CLAUDE.md`): the
+        // screen of a room shows the server's settlement whole, so the headline, the lines and the cells are one number
+        return room != nullptr && room->Table().result.has_value() ? SettlementOf(room->Table()) : SettleHand(game.GetMatch().Hand());
+    }
+
+    size_t MahjongHudComponent::WinnerPageOf(const TableSession& session) const {
+        return _winnerPageOf == &session && _winnerPageVersion == session.Version() ? _winnerPage : 0;
+    }
+
+    bool MahjongHudComponent::ShowNextWinner(const MahjongGame& game) {
+        const TableSession& session = game.GetSession();
+        if (session.GetPhase() != SessionPhase::HandOver) {
+            return false;
+        }
+        const size_t next = WinnerPageOf(session) + 1;
+        if (next >= WinnersOf(ShownSettlement(game)).size()) {
+            return false;
+        }
+        _winnerPage = next;
+        _winnerPageOf = &session;
+        _winnerPageVersion = session.Version();
+        _endScreenPublished = false;  // the score table is written again
+        return true;
+    }
+
     void MahjongHudComponent::PressNextHand(MahjongGame& game) {
+        game.CloseReview();
+        if (ShowNextWinner(game)) {
+            return;
+        }
         if (game.IsOnlineTable()) {
             SendNextHand(game);
             return;
         }
-        game.CloseReview();
         // Out of date when the hand is no longer over (a control client played on, or a second click)
         if (game.GetSession().GetPhase() == SessionPhase::HandOver && !game.GetSession().NextHand().has_value()) {
             LOG_WARNING("MahjongHudComponent: the finished hand could not be settled");

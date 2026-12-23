@@ -208,6 +208,12 @@ namespace BECore::Mahjong::Tests {
                 add(win, result);
             }
 
+            HandSettlement two = win;
+            two.alsoWon[3] = true;
+            for (const WinSource source : {WinSource::Discard, WinSource::RobbedKong}) {
+                add(two, HandResult{ResultKind::Win, 1, tile, source, 2});
+            }
+
             for (const DrawnKind kind : EnumUtils<DrawnKind>::Values()) {
                 for (const bool nagashi : {false, true}) {
                     HandSettlement drawn;
@@ -1516,7 +1522,7 @@ namespace BECore::Mahjong::Tests {
             vars.Set("handOverSummary"_intern, StringView(worst.summary));
             vars.Set("handOverRules"_intern, StringView(worst.rules));
             vars.Set("handOverCoach"_intern, StringView(worst.handTally));
-            vars.Set("handOverButton"_intern, StringView(LongestText({Tr(strings, "handover.next"), Tr(strings, "handover.finish")})));
+            vars.Set("handOverButton"_intern, StringView(LongestText({Tr(strings, "handover.next"), Tr(strings, "handover.finish"), Tr(strings, "handover.nextWinner")})));
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
                 for (int column = 0; column < kScoreColumns; ++column) {
                     vars.Set(PoolString::Intern(Format("handOverCell{}_{}", seat, column)), StringView(worst.cells[static_cast<size_t>(column)]));
