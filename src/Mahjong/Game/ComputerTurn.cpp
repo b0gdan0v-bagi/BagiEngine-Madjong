@@ -193,7 +193,7 @@ namespace BECore::Mahjong {
             --counts[id];
             const int acceptance = AcceptanceOf(view, counts, meldCount);
             ++counts[id];
-            const Tile tile{id};
+            const Tile tile = HeldFace(view, Tile{id});
             return {tile, shanten, acceptance, KeepValue(tile, values), danger};
         }
 
@@ -265,7 +265,7 @@ namespace BECore::Mahjong {
             const ValueTiles values = ValueTilesOf(view);
             Vector<Candidate> candidates;
             for (const uint8_t id : FindLowestShanten(counts, MeldCountOf(view), view.barredDiscards).kinds) {
-                const Tile tile{id};
+                const Tile tile = HeldFace(view, Tile{id});
                 candidates.push_back({tile, 0, KeepValue(tile, values)});
             }
             return candidates.empty() ? Tile{} : PickBest(candidates, rng);
@@ -277,7 +277,7 @@ namespace BECore::Mahjong {
             BotCandidates candidates;
             for (uint8_t id = 0; id < kKindCount; ++id) {
                 if (counts[id] != 0 && !IsBarred(view.barredDiscards, Tile{id})) {
-                    candidates.push_back({Tile{id}, dangers[id], std::nullopt});
+                    candidates.push_back({HeldFace(view, Tile{id}), dangers[id], std::nullopt});
                 }
             }
             return PickByOrder(order, view, candidates, rng);
@@ -359,6 +359,30 @@ namespace BECore::Mahjong {
         return nullptr;
     }
 
+    Tile HeldFace(const TableView& view, Tile kind) noexcept {
+        const Tile plain = kind.Plain();
+        if (!view.rules.redFives || plain.Rank() != Tile::kRedRank || view.own.CountConcealed(plain) > 0) {
+            return plain;
+        }
+        const Tile red = Tile::RedFive(plain.Suit());
+        return view.own.CountConcealed(red) > 0 ? red : plain;
+    }
+
+    bool WastesRedFive(const TableView& view, const HandAction& action) noexcept {
+        if (!view.rules.redFives) {
+            return false;
+        }
+        HandAction better = action;
+        if (action.kind == ActionKind::Discard && action.tile.IsRed()) {
+            better.tile = action.tile.Plain();
+        } else if (action.kind == ActionKind::Claim && action.claim != ClaimKind::Mahjong && !action.takesRed) {
+            better.takesRed = true;
+        } else {
+            return false;
+        }
+        return eastl::find(view.legal.begin(), view.legal.end(), better) != view.legal.end();
+    }
+
     ValueTiles ValueTilesOf(const TableView& view) noexcept {
         return ValueTilesOf(view.rules, view.seatWind, view.roundWind);
     }
@@ -393,7 +417,7 @@ namespace BECore::Mahjong {
         // Asked at the first waiting discard: most turns list none.
         Optional<ValueTiles> values;
         for (const HandAction& action : view.legal) {
-            if (action.kind != ActionKind::Discard || action.declareCalling != declaring) {
+            if (action.kind != ActionKind::Discard || action.declareCalling != declaring || WastesRedFive(view, action)) {
                 continue;
             }
             --counts[action.tile.Id()];

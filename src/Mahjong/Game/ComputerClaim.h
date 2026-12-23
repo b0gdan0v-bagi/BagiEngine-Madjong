@@ -33,12 +33,12 @@ namespace BECore::Mahjong {
     inline constexpr int kKongLooseDraws = 1;
 
     /**
-     * @brief The view of the seat after it makes `claim` on `view.pendingTile` (a `HandAction` of kind `Claim`, not mahjong): the tiles
-     *        of the set that the seat holds are out of `own.concealed` (`ConcealedAfterClaim`), the set is an open meld.
+     * @brief The view of the seat after it makes `claim` on `view.pendingTile` (a `HandAction` of kind `Claim`, not mahjong): the faces
+     *        the claim takes (`ClaimTilesFromHand`) are out of `own.concealed`, the set is an open meld.
      *
      * The copies the seat sees do not change (the pending tile lay in the pile, now it lies in the meld). A pung or a chow makes
-     * the seat's own discard turn, as a claim does in `HandModel`: `Phase::Discard`, the seat to act, `legal` the plain discards of
-     * the hand it holds, no pending tile; nothing is drawn, so `liveCount` stays. A kong is left as the window shows it: the seat
+     * the seat's own discard turn, as a claim does in `HandModel`: `Phase::Discard`, the seat to act, `legal` the discards of
+     * the hand it holds, none declaring, no pending tile; nothing is drawn, so `liveCount` stays. A kong is left as the window shows it: the seat
      * still draws its loose tile (`kKongLooseDraws`) before it discards, so the rest of the view is unchanged.
      */
     [[nodiscard]] TableView ViewAfterClaim(const TableView& view, const HandAction& claim);
@@ -65,7 +65,7 @@ namespace BECore::Mahjong {
     /// Whether claim `a` is better than `b`: the lower shanten after it, then the higher acceptance, then the higher rank.
     [[nodiscard]] bool IsBetterClaim(const RatedClaim& a, const RatedClaim& b) noexcept;
 
-    /// Every pung, kong and chow of `view.legal` (no mahjong, no pass), in that order, rated with `RateClaim`; `shantenBefore` is the
+    /// Every pung, kong and chow of `view.legal` (no mahjong, no pass, none `WastesRedFive` names), in that order, rated with `RateClaim`; `shantenBefore` is the
     /// shanten of the hand as it is. `ChooseClaimAction` keeps the best of the acceptable ones.
     [[nodiscard]] Vector<RatedClaim> RateClaims(const TableView& view, int shantenBefore, const LevelProfile& profile);
 

@@ -339,7 +339,7 @@ namespace BECore::Mahjong {
             // A claim changes neither the winds nor the rules, so every hand after one is rated by these.
             const ValueTiles values = ValueTilesOf(view);
             for (const HandAction& action : view.legal) {
-                if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong || (plan == kHandPlanPungs && action.claim == ClaimKind::Chow)) {
+                if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong || (plan == kHandPlanPungs && action.claim == ClaimKind::Chow) || WastesRedFive(view, action)) {
                     continue;
                 }
                 const PlanClaim candidate{action, RatePlanClaim(view, action, aim, values), ClaimRank(action.claim)};

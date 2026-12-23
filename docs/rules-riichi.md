@@ -153,6 +153,15 @@ As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`,
 - **Furiten** [T]: no ron, a robbed kong included, on a hand that waits on a tile it has discarded (one that was claimed away too), or after a winning tile has passed, until the seat's next discard; after riichi, to the end of the hand. A tile that completes the hand but gives no yaku passes too `*`. A self-draw is always open.
 - **Kuikae:** right after a claimed chow or pung the seat may not discard the claimed tile, nor, for a chow taken at one end, the tile of the other end. A claim that would leave nothing else to discard is not offered `*`.
 
+## Red fives
+
+One five of each suit is red (choice 2), written `0p` `0s` `0m`. It is a five in every shape, wait, call, furiten and kuikae; only the face differs.
+
+- **Han:** each red five a winner holds, melds and kongs included, is a dora (`RedDora`, apart from the indicators' `Dora`; one that an indicator points at counts in both).
+- **Claims:** a seat that holds the red five and enough plain copies may claim with it or without it, and the two are different actions (`"red": true` in the control API). A kong takes it with the other copies.
+- **Computer:** it never gives a red five away for nothing (a plain five is discarded before it, a claim lays it down), and weighs its han nowhere else.
+- **Analyzer:** `0p` in any tile word of a position, `red` at the end of a `meld` line whose meld holds the red five (`docs/ev-analyzer.md`).
+
 ## The end of a hand
 
 As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`, "The end of a hand".
@@ -189,6 +198,5 @@ As built; the switches: `src/Mahjong/Rules/CLAUDE.md`, "The match", and `Match::
 
 The computer and the screens do not know riichi. The list below is what later work brings.
 
-- **Red fives** (choice 2).
-- **The computer** does not know the yaku or the dora: it claims hands into positions with none, declares no riichi and calls no nine terminals, and so wins few hands.
-- **Screens and online:** words, pages of the rules, the buttons of riichi and nine terminals, indicators, the end of a hand with several winners or an abortive draw, rooms and statistics.
+- **The computer** does not know the yaku or the dora, and does not value a red five: it claims hands into positions with none, declares no riichi and calls no nine terminals, and so wins few hands.
+- **Screens and online:** the art and the name of a red five, two buttons for one claim, words, pages of the rules, the buttons of riichi and nine terminals, indicators, the end of a hand with several winners or an abortive draw, rooms and statistics.

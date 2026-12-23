@@ -81,6 +81,9 @@ namespace BECore::Mahjong::Analyzer {
             } else if (meld.fromDiscard) {
                 text.append(Format(" from seat {}", static_cast<int>(meld.from)));
             }
+            if (meld.red) {
+                text.append(" red");
+            }
             return text;
         }
 
@@ -107,7 +110,8 @@ namespace BECore::Mahjong::Analyzer {
             return order;
         }
 
-        String ClaimText(const HandAction& action) {
+        /// The claim without the word for the copy it lays down.
+        String ClaimedSetText(const HandAction& action) {
             switch (action.claim) {
                 case ClaimKind::Chow:
                     return Format("claim chow {}", ChowText(action.chowFirst));
@@ -119,6 +123,10 @@ namespace BECore::Mahjong::Analyzer {
                     return "claim mahjong";
             }
             return "claim pung";
+        }
+
+        String ClaimText(const HandAction& action) {
+            return Format("{}{}", ClaimedSetText(action).c_str(), action.takesRed ? " red" : "");
         }
 
         bool IsLogged(const ActionRow& row, const PositionLabel& label) {

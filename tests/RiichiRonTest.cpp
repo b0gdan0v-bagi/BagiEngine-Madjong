@@ -18,6 +18,8 @@ namespace BECore::Mahjong::Tests {
             MahjongSettings settings = RiichiSettings();
             settings.rules.allRonWin = allRonWin;
             settings.rules.honbaPayment = kHonbaPayment;
+            // The walls of these positions name four plain fives.
+            settings.rules.redFives = false;
             return settings;
         }
 

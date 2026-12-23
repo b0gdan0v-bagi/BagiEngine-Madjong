@@ -10,6 +10,7 @@
 #include <Mahjong/ToolsCommon/WorldThreads.h>
 #include <gtest/gtest.h>
 #include <tests/ArenaLogTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 
 /// The analyzer under a rule preset: a hand-written position with `--rules`, and a log under its own rules.
@@ -258,6 +259,67 @@ namespace BECore::Mahjong::Analyzer {
             EXPECT_TRUE(Has(wrong.err, "--rules: ")) << wrong.err.c_str();
             EXPECT_TRUE(wrong.out.empty());
         }
+    }
+
+    TEST(AnalyzerRulesTest, ARedFiveIsReadInATileAndInAMeld) {
+        const MahjongSettings riichi = Mahjong::Tests::RiichiSettings();
+        const std::expected<TableView, String> turn = ParsePosition("seat 0\n"
+                                                                    "hand 0p 5p 6p 7p 1s 2s 3s 4s 5s 6s 9s\n"
+                                                                    "meld 0 pung 5m from 1 red\n"
+                                                                    "dora 1m\n",
+                                                                    riichi);
+        ASSERT_TRUE(turn.has_value()) << turn.error().c_str();
+        EXPECT_TRUE(turn->own.melds.front().red);
+        EXPECT_FALSE(turn->own.melds.front().claimed.IsRed());
+        EXPECT_EQ(turn->redVisible, (Array<bool, kSuitCount>{true, false, true}));
+
+        // A kong of fives holds the red one, and the five a chow starts at is the red tile it claimed.
+        const std::expected<TableView, String> melds = ParsePosition("seat 0\n"
+                                                                     "hand 1s 2s 3s 4s 9s\n"
+                                                                     "meld 0 ckong 5m\n"
+                                                                     "meld 0 chow 0p from 3\n"
+                                                                     "meld 0 pung 0s from 2\n"
+                                                                     "dora 1m\n",
+                                                                     riichi);
+        ASSERT_TRUE(melds.has_value()) << melds.error().c_str();
+        for (const Meld& meld : melds->own.melds) {
+            EXPECT_TRUE(meld.red);
+            EXPECT_EQ(meld.claimed.IsRed(), meld.fromDiscard);
+        }
+
+        const String claim = "seat 1\n"
+                             "phase claim\n"
+                             "hand 0p 5p 5p 1s 4s 7s 2m 5m 8m Sw Ww Nw Gd\n"
+                             "pending 5p from 0\n"
+                             "dora 1m\n";
+        const String path = Format("--rules={}", Mahjong::Tests::RiichiPresetPath().View());
+        const CliRun run = RunOn(claim, {kPositionArg, kFewWorlds, path.c_str()});
+        ASSERT_EQ(run.code, kExitOk) << run.err.c_str();
+        for (const char* row : {"claim pung red", "claim kong red", "claim pung "}) {
+            EXPECT_TRUE(Has(run.out, row)) << row << "\n" << run.out.c_str();
+        }
+        const CliRun meld = RunOn("seat 0\n"
+                                  "hand 0p 5p 6p 7p 1s 2s 3s 4s 5s 6s 9s\n"
+                                  "meld 0 pung 5m from 1 red\n"
+                                  "dora 1m\n",
+                                  {kPositionArg, kFewWorlds, path.c_str()});
+        ASSERT_EQ(meld.code, kExitOk) << meld.err.c_str();
+        EXPECT_TRUE(Has(meld.out, "pung 5m from seat 1 red")) << meld.out.c_str();
+        EXPECT_TRUE(Has(meld.out, "discard 0p")) << meld.out.c_str();
+    }
+
+    TEST(AnalyzerRulesTest, ARedFiveTheSetDoesNotHaveIsRefusedWithItsLine) {
+        const MahjongSettings riichi = Mahjong::Tests::RiichiSettings();
+        const auto expect = [](StringView position, const MahjongSettings& settings, StringView problem) {
+            const std::expected<TableView, String> read = ParsePosition(position, settings);
+            ASSERT_FALSE(read.has_value()) << String(problem).c_str();
+            EXPECT_TRUE(Has(read.error(), problem)) << read.error().c_str();
+        };
+        expect("seat 0\nhand 0p\n", MahjongSettings{}, "line 2: the rules have no red five");
+        expect("seat 0\nhand 0p 0p\n", riichi, "line 2: more than 1 copies of 0p");
+        expect("seat 0\nhand 5p 5p 5p 5p\n", riichi, "line 2: more than 3 copies of 5p");
+        expect("seat 0\nhand 0p\nmeld 1 pung 5p from 0 red\n", riichi, "line 3: more than 1 copies of 0p");
+        expect("seat 0\nmeld 1 pung Rd from 0 red\n", riichi, "line 2: 'red' needs a meld that holds a five");
     }
 
 }  // namespace BECore::Mahjong::Analyzer

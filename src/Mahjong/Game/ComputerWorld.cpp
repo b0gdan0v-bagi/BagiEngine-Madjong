@@ -45,6 +45,79 @@ namespace BECore::Mahjong {
             return false;
         }
 
+        /// Where the sample has to put the red fives the view does not place itself.
+        struct RedFives {
+            /// The red five of the suit is one of the unseen copies of its five.
+            Array<bool, kSuitCount> unseen{};
+            /// It has been seen and lies in none of the places the view names, so it lies in the pile.
+            Array<bool, kSuitCount> inPile{};
+        };
+
+        /// How often each red five stands in a place the view names: the seat's own tiles and melds, the open melds, the indicators
+        /// and the pending tile of a window.
+        Array<int, kSuitCount> PlacedRedFives(const TableView& view) noexcept {
+            Array<int, kSuitCount> placed{};
+            const auto place = [&placed](Tile tile) {
+                if (tile.IsRed()) {
+                    ++placed[static_cast<size_t>(tile.Suit()) - 1];
+                }
+            };
+            const auto placeMelds = [&placed](const Vector<Meld>& melds) {
+                for (const Meld& meld : melds) {
+                    if (meld.red && meld.first.IsSuit()) {
+                        ++placed[static_cast<size_t>(meld.first.Suit()) - 1];
+                    }
+                }
+            };
+            for (const Tile tile : view.own.concealed) {
+                place(tile);
+            }
+            placeMelds(view.own.melds);
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (seat != view.seat) {
+                    placeMelds(view.seats[seat].openMelds);
+                }
+            }
+            for (const Tile indicator : view.doraIndicators) {
+                place(indicator);
+            }
+            if (view.phase == Phase::Claim || view.phase == Phase::RobKong) {
+                place(view.pendingTile);
+            }
+            return placed;
+        }
+
+        /// nullopt when the view contradicts itself: a red five in two places, or in one though the view does not see it.
+        Optional<RedFives> FindRedFives(const TableView& view) noexcept {
+            RedFives reds;
+            if (!view.rules.redFives) {
+                return reds;
+            }
+            const Array<int, kSuitCount> placed = PlacedRedFives(view);
+            for (size_t suit = 0; suit < kSuitCount; ++suit) {
+                if (placed[suit] > (view.redVisible[suit] ? 1 : 0)) {
+                    return std::nullopt;
+                }
+                reds.unseen[suit] = !view.redVisible[suit];
+                reds.inPile[suit] = view.redVisible[suit] && placed[suit] == 0;
+            }
+            return reds;
+        }
+
+        /// Whether `kind` is a five whose red face `reds` marks; the mark is taken, so one copy gets it.
+        bool TakeRed(Array<bool, kSuitCount>& reds, Tile kind) noexcept {
+            if (!kind.IsSuit() || kind.Rank() != Tile::kRedRank) {
+                return false;
+            }
+            return eastl::exchange(reds[static_cast<size_t>(kind.Suit()) - 1], false);
+        }
+
+        /// The face of one more copy of the kind `id`: the red five the first time where `reds` marks it.
+        Tile FaceOf(Array<bool, kSuitCount>& reds, uint8_t id) noexcept {
+            const Tile kind{id};
+            return TakeRed(reds, kind) ? Tile::RedFive(kind.Suit()) : kind;
+        }
+
         /// Takes `count` random tiles out of `pool[begin..)` and puts them at `pool[begin..begin + count)` (a partial Fisher-Yates; the
         /// pool stays a bag of the same tiles, so a rejected draw needs no undoing). `count` must not exceed what is left.
         void DrawToFront(Vector<Tile>& pool, size_t begin, size_t count, MahjongRng& rng) {
@@ -157,6 +230,12 @@ namespace BECore::Mahjong {
         }
         const int robbedCopies = view.phase != Phase::RobKong ? 0 : concealedRobbed ? kCopiesPerTile : 1;
         const Seat east = EastSeatOf(view);
+        Optional<RedFives> reds = FindRedFives(view);
+        if (!reds) {
+            return std::nullopt;
+        }
+        // The red one of the tiles the owner of a robbed concealed kong holds besides the pending one.
+        bool ownerRed = false;
 
         // The pool: the copies nobody here can see.
         KindNumbers unseen{};
@@ -169,6 +248,7 @@ namespace BECore::Mahjong {
                 return std::nullopt;
             }
             unseen[view.pendingTile.Id()] = 0;
+            ownerRed = TakeRed(reds->unseen, view.pendingTile);
         }
 
         // The other seats: the melds (the concealed kongs are kinds of the pool with all four copies) and the number of hidden tiles.
@@ -197,6 +277,7 @@ namespace BECore::Mahjong {
                 meld.kind = MeldKind::Kong;
                 meld.concealed = true;
                 meld.first = kind;
+                meld.red = TakeRed(reds->unseen, kind);
                 sample.melds.push_back(meld);
             }
             // The owner of the kong that is being robbed holds its tiles besides; they are not drawn.
@@ -211,8 +292,12 @@ namespace BECore::Mahjong {
         Vector<Tile> pool;
         for (uint8_t id = 0; id < kKindCount; ++id) {
             for (int copy = 0; copy < unseen[id]; ++copy) {
-                pool.push_back(Tile{id});
+                pool.push_back(FaceOf(reds->unseen, id));
             }
+        }
+        // A red five nobody was given above: the view leaves no unseen copy for it.
+        if (eastl::find(reds->unseen.begin(), reds->unseen.end(), true) != reds->unseen.end()) {
+            return std::nullopt;
         }
         if (pool.size() < static_cast<size_t>(hiddenTotal)) {
             return std::nullopt;
@@ -339,8 +424,11 @@ namespace BECore::Mahjong {
         Vector<Tile> pileTiles;
         for (uint8_t id = 0; id < kKindCount; ++id) {
             for (int copy = 0; copy < pileCounts[id]; ++copy) {
-                pileTiles.push_back(Tile{id});
+                pileTiles.push_back(FaceOf(reds->inPile, id));
             }
+        }
+        if (eastl::find(reds->inPile.begin(), reds->inPile.end(), true) != reds->inPile.end()) {
+            return std::nullopt;
         }
         rng.Shuffle(pileTiles);
 
@@ -389,8 +477,11 @@ namespace BECore::Mahjong {
             }
             const PublicSeat& info = view.seats[seat];
             hand.concealed = samples[seat].hidden;
-            if (seat == view.currentSeat) {
-                hand.concealed.insert(hand.concealed.end(), static_cast<size_t>(robbedCopies), view.pendingTile);
+            if (seat == view.currentSeat && robbedCopies > 0) {
+                hand.concealed.push_back(view.pendingTile);
+                for (int copy = 1; copy < robbedCopies; ++copy) {
+                    hand.concealed.push_back(copy == 1 && ownerRed ? Tile::RedFive(view.pendingTile.Suit()) : view.pendingTile.Plain());
+                }
             }
             eastl::sort(hand.concealed.begin(), hand.concealed.end());
             hand.melds = samples[seat].melds;

@@ -207,6 +207,9 @@ namespace BECore::Mahjong::Tests {
         if (x.barredDiscards != y.barredDiscards) {
             return differs("barredDiscards");
         }
+        if (x.redVisible != y.redVisible) {
+            return differs("redVisible");
+        }
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             const PublicSeat& left = x.seats[seat];
             const PublicSeat& right = y.seats[seat];

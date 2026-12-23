@@ -75,7 +75,7 @@ namespace BECore::Mahjong {
             Vector<RankedDiscard> ranked;
             int best = std::numeric_limits<int>::max();
             for (const HandAction& action : view.legal) {
-                if (action.kind != ActionKind::Discard || action.declareCalling) {
+                if (action.kind != ActionKind::Discard || action.declareCalling || WastesRedFive(view, action)) {
                     continue;
                 }
                 const int shanten = hand.ShantenWithout(action.tile.Id());
@@ -225,7 +225,7 @@ namespace BECore::Mahjong {
         const ValueTiles values = ValueTilesOf(view);
         Vector<RankedClaim> claims;
         for (const HandAction& action : view.legal) {
-            if (action.kind == ActionKind::Claim && action.claim != ClaimKind::Mahjong) {
+            if (action.kind == ActionKind::Claim && action.claim != ClaimKind::Mahjong && !WastesRedFive(view, action)) {
                 claims.push_back({action, RateClaim(view, action, values), ClaimRank(action.claim), claims.size()});
             }
         }

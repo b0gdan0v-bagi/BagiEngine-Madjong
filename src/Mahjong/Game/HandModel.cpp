@@ -1275,6 +1275,29 @@ namespace BECore::Mahjong {
         Receive(seat, _wall.DrawLoose(), true);
     }
 
+    ClaimTileList ClaimTilesFromHand(ClaimKind kind, Tile chowFirst, bool takesRed, Tile claimed) noexcept {
+        ClaimTileList tiles;
+        if (kind == ClaimKind::Chow) {
+            for (const Tile member : ChowTiles(chowFirst)) {
+                if (!SameKind(member, claimed)) {
+                    tiles.push_back(takesRed && member.Rank() == Tile::kRedRank ? Tile::RedFive(member.Suit()) : member);
+                }
+            }
+            return tiles;
+        }
+        if (kind == ClaimKind::Mahjong) {
+            return tiles;
+        }
+        const int fromHand = kind == ClaimKind::Kong ? kKongTilesFromHand : kPungTilesFromHand;
+        if (takesRed) {
+            tiles.push_back(Tile::RedFive(claimed.Suit()));
+        }
+        while (static_cast<int>(tiles.size()) < fromHand) {
+            tiles.push_back(claimed.Plain());
+        }
+        return tiles;
+    }
+
     void HandModel::ExposeClaim(Seat claimer, const ClaimOption& claim, Seat from, Tile tile) {
         PlayerHand& hand = _hands[claimer];
         Meld meld;
@@ -1283,28 +1306,16 @@ namespace BECore::Mahjong {
         meld.fromDiscard = true;
         meld.claimed = tile;
         meld.red = tile.IsRed() || claim.takesRed;
-        const auto take = [&hand](Tile face) {
-            [[maybe_unused]] const bool removed = hand.RemoveConcealed(face);
-            ASSERT(removed, "ExposeClaim: a tile of the claim is not in the hand");
-        };
         if (claim.kind == ClaimKind::Chow) {
             meld.kind = MeldKind::Chow;
             meld.first = claim.chowFirst;
-            for (const Tile member : ChowTiles(claim.chowFirst)) {
-                if (!SameKind(member, tile)) {
-                    take(claim.takesRed && member.Rank() == Tile::kRedRank ? Tile::RedFive(member.Suit()) : member);
-                }
-            }
         } else {
             meld.kind = claim.kind == ClaimKind::Kong ? MeldKind::Kong : MeldKind::Pung;
             meld.first = tile.Plain();
-            const int fromHand = claim.kind == ClaimKind::Kong ? kKongTilesFromHand : kPungTilesFromHand;
-            if (claim.takesRed) {
-                take(Tile::RedFive(tile.Suit()));
-            }
-            for (int copy = claim.takesRed ? 1 : 0; copy < fromHand; ++copy) {
-                take(meld.first);
-            }
+        }
+        for (const Tile face : ClaimTilesFromHand(claim.kind, claim.chowFirst, claim.takesRed, tile)) {
+            [[maybe_unused]] const bool removed = hand.RemoveConcealed(face);
+            ASSERT(removed, "ExposeClaim: a tile of the claim is not in the hand");
         }
         hand.melds.push_back(meld);
     }

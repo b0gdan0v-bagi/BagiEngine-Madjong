@@ -26,7 +26,7 @@ namespace BECore::Mahjong {
 
     /**
      * @brief The candidates of a search on the own turn (`Phase::Discard`): `baseline` (the Normal choice) first, then at most
-     *        `maxCount - 1` others, all elements of `view.legal`, no two equal.
+     *        `maxCount - 1` others, all elements of `view.legal`, no two equal and none added that `WastesRedFive` names.
      *
      * When Normal declares the calling hand the others are the other declaring discards, by the unseen copies they wait on (a
      * declaration is never worse, and a win needs it); when the hand is declared, the other discards that keep it waiting. Otherwise
@@ -37,7 +37,8 @@ namespace BECore::Mahjong {
 
     /**
      * @brief The candidates of a search in a claim window: `baseline` first, then `Pass` and every listed pung, kong and chow, the
-     *        claims by `RateClaim` (the lowest shanten, the highest acceptance, `ClaimRank`), at most `maxCount` in all, no two equal.
+     *        claims by `RateClaim` (the lowest shanten, the highest acceptance, `ClaimRank`), at most `maxCount` in all, no two equal;
+     *        no claim `WastesRedFive` names.
      */
     [[nodiscard]] Vector<HandAction> ClaimCandidates(const TableView& view, const HandAction& baseline, int maxCount);
 

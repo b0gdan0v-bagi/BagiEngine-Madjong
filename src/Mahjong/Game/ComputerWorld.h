@@ -34,6 +34,9 @@ namespace BECore::Mahjong {
      *   without them: with none laid open, the number of tiles that are left has to fit a wall without them, or else a wall with all
      *   eight (never under `doraWall`, which has none). A bonus tile is never in a hidden hand (a drawn one is laid open and replaced
      *   at once), only in the wall.
+     * - Under `redFives` the red five of a suit the view does not see is one of the unseen copies of its five (no further draw of
+     *   `rng`: the draws and shuffles mix it with the rest), and a concealed kong of fives holds it. One the view sees in none of its
+     *   places is one tile of the pile.
      * - Under `doraWall` the dead wall starts with the open indicators of the view, the rest of it is drawn with the wall; the
      *   indicators that still wait are one per kong on the table and the first, less the open ones.
      * - The world is played under `view.rules`. The view holds no other setting: the limit is `AssumedLimit`, the starting score the
@@ -53,7 +56,8 @@ namespace BECore::Mahjong {
      * - A claim window is reopened with every seat that could claim undecided (`PendingClaimSeats()` is in seat order; the search lets
      *   the seat of the view decide first): what earlier seats passed before is not in the view, so they decide again.
      *
-     * Known approximations, because the view cannot tell: the order and the discarders of the pile; the tiles a declared opponent
+     * Known approximations, because the view cannot tell: the order and the discarders of the pile (a red five of it may land among
+     * the discards of another seat than the one that gave it); the tiles a declared opponent
      * really holds (its hand need not wait after the declaration, and the sample of a declared hand with fewer than three melds often
      * does not wait); a declared opponent with two or more discards declared on its second discard, never its first
      * (`callingAtDiscardCount` `kWorldLateDeclarationDiscards`, 0 when it has made one), so the double for a declaration on the first
@@ -62,7 +66,7 @@ namespace BECore::Mahjong {
      *
      * `nullopt` when the view has no legal action (it is not the seat's turn, or the hand is over), is the view of no seat, or the pool
      * does not fit the places (no wall length is possible, a hand too short, a kong with no kind to be, a pile that disagrees with
-     * the discard counts, a robbed kong with no pung where the rules rob no concealed one, or `legal` that the sample cannot
+     * the discard counts, a red five in two places, a robbed kong with no pung where the rules rob no concealed one, or `legal` that the sample cannot
      * reproduce).
      */
     [[nodiscard]] Optional<HandModel> SampleWorld(const TableView& view, MahjongRng& rng);

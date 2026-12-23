@@ -124,7 +124,8 @@ namespace BECore::Mahjong::Arena {
     };
 
     /// Whether one seed makes the same wall under both: `MakeWall` reads `flowers` for the tiles and `doraWall` for where the ring is
-    /// cut. A setting that changes the tiles or the cut in another way has to be compared here too.
+    /// cut. A setting that changes the tiles or the cut in another way has to be compared here too; `redFives` turns one five of each
+    /// suit red and moves no tile.
     [[nodiscard]] bool SameTileSet(const MahjongSettings& a, const MahjongSettings& b) noexcept;
 
     /// Empty when `config` can be played, else the reason; the bounds are those of `ValidateArenaConfig`, for both settings.

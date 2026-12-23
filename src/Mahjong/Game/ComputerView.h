@@ -41,7 +41,7 @@ namespace BECore::Mahjong {
      * `visible` counts, per kind, the copies the seat can see: its own concealed tiles and melds (the four of a concealed kong
      * too), the open melds of the others, the pile (`Discards()`, the pending discard included), the open dora indicators and, in
      * `Phase::RobKong`, the tile of the kong that is being robbed (the owner holds it in hand, everybody else sees it). Bonus tiles are not counted. What is not
-     * visible is unseen: `UnseenCopies` (`ComputerTurn.h`).
+     * visible is unseen: `UnseenCopies` (`ComputerTurn.h`). `redVisible` says, per suit, that the red five is among those copies.
      *
      * `PublicSeat::discardedKinds` and `passedKinds` come from `HandModel::Moves()` (public data); a view of a sampled world
      * (`ComputerWorld.h`) has no moves, so it leaves them empty (but see `discardedKinds`). Whether another seat has let a winning
@@ -66,6 +66,8 @@ namespace BECore::Mahjong {
         Tile drawnTile;
         Array<PublicSeat, kSeatCount> seats;
         TileCounts visible{};
+        /// Indexed by `TileSuit` less one; all false under rules with no red five.
+        Array<bool, kSuitCount> redVisible{};
         /// The tiles a regular draw can still take (`Wall::LiveCount`).
         int liveCount = 0;
         /// The open dora indicators (`HandModel::OpenDoraIndicators`), in the order opened.

@@ -85,6 +85,7 @@ namespace BECore::Mahjong::Analyzer {
         constexpr StringView kFromWord = "from";
         constexpr StringView kFirstWord = "first";
         constexpr StringView kNoneWord = "none";
+        constexpr StringView kRedWord = "red";
         constexpr int kMeldLimit = kSetsInHand;
         constexpr int kBonusCopies = 1;
 
@@ -131,18 +132,32 @@ namespace BECore::Mahjong::Analyzer {
             Array<SeatDraft, kSeatCount> seats;
             /// The copies named so far, per tile id; a kind has four, a bonus tile one.
             Array<int, kTileIdCount> used{};
+            /// `RuleSet::redFives` of the position: one of the four fives of a suit is then the red one.
+            bool redFives = false;
+            /// The red fives named so far, per suit; they count in `used` too.
+            Array<int, kSuitCount> usedRed{};
             bool seenSeat = false;
             bool seenEast = false;
         };
 
-        /// Notes a copy of `tile` as named; false when that is more than the set has.
-        bool Take(Draft& draft, Tile tile) {
-            const int limit = tile.IsBonus() ? kBonusCopies : kCopiesPerTile;
-            return ++draft.used[tile.Id()] <= limit;
+        /// The red fives of `tile`'s suit named so far; `tile` is a suit five.
+        int& RedUsed(Draft& draft, Tile tile) noexcept {
+            return draft.usedRed[static_cast<size_t>(tile.Suit()) - 1];
         }
 
-        Problem TooMany(int line, Tile tile) {
-            return LineError(line, Format("more than {} copies of {}", tile.IsBonus() ? kBonusCopies : kCopiesPerTile, ToString(tile)));
+        /// Notes a copy of `tile` as named; the problem when the set has no such face or no further copy of it.
+        Problem Take(Draft& draft, int line, Tile tile) {
+            if (tile.IsRed() && !draft.redFives) {
+                return LineError(line, Format("the rules have no red five: '{}'", ToString(tile)));
+            }
+            const bool shared = draft.redFives && tile.IsSuit() && tile.Rank() == Tile::kRedRank;
+            const int limit = tile.IsBonus() ? kBonusCopies : tile.IsRed() ? 1 : kCopiesPerTile - (shared ? 1 : 0);
+            ++draft.used[tile.Id()];
+            const int ofFace = tile.IsRed() ? ++RedUsed(draft, tile) : draft.used[tile.Id()] - (shared ? RedUsed(draft, tile) : 0);
+            if (ofFace > limit) {
+                return LineError(line, Format("more than {} copies of {}", limit, ToString(tile)));
+            }
+            return std::nullopt;
         }
 
         /// Reads `words[from..)` as playable tiles (or bonus tiles) and notes them; the problem names the line.
@@ -152,8 +167,8 @@ namespace BECore::Mahjong::Analyzer {
                 if (!tile.has_value() || tile->IsBonus() != bonus) {
                     return LineError(line, Format("'{}' is not {} tile in the notation of Tile.h", words[i], bonus ? "a flower or season" : "a playable"));
                 }
-                if (!Take(draft, *tile)) {
-                    return TooMany(line, *tile);
+                if (const Problem problem = Take(draft, line, *tile)) {
+                    return problem;
                 }
                 out.push_back(*tile);
             }
@@ -163,8 +178,10 @@ namespace BECore::Mahjong::Analyzer {
         Problem ParseMeld(Draft& draft, int line, const Words& words) {
             constexpr size_t kMinWords = 4;
             constexpr size_t kFromWords = 6;
-            if (words.size() != kMinWords && words.size() != kFromWords) {
-                return LineError(line, Format("meld needs a seat, chow|pung|kong|ckong, a tile and optionally 'from <seat>'"));
+            const bool saysRed = words.size() > kMinWords && words.back() == kRedWord;
+            const size_t count = words.size() - (saysRed ? 1 : 0);
+            if (count != kMinWords && count != kFromWords) {
+                return LineError(line, Format("meld needs a seat, chow|pung|kong|ckong, a tile and optionally 'from <seat>' and 'red'"));
             }
             const Optional<Seat> owner = ParseSeat(words[1]);
             if (!owner.has_value()) {
@@ -186,10 +203,10 @@ namespace BECore::Mahjong::Analyzer {
             if (!tile.has_value() || !tile->IsPlayable()) {
                 return LineError(line, Format("'{}' is not a playable tile", words[3]));
             }
-            meld.first = *tile;
+            meld.first = tile->Plain();
             meld.claimed = *tile;
             Optional<Seat> from;
-            if (words.size() == kFromWords) {
+            if (count == kFromWords) {
                 from = words[4] == kFromWord ? ParseSeat(words[5]) : std::nullopt;
                 if (!from.has_value() || *from == *owner || meld.concealed) {
                     return LineError(line, Format("'{} {}' is not 'from' and another seat (0..3), or the meld is a concealed kong", words[4], words[5]));
@@ -199,24 +216,29 @@ namespace BECore::Mahjong::Analyzer {
             } else {
                 meld.from = *owner;
             }
-            if (meld.kind == MeldKind::Chow) {
+            const bool chow = meld.kind == MeldKind::Chow;
+            if (chow) {
                 if (!tile->IsSuit() || tile->Rank() > kLastChowStartRank) {
                     return LineError(line, Format("a chow starts at a suit tile of rank 1..{}, not {}", kLastChowStartRank, words[3]));
                 }
                 if (from.has_value() && NextSeat(*from) != *owner) {
                     return LineError(line, Format("a chow is only claimed from the seat before: seat {} cannot take it from seat {}", *owner, *from));
                 }
-                for (const Tile member : ChowTiles(*tile)) {
-                    if (!Take(draft, member)) {
-                        return TooMany(line, member);
-                    }
-                }
-            } else {
-                const int copies = MeldTileCount(meld.kind);
-                for (int copy = 0; copy < copies; ++copy) {
-                    if (!Take(draft, *tile)) {
-                        return TooMany(line, *tile);
-                    }
+            }
+            const int rank = meld.first.Rank();
+            const bool holdsFive = meld.first.IsSuit() && rank <= Tile::kRedRank && Tile::kRedRank < rank + (chow ? kTilesPerSet : 1);
+            if (saysRed && !holdsFive) {
+                return LineError(line, Format("'red' needs a meld that holds a five"));
+            }
+            // A kong holds every copy of its tile, the red one with them.
+            meld.red = saysRed || tile->IsRed() || (draft.redFives && meld.kind == MeldKind::Kong && holdsFive);
+            // The claimed tile of a chow is taken as its lowest: a five there is the only one the chow holds.
+            if (meld.red && chow && meld.fromDiscard && rank == Tile::kRedRank) {
+                meld.claimed = Tile::RedFive(meld.first.Suit());
+            }
+            for (const Tile face : MeldFaces(meld)) {
+                if (const Problem problem = Take(draft, line, face)) {
+                    return problem;
                 }
             }
             SeatDraft& seat = draft.seats[*owner];
@@ -338,8 +360,8 @@ namespace BECore::Mahjong::Analyzer {
                 if (draft.pendingLine != 0 || !tile.has_value() || !tile->IsPlayable() || !from.has_value()) {
                     return LineError(line, Format("pending needs 'pending <tile> from <seat>', once"));
                 }
-                if (!Take(draft, *tile)) {
-                    return TooMany(line, *tile);
+                if (const Problem problem = Take(draft, line, *tile)) {
+                    return problem;
                 }
                 draft.pending = *tile;
                 draft.pendingFrom = *from;
@@ -522,6 +544,9 @@ namespace BECore::Mahjong::Analyzer {
                 }
                 const int limit = tile.IsBonus() ? kBonusCopies : kCopiesPerTile;
                 pool.insert(pool.end(), static_cast<size_t>(limit - draft.used[id]), tile);
+                if (draft.redFives && tile.IsSuit() && tile.Rank() == Tile::kRedRank && RedUsed(draft, tile) == 0) {
+                    pool.back() = Tile::RedFive(tile.Suit());
+                }
             }
             size_t hiddenTotal = 0;
             for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -751,6 +776,7 @@ namespace BECore::Mahjong::Analyzer {
         Vector<int> numbers;
         SplitLines(text, lines, numbers);
         Draft draft;
+        draft.redFives = settings.rules.redFives;
         for (size_t i = 0; i < lines.size(); ++i) {
             if (const Problem problem = ApplyLine(draft, numbers[i], lines[i])) {
                 return Failure(*problem);

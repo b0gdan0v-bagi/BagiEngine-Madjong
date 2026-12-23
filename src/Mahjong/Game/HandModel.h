@@ -45,6 +45,12 @@ namespace BECore::Mahjong {
     /// What a seat claims a discard for.
     CORE_ENUM(ClaimKind, uint8_t, Chow, Pung, Kong, Mahjong)
 
+    using ClaimTileList = FixedVector<Tile, kKongTilesFromHand>;
+
+    /// The faces a claim of `claimed` takes out of the claimant's hand, one per tile: `chowFirst` for a chow alone, `takesRed` as in
+    /// `ClaimOption`. None for a mahjong claim.
+    [[nodiscard]] ClaimTileList ClaimTilesFromHand(ClaimKind kind, Tile chowFirst, bool takesRed, Tile claimed) noexcept;
+
     /// One way a seat can claim the pending discard. `chowFirst` is the lowest tile of the sequence for a chow (a seat may have
     /// several), invalid for the other kinds; a plain tile. `takesRed`: the claim lays the red five **of the hand** into the meld. A
     /// seat that holds the red five and enough plain copies has the claim both ways, the taking one first; where the claim needs the

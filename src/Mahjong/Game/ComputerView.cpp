@@ -29,29 +29,51 @@ namespace BECore::Mahjong {
             return info;
         }
 
-        /// The copies `seat` sees: see `TableView`.
-        TileCounts CountVisible(const HandModel& model, Seat seat, const Array<PublicSeat, kSeatCount>& seats) {
+        void SeeRed(Array<bool, kSuitCount>& red, Tile tile) noexcept {
+            if (tile.IsRed()) {
+                red[static_cast<size_t>(tile.Suit()) - 1] = true;
+            }
+        }
+
+        void SeeRed(Array<bool, kSuitCount>& red, const Vector<Meld>& melds) noexcept {
+            for (const Meld& meld : melds) {
+                if (meld.red) {
+                    red[static_cast<size_t>(meld.first.Suit()) - 1] = true;
+                }
+            }
+        }
+
+        /// The copies `seat` sees, and in `red` the red fives among them: see `TableView`.
+        TileCounts CountVisible(const HandModel& model, Seat seat, const Array<PublicSeat, kSeatCount>& seats, Array<bool, kSuitCount>& red) {
             const PlayerHand& own = model.GetHand(seat);
             TileCounts visible = CountTiles(own.concealed);
             AddCounts(visible, CountMeldTiles(own.melds));
+            for (const Tile tile : own.concealed) {
+                SeeRed(red, tile);
+            }
+            SeeRed(red, own.melds);
             for (Seat other = 0; other < kSeatCount; ++other) {
                 if (other != seat) {
                     AddCounts(visible, CountMeldTiles(seats[other].openMelds));
+                    SeeRed(red, seats[other].openMelds);
                 }
             }
             for (const DiscardEntry& entry : model.Discards()) {
                 if (entry.tile.IsPlayable()) {
                     ++visible[entry.tile.Id()];
+                    SeeRed(red, entry.tile);
                 }
             }
             for (const Tile indicator : model.OpenDoraIndicators()) {
                 if (indicator.IsPlayable()) {
                     ++visible[indicator.Id()];
+                    SeeRed(red, indicator);
                 }
             }
             const Tile pending = model.PendingTile();
             if (model.GetPhase() == Phase::RobKong && model.CurrentSeat() != seat && pending.IsPlayable()) {
                 ++visible[pending.Id()];
+                SeeRed(red, pending);
             }
             return visible;
         }
@@ -101,7 +123,7 @@ namespace BECore::Mahjong {
                 view.seats[other].discardedKinds = model.GetHand(other).discardedKinds;
             }
         }
-        view.visible = CountVisible(model, seat, view.seats);
+        view.visible = CountVisible(model, seat, view.seats, view.redVisible);
         view.liveCount = static_cast<int>(model.GetWall().LiveCount());
         view.doraIndicators = model.OpenDoraIndicators();
         view.legal = model.LegalActions(seat);

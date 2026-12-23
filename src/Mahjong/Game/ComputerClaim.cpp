@@ -90,11 +90,8 @@ namespace BECore::Mahjong {
     TableView ViewAfterClaim(const TableView& view, const HandAction& claim) {
         TableView after = view;
         const TileCounts counts = ConcealedAfterClaim(view, claim);
-        after.own.concealed.clear();
-        for (uint8_t id = 0; id < kKindCount; ++id) {
-            for (int copy = 0; copy < counts[id]; ++copy) {
-                after.own.concealed.push_back(Tile{id});
-            }
+        for (const Tile face : ClaimTilesFromHand(claim.claim, claim.chowFirst, claim.takesRed, view.pendingTile)) {
+            after.own.RemoveConcealed(face);
         }
         Meld meld;
         meld.kind = claim.claim == ClaimKind::Kong ? MeldKind::Kong : (claim.claim == ClaimKind::Chow ? MeldKind::Chow : MeldKind::Pung);
@@ -103,6 +100,7 @@ namespace BECore::Mahjong {
         meld.from = view.currentSeat;
         meld.fromDiscard = true;
         meld.claimed = view.pendingTile;
+        meld.red = view.pendingTile.IsRed() || claim.takesRed;
         after.own.melds.push_back(meld);
         if (claim.claim != ClaimKind::Kong) {
             if (view.rules.noKuikae) {
@@ -112,9 +110,11 @@ namespace BECore::Mahjong {
             after.currentSeat = view.seat;
             after.pendingTile = Tile{};
             after.legal.clear();
-            for (uint8_t id = 0; id < kKindCount; ++id) {
-                if (counts[id] > 0 && !IsBarred(after.barredDiscards, Tile{id})) {
-                    after.legal.push_back(HandAction::MakeDiscard(Tile{id}));
+            // The hand is sorted by face, so the copies of one face lie together; each face is one discard, as the model lists them.
+            for (const Tile tile : after.own.concealed) {
+                const HandAction discard = HandAction::MakeDiscard(tile);
+                if (!IsBarred(after.barredDiscards, tile) && (after.legal.empty() || after.legal.back() != discard)) {
+                    after.legal.push_back(discard);
                 }
             }
         }
@@ -152,7 +152,7 @@ namespace BECore::Mahjong {
         const ValueTiles values = ValueTilesOf(view);
         Vector<RatedClaim> options;
         for (const HandAction& action : view.legal) {
-            if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong) {
+            if (action.kind != ActionKind::Claim || action.claim == ClaimKind::Mahjong || WastesRedFive(view, action)) {
                 continue;
             }
             const DiscardRating after = RateClaim(view, action, values);

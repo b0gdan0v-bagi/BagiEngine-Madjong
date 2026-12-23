@@ -33,6 +33,15 @@ namespace BECore::Mahjong {
     /// The first mahjong claim of `view.legal`, or null.
     [[nodiscard]] const HandAction* FindMahjong(const TableView& view) noexcept;
 
+    /// The face of the kind of `kind` that the seat of `view` lets go first: the plain tile, its red five when it holds no plain copy.
+    /// A kind the seat does not hold gives the plain tile. Whatever builds a tile from a count of kinds goes through it.
+    [[nodiscard]] Tile HeldFace(const TableView& view, Tile kind) noexcept;
+
+    /// Whether `action`, one of `view.legal`, is one no computer takes: it gives a red five away that another listed action of the
+    /// same effect keeps (the discard of a red five beside that of a plain one of its kind) or keeps one the same claim could lay
+    /// down. Never true under rules with no red five. A chooser skips such an action before its rng can see a tie with it.
+    [[nodiscard]] bool WastesRedFive(const TableView& view, const HandAction& action) noexcept;
+
     /// One of non-empty `ties` by `rng` (the first when there is only one: no number is drawn).
     template <typename TList>
     const typename TList::value_type& PickOne(const TList& ties, MahjongRng& rng) {
@@ -68,6 +77,7 @@ namespace BECore::Mahjong {
 
     /// The listed discards with `declareCalling == declaring` that leave a waiting hand (steps 2 and 4 of the turn, and the candidates of
     /// the search), in the order of `view.legal`. With `readDanger` each carries the danger of its tile (`LevelProfile::readDanger`).
+    /// A discard `WastesRedFive` names is not listed.
     /// With `waitsReachMinimum` (`LevelProfile::waitsReachMinimum`) a wait is only the tiles whose win the rules accept
     /// (`WinningTilesReaching`, `WaitReach.h`) and `copies` counts those: a discard that leaves a dead wait is not listed. Without it,
     /// and wherever no minimum is asked, the wait is the shape's. Every caller of the chooser passes the knob of its profile.
@@ -80,8 +90,8 @@ namespace BECore::Mahjong {
         int acceptance = 0;
     };
 
-    /// One discard of a hand of `3n + 2` tiles as `BestDiscard` rates it: the kind, the shanten and the acceptance of the `3n + 1` tiles
-    /// left, its `KeepValue` and its danger (the number of the `Danger` grade; 0 unless `readDanger` and an opponent has declared).
+    /// One discard of a hand of `3n + 2` tiles as `BestDiscard` rates it: the tile (`HeldFace` of its kind), the shanten and the
+    /// acceptance of the `3n + 1` tiles left, its `KeepValue` and its danger (the number of the `Danger` grade; 0 unless `readDanger` and an opponent has declared).
     struct DiscardOption {
         Tile tile;
         int shanten = 0;

@@ -29,7 +29,11 @@ namespace BECore::Mahjong::Arena {
         config.settings = Tests::RiichiSettings();
         const std::expected<ArenaResult, String> result = RunArena(config);
         ASSERT_TRUE(result.has_value()) << result.error().c_str();
-        EXPECT_GT(result->focus.front().focus.wins, 0) << "no win to check the scoring of";
+        const ArenaTally& focus = result->focus.front().focus;
+        const ArenaTally& others = result->focus.front().others;
+        EXPECT_GT(focus.wins, 0) << "no win to check the scoring of";
+        const size_t redDora = static_cast<size_t>(ScoreKind::RedDora);
+        EXPECT_GT(focus.winsByKind[redDora] + others.winsByKind[redDora], 0) << "no won hand held a red five";
     }
 
 }  // namespace BECore::Mahjong::Arena

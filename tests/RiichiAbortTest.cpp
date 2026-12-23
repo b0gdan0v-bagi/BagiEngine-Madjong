@@ -14,6 +14,8 @@ namespace BECore::Mahjong::Tests {
         MahjongSettings Settings(bool abortiveDraws = true) {
             MahjongSettings settings = RiichiSettings();
             settings.rules.abortiveDraws = abortiveDraws;
+            // The walls of these positions name four plain fives.
+            settings.rules.redFives = false;
             return settings;
         }
 

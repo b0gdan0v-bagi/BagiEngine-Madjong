@@ -74,13 +74,17 @@ seats are 0..3 counter-clockwise.
 | `phase discard\|claim` | the seat has to discard (default), or answers a discard |
 | `hand <tiles>` | the concealed tiles of the seat; each meld counts three: 14 in `discard`, 13 in `claim` |
 | `drew <tile>` / `drew none` | `discard` only: the tile just drawn (a self-draw win and an upgraded kong need it; under `heldTileKongs` a concealed kong too). Default: the last tile of the `hand` line. With `none` under `noKuikae` the seat's last `meld` line, a chow or pung `from` another, is the claim just made and bars its tiles (a chow's claimed tile is taken as its lowest) |
-| `meld S chow\|pung\|kong\|ckong <tile> [from T]` | an open chow (its lowest tile), pung or kong, or a concealed kong of seat S; `from T`: claimed from the discard of seat T |
+| `meld S chow\|pung\|kong\|ckong <tile> [from T] [red]` | an open chow (its lowest tile), pung or kong, or a concealed kong of seat S; `from T`: claimed from the discard of seat T; `red`: the meld holds the red five (rules with `redFives`) |
 | `discards S <tiles>` | the tiles of seat S still in the pile, in the order discarded (not the pending one) |
 | `pending <tile> from S` | `claim` only, required: the discard to answer, by seat S |
 | `calling S [first]` | seat S has declared its calling hand; `first` = with its first discard |
 | `bonus S <tiles>` | flowers and seasons laid open by seat S; any such line plays with the 144-tile set |
 | `wall N` | the live tiles left (default: what the named tiles leave, with the loose reserve full) |
 | `dora <tiles>` | the open dora indicators in the order opened, 1 to 1 + the kongs on the table (the others still wait); required under rules with indicators (`doraWall`), refused otherwise |
+
+Under rules with `redFives` a tile may be `0p` `0s` `0m`, the red fives: the set then has one of each and three plain fives of the
+suit, and `0p` as the tile of a meld says `red` too (a kong of fives holds it without either). The report writes `red` after a meld
+that holds it and after a claim that lays it down.
 
 Every key but `meld` is given once (`discards`, `calling` and `bonus` once per seat). The discard counts are taken as written, not checked against the turn order. Tiles that are not named are unseen: they fill the other
 hands and the wall, in a fixed order, because the model needs a consistent fill; it never reaches the analysis. The model judges what can

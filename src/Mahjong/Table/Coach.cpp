@@ -139,7 +139,8 @@ namespace BECore::Mahjong {
             }
             if (taken.kind == ActionKind::Claim && taken.claim != ClaimKind::Mahjong) {
                 for (const RatedClaim& option : RateClaims(before, claim.shantenBefore, kNormalProfile)) {
-                    if (option.action == taken) {
+                    // Which copy of a five the claim lays down does not rate, and only one of the two is listed here.
+                    if (option.action.claim == taken.claim && option.action.chowFirst == taken.chowFirst) {
                         note.takenSide = RatedSide(option.after);
                     }
                 }
