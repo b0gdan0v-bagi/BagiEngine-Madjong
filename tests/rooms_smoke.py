@@ -11,6 +11,8 @@ Scenarios, on the engine's `RoomServer` (computers that move at once, a short re
     `joined`, `lobby`, `view`, and plays on to the end of a hand;
   * four people, nobody empty, play a hand to its end; the room is made without the option and every view says `hintsAllowed` false;
     it plays a preset that is not the classic, and every `lobby` says its code;
+  * a short match under `riichi`: a host and a guest with two computers play a hand to its end, send `next_hand` and see the next one
+    dealt;
   * a host asks a short turn limit and never acts, beside a guest who plays: the computer moves for the host, who stays a member,
     until the next hand is dealt; every view with actions carries `timeLeftMs` and every `lobby` the limit as `turnLimitMs`;
   * rating (a ticket secret and a temporary SQLite database; skipped with a line in a build without SQLite): a signed-in host starts a
@@ -47,6 +49,9 @@ GAME_OPTIONS = {"hands": 8, "level": 1}
 CLASSIC_RULES = "classic"
 VARIANT_RULES = "no-calling"
 VARIANT_RULES_CODE = 5  # its code on the wire (Online/OnlineWire.h)
+RIICHI_RULES = "riichi"
+RIICHI_RULES_CODE = 6
+RIICHI_OPTIONS = {"hands": 4, "level": 1, "rules": RIICHI_RULES, "rulesCode": RIICHI_RULES_CODE}
 SEAT_COUNT = 4
 RECORD_FORMAT = 2  # of the record of a rating (Online/RatingRecord.h)
 RETIRED_RECORD_FORMAT = 1  # what a server keeps until the account's next rated match: no matchHalves
@@ -827,6 +832,18 @@ def scenario_rating(smoke: Any, player: type, exe: Path) -> bool:
     return True
 
 
+def scenario_riichi(smoke: Any, player: type, port: int) -> None:
+    humans = open_table(smoke, player, port, 2, RIICHI_OPTIONS)
+    humans[0].send({"type": "start"})
+    play(smoke, humans, lambda: all(human.saw_hand_over for human in humans), "the riichi hand did not end")
+    # A repeated dealer's hand does not count, so `handsPlayed` does not tell the next deal
+    play(smoke, humans, lambda: all(human.phase() == PHASE_PLAYING for human in humans), "the next riichi hand was not dealt")
+    check_rules(smoke, humans, RIICHI_RULES)
+    check_lobby_rules(smoke, humans, RIICHI_RULES_CODE)
+    check_clean(smoke, humans)
+    close_all(humans)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Smoke test of BagiMahjongServer")
     parser.add_argument("--exe", required=True, help="the built BagiMahjongServer")
@@ -846,6 +863,7 @@ def main() -> int:
         ("hand and next hand", scenario_hand_and_next, []),
         ("reconnect", scenario_reconnect, []),
         ("four people", scenario_four_people, []),
+        ("riichi", scenario_riichi, []),
         ("turn limit", scenario_turn_limit, ["--min-host-turn-limit-ms", str(MIN_HOST_TURN_LIMIT_MS)]),
     ]
     try:
