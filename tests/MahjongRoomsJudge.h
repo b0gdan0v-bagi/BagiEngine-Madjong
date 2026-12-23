@@ -129,11 +129,48 @@ namespace BECore::Mahjong::Tests {
             }
         }
 
-        inline void CheckSeatEntry(JsonView entry, int index, int viewer, Offences& offences) {
-            const String where = Format("view.seats[{}]", index);
-            if (!CheckKeys(entry, where, {"wind", "score", "concealedCount", "melds", "concealedKongs", "bonus", "discardCount", "calling"}, {}, offences)) {
+        inline bool IsNumber(JsonView value) {
+            return value.IsInteger();
+        }
+
+        /// A member of a rule that is one boolean per seat.
+        inline void CheckSeatFlags(JsonView object, const char* key, const String& where, Offences& offences) {
+            const JsonView flags = Member(object, key);
+            if (flags.IsValid() && (!IsListOf(flags, IsBool) || flags.Size() != kJudgedSeatCount)) {
+                Offend(offences, Format("{}.{}", where, key), "is not four booleans");
+            }
+        }
+
+        /// The concealed kongs a seat shows where the rules lay them open: concealed kongs alone, as many as it counts.
+        inline void CheckShownKongs(JsonView entry, const String& where, Offences& offences) {
+            const JsonView kongs = Member(entry, "shownKongs");
+            if (!kongs.IsValid()) {
                 return;
             }
+            const String at = Format("{}.shownKongs", where);
+            if (!kongs.IsArray()) {
+                Offend(offences, at, "is not a list");
+                return;
+            }
+            size_t index = 0;
+            for (const JsonView kong : kongs.Items()) {
+                const String item = Format("{}[{}]", at, index++);
+                CheckMeld(kong, item, false, offences);
+                if (!Member(kong, "kind").TextEquals("kong") || Member(kong, "concealed").AsBool() != true) {
+                    Offend(offences, item, "is no concealed kong");
+                }
+            }
+            if (Member(entry, "concealedKongs").AsInt64() != static_cast<int64_t>(index)) {
+                Offend(offences, at, "does not have the size that concealedKongs says");
+            }
+        }
+
+        inline void CheckSeatEntry(JsonView entry, int index, int viewer, Offences& offences) {
+            const String where = Format("view.seats[{}]", index);
+            if (!CheckKeys(entry, where, {"wind", "score", "concealedCount", "melds", "concealedKongs", "bonus", "discardCount", "calling"}, {"shownKongs"}, offences)) {
+                return;
+            }
+            CheckShownKongs(entry, where, offences);
             CheckMelds(entry, where, index != viewer, offences);
             CheckList(entry, "bonus", IsString, "tiles", where, offences);
             for (const char* key : {"score", "concealedCount", "concealedKongs", "discardCount"}) {
@@ -143,8 +180,18 @@ namespace BECore::Mahjong::Tests {
 
         inline void CheckResult(JsonView result, Offences& offences) {
             const String where = "view.result";
-            if (!CheckKeys(result, where, {"kind", "winner", "winningTile", "source", "from", "loose", "lastLiveTile", "seats", "scores", "deltas"}, {}, offences)) {
+            if (!CheckKeys(result, where, {"kind", "winner", "winningTile", "source", "from", "loose", "lastLiveTile", "seats", "scores", "deltas"},
+                           {"alsoWon", "draw", "nagashi", "stakesLeft", "uraIndicators", "voidedStake", "waiting"}, offences)) {
                 return;
+            }
+            CheckList(result, "alsoWon", IsNumber, "seats", where, offences);
+            CheckList(result, "uraIndicators", IsString, "tiles", where, offences);
+            CheckSeatFlags(result, "nagashi", where, offences);
+            CheckSeatFlags(result, "waiting", where, offences);
+            CheckNumber(result, "stakesLeft", where, offences);
+            CheckNumber(result, "voidedStake", where, offences);
+            if (const JsonView draw = Member(result, "draw"); draw.IsValid() && !draw.IsString()) {
+                Offend(offences, "view.result.draw", "is not a string");
             }
             const JsonView seats = Member(result, "seats");
             if (!seats.IsArray() || seats.Size() != kJudgedSeatCount) {
@@ -169,7 +216,7 @@ namespace BECore::Mahjong::Tests {
             if (!CheckKeys(
                     state, where,
                     {"phase", "seat", "seatWind", "roundWind", "east", "hand", "turn", "seats", "discards", "wall", "handsPlayed", "handsTotal", "version", "ready", "format", "hintsAllowed", "rules"},
-                    {"result"}, offences)) {
+                    {"result", "doraIndicators", "furiten", "honba", "tableStakes"}, offences)) {
                 return;
             }
             String phaseName;
@@ -188,6 +235,19 @@ namespace BECore::Mahjong::Tests {
             }
             for (const char* key : {"wall", "east", "handsPlayed", "handsTotal", "version", "format"}) {
                 CheckNumber(state, key, where, offences);
+            }
+            for (const char* key : {"honba", "tableStakes"}) {
+                CheckNumber(state, key, where, offences);
+            }
+            CheckList(state, "doraIndicators", IsString, "tiles", where, offences);
+            // the viewer's own, of a hand that is played
+            if (const JsonView furiten = Member(state, "furiten"); furiten.IsValid()) {
+                if (!furiten.IsBool()) {
+                    Offend(offences, "view.furiten", "is not a boolean");
+                }
+                if (!playing) {
+                    Offend(offences, "view.furiten", "is sent after the hand");
+                }
             }
             CheckList(state, "hand", IsString, "tiles", where, offences);
             CheckKeys(Member(state, "turn"), "view.turn", {"phase", "current", "pendingTile", "yourTurn"}, {}, offences);
@@ -272,7 +332,10 @@ namespace BECore::Mahjong::Tests {
                 Offend(offences, "message.actions", "is not a list");
             } else {
                 for (const JsonView action : actions.Items()) {
-                    CheckKeys(action, "message.actions[]", {"type"}, {"tile", "declareCalling", "claim", "first"}, offences);
+                    CheckKeys(action, "message.actions[]", {"type"}, {"tile", "declareCalling", "claim", "first", "red"}, offences);
+                    if (const JsonView red = Member(action, "red"); red.IsValid() && !red.IsBool()) {
+                        Offend(offences, "message.actions[].red", "is not a boolean");
+                    }
                 }
             }
             const JsonView view = Member(root, "view");

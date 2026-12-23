@@ -97,7 +97,7 @@ namespace BECore::Mahjong {
         } else if (result.winner == person) {
             hand.kind = StatsHandKind::Won;
             hand.score = result.scores[person];
-            hand.doubles = result.breakdown.doubles;
+            hand.doubles = result.breakdowns[static_cast<size_t>(person)].doubles;
             const OnlineResultSeat& own = result.seats[static_cast<size_t>(person)];
             PlayerHand tiles;
             tiles.concealed = own.concealed;

@@ -163,10 +163,34 @@ def check_melds(owner: Any, where: str, must_be_open: bool, offences: Offences) 
         check_meld(meld, f"{where}.melds[{index}]", must_be_open, offences)
 
 
+def check_seat_flags(obj: Any, key: str, where: str, offences: Offences) -> None:
+    """A member of a rule that is one boolean per seat."""
+    if isinstance(obj, dict) and key in obj and (not is_list_of(obj[key], is_bool) or len(obj[key]) != SEAT_COUNT):
+        offend(offences, f"{where}.{key}", "is not four booleans")
+
+
+def check_shown_kongs(entry: dict[str, Any], where: str, offences: Offences) -> None:
+    """The concealed kongs a seat shows where the rules lay them open: concealed kongs alone, as many as it counts."""
+    if "shownKongs" not in entry:
+        return
+    at = f"{where}.shownKongs"
+    kongs = entry["shownKongs"]
+    if not isinstance(kongs, list):
+        offend(offences, at, "is not a list")
+        return
+    for index, kong in enumerate(kongs):
+        check_meld(kong, f"{at}[{index}]", False, offences)
+        if member(kong, "kind") != "kong" or member(kong, "concealed") is not True:
+            offend(offences, f"{at}[{index}]", "is no concealed kong")
+    if member(entry, "concealedKongs") != len(kongs):
+        offend(offences, at, "does not have the size that concealedKongs says")
+
+
 def check_seat_entry(entry: Any, index: int, viewer: int, offences: Offences) -> None:
     where = f"view.seats[{index}]"
-    if not check_keys(entry, where, {"wind", "score", "concealedCount", "melds", "concealedKongs", "bonus", "discardCount", "calling"}, set(), offences):
+    if not check_keys(entry, where, {"wind", "score", "concealedCount", "melds", "concealedKongs", "bonus", "discardCount", "calling"}, {"shownKongs"}, offences):
         return
+    check_shown_kongs(entry, where, offences)
     check_melds(entry, where, index != viewer, offences)
     check_list(entry, "bonus", is_string, "tiles", where, offences)
     for key in ("score", "concealedCount", "concealedKongs", "discardCount"):
@@ -175,8 +199,18 @@ def check_seat_entry(entry: Any, index: int, viewer: int, offences: Offences) ->
 
 def check_result(result: Any, offences: Offences) -> None:
     where = "view.result"
-    if not check_keys(result, where, {"kind", "winner", "winningTile", "source", "from", "loose", "lastLiveTile", "seats", "scores", "deltas"}, set(), offences):
+    required = {"kind", "winner", "winningTile", "source", "from", "loose", "lastLiveTile", "seats", "scores", "deltas"}
+    optional = {"alsoWon", "draw", "nagashi", "stakesLeft", "uraIndicators", "voidedStake", "waiting"}
+    if not check_keys(result, where, required, optional, offences):
         return
+    check_list(result, "alsoWon", is_int, "seats", where, offences)
+    check_list(result, "uraIndicators", is_string, "tiles", where, offences)
+    check_seat_flags(result, "nagashi", where, offences)
+    check_seat_flags(result, "waiting", where, offences)
+    check_number(result, "stakesLeft", where, offences)
+    check_number(result, "voidedStake", where, offences)
+    if "draw" in result and not is_string(result["draw"]):
+        offend(offences, f"{where}.draw", "is not a string")
     seats = result["seats"]
     if not isinstance(seats, list) or len(seats) != SEAT_COUNT:
         offend(offences, f"{where}.seats", "is not a list of four")
@@ -194,7 +228,7 @@ def check_result(result: Any, offences: Offences) -> None:
 def check_state(state: Any, seat: int, offences: Offences) -> None:
     where = "view"
     required = {"phase", "seat", "seatWind", "roundWind", "east", "hand", "turn", "seats", "discards", "wall", "handsPlayed", "handsTotal", "version", "ready", "format", "hintsAllowed", "rules"}
-    if not check_keys(state, where, required, {"result"}, offences):
+    if not check_keys(state, where, required, {"result", "doraIndicators", "furiten", "honba", "tableStakes"}, offences):
         return
     phase = state["phase"]
     playing = phase == PHASE_PLAYING
@@ -206,6 +240,15 @@ def check_state(state: Any, seat: int, offences: Offences) -> None:
         offend(offences, "view.seat", "is not the seat of the client")
     for key in ("wall", "east", "handsPlayed", "handsTotal", "version", "format"):
         check_number(state, key, where, offences)
+    for key in ("honba", "tableStakes"):
+        check_number(state, key, where, offences)
+    check_list(state, "doraIndicators", is_string, "tiles", where, offences)
+    # the viewer's own, of a hand that is played
+    if "furiten" in state:
+        if not is_bool(state["furiten"]):
+            offend(offences, "view.furiten", "is not a boolean")
+        if not playing:
+            offend(offences, "view.furiten", "is sent after the hand")
     check_list(state, "hand", is_string, "tiles", where, offences)
     check_keys(state["turn"], "view.turn", {"phase", "current", "pendingTile", "yourTurn"}, set(), offences)
     ready = state["ready"]
@@ -263,7 +306,9 @@ def check_view(root: dict[str, Any], seat: int, offences: Offences) -> None:
         offend(offences, "message.actions", "is not a list")
     else:
         for action in actions:
-            check_keys(action, "message.actions[]", {"type"}, {"tile", "declareCalling", "claim", "first"}, offences)
+            check_keys(action, "message.actions[]", {"type"}, {"tile", "declareCalling", "claim", "first", "red"}, offences)
+            if isinstance(action, dict) and "red" in action and not is_bool(action["red"]):
+                offend(offences, "message.actions[].red", "is not a boolean")
     view = root["view"]
     if isinstance(view, dict) and not view:
         return  # the game has not started
@@ -448,6 +493,31 @@ def self_check_judge(smoke: Any) -> None:
     cannot_miss("rules without their hash", mutated(honest, lambda m: m["view"]["rules"].pop("hash")), 0, "'hash'")
     cannot_miss("a rules name that is a number", mutated(honest, lambda m: m["view"]["rules"].update(name=1)), 0, "view.rules.name")
     cannot_miss("the values of the rules", mutated(honest, lambda m: m["view"]["rules"].update(limit=500)), 0, "'limit'")
+    kong = {"kind": "kong", "tiles": ["1p"] * 4, "concealed": True, "from": None, "fromDiscard": False, "claimed": None}
+
+    def riichi(message: dict[str, Any]) -> None:
+        message["view"].update(doraIndicators=["7p"], furiten=False, honba=1, tableStakes=2)
+        for entry in message["view"]["seats"]:
+            entry["shownKongs"] = []
+        message["view"]["seats"][1].update(concealedKongs=1, shownKongs=[dict(kong)])
+        message["actions"] = [{"type": "claim", "claim": "pung", "red": True}]
+
+    ruled = mutated(honest, riichi)
+    check(not judged(ruled, 0), f"the judge refuses an honest view under more rules: {judged(ruled, 0)}")
+    cannot_miss("a furiten that is text", mutated(ruled, lambda m: m["view"].update(furiten="no")), 0, "view.furiten")
+    cannot_miss("an indicator that is no tile text", mutated(ruled, lambda m: m["view"].update(doraIndicators=[1])), 0, "view.doraIndicators")
+    cannot_miss("a honba that is text", mutated(ruled, lambda m: m["view"].update(honba="1")), 0, "view.honba")
+    cannot_miss("stakes that are text", mutated(ruled, lambda m: m["view"].update(tableStakes="2")), 0, "view.tableStakes")
+    cannot_miss("a red that is text", mutated(ruled, lambda m: m["actions"][0].update(red="yes")), 0, "message.actions[].red")
+    cannot_miss("an open meld among the shown kongs", mutated(ruled, lambda m: m["view"]["seats"][1]["shownKongs"][0].update(concealed=False)), 0, "no concealed kong")
+    cannot_miss("more shown kongs than counted", mutated(ruled, lambda m: m["view"]["seats"][1].update(concealedKongs=0)), 0, "shownKongs")
+    ruled_over = mutated(over, lambda m: m["view"]["result"].update(alsoWon=[2], draw="exhaustive", nagashi=[False] * SEAT_COUNT, stakesLeft=1,
+                                                                    uraIndicators=["3m"], voidedStake=1, waiting=[True] * SEAT_COUNT))
+    check(not judged(ruled_over, 0), f"the judge refuses an honest result under more rules: {judged(ruled_over, 0)}")
+    cannot_miss("a furiten after the hand", mutated(over, lambda m: m["view"].update(furiten=True)), 0, "view.furiten")
+    cannot_miss("a further winner that is text", mutated(ruled_over, lambda m: m["view"]["result"].update(alsoWon=["2"])), 0, "view.result.alsoWon")
+    cannot_miss("waiting seats of three", mutated(ruled_over, lambda m: m["view"]["result"].update(waiting=[True] * 3)), 0, "view.result.waiting")
+    cannot_miss("a voided seat that is text", mutated(ruled_over, lambda m: m["view"]["result"].update(voidedStake="1")), 0, "view.result.voidedStake")
     timed = mutated(honest, lambda m: m.update(timeLeftMs=0))
     check(not judged(timed, 0), f"the judge refuses an honest view with the time left: {judged(timed, 0)}")
     cannot_miss("a turn time for a seat with nothing to do", mutated(timed, lambda m: m.update(actions=[])), 0, "nothing to do")

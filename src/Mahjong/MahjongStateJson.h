@@ -90,8 +90,9 @@ namespace BECore::Mahjong {
     /// The open melds of a seat as the state lists them.
     void WriteMelds(JsonWriter& writer, const Vector<Meld>& melds);
 
-    /// What a finished hand came to, all four hands open: the `result` of the state; `uraIndicators` only while
-    /// `RevealedUraIndicators` names some.
+    /// What a finished hand came to, all four hands open: the `result` of the state. The keys of a rule are there only under it, so
+    /// other rules keep their bytes: `alsoWon`, `draw`, `nagashi`, `stakesLeft`, `waiting`; `voidedStake` and `uraIndicators` only
+    /// when there is one to name.
     void WriteResult(JsonWriter& writer, const HandModel& hand);
 
     /// The settlement `next_hand` answers: the outcome and the money, not the breakdowns (they are in `result`).
@@ -102,8 +103,9 @@ namespace BECore::Mahjong {
     void WriteSeat(JsonWriter& writer, const StateJsonContext& context, const TableView& view, Seat seat);
 
     /// The whole state object from `view`; `kind`, `level`, `levels`, `theme` and the online part only when the context has them,
-    /// `result` when `context.phase` is not `Playing`, and `doraIndicators`, `honba`, `tableStakes` and `shownKongs` of a seat only
-    /// under rules that have them, so that the bytes of other rules stay.
+    /// `result` when `context.phase` is not `Playing`, and `doraIndicators`, `furiten`, `honba`, `tableStakes` and `shownKongs` of a
+    /// seat only under rules that have them, so that the bytes of other rules stay. `furiten` is the viewing seat's alone, while the
+    /// hand is played: whether another seat is in it is never told.
     void WriteTableState(JsonWriter& writer, const StateJsonContext& context, const TableView& view);
 
 }  // namespace BECore::Mahjong

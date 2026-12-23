@@ -292,7 +292,7 @@ namespace BECore::Mahjong::Tests {
             result.seats[kSeat2].concealed = Require(ParseTiles("5p 5p"));
             result.seats[kSeat3].concealed = Require(ParseTiles("7s 8s"));
             result.scores = {320, 8, 16, 0};
-            result.breakdown.doubles = 2;
+            result.breakdowns[kSeat0].doubles = 2;
             return table;
         }
 

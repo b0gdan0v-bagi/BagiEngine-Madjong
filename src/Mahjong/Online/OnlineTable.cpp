@@ -363,8 +363,10 @@ namespace BECore::Mahjong {
                         if (!ReadTileText(tile, "", read)) {
                             return false;
                         }
+                        // The red five lies where `MeldFaces` puts it: the lowest tile of a chow can be it.
+                        meld.red = meld.red || read.IsRed();
                         if (index++ == 0) {
-                            meld.first = read;
+                            meld.first = read.Plain();
                         }
                     }
                 }
@@ -384,13 +386,64 @@ namespace BECore::Mahjong {
                 });
             }
 
+            /// The rules of the view's preset; `ReadRules` has to have succeeded.
+            [[nodiscard]] const RuleSet& Rules() const {
+                return _t.rules->rules;
+            }
+
+            /// Concealed kongs only, as many as the seat counts.
+            bool ReadShownKongs(JsonView item, OnlineSeat& seat) {
+                if (!ReadMelds(item, "shownKongs", seat.shownKongs)) {
+                    return false;
+                }
+                if (seat.shownKongs.size() != static_cast<size_t>(seat.concealedKongs)) {
+                    return Fail("shownKongs", Format("has {} items, concealedKongs says {}", seat.shownKongs.size(), seat.concealedKongs));
+                }
+                const bool kongs = eastl::all_of(seat.shownKongs.begin(), seat.shownKongs.end(), [](const Meld& meld) { return meld.concealed && meld.kind == MeldKind::Kong; });
+                return kongs || Fail("shownKongs", "holds a meld that is no concealed kong");
+            }
+
+            bool GetIndicators(JsonView object, StringView key, DoraIndicators& out) {
+                out.clear();
+                return ForEach(object, key, kMostDoraIndicators, [&](JsonView item) {
+                    Tile tile;
+                    if (!ReadTileText(item, "", tile)) {
+                        return false;
+                    }
+                    out.push_back(tile);
+                    return true;
+                });
+            }
+
+            /// Four booleans, one per seat.
+            bool GetSeatFlags(JsonView object, StringView key, Array<bool, kSeatCount>& out) {
+                const Optional<JsonView> list = GetArray(object, key);
+                if (!list) {
+                    return false;
+                }
+                if (list->Size() != static_cast<size_t>(kSeatCount)) {
+                    return Fail(key, "has to be a list of four");
+                }
+                size_t index = 0;
+                for (const JsonView item : list->Items()) {
+                    const Optional<bool> flag = item.AsBool();
+                    if (!flag) {
+                        Scope scope(*this, key, static_cast<int>(index));
+                        return Fail("", "has to be true or false");
+                    }
+                    out[index++] = *flag;
+                }
+                return true;
+            }
+
             bool ReadSeat(JsonView item, OnlineSeat& seat) {
                 if (!item.IsObject()) {
                     return Fail("", "has to be an object");
                 }
+                seat.shownKongs.clear();
                 return GetEnum(item, "wind", seat.wind) && GetScore(item, "score", seat.score) && GetCount(item, "concealedCount", seat.concealedCount, kViewMaxConcealed) &&
                        ReadMelds(item, "melds", seat.melds) && GetCount(item, "concealedKongs", seat.concealedKongs, kViewMaxMelds) && GetTiles(item, "bonus", kViewMaxBonus, seat.bonus) &&
-                       GetCount(item, "discardCount", seat.discardCount, kViewMaxPile) && GetBool(item, "calling", seat.calling);
+                       GetCount(item, "discardCount", seat.discardCount, kViewMaxPile) && GetBool(item, "calling", seat.calling) && (!Rules().shownConcealedKong || ReadShownKongs(item, seat));
             }
 
             bool ReadTurn(JsonView turn) {
@@ -430,26 +483,6 @@ namespace BECore::Mahjong {
                     _t.discards.push_back(entry);
                     return true;
                 });
-            }
-
-            bool ReadReady() {
-                const Optional<JsonView> list = GetArray(_view, "ready");
-                if (!list) {
-                    return false;
-                }
-                if (list->Size() != static_cast<size_t>(kSeatCount)) {
-                    return Fail("ready", "has to be a list of four");
-                }
-                size_t index = 0;
-                for (const JsonView item : list->Items()) {
-                    const Optional<bool> flag = item.AsBool();
-                    if (!flag) {
-                        Scope scope(*this, "ready", static_cast<int>(index));
-                        return Fail("", "has to be true or false");
-                    }
-                    _t.ready[index++] = *flag;
-                }
-                return true;
             }
 
             bool ReadActions() {
@@ -516,23 +549,84 @@ namespace BECore::Mahjong {
                 return true;
             }
 
-            /// Only the winner's breakdown is read: the score table shows the winner's lines. A win with none to show is not a view of a
+            /// Only the winners' breakdowns are read: the score table shows their lines. A win with none to show is not a view of a
             /// table.
-            bool ReadWinnersBreakdown(const Array<JsonView, kSeatCount>& seats, OnlineResult& result) {
-                result.breakdown.ClearKeepingCapacity();
+            bool ReadWinnersBreakdowns(const Array<JsonView, kSeatCount>& seats, OnlineResult& result) {
+                for (ScoreBreakdown& breakdown : result.breakdowns) {
+                    breakdown.ClearKeepingCapacity();
+                }
                 if (result.kind != ResultKind::Win) {
                     return true;
                 }
                 if (!IsSeat(result.winner)) {
                     return Fail("winner", "is null in a win");
                 }
-                Scope scope(*this, "seats", result.winner);
-                const bool read = InObject(seats[static_cast<size_t>(result.winner)], "breakdown", [&](JsonView breakdown) { return ReadBreakdown(breakdown, result.breakdown); });
-                if (read && !result.breakdown.won) {
-                    Scope inner(*this, "breakdown");
-                    return Fail("won", "is false for the winner of a won hand");
+                for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                    const size_t index = static_cast<size_t>(seat);
+                    if (seat != result.winner && !result.alsoWon[index]) {
+                        continue;
+                    }
+                    Scope scope(*this, "seats", seat);
+                    ScoreBreakdown& out = result.breakdowns[index];
+                    if (!InObject(seats[index], "breakdown", [&](JsonView breakdown) { return ReadBreakdown(breakdown, out); })) {
+                        return false;
+                    }
+                    if (!out.won) {
+                        Scope inner(*this, "breakdown");
+                        return Fail("won", "is false for a winner of a won hand");
+                    }
                 }
-                return read;
+                return true;
+            }
+
+            /// The further winners of one tile: of a win, each once and none of them `winner`.
+            bool ReadAlsoWon(JsonView json, OnlineResult& result) {
+                return ForEach(json, "alsoWon", static_cast<size_t>(kSeatCount - 1), [&](JsonView item) {
+                    int64_t number = 0;
+                    if (!ReadInt(item, "", 0, kSeatCount - 1, number)) {
+                        return false;
+                    }
+                    bool& flag = result.alsoWon[static_cast<size_t>(number)];
+                    if (result.kind != ResultKind::Win || static_cast<Seat>(number) == result.winner || flag) {
+                        return Fail("", "is no further winner of the hand");
+                    }
+                    flag = true;
+                    return true;
+                });
+            }
+
+            /// The members of the result that only some rules have (`winner` and `kind` are read).
+            bool ReadRuleResult(JsonView json, OnlineResult& result) {
+                const RuleSet& rules = Rules();
+                result.alsoWon = {};
+                result.draw = DrawnKind::Exhaustive;
+                result.waiting = {};
+                result.nagashi = {};
+                result.stakesLeft = 0;
+                result.voidedStake = kNoSeat;
+                result.uraIndicators.clear();
+                if (rules.allRonWin && !ReadAlsoWon(json, result)) {
+                    return false;
+                }
+                if (rules.abortiveDraws && !GetNamed(json, "draw", kDrawnKindNames, result.draw)) {
+                    return false;
+                }
+                if ((rules.drawPool > 0 || rules.dealerRepeats) && !GetSeatFlags(json, "waiting", result.waiting)) {
+                    return false;
+                }
+                if (rules.nagashiScore > 0 && !GetSeatFlags(json, "nagashi", result.nagashi)) {
+                    return false;
+                }
+                if (rules.callingStake > 0) {
+                    // A drawn hand leaves the stakes of its declarations on top of the earlier ones.
+                    if (!GetCount(json, "stakesLeft", result.stakesLeft, kMaxTableStakes + kSeatCount)) {
+                        return false;
+                    }
+                    if (FindParam(json, "voidedStake") && !GetSeat(json, "voidedStake", result.voidedStake, false)) {
+                        return false;
+                    }
+                }
+                return !rules.doraWall || !FindParam(json, "uraIndicators") || GetIndicators(json, "uraIndicators", result.uraIndicators);
             }
 
             bool ReadResult(JsonView json, OnlineResult& result) {
@@ -566,7 +660,8 @@ namespace BECore::Mahjong {
                     }
                     seatViews[static_cast<size_t>(index++)] = item;
                 }
-                return GetSeatScores(json, "scores", result.scores) && GetSeatScores(json, "deltas", result.deltas) && ReadWinnersBreakdown(seatViews, result) && CheckWinningTile(result);
+                return GetSeatScores(json, "scores", result.scores) && GetSeatScores(json, "deltas", result.deltas) && ReadRuleResult(json, result) && ReadWinnersBreakdowns(seatViews, result) &&
+                       CheckWinningTile(result);
             }
 
             /// A win on a discard put the tile into the winner's hand (`HandModel::ResolveClaims`); a result without it is not one a
@@ -595,17 +690,38 @@ namespace BECore::Mahjong {
                 return true;
             }
 
+            /// The lengths of a match are the rules' own (`MatchHandsOf`), and rules with a target score play one wind past it.
             bool ReadHandCounts() {
-                if (!GetCount(_view, "handsPlayed", _t.handsPlayed, kFullMatchHands) || !GetCount(_view, "handsTotal", _t.handsTotal, kFullMatchHands)) {
+                if (!GetCount(_view, "handsTotal", _t.handsTotal, kMaxHandsPerMatch)) {
                     return false;
                 }
-                if (_t.handsTotal != kShortMatchHands && _t.handsTotal != kFullMatchHands) {
-                    return Fail("handsTotal", Format("is {}, a match has {} or {} hands", _t.handsTotal, kShortMatchHands, kFullMatchHands));
+                const RuleSet& rules = Rules();
+                if (!MatchLengthOf(rules, _t.handsTotal)) {
+                    return Fail("handsTotal", Format("is {}, a match has {} or {} hands", _t.handsTotal, MatchHandsOf(rules, MatchLength::Short), MatchHandsOf(rules, MatchLength::Full)));
                 }
-                if (_t.handsPlayed > _t.handsTotal) {
-                    return Fail("handsPlayed", Format("is {}, more than the {} hands of the match", _t.handsPlayed, _t.handsTotal));
+                MahjongSettings settings;
+                ApplyPreset(settings, *_t.rules);
+                settings.handsPerMatch = _t.handsTotal;
+                return GetCount(_view, "handsPlayed", _t.handsPlayed, MaxHandsPlayed(settings));
+            }
+
+            /// What lies on the table and the viewer's furiten: members that only some rules have.
+            bool ReadRuleMembers() {
+                const RuleSet& rules = Rules();
+                _t.doraIndicators.clear();
+                _t.honba = 0;
+                _t.tableStakes = 0;
+                _t.furiten = false;
+                if (rules.doraWall && !GetIndicators(_view, "doraIndicators", _t.doraIndicators)) {
+                    return false;
                 }
-                return true;
+                if (rules.honbaPayment > 0 && !GetCount(_view, "honba", _t.honba, kMaxHonba)) {
+                    return false;
+                }
+                if (rules.callingStake > 0 && !GetCount(_view, "tableStakes", _t.tableStakes, kMaxTableStakes)) {
+                    return false;
+                }
+                return !rules.furiten || _t.phase != SessionPhase::Playing || GetBool(_view, "furiten", _t.furiten);
             }
 
             bool ReadRules() {
@@ -642,7 +758,8 @@ namespace BECore::Mahjong {
                 const bool good = ReadRules() && GetNamed(_view, "phase", kSessionPhaseNames, _t.phase) && GetSeat(_view, "seat", _t.seat, false) && GetEnum(_view, "seatWind", _t.seatWind) &&
                                   GetEnum(_view, "roundWind", _t.roundWind) && GetSeat(_view, "east", _t.east, false) && GetTiles(_view, "hand", kViewMaxConcealed, _t.hand) &&
                                   InObject(_view, "turn", [&](JsonView turn) { return ReadTurn(turn); }) && ReadSeats() && ReadDiscards() && GetCount(_view, "wall", _t.wall, kViewMaxPile) &&
-                                  ReadHandCounts() && CheckCurrentSeat() && GetInt(_view, "version", 0, std::numeric_limits<int64_t>::max(), number) && ReadReady() && ReadActions();
+                                  ReadHandCounts() && CheckCurrentSeat() && GetInt(_view, "version", 0, std::numeric_limits<int64_t>::max(), number) && GetSeatFlags(_view, "ready", _t.ready) &&
+                                  ReadRuleMembers() && ReadActions();
                 if (!good) {
                     return;
                 }

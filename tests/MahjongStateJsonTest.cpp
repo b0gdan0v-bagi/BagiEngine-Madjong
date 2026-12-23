@@ -55,13 +55,15 @@ namespace BECore::Mahjong::Tests {
         PassTheWindow();
 
         const ControlReply state = State();
-        for (const char* key : {"doraIndicators", "honba", "tableStakes"}) {
+        for (const char* key : {"doraIndicators", "furiten", "honba", "tableStakes"}) {
             EXPECT_FALSE(state.View().Find(key).has_value()) << key;
         }
         for (const JsonView seat : Required(state.View(), "seats").Items()) {
             EXPECT_FALSE(seat.Find("shownKongs").has_value());
         }
-        EXPECT_FALSE(Required(state.View(), "result").Find("uraIndicators").has_value());
+        for (const char* key : {"alsoWon", "draw", "nagashi", "stakesLeft", "uraIndicators", "voidedStake", "waiting"}) {
+            EXPECT_FALSE(Required(state.View(), "result").Find(key).has_value()) << key;
+        }
     }
 
     TEST_F(MahjongStateJsonTest, UnderRiichiTheStateNamesTheOpenIndicatorsAndWhatLiesOnTheTable) {

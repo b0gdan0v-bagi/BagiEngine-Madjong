@@ -209,7 +209,7 @@ namespace BECore::Mahjong {
         out.deltas = result.deltas;
         if (result.kind == ResultKind::Win && IsSeat(result.winner)) {
             ScoreBreakdown& winner = out.breakdowns[static_cast<size_t>(result.winner)];
-            winner = result.breakdown;
+            winner = result.breakdowns[static_cast<size_t>(result.winner)];
         }
     }
 

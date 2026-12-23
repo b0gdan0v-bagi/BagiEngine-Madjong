@@ -701,7 +701,7 @@ namespace BECore::Mahjong::Tests {
         table.result->winner = 2;
         table.result->scores = {0, 20, scored.score, 10};
         table.result->deltas = {-100, -200, 400, -100};
-        table.result->breakdown = scored;
+        table.result->breakdowns[2] = scored;
 
         const HandSettlement settlement = SettlementOf(table);
         EXPECT_EQ(settlement.kind, ResultKind::Win);
@@ -725,7 +725,7 @@ namespace BECore::Mahjong::Tests {
         HandSettlement kept = settlement;
         table.result->kind = ResultKind::Drawn;
         table.result->winner = kNoSeat;
-        table.result->breakdown = ScoreBreakdown{};
+        table.result->breakdowns[2] = ScoreBreakdown{};
         SettlementOf(table, kept);
         EXPECT_EQ(kept.kind, ResultKind::Drawn);
         EXPECT_EQ(kept.winner, kNoSeat);
