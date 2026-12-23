@@ -409,7 +409,6 @@ namespace BECore::Mahjong::Tests {
             return match == 0 ? String("never") : Format("{}", match);
         }
 
-        /// The matches of the measurement, each table played once a process whichever case asks for it first, and the numbers read from them
         /// The codes of the presets a match is rated under, in the order of the codes: one with no unit is played in no room and measured
         /// nowhere
         Vector<int> RatedCodes() {
@@ -422,6 +421,7 @@ namespace BECore::Mahjong::Tests {
             return codes;
         }
 
+        /// The matches of the measurement, each table played once a process whichever case asks for it first, and the numbers read from them
         class Lab {
         public:
             /// The matches the numbers are read from

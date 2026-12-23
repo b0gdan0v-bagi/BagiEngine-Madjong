@@ -67,7 +67,7 @@ and the defaults in arguments. What stays C++: "What stays C++".
 
 ### What each preset changes
 
-Every shipped preset but `hong-kong` is a change of values only; none of them changes a pattern, a condition or a formula.
+Every shipped preset but `hong-kong` and `riichi` is a change of values only; none of them changes a pattern, a condition or a formula.
 
 | Preset | Changes against the classic | Hash |
 |--------|-----------------------------|------|

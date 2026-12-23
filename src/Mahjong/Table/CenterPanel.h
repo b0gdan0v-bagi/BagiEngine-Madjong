@@ -8,8 +8,8 @@
 
 namespace BECore::Mahjong {
 
-    /// The number of the hand inside its round, from 1 (a round is a quarter of the match's hands). It follows `Match::HandsPlayed()`, so
-    /// a hand that does not count (a drawn one that is replayed) keeps the number; once the match is over it stays on the last hand's.
+    /// The number of the hand inside its round, from 1 (a round is `HandsPerRound` counted hands). It follows `Match::HandsBeforeTableHand()`,
+    /// so a hand that does not count keeps the number, and once the match is over it stays on the last hand's.
     [[nodiscard]] int HandNumberInRound(const Match& match);
 
     /// The words of one side of the centre panel, about the seat that sits there; its dealer mark and light are `MakeSeatPlateFacts`'.

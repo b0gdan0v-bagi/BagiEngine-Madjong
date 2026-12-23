@@ -856,11 +856,11 @@ works, which is not a result. A preset added later adds its rows here.
 
 The plan of levels 6 and 7 now reads the preset (the section "Levels 6 and 7 read the rules"): where the typical one-suit hand pays
 less than 1.15 times its twin and the line is not what lifts it to a minimum, level 6 is Normal and level 7 its weights alone. That
-was measured on the six shipped presets (`hong-kong` in part four) and on one made table (the fixture of the entry); a preset whose
+was measured on six shipped presets (`hong-kong` in part four) and on one made table (the fixture of the entry); a preset whose
 ratio lies elsewhere is a case of the same rule, not a measurement. The
 plan study per class of hand, which says on which hands a plan gains, was played on the classic only (`docs/bot-search.md`,
 "Whole-hand plans: the study"; under the other presets it is the entry `mahjong-arena-plan-study-rule-sets`), and the weights of
-level 7 were tuned on the classic (under `no-one-suit` they hold above Normal without the plan, as part three says). Hong Kong is shipped (`docs/rules-hong-kong.md`), riichi is not; a
+level 7 were tuned on the classic (under `no-one-suit` they hold above Normal without the plan, as part three says). Hong Kong is shipped (`docs/rules-hong-kong.md`); riichi is shipped (`docs/rules-riichi.md`) and not measured here; a
 preset added later adds its rows to the tables of the sections of the levels above by the same commands with its name in `--matrix`.
 Which difference of `hong-kong` from the classic makes level 8's refusals lose there was not taken apart: the diagnosis ("Level 8
 below level 7 under `hong-kong`") shows which hands lose, and that a minimum the line lifts the typical hand to is enough on the
