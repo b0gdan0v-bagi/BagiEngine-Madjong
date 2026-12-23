@@ -2,7 +2,7 @@
 
 Japanese riichi, built over the classic: a hand scores **fu** and **han**, needs a **yaku** to win and is paid to the winner alone. The scoring is the file `config/rules/MahjongRulesRiichi.xml` and no C++ holds a number of it. How a preset file reads and what a formula may ask: `src/Mahjong/Rules/CLAUDE.md`, `docs/rules-in-data.md`.
 
-The preset is in the game: `Setup` offers it, the control `reset` and `set_state` take its name and a tool `--rules=riichi`. A full match is 8 hands (East and South) and a short one 4 (East, going on into South while nobody has the target). Rooms do not play it yet (`IsPlayedInRooms`), so it has no rating. The table shows the red fives; it does not show the rest of what is new here (dora, honba and the bets, furiten, an open concealed kong).
+The preset is in the game: `Setup` offers it, the control `reset` and `set_state` take its name and a tool `--rules=riichi`. A full match is 8 hands (East and South) and a short one 4 (East, going on into South while nobody has the target). Rooms do not play it yet (`IsPlayedInRooms`), so it has no rating. What the table shows of it: "The table" below.
 
 ## Sources
 
@@ -143,8 +143,6 @@ As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`,
 - **A concealed kong lies open** [T]: every seat sees its tiles (`shownConcealedKong`), so the computer, the hints and the analyzer count them.
 - **Last tile** `*`: with the live wall empty a discard is claimed only for mahjong and no kong is declared.
 
-Not here yet: the screens show neither an indicator nor the tiles of another seat's concealed kong.
-
 ## Riichi, furiten and kuikae
 
 As built; the switches and their exact procedure: `src/Mahjong/Rules/CLAUDE.md`, "The declaration", "Furiten" and "Kuikae".
@@ -195,9 +193,18 @@ As built; the switches: `src/Mahjong/Rules/CLAUDE.md`, "The match", and `Match::
 - **Places** [T]: equal scores rank by the starting order, the first dealer first. Bets left on the table at the end go to first place.
 - **The bound:** the deal of number `kMaxDealsPerMatch` ends the match, so that repeats cannot go on for ever; no rule of riichi.
 
+## The table
+
+As built (`src/Mahjong/Table/CLAUDE.md`, `src/Mahjong/Components/CLAUDE.md`); the control state carries its public facts (`src/Mahjong/CLAUDE.md`, "Control API").
+
+- **Tiles:** the red fives have faces of their own. Another seat's concealed kong lies with its outer tiles face down and the inner two face up. Beside the wall ring are the dora indicators, five places with backs for the closed ones, and the ura row under them once a declared winner takes it; the screen after a hand shows both.
+- **On the table:** a stick for each declared seat, the honba and the bets of earlier hands in words, and "Furiten" by the viewer's own hand while it is in furiten.
+- **The turn:** the declaration is "Riichi", nine terminals have a button of their own, a claim with the red five and one without are two buttons told apart by their pictures, and the tiles a locked hand or kuikae bars are veiled.
+- **Words:** hints and the coach speak of riichi and yaku.
+
 ## What the preset does not have yet
 
-Of the screens only the rules pages, the action buttons, the end of a hand and the faces of the red fives know riichi; the computer players do (`docs/bot-riichi.md`). The list below is what later work brings.
+The computer players know riichi (`docs/bot-riichi.md`). The list below is what later work brings.
 
 - **The computer** aims at no yaku of all pungs, three suits, the straight or the outside hands, and weighs no han or fu against speed (`docs/bot-riichi.md`, "Not aimed at").
-- **Screens and online:** the words of the table, indicators, rooms and statistics.
+- **Online:** rooms and statistics.

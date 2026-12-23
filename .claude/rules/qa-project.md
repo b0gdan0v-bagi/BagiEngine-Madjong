@@ -128,8 +128,8 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 
 | Node | Scenes |
 |------|--------|
-| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all twenty-one (the table is under every screen) |
-| `Actions`, `ActionsCompact` | `claim-window` |
+| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all twenty-three (the table is under every screen) |
+| `Actions`, `ActionsCompact` | `claim-window`, `riichi-claim` |
 | `HandOver`, `HandOverAction` | `score-table`, `burst-salute`, `riichi-score`, `riichi-draw` |
 | `MatchOver` | `standings`, `burst-confetti` |
 | `Bursts` | `burst-win`, `burst-dragon`, `burst-kong`, `burst-salute`, `burst-confetti` |
@@ -174,7 +174,9 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
     "burst-salute": "the salute over the score table of a limit hand a person has just won",
     "riichi-table": "the table after the deal of a riichi match, the person's seat at the bottom",
     "riichi-score": "the score table of a declared riichi hand won on a discard: yaku lines in han, then han, fu and points",
-    "riichi-draw": "the screen after a drawn hand under riichi, waiting seats marked and paid"
+    "riichi-draw": "the screen after a drawn hand under riichi, waiting seats marked and paid",
+    "riichi-claim": "the person may claim a discard under riichi: a pung with the red five and one without it, told apart by their pictures",
+    "riichi-marks": "mid hand under riichi: two dora indicators, the left seat's concealed kong and riichi stick, the honba and bets words, the viewer in furiten"
   },
   "sizes": ["1920x1080", "720x1280"],
   "defaultSize": "1920x1080"
