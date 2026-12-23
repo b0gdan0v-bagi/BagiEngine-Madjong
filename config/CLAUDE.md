@@ -33,7 +33,7 @@ The game's executable cooks `config/` and reads the result back against the XML 
 
 ## Words
 
-Every visible word is a key in both languages; never a literal in code or in a `text` attribute. The scene says `text="{#key}"`, code says `Tr(strings, key, {{"n", "2"}})`. Keys of an enum family (`wind.*`, `suit.*`, `score.kind.*`, `button.*`, `hint.*`) are built in code. Symbols (a glyph with no word) stay in code. The control API stays English. Tests that need Russian call `MahjongGame::SetLanguage` (a start re-applies the game's language) and loop with `ForEachLanguage`.
+Every visible word is a key in both languages; never a literal in code or in a `text` attribute. The scene says `text="{#key}"`, code says `Tr(strings, key, {{"n", "2"}})`. Keys of an enum family (`wind.*`, `suit.*`, `score.kind.*`, `button.*`, `hint.*`, `handover.drawn.*`) are built in code. Symbols (a glyph with no word) stay in code. The control API stays English. Tests that need Russian call `MahjongGame::SetLanguage` (a start re-applies the game's language) and loop with `ForEachLanguage`.
 
 ## UI style
 

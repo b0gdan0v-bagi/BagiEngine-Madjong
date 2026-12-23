@@ -82,7 +82,14 @@ namespace BECore::Mahjong::Tests {
         for (int deal = 0; deal < kMaxDealsPerMatch && _game->GetMatch().GetPhase() != MatchPhase::Finished; ++deal) {
             ASSERT_TRUE(PlayHandOut(*_game)) << "deal " << deal;
             Draw();
+            Array<String, kSeatCount> totals;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                totals[seat] = Var(Format("handOverCell{}_4", seat).c_str());
+            }
             ASSERT_TRUE(session.NextHand().has_value()) << "deal " << deal;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                EXPECT_EQ(totals[seat], Format("{}", _game->GetMatch().Scores()[seat])) << "the total column, deal " << deal << " seat " << static_cast<int>(seat);
+            }
             Draw();
         }
         EXPECT_EQ(_game->GetMatch().GetPhase(), MatchPhase::Finished);

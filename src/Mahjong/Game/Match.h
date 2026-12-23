@@ -171,6 +171,10 @@ namespace BECore::Mahjong {
          */
         [[nodiscard]] bool EndsMatch(const HandSettlement& settlement) const;
 
+        /// The points `ApplySettlement` of `settlement` leaves each seat with, the stakes included that a match ending with it gives
+        /// to the first of the standings. Changes nothing.
+        [[nodiscard]] SeatScores ScoresOnceSettled(const HandSettlement& settlement) const;
+
         /**
          * @brief Applies a settlement to the hand in progress, moves the deal and the count by `NextProgress`, then begins the next
          *        hand or finishes the match, as `EndsMatch` says.

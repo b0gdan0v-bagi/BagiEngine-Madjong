@@ -40,6 +40,7 @@
         <string key="score.tier.baiman" text="Baiman"/>
         <string key="score.tier.sanbaiman" text="Sanbaiman"/>
         <string key="score.tier.yakuman" text="Yakuman"/>
+        <string key="score.tier.multipleYakuman" text="Yakuman x{n}"/>
         <string key="score.kind.Win" text="Win"/>
         <string key="score.kind.WinTileFromWall" text="Tile from the wall"/>
         <string key="score.kind.OnlyWinningTile" text="Only winning tile"/>
@@ -115,13 +116,26 @@
         <string key="handover.win.robbedKong" text="{winner} wins by robbing the kong of {from}"/>
         <string key="handover.win.robbedKongUnknown" text="{winner} wins by robbing a kong"/>
         <string key="handover.drawn" text="Drawn hand"/>
+        <string key="handover.drawn.nagashi" text="Nagashi mangan: {names}"/>
+        <string key="handover.drawn.NineTerminals" text="Drawn hand: nine terminals"/>
+        <string key="handover.drawn.FourWinds" text="Drawn hand: four winds"/>
+        <string key="handover.drawn.FourDeclarations" text="Drawn hand: four riichi"/>
+        <string key="handover.drawn.FourKongs" text="Drawn hand: four kongs"/>
+        <string key="handover.drawn.ThreeWins" text="Drawn hand: three winners"/>
         <string key="handover.noPayments" text="No payments"/>
+        <string key="handover.payments.tenpai" text="Seats that do not wait pay those that do"/>
+        <string key="handover.payments.nagashi" text="Nagashi mangan is paid as a self-draw"/>
+        <string key="handover.payments.bets" text="Riichi bets are paid"/>
+        <string key="handover.waits" text="Waits"/>
         <string key="handover.summary.limit" text="Winning tile {tile}: score {score}"/>
         <string key="handover.summary.doubles" text="Winning tile {tile}: {points} points x {multiplier} = {raw}, score {score}"/>
         <string key="handover.summary.plain" text="Winning tile {tile}: {points} points, score {score}"/>
         <string key="handover.summary.fan" text="Winning tile {tile}: {fan} fan = {score} points"/>
         <string key="handover.summary.fanCap" text="Winning tile {tile}: {fan} fan, counted as {cap} (the limit) = {score} points"/>
         <string key="handover.summary.fanLimit" text="Winning tile {tile}: limit hand, {fan} fan = {score} points"/>
+        <string key="handover.summary.han" text="Winning tile {tile}: {han} han {fu} fu, {points} points"/>
+        <string key="handover.summary.hanLimit" text="Winning tile {tile}: {han} han, {limit}, {points} points"/>
+        <string key="handover.summary.yakuman" text="Winning tile {tile}: {limit}, {points} points"/>
         <string key="handover.col.seat" text="Seat"/>
         <string key="handover.col.wind" text="Wind"/>
         <string key="handover.col.hand" text="Hand"/>
@@ -732,6 +746,7 @@
         <string key="score.tier.baiman" text="Байман"/>
         <string key="score.tier.sanbaiman" text="Санбайман"/>
         <string key="score.tier.yakuman" text="Якуман"/>
+        <string key="score.tier.multipleYakuman" text="Якуман x{n}"/>
         <string key="score.kind.Win" text="Победа"/>
         <string key="score.kind.WinTileFromWall" text="Кость из стены"/>
         <string key="score.kind.OnlyWinningTile" text="Ожидание на одну кость"/>
@@ -807,13 +822,26 @@
         <string key="handover.win.robbedKong" text="{winner} побеждает, забрав конг: {from}"/>
         <string key="handover.win.robbedKongUnknown" text="{winner} побеждает, забрав конг"/>
         <string key="handover.drawn" text="Ничья"/>
+        <string key="handover.drawn.nagashi" text="Нагаши манган: {names}"/>
+        <string key="handover.drawn.NineTerminals" text="Ничья: девять крайних и почётных"/>
+        <string key="handover.drawn.FourWinds" text="Ничья: четыре ветра"/>
+        <string key="handover.drawn.FourDeclarations" text="Ничья: четыре риичи"/>
+        <string key="handover.drawn.FourKongs" text="Ничья: четыре конга"/>
+        <string key="handover.drawn.ThreeWins" text="Ничья: три победителя"/>
         <string key="handover.noPayments" text="Без выплат"/>
+        <string key="handover.payments.tenpai" text="Не ждущие платят ждущим"/>
+        <string key="handover.payments.nagashi" text="Нагаши манган оплачен как победа своей костью"/>
+        <string key="handover.payments.bets" text="Ставки риичи внесены"/>
+        <string key="handover.waits" text="Ждёт"/>
         <string key="handover.summary.limit" text="Выигрышная кость {tile}: счёт {score}"/>
         <string key="handover.summary.doubles" text="Выигрышная кость {tile}: {points} очк. x {multiplier} = {raw}, счёт {score}"/>
         <string key="handover.summary.plain" text="Выигрышная кость {tile}: {points} очк., счёт {score}"/>
         <string key="handover.summary.fan" text="Выигрышная кость {tile}: {fan} фан = {score} очк."/>
         <string key="handover.summary.fanCap" text="Выигрышная кость {tile}: {fan} фан, считается как {cap} (лимит) = {score} очк."/>
         <string key="handover.summary.fanLimit" text="Выигрышная кость {tile}: лимитная рука, {fan} фан = {score} очк."/>
+        <string key="handover.summary.han" text="Выигрышная кость {tile}: {han} хан {fu} фу, {points} очк."/>
+        <string key="handover.summary.hanLimit" text="Выигрышная кость {tile}: {han} хан, {limit}, {points} очк."/>
+        <string key="handover.summary.yakuman" text="Выигрышная кость {tile}: {limit}, {points} очк."/>
         <string key="handover.col.seat" text="Место"/>
         <string key="handover.col.wind" text="Ветер"/>
         <string key="handover.col.hand" text="Рука"/>

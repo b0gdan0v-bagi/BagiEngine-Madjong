@@ -129,7 +129,7 @@ Each payment is the base points times its factor, rounded up to 100:
 | East | 6 | each of the three pays 2 |
 | Another seat | 4 | East pays 2, the other two 1 |
 
-So a mangan is 8000 by a discard and 2000 + 4000 by a self-draw, for East 12000 and 4000 from each. Only the winners are paid: the other seats do not settle among themselves (in the classic they do), and several winners of one tile (below) settle nothing among themselves either. The end screen still scores the other seats' sets; that changes with the screens.
+So a mangan is 8000 by a discard and 2000 + 4000 by a self-draw, for East 12000 and 4000 from each. Only the winners are paid: the other seats do not settle among themselves (in the classic they do), and several winners of one tile (below) settle nothing among themselves either. The end screen says the han, the fu or the limit's name and what the hand pays the winner, never the base points; after a drawn hand it names the draw and marks who waits.
 
 The limit of a match under this preset (`limit` of the file) is above any hand, so it cuts nothing.
 
@@ -197,7 +197,7 @@ As built; the switches: `src/Mahjong/Rules/CLAUDE.md`, "The match", and `Match::
 
 ## What the preset does not have yet
 
-Of the screens only the rules pages know riichi; the computer players do (`docs/bot-riichi.md`). The list below is what later work brings.
+Of the screens only the rules pages and the end of a hand know riichi; the computer players do (`docs/bot-riichi.md`). The list below is what later work brings.
 
 - **The computer** aims at no yaku of all pungs, three suits, the straight or the outside hands, and weighs no han or fu against speed (`docs/bot-riichi.md`, "Not aimed at").
-- **Screens and online:** the art and the name of a red five, two buttons for one claim, the words of the table, the buttons of riichi and nine terminals, indicators, the end of a hand with several winners or an abortive draw, rooms and statistics.
+- **Screens and online:** the art and the name of a red five, two buttons for one claim, the words of the table, the buttons of riichi and nine terminals, indicators, the end of a hand with several winners, rooms and statistics.

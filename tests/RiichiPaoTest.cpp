@@ -1,9 +1,12 @@
 #include <Mahjong/Game/HandModel.h>
 #include <Mahjong/Game/ScoreHand.h>
+#include <Mahjong/Table/ScoreText.h>
 #include <gtest/gtest.h>
 #include <tests/FixedWall.h>
 #include <tests/HandTestSupport.h>
 #include <tests/RiichiTestSupport.h>
+#include <tests/SessionTestSupport.h>
+#include <tests/StringsTestSupport.h>
 
 /// Pao: the seat that fed the third dragon set or the fourth wind set pays for the yakuman.
 namespace BECore::Mahjong::Tests {
@@ -96,6 +99,17 @@ namespace BECore::Mahjong::Tests {
             const int sticks = 3 * honba * kHonbaPayment;
             EXPECT_EQ(Deltas(model), (SeatScores{48000 + sticks, -24000, 0, -24000 - sticks})) << honba;
         }
+    }
+
+    TEST(RiichiPaoTest, TheScreenShowsAllTheWinnerTakesWhoeverPaysIt) {
+        HandModel model = ThreeDragons(2, "4p");
+        ASSERT_TRUE(model.Discard(kSeat1, T("4p")).has_value());
+        ASSERT_TRUE(model.Claim(kSeat0, ClaimKind::Mahjong).has_value());
+        const HandSettlement settlement = SettleHand(model);
+        const ScoreTable table = FormatScoreTable(ShippedWords(), settlement, *model.Result(), SeatScores{}, kAllComputers, &model.GetHand(kSeat0), Settings());
+        EXPECT_STREQ(table.summary.c_str(), "Winning tile 4 Dots: Yakuman, 48000 points");
+        EXPECT_STREQ(table.rows[kSeat0].hand.c_str(), "48000") << "no honba in the points of the hand";
+        EXPECT_STREQ(table.rows[kSeat0].change.c_str(), "+48600");
     }
 
     TEST(RiichiPaoTest, ADiscardOfTheFeederIsPaidByItAlone) {

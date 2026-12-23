@@ -34,6 +34,9 @@ namespace BECore::Mahjong {
 
         constexpr StringView kNoCell = "-";
 
+        /// The fu seven pairs have as a whole, which the totals of a table in han do not round.
+        constexpr int kSevenPairsFu = 25;
+
         /// The headline of a tie, by the number of the seats that share the first place, from two on: a whole sentence each.
         constexpr Array<StringView, kSeatCount - 1> kTiedKeys{"matchover.tied2", "matchover.tied3", "matchover.tied4"};
 
@@ -61,9 +64,46 @@ namespace BECore::Mahjong {
             return winner;
         }
 
-        String WinSummary(const UIStrings& strings, const ScoreBreakdown& breakdown, const HandResult& result, const MahjongSettings& settings) {
+        /// What the hand alone pays a seat that won it: no stake and no honba, and all of it whoever is liable.
+        int HandPointsOf(const HandSettlement& settlement, const HandResult& result, Seat winner, const RuleSet& rules) {
+            return Settle(settlement.scores, {.winner = winner, .east = settlement.east, .from = result.from, .source = result.source}, rules)[winner];
+        }
+
+        /// The name of the limit a hand of `base` points reaches in a table in han; none below the first.
+        Optional<String> LimitNameOf(const UIStrings& strings, int base, const MahjongSettings& settings) {
+            const Vector<LimitTier> tiers = LimitTiersOf(settings.rules, settings.limit);
+            const auto above = eastl::find_if(tiers.begin(), tiers.end(), [base](const LimitTier& tier) { return tier.base > base; });
+            if (above == tiers.begin()) {
+                return std::nullopt;
+            }
+            // Only yakuman add up past the last limit
+            if (above == tiers.end() && base >= 2 * tiers.back().base) {
+                return Tr(strings, "score.tier.multipleYakuman", {{"n", Format("{}", base / tiers.back().base)}});
+            }
+            return LimitTierName(strings, static_cast<size_t>(above - tiers.begin()) - 1);
+        }
+
+        String HanSummary(const UIStrings& strings, const ScoreBreakdown& breakdown, StringView tile, int won, const MahjongSettings& settings) {
+            const String points = Format("{}", won);
+            const Optional<String> limit = LimitNameOf(strings, breakdown.score, settings);
+            if (breakdown.limitHand) {
+                return Tr(strings, "handover.summary.yakuman", {{"tile", tile}, {"limit", limit.value_or(String())}, {"points", points}});
+            }
+            const String han = Format("{}", breakdown.doubles);
+            if (limit) {
+                return Tr(strings, "handover.summary.hanLimit", {{"tile", tile}, {"han", han}, {"limit", *limit}, {"points", points}});
+            }
+            const int fu = breakdown.points == kSevenPairsFu ? breakdown.points : (breakdown.points + kFuStep - 1) / kFuStep * kFuStep;
+            return Tr(strings, "handover.summary.han", {{"tile", tile}, {"han", han}, {"fu", Format("{}", fu)}, {"points", points}});
+        }
+
+        /// The winner's sum and the winning tile; `won`: what the hand alone pays it, read by a table in han only.
+        String WinSummary(const UIStrings& strings, const ScoreBreakdown& breakdown, const HandResult& result, int won, const MahjongSettings& settings) {
             const String tile = TileName(strings, result.winningTile);
             const String score = Format("{}", breakdown.score);
+            if (ScoreUnitOf(settings.rules) == ScoreUnit::Han) {
+                return HanSummary(strings, breakdown, tile, won, settings);
+            }
             if (ScoreUnitOf(settings.rules) == ScoreUnit::Fan) {
                 if (breakdown.limitHand) {
                     return Tr(strings, "handover.summary.fanLimit", {{"tile", tile}, {"fan", Format("{}", FanOfScore(settings.rules, settings.limit, breakdown.score))}, {"score", score}});
@@ -84,6 +124,39 @@ namespace BECore::Mahjong {
                 return Tr(strings, "handover.summary.doubles", {{"tile", tile}, {"points", points}, {"multiplier", multiplier}, {"raw", raw}, {"score", score}});
             }
             return Tr(strings, "handover.summary.plain", {{"tile", tile}, {"points", points}, {"score", score}});
+        }
+
+        /// The kind of a drawn hand; nagashi mangan by the seats it pays.
+        String DrawnHeadline(const UIStrings& strings, const HandSettlement& settlement, const SeatWho& who) {
+            String nagashi;
+            for (Seat seat = 0; seat < kSeatCount; ++seat) {
+                if (settlement.nagashi[seat]) {
+                    const String name = SeatLabel(strings, seat, who);
+                    nagashi = nagashi.empty() ? name : Format("{}, {}", nagashi, name);
+                }
+            }
+            if (!nagashi.empty()) {
+                return Tr(strings, "handover.drawn.nagashi", {{"names", nagashi}});
+            }
+            if (settlement.draw == DrawnKind::Exhaustive) {
+                return Tr(strings, "handover.drawn");
+            }
+            return Tr(strings, Format("handover.drawn.{}", EnumUtils<DrawnKind>::ToString(settlement.draw)).c_str());
+        }
+
+        /// What a drawn hand moved points for.
+        String DrawnSummary(const UIStrings& strings, const HandSettlement& settlement, const RuleSet& rules) {
+            if (eastl::all_of(settlement.deltas.begin(), settlement.deltas.end(), [](int delta) { return delta == 0; })) {
+                return Tr(strings, "handover.noPayments");
+            }
+            if (eastl::find(settlement.nagashi.begin(), settlement.nagashi.end(), true) != settlement.nagashi.end()) {
+                return Tr(strings, "handover.payments.nagashi");
+            }
+            const auto waiting = eastl::count(settlement.waiting.begin(), settlement.waiting.end(), true);
+            if (rules.drawPool > 0 && waiting > 0 && waiting < kSeatCount) {
+                return Tr(strings, "handover.payments.tenpai");
+            }
+            return Tr(strings, "handover.payments.bets");
         }
 
     }  // namespace
@@ -191,30 +264,39 @@ namespace BECore::Mahjong {
         for (size_t column = 0; column < kColumnKeys.size(); ++column) {
             table.columns[column] = Tr(strings, kColumnKeys[column]);
         }
+        const bool drawnChanged = eastl::find(settlement.waiting.begin(), settlement.waiting.end(), true) != settlement.waiting.end() ||
+                                  eastl::any_of(settlement.deltas.begin(), settlement.deltas.end(), [](int delta) { return delta != 0; });
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
             ScoreRow& row = table.rows[seat];
             row.name = SeatLabel(strings, seat, who);
             row.wind = WindLetter(strings, winds[seat]);
             row.total = Format("{}", totalsAfter[seat]);
-            if (won) {
-                // Under a table in fan only the winner's number is a score: a loser's is its standing sets, which no payment reads
-                row.hand = unit == ScoreUnit::Fan && seat != settlement.winner ? String(kNoCell) : Format("{}", settlement.scores[seat]);
-                row.change = Format("{:+}", settlement.deltas[seat]);
-            } else {
+            if (!won) {
+                row.hand = settlement.waiting[seat] ? Tr(strings, "handover.waits") : String(kNoCell);
+                row.change = drawnChanged ? Format("{:+}", settlement.deltas[seat]) : String(kNoCell);
+                continue;
+            }
+            row.change = Format("{:+}", settlement.deltas[seat]);
+            // Only a table in points settles by every seat's number: elsewhere a loser's is its standing sets, which no payment reads
+            if (unit != ScoreUnit::Points && seat != settlement.winner && !settlement.alsoWon[seat]) {
                 row.hand = kNoCell;
-                row.change = kNoCell;
+            } else if (unit == ScoreUnit::Han) {
+                row.hand = Format("{}", HandPointsOf(settlement, result, seat, settings.rules));
+            } else {
+                row.hand = Format("{}", settlement.scores[seat]);
             }
         }
         if (!won) {
-            table.headline = Tr(strings, "handover.drawn");
-            table.summary = Tr(strings, "handover.noPayments");
+            table.headline = DrawnHeadline(strings, settlement, who);
+            table.summary = DrawnSummary(strings, settlement, settings.rules);
             return table;
         }
         table.winner = settlement.winner;
         table.winningTiles = WinningTilesOf(result, winnerHand);
         table.headline = WinHeadline(strings, settlement, result, who);
         const ScoreBreakdown& breakdown = settlement.breakdowns[settlement.winner];
-        table.summary = WinSummary(strings, breakdown, result, settings);
+        const int points = unit == ScoreUnit::Han ? HandPointsOf(settlement, result, settlement.winner, settings.rules) : 0;
+        table.summary = WinSummary(strings, breakdown, result, points, settings);
         const int count = static_cast<int>(breakdown.lines.size());
         const int shown = count > kMaxScoreLines ? kMaxScoreLines - 1 : count;
         for (int i = 0; i < shown; ++i) {

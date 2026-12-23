@@ -546,12 +546,8 @@ namespace BECore::Mahjong {
         // A display hand cannot be scored (it lacks the other hands and what the room scored with, `src/Mahjong/Online/CLAUDE.md`): the
         // screen of a room shows the server's settlement whole, so the headline, the lines and the cells are one number
         const HandSettlement settlement = room != nullptr && room->Table().result.has_value() ? SettlementOf(room->Table()) : SettleHand(match.Hand());
-        SeatScores totals = match.Scores();
-        for (Seat seat = 0; seat < kSeatCount; ++seat) {
-            totals[seat] += settlement.deltas[seat];
-        }
         const UIStrings& strings = CoreManager::GetUIStrings();
-        const ScoreTable table = FormatScoreTable(strings, settlement, match.Hand().Result().value_or(HandResult{}), totals, SeatWho(session),
+        const ScoreTable table = FormatScoreTable(strings, settlement, match.Hand().Result().value_or(HandResult{}), match.ScoresOnceSettled(settlement), SeatWho(session),
                                                   IsSeat(settlement.winner) ? &match.Hand().GetHand(settlement.winner) : nullptr, match.GetSettings());
 
         UIVars& vars = CoreManager::GetUIVars();

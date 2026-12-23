@@ -11,6 +11,7 @@
 #include <tests/MahjongControlTestSupport.h>
 #include <tests/MahjongTableTestSupport.h>
 #include <tests/MahjongTouchTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 #include <tests/ScoreTestSupport.h>
 #include <tests/UiStyleTestSupport.h>
 
@@ -169,6 +170,59 @@ namespace BECore::Mahjong::Tests {
             return settings;
         }
 
+        /// Adds the texts of a table in han: every limit's name, a fu sum, every kind of drawn hand, nagashi of four seats, and the
+        /// points and totals a match of it reaches.
+        void AddTextsOfATableInHan(const UIStrings& strings, Vector<String>& headlines, Array<Vector<String>, kScoreColumns>& columns, Vector<String>& summaries) {
+            constexpr int kHanScore = 16000;  // two yakuman
+            constexpr int kHanDelta = -96000;
+            constexpr int kHanTotal = -100000;
+            const MahjongSettings riichi = RiichiSettings();
+            SeatScores totals;
+            totals.fill(kHanTotal);
+            const Tile tile = LongestTile(strings, [](Tile candidate) { return !candidate.IsBonus(); });
+            const auto add = [&](const HandSettlement& settlement, const HandResult& result) {
+                const ScoreTable table = FormatScoreTable(strings, settlement, result, totals, kAllComputers, nullptr, riichi);
+                headlines.push_back(table.headline);
+                summaries.push_back(table.summary);
+                for (const ScoreRow& row : table.rows) {
+                    for (int column = 0; column < kScoreColumns; ++column) {
+                        columns[static_cast<size_t>(column)].push_back(CellOf(row, column));
+                    }
+                }
+            };
+
+            HandSettlement win;
+            win.kind = ResultKind::Win;
+            win.winner = 1;
+            win.deltas.fill(kHanDelta);
+            win.breakdowns[1].won = true;
+            const HandResult result{ResultKind::Win, 1, tile, WinSource::SelfDraw, 1};
+            for (const int score : {960, 2000, 3000, 4000, 6000, 8000, kHanScore}) {
+                win.scores[1] = score;
+                win.breakdowns[1].score = score;
+                win.breakdowns[1].points = 110;
+                win.breakdowns[1].doubles = kWorstDoubles;
+                win.breakdowns[1].limitHand.reset();
+                add(win, result);
+                win.breakdowns[1].limitHand = ScoreKind::ThirteenOrphans;
+                add(win, result);
+            }
+
+            for (const DrawnKind kind : EnumUtils<DrawnKind>::Values()) {
+                for (const bool nagashi : {false, true}) {
+                    HandSettlement drawn;
+                    drawn.draw = kind;
+                    drawn.waiting = {true, false, false, false};
+                    drawn.deltas.fill(kHanDelta);
+                    drawn.nagashi.fill(nagashi);
+                    add(drawn, HandResult{});
+                    drawn.nagashi.fill(false);
+                    drawn.waiting.fill(false);
+                    add(drawn, HandResult{});
+                }
+            }
+        }
+
         /// The longest texts of the screens in the current language of `strings`: the real formatters over every winner, East, kind of win, seat of the
         /// discarder, seat of the one person (the mark of "you") and winning tile, the longest found by code points.
         WorstTexts FindWorstTexts(const UIStrings& strings) {
@@ -218,6 +272,7 @@ namespace BECore::Mahjong::Tests {
                     }
                 }
             }
+            AddTextsOfATableInHan(strings, headlines, columns, summaries);
             worst.headline = LongestText(headlines);
             for (int column = 0; column < kScoreColumns; ++column) {
                 worst.cells[static_cast<size_t>(column)] = LongestText(columns[static_cast<size_t>(column)]);

@@ -188,6 +188,12 @@ namespace BECore::Mahjong::Tests {
                 keys.insert(Format("button.{}", EnumUtils<ButtonKind>::ToString(kind)));
                 keys.insert(String(HintKey(kind, RuleSet{}).data(), HintKey(kind, RuleSet{}).size()));
             }
+            // The abortive draws; a drawn wall is the key `handover.drawn` itself
+            for (const DrawnKind kind : EnumUtils<DrawnKind>::Values()) {
+                if (kind != DrawnKind::Exhaustive) {
+                    keys.insert(Format("handover.drawn.{}", EnumUtils<DrawnKind>::ToString(kind)));
+                }
+            }
             return keys;
         }
 

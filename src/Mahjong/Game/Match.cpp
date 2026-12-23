@@ -46,6 +46,11 @@ namespace BECore::Mahjong {
             return scores;
         }
 
+        /// The stakes `settlement` leaves on the table.
+        [[nodiscard]] int StakesAfter(const HandSettlement& settlement) noexcept {
+            return eastl::clamp(settlement.stakesLeft, 0, kMaxTableStakes);
+        }
+
         /// The seats by `scores`, best first. `progress` names the match's first East under `dealerRepeats`, where a hand counts
         /// exactly when the deal passes.
         [[nodiscard]] Array<Seat, kSeatCount> StandingsOf(const SeatScores& scores, const MatchProgress& progress, const RuleSet& rules) {
@@ -226,8 +231,8 @@ namespace BECore::Mahjong {
         }
         const MatchProgress next = NextProgress(_progress, settlement, _settings);
         const bool over = EndsMatch(settlement);
-        const SeatScores scores = ScoresAfter(_scores, settlement);
-        const int tableStakes = eastl::clamp(settlement.stakesLeft, 0, kMaxTableStakes);
+        const SeatScores scores = ScoresOnceSettled(settlement);
+        const int tableStakes = over ? 0 : StakesAfter(settlement);
         const bool addsHonba = _settings.rules.honbaPayment > 0 && (settlement.kind == ResultKind::Drawn || IsEastWin(settlement, _progress.east));
         const int honba = addsHonba ? eastl::min(_honba + 1, kMaxHonba) : 0;
         HandModel nextHand;
@@ -244,14 +249,20 @@ namespace BECore::Mahjong {
         _progress = next;
         if (over) {
             _phase = MatchPhase::Finished;
-            // No hand is left to win the stakes on the table.
-            const Seat first = Standings().front();
-            _scores[first] = HeldScore(int64_t{_scores[first]} + int64_t{_tableStakes} * _settings.rules.callingStake);
-            _tableStakes = 0;
         } else {
             _hand = eastl::move(nextHand);
         }
         return {};
+    }
+
+    SeatScores Match::ScoresOnceSettled(const HandSettlement& settlement) const {
+        SeatScores scores = ScoresAfter(_scores, settlement);
+        if (EndsMatch(settlement)) {
+            // No hand is left to win the stakes on the table.
+            const Seat first = StandingsOf(scores, NextProgress(_progress, settlement, _settings), _settings.rules).front();
+            scores[first] = HeldScore(int64_t{scores[first]} + int64_t{StakesAfter(settlement)} * _settings.rules.callingStake);
+        }
+        return scores;
     }
 
     int Match::HandsBeforeTableHand() const noexcept {

@@ -23,9 +23,10 @@ namespace BECore::Mahjong {
         String name;
         /// The seat's wind in this hand, as on the plates.
         String wind;
-        /// Its score in the hand; `-` for a drawn hand.
+        /// Its score in the hand, under a table in han the points the hand alone pays a winner; for a drawn hand the word that the
+        /// seat waits. `-` where there is nothing to say.
         String hand;
-        /// The change of its points with the sign; `-` for a drawn hand.
+        /// The change of its points with the sign; `-` for a drawn hand that moved nothing and in which no seat waits.
         String change;
         /// Its points after the hand.
         String total;
@@ -33,9 +34,9 @@ namespace BECore::Mahjong {
 
     /// What the screen at the end of a hand says, as plain text (the component only puts it into variables).
     struct ScoreTable {
-        /// Who won and how ("Seat 2 (South) wins by self-draw"), or "Drawn hand".
+        /// Who won and how ("Seat 2 (South) wins by self-draw"), or the kind of a drawn hand.
         String headline;
-        /// The winner's sum and the winning tile; for a drawn hand "No payments".
+        /// The winner's sum and the winning tile; for a drawn hand what it paid, "No payments" when no points moved.
         String summary;
         /// The captions of the five columns of `rows`: seat, wind, hand, change, total.
         Array<String, 5> columns;
@@ -85,11 +86,10 @@ namespace BECore::Mahjong {
      * @brief The rows of the screen that follows a finished hand.
      *
      * `result` is `Hand().Result()` (the settlement carries neither the winning tile nor the source), `totalsAfter` the points once the
-     * settlement is applied (`Match::Scores()` plus `deltas`). The winds are those of the hand (`settlement.east`). `winnerHand` is
+     * settlement is applied (`Match::ScoresOnceSettled`). The winds are those of the hand (`settlement.east`). `winnerHand` is
      * `Hand().GetHand(winner)` when the caller has it (all hands are face up once a hand is over); tiles the hand does not know (a
-     * display hand in a room) are left out of `winningTiles`. The rules and the limit of `settings` say what the lines count: under a
-     * table in fan the lines and the summary are in fan ("5 fan = 24 points"), the hand column holds the winner's points only and `-`
-     * for the others (no payment reads another seat's number); the classic's text is the one it always was.
+     * display hand in a room) are left out of `winningTiles`. The rules and the limit of `settings` say what the screen counts
+     * (`Table/CLAUDE.md`, "Words"); the classic's text is the one it always was.
      */
     [[nodiscard]] ScoreTable FormatScoreTable(const UIStrings& strings, const HandSettlement& settlement, const HandResult& result, const SeatScores& totalsAfter, const SeatWho& who,
                                               const PlayerHand* winnerHand = nullptr, const MahjongSettings& settings = MahjongSettings{});
