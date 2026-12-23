@@ -4,6 +4,10 @@
 
 namespace BECore::Mahjong {
 
+    /// The tile `indicator` points at: the next of its suit (1 after 9), of the winds (East, South, West, North) or of the
+    /// dragons (red, white, green), the first after the last. Invalid for an indicator that is no playable tile.
+    [[nodiscard]] Tile DoraOf(Tile indicator) noexcept;
+
     /**
      * @brief Writes into `hand`, a default one, the facts of `input` that the formulas of `table` read, the readings of the hand
      *        included. Nothing but the input is looked at, so nothing hidden from the seat is.

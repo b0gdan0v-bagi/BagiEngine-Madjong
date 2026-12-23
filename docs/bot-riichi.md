@@ -29,6 +29,16 @@ A hand with no route is `kNoRouteDistance` away: it can win only by a yaku of th
 - **Claims** follow from the measure: the distance after the claim, counted with the meld it lays, has to be below the one before, or equal for a value pung or kong. So no claim leaves a hand with no route, and a claim from a closed hand, which gives up the declaration, is made only towards a route that is nearer, or a value set at the same distance.
 - **Discards** of an open hand keep the route, and a concealed kong that breaks the only one is not made (`RateKong` counts the meld it lays).
 
+## The declaration and the wait
+
+A wait is judged as the discard leaves the hand (`WaitTerms`, `Game/WaitReach.h`): declared only when the seat has declared or the discard declares, and in **furiten** when a tile that completes it is among the seat's discards (the discard under rating too), or a win has gone by. A wait in furiten counts only the tiles whose self-draw wins. The same terms make the advice's numbers, the coach's and the waiting row of the hints.
+
+- **Declaring** asks no `DeclarationPays` (the rows of this preset say a declaration is worth nothing there, yet it is the yaku that lets a closed hand win on a discard): the best listed declaring discard is taken when its wait has an unseen copy and the seat has a draw of its own ahead (`kSeatCount` live tiles). A skip knob still rolls.
+- **Which wait:** one with an unseen copy that is not in furiten above any other, then the most copies (`WaitRank`).
+- **A claim** is passed by any hand whose wait the rules accept, one on a yaku the routes do not know included, so no claim breaks it.
+- **The coach** never says a declaration was for nothing here.
+- **Dora and red fives** are kept as value tiles, among discards that rate the same otherwise.
+
 ## Nine terminals
 
 Where the abort is listed, a seat with at most `kMaxAbortedOrphanKinds` different terminals and honours calls it (`TurnStep::Abort`, after the win); with more it plays on towards thirteen orphans.

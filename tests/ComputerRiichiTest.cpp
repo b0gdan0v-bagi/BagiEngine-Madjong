@@ -106,6 +106,27 @@ namespace BECore::Mahjong::Tests {
             return IdsOf(HandAim(view, kNormalProfile).Improving(CountTiles(view.own.concealed), MeldCountOf(view)));
         }
 
+        /// A closed hand that may declare on 1m and 4m by discarding the east wind.
+        constexpr const char* kRiichiHand = "1p 2p 3p 4p 5p 6p 7s 8s 9s 2m 3m 9m 9m Ew";
+
+        LevelProfile SkipsNothing(ComputerLevel level) {
+            LevelProfile profile = ProfileOf(level);
+            profile.skipAcceptancePercent = 0;
+            profile.skipDeclarationPercent = 0;
+            profile.skipClaimPercent = 0;
+            return profile;
+        }
+
+        /// The waiting discard of `tile` among those of `view`, judged as the computer that plays for a yaku judges them.
+        Optional<WaitingDiscard> WaitOf(const TableView& view, const char* tile, bool declaring) {
+            for (const WaitingDiscard& discard : WaitingDiscards(view, declaring, false, true, true)) {
+                if (discard.tile == T(tile)) {
+                    return discard;
+                }
+            }
+            return std::nullopt;
+        }
+
         constexpr const char* kSixPairs = "1p 1p 3p 3p 5s 5s 7s 7s 9m 9m Ew Ew Gd";
         constexpr const char* kFivePairs = "1p 1p 3p 3p 5s 5s 7s 7s 9m 9m Ew Gd Wd";
         constexpr const char* kThirteenKinds = "1p 9p 1s 9s 1m 9m Ew Sw Ww Nw Wd Gd Rd";
@@ -355,6 +376,130 @@ namespace BECore::Mahjong::Tests {
             }
         }
         EXPECT_GT(claims, 0);
+    }
+
+    TEST(ComputerRiichiTest, EveryLevelDeclaresAClosedWaitThatHasATileToCome) {
+        const TableView view = RiichiTurn(kRiichiHand);
+
+        for (const ComputerLevel level : kAllLevels) {
+            EXPECT_EQ(ComputerPlayer(1, SkipsNothing(level)).Choose(view), HandAction::MakeDiscard(T("Ew"), true)) << LevelNumber(level);
+        }
+        EXPECT_FALSE(Decided(view, NoYakuPlay()).declareCalling) << "under riichi the declaration does not pay by the rows";
+    }
+
+    TEST(ComputerRiichiTest, NoDeclarationOnADeadWaitATooShortWallOrWithoutTheStake) {
+        TableView dead = RiichiTurn(kRiichiHand);
+        dead.visible[T("1m").Id()] = kCopiesPerTile;
+        dead.visible[T("4m").Id()] = kCopiesPerTile;
+        EXPECT_FALSE(Decided(dead).declareCalling);
+
+        TableView late = RiichiTurn(kRiichiHand);
+        late.liveCount = kSeatCount - 1;
+        EXPECT_FALSE(Decided(late).declareCalling);
+        late.liveCount = kSeatCount;
+        EXPECT_TRUE(Decided(late).declareCalling);
+
+        // The model lists no declaring discard to a seat that cannot pay
+        TableView poor = RiichiTurn(kRiichiHand);
+        poor.shortOfStake[kSeat0] = true;
+        eastl::erase_if(poor.legal, [](const HandAction& action) { return action.declareCalling; });
+        EXPECT_EQ(Decided(poor), HandAction::MakeDiscard(T("Ew")));
+    }
+
+    TEST(ComputerRiichiTest, ADeclarationTakesTheWaitThatIsNotInFuritenBeforeTheWiderOne) {
+        // Without its 3m the hand waits on 1m and 4m (8 copies), without its 2m on 3m and 5m (4 copies)
+        TableView view = RiichiTurn("1p 2p 3p 4p 5p 6p 7s 8s 9s 2m 3m 3m 5m 5m");
+        ASSERT_EQ(Decided(view), HandAction::MakeDiscard(T("3m"), true));
+        ASSERT_FALSE(Require(WaitOf(view, "3m", true)).furiten);
+
+        view.own.discardedKinds[T("4m").Id()] = 1;
+        ++view.visible[T("4m").Id()];
+
+        EXPECT_TRUE(Require(WaitOf(view, "3m", true)).furiten);
+        EXPECT_FALSE(Require(WaitOf(view, "2m", true)).furiten);
+        EXPECT_EQ(Decided(view), HandAction::MakeDiscard(T("2m"), true));
+        EXPECT_EQ(Require(WaitOf(view, "3m", true)).copies, 7) << "a wait in furiten still wins by a self-draw";
+    }
+
+    TEST(ComputerRiichiTest, TheDiscardThatLeavesTheWaitAndAMissedWinPutItInFuriten) {
+        // A complete hand: without a seven of characters it waits on 4m and 7m
+        const TableView complete = RiichiTurn("1p 2p 3p 4p 5p 6p 7s 8s 9s 4m 5m 6m 7m 7m");
+        EXPECT_TRUE(Require(WaitOf(complete, "7m", false)).furiten);
+
+        TableView view = RiichiTurn(kRiichiHand);
+        view.own.passedWin = true;
+        EXPECT_FALSE(Require(WaitOf(view, "Ew", false)).furiten) << "the discard forgets the win an undeclared hand missed";
+        view.own.callingDeclared = true;
+        EXPECT_TRUE(Require(WaitOf(view, "Ew", false)).furiten);
+    }
+
+    TEST(ComputerRiichiTest, AnOpenHandWithNoYakuHasNoWait) {
+        const TableView view = OpenTurn("4m 5m 6m 7s 8s 9s 2s 3s 9m 9m Wd", {OpenChow(T("1p"))});
+
+        EXPECT_FALSE(WaitingDiscards(view, false, false, false, true).empty()) << "the shape waits on 1s and 4s";
+        EXPECT_TRUE(WaitingDiscards(view, false, false, true, true).empty());
+    }
+
+    TEST(ComputerRiichiTest, TheCoachSaysNothingAgainstADeclarationWhereTheComputerWouldNotMakeOne) {
+        TableView view = RiichiTurn(kRiichiHand);
+        view.liveCount = kSeatCount - 1;
+
+        const CoachNote note = Require(JudgeMove(view, HandAction::MakeDiscard(T("Ew"), true)));
+
+        EXPECT_EQ(note.advised, HandAction::MakeDiscard(T("Ew")));
+        EXPECT_FALSE(note.declaredForNothing);
+    }
+
+    TEST(ComputerRiichiTest, ADoraIsTheLastOfEqualDiscards) {
+        TableView view = RiichiTurn("1p 2p 3p 4p 5p 6p 7s 8s 9s 2m 3m 8p Sw Nw");
+        // The indicator before the south wind
+        view.doraIndicators.push_back(T("Ew"));
+        ++view.visible[T("Ew").Id()];
+
+        for (uint32_t seed = 1; seed <= 8; ++seed) {
+            MahjongRng rng(seed);
+            EXPECT_EQ(ChooseTurnAction(view, rng), HandAction::MakeDiscard(T("Nw"))) << seed;
+        }
+        const ValueTiles values = ValueTilesOf(view);
+        EXPECT_EQ(KeepValue(view, Tile::RedFive(TileSuit::Dots), values, true), kKeepValueTile);
+        EXPECT_EQ(KeepValue(view, Tile::RedFive(TileSuit::Dots), values, false), kKeepSimple);
+        EXPECT_EQ(KeepValue(view, T("Sw"), values, false), kKeepWorthless);
+    }
+
+    TEST(ComputerRiichiTest, TheClaimRatingDoesNotCountADiscardTheClaimBars) {
+        // The chow 2p 3p 4p leaves a ready hand by discarding 5p, which the claim of the 2p bars
+        const HandAction chow = HandAction::MakeClaim(ClaimKind::Chow, T("2p"));
+        TableView view = Window("3p 4p 5p 5s 6s 7s 3m 4m 5m 8m 8m 2s 2s", "2p", chow);
+
+        const DiscardRating barred = RateClaim(view, chow);
+        view.rules.noKuikae = false;
+        const DiscardRating free = RateClaim(view, chow);
+
+        EXPECT_EQ(free.tile, T("5p"));
+        EXPECT_EQ(free.shanten, 0);
+        EXPECT_NE(barred.tile, T("5p"));
+        EXPECT_GT(barred.shanten, free.shanten);
+    }
+
+    TEST(ComputerRiichiTest, MatchesUnderRiichiHoldDeclaredWins) {
+        constexpr uint32_t kSeeds = 6;
+        int declaredWins = 0;
+        for (uint32_t seed = 1; seed <= kSeeds; ++seed) {
+            Match match;
+            ASSERT_TRUE(match.Start(RiichiSettings(), seed).has_value());
+            ComputerTable table(seed);
+            while (match.GetPhase() == MatchPhase::InHand) {
+                HandModel& hand = match.Hand();
+                while (hand.GetPhase() != Phase::Finished) {
+                    ASSERT_TRUE(table.Step(hand).has_value()) << "seed " << seed;
+                }
+                const HandResult result = Require(hand.Result());
+                declaredWins += result.kind == ResultKind::Win && hand.GetHand(result.winner).callingDeclared ? 1 : 0;
+                ASSERT_TRUE(match.EndHand());
+                table.StartHand();
+            }
+        }
+        EXPECT_GT(declaredWins, static_cast<int>(kSeeds));
     }
 
 }  // namespace BECore::Mahjong::Tests

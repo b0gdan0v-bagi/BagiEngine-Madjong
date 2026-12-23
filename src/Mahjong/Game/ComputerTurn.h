@@ -70,6 +70,9 @@ namespace BECore::Mahjong {
     /// first.
     [[nodiscard]] int KeepValue(Tile tile, const ValueTiles& values) noexcept;
 
+    /// `KeepValue` for the seat of `view`: one that plays for a yaku keeps a dora of an open indicator and a red five as a value tile.
+    [[nodiscard]] int KeepValue(const TableView& view, Tile tile, const ValueTiles& values, bool playsForYaku) noexcept;
+
     /// The unseen copies of the kinds that lower `aim.Distance(counts, meldCount)` (`Improving`) for a hand of `3n + 1` tiles. At
     /// distance 0 these are the unseen copies of the winning tiles of the shapes the aim looks at.
     ///
@@ -81,13 +84,24 @@ namespace BECore::Mahjong {
     [[nodiscard]] Optional<int> UnseenWinningCopies(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles);
 
     /// A discard that leaves the hand waiting: the tile, the unseen copies of the tiles it waits on, its `KeepValue` and its danger
-    /// (the number of the `Danger` grade; 0 unless the reading is asked for and an opponent has declared).
+    /// (the number of the `Danger` grade; 0 unless the reading is asked for and an opponent has declared). `furiten`: the wait left wins
+    /// by a self-draw alone (`IsWaitInFuriten`; false for a seat that does not play for a yaku).
     struct WaitingDiscard {
         Tile tile;
         int copies = 0;
         int keep = 0;
         int danger = 0;
+        bool furiten = false;
     };
+
+    /// Above the unseen copies of any wait.
+    inline constexpr int kFirmWaitRank = kKindCount * kCopiesPerTile + 1;
+
+    /// What the chooser ranks a waiting discard by, the higher the better: a wait with an unseen copy that is not in furiten above any
+    /// other, then the unseen copies.
+    [[nodiscard]] constexpr int WaitRank(const WaitingDiscard& discard) noexcept {
+        return discard.copies > 0 && !discard.furiten ? kFirmWaitRank + discard.copies : discard.copies;
+    }
 
     /// The listed discards with `declareCalling == declaring` that leave a waiting hand (steps 2 and 4 of the turn, and the candidates of
     /// the search), in the order of `view.legal`. With `readDanger` each carries the danger of its tile (`LevelProfile::readDanger`).
@@ -95,7 +109,9 @@ namespace BECore::Mahjong {
     /// With `waitsReachMinimum` (`LevelProfile::waitsReachMinimum`) a wait is only the tiles whose win the rules accept
     /// (`WinningTilesReaching`, `WaitReach.h`) and `copies` counts those: a discard that leaves a dead wait is not listed. Without it,
     /// and wherever no minimum is asked, the wait is the shape's. Every caller of the chooser passes the knob of its profile.
-    [[nodiscard]] Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger = false, bool waitsReachMinimum = false);
+    /// With `playsForYaku` (`PlaysForYaku`) the wait is judged as the discard leaves the hand, declared or not, and in furiten or not
+    /// (`WaitTerms`, `WaitReach.h`).
+    [[nodiscard]] Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger = false, bool waitsReachMinimum = false, bool playsForYaku = false);
 
     /// How good the best discard of a hand of `3n + 2` tiles is: the tile, the shanten and the acceptance of the `3n + 1` tiles left.
     struct DiscardRating {
@@ -177,6 +193,9 @@ namespace BECore::Mahjong {
      * too, so a kong of step 3 comes before it. Always an element of `view.legal`. Seven pairs and
      * thirteen orphans are not aimed at (`Shanten` does not look at them), but steps 1, 2 and 4 take them whenever the model lists
      * them.
+     *
+     * A seat that plays for a yaku (`PlaysForYaku`, `docs/bot-riichi.md`) does not ask `DeclarationPays` in step 2: it declares the
+     * best listed declaring discard whose wait has an unseen copy, while at least `kSeatCount` tiles are left to draw.
      *
      * While a whole-hand plan is active (`ActiveHandPlan`, `ComputerPlans.h`) no search runs, step 3 takes only a kong the plan
      * allows and step 5 is `ChoosePlanDiscard` (no skip, own-draws or weighted choice). The steps reported stay these.

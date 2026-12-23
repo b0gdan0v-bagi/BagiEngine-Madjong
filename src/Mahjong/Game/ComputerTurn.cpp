@@ -6,6 +6,7 @@
 #include <Mahjong/Game/ComputerWeights.h>
 #include <Mahjong/Game/DiscardDanger.h>
 #include <Mahjong/Game/OwnDraws.h>
+#include <Mahjong/Game/ScoreReading.h>
 #include <Mahjong/Game/WaitReach.h>
 
 namespace BECore::Mahjong {
@@ -33,8 +34,8 @@ namespace BECore::Mahjong {
         }
 
         /// `UnseenWinningCopies` of the tiles whose win the rules accept only (`WinningTilesReaching`).
-        Optional<int> UnseenReachingCopies(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles) {
-            return UnseenCopiesOf(view, WinningTilesReaching(view, counts, meldCount, meldTiles));
+        Optional<int> UnseenReachingCopies(const TableView& view, const TileCounts& counts, int meldCount, const TileCounts& meldTiles, const WaitTerms& terms) {
+            return UnseenCopiesOf(view, WinningTilesReaching(view, counts, meldCount, meldTiles, terms));
         }
 
         /// The danger number (`Danger`) of every kind, all 0 unless `readDanger` and some opponent has declared: one table per decision,
@@ -90,9 +91,8 @@ namespace BECore::Mahjong {
             return profile.rating != nullptr && !(profile.rating->*order).empty() ? &(profile.rating->*order) : nullptr;
         }
 
-        /// Step 2 and 4: the discard that declares the calling hand (`declaring`), or keeps the declared hand waiting.
-        Optional<HandAction> ChooseWaitingDiscard(const TableView& view, MahjongRng& rng, bool declaring, const LevelProfile& profile) {
-            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, declaring, profile.readDanger, profile.waitsReachMinimum);
+        /// The best of `waiting` for a discard that declares or not (`declaring`); nullopt when there is none.
+        Optional<HandAction> PickWaitingDiscard(const TableView& view, MahjongRng& rng, bool declaring, const LevelProfile& profile, const Vector<WaitingDiscard>& waiting) {
             if (waiting.empty()) {
                 return std::nullopt;
             }
@@ -105,9 +105,26 @@ namespace BECore::Mahjong {
             }
             Vector<Candidate> candidates;
             for (const WaitingDiscard& discard : waiting) {
-                candidates.push_back({discard.tile, discard.copies, discard.keep, discard.danger});
+                candidates.push_back({discard.tile, WaitRank(discard), discard.keep, discard.danger});
             }
             return HandAction::MakeDiscard(PickBest(candidates, rng), declaring);
+        }
+
+        /// Step 2 and 4: the discard that declares the calling hand (`declaring`), or keeps the declared hand waiting.
+        Optional<HandAction> ChooseWaitingDiscard(const TableView& view, MahjongRng& rng, bool declaring, const LevelProfile& profile) {
+            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, declaring, profile.readDanger, profile.waitsReachMinimum, PlaysForYaku(view, profile));
+            return PickWaitingDiscard(view, rng, declaring, profile, waiting);
+        }
+
+        /// Step 2 of a seat that plays for a yaku: the declaration is a yaku, so it is made on any wait that has a tile left to come,
+        /// while the seat has a draw of its own ahead.
+        Optional<HandAction> ChooseRiichi(const TableView& view, MahjongRng& rng, const LevelProfile& profile) {
+            if (view.liveCount < kSeatCount) {
+                return std::nullopt;
+            }
+            Vector<WaitingDiscard> waiting = WaitingDiscards(view, true, profile.readDanger, profile.waitsReachMinimum, true);
+            eastl::erase_if(waiting, [](const WaitingDiscard& discard) { return discard.copies == 0; });
+            return PickWaitingDiscard(view, rng, true, profile, waiting);
         }
 
         /// Step 2 with `ownDrawsPickWait`: the discard that declares the calling hand and has the best expected value (no rng: ties are
@@ -194,7 +211,7 @@ namespace BECore::Mahjong {
             const int acceptance = AcceptanceOf(view, counts, meldCount, aim);
             ++counts[id];
             const Tile tile = HeldFace(view, Tile{id});
-            return {tile, shanten, acceptance, KeepValue(tile, values), danger};
+            return {tile, shanten, acceptance, KeepValue(view, tile, values, aim.PlaysForYaku()), danger};
         }
 
         /// The kinds whose discard leaves the lowest shanten, and that shanten.
@@ -267,7 +284,7 @@ namespace BECore::Mahjong {
             Vector<Candidate> candidates;
             for (const uint8_t id : FindLowestShanten(counts, MeldCountOf(view), view.barredDiscards, aim).kinds) {
                 const Tile tile = HeldFace(view, Tile{id});
-                candidates.push_back({tile, 0, KeepValue(tile, values)});
+                candidates.push_back({tile, 0, KeepValue(view, tile, values, aim.PlaysForYaku())});
             }
             return candidates.empty() ? Tile{} : PickBest(candidates, rng);
         }
@@ -307,14 +324,14 @@ namespace BECore::Mahjong {
         }
 
         /// Whether `tile` is a listed discard that leaves the hand waiting, undeclared.
-        bool LeavesWaiting(const TableView& view, Tile tile, bool waitsReachMinimum) {
-            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, false, false, waitsReachMinimum);
+        bool LeavesWaiting(const TableView& view, Tile tile, const LevelProfile& profile) {
+            const Vector<WaitingDiscard> waiting = WaitingDiscards(view, false, false, profile.waitsReachMinimum, PlaysForYaku(view, profile));
             return eastl::any_of(waiting.begin(), waiting.end(), [tile](const WaitingDiscard& discard) { return SameKind(discard.tile, tile); });
         }
 
         /// The step a searched choice stands for: the rule whose kind of action it is (the advice never searches, so this only has to
         /// be defined).
-        TurnStep StepOfSearched(const TableView& view, const HandAction& action, bool waitsReachMinimum) {
+        TurnStep StepOfSearched(const TableView& view, const HandAction& action, const LevelProfile& profile) {
             if (action.kind == ActionKind::ConcealedKong || action.kind == ActionKind::UpgradeKong) {
                 return TurnStep::Kong;
             }
@@ -324,7 +341,7 @@ namespace BECore::Mahjong {
             if (action.declareCalling) {
                 return TurnStep::Declare;
             }
-            const bool keeps = view.own.callingDeclared || (KeepsItsWait(view) && LeavesWaiting(view, action.tile, waitsReachMinimum));
+            const bool keeps = view.own.callingDeclared || (KeepsItsWait(view) && LeavesWaiting(view, action.tile, profile));
             return keeps ? TurnStep::KeepWaiting : TurnStep::Discard;
         }
 
@@ -414,6 +431,16 @@ namespace BECore::Mahjong {
         return tile.IsTerminal() ? kKeepTerminal : kKeepWorthless;
     }
 
+    int KeepValue(const TableView& view, Tile tile, const ValueTiles& values, bool playsForYaku) noexcept {
+        if (playsForYaku) {
+            const auto pointsAt = [tile](Tile indicator) { return SameKind(DoraOf(indicator), tile); };
+            if (tile.IsRed() || eastl::any_of(view.doraIndicators.begin(), view.doraIndicators.end(), pointsAt)) {
+                return kKeepValueTile;
+            }
+        }
+        return KeepValue(tile, values);
+    }
+
     int AcceptanceOf(const TableView& view, const TileCounts& counts, int meldCount, const HandAim& aim) {
         int copies = 0;
         for (const Tile tile : aim.Improving(counts, meldCount)) {
@@ -426,7 +453,7 @@ namespace BECore::Mahjong {
         return UnseenCopiesOf(view, WinningTiles(counts, meldCount, meldTiles, view.rules.sevenPairsAnySuits));
     }
 
-    Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger, bool waitsReachMinimum) {
+    Vector<WaitingDiscard> WaitingDiscards(const TableView& view, bool declaring, bool readDanger, bool waitsReachMinimum, bool playsForYaku) {
         const DangerRanks dangers = DangerRanksOf(view, readDanger);
         TileCounts counts = CountTiles(view.own.concealed);
         const TileCounts meldTiles = CountMeldTiles(view.own.melds);
@@ -437,14 +464,16 @@ namespace BECore::Mahjong {
             if (action.kind != ActionKind::Discard || action.declareCalling != declaring || WastesRedFive(view, action)) {
                 continue;
             }
+            const WaitTerms terms{.yaku = playsForYaku, .declaring = declaring, .discarded = action.tile};
             --counts[action.tile.Id()];
-            const Optional<int> copies = waitsReachMinimum ? UnseenReachingCopies(view, counts, MeldCountOf(view), meldTiles) : UnseenWinningCopies(view, counts, MeldCountOf(view), meldTiles);
+            const Optional<int> copies = waitsReachMinimum ? UnseenReachingCopies(view, counts, MeldCountOf(view), meldTiles, terms) : UnseenWinningCopies(view, counts, MeldCountOf(view), meldTiles);
+            const bool furiten = copies.has_value() && IsWaitInFuriten(view, counts, MeldCountOf(view), meldTiles, terms);
             ++counts[action.tile.Id()];
             if (copies.has_value()) {
                 if (!values.has_value()) {
                     values = ValueTilesOf(view);
                 }
-                discards.push_back({action.tile, *copies, KeepValue(action.tile, *values), dangers[action.tile.Id()]});
+                discards.push_back({action.tile, *copies, KeepValue(view, action.tile, *values, playsForYaku), dangers[action.tile.Id()], furiten});
             }
         }
         return discards;
@@ -538,11 +567,13 @@ namespace BECore::Mahjong {
                     return {HandAction::MakePass(), TurnStep::Discard};
                 }
             } else if (const Optional<HandAction> searched = SearchTurnAction(view, rng, profile)) {
-                return {*searched, StepOfSearched(view, *searched, profile.waitsReachMinimum)};
+                return {*searched, StepOfSearched(view, *searched, profile)};
             }
         }
-        if (DeclarationPays(view.rules, view.seatWind, view.roundWind, view.own.discardCount)) {
-            const Optional<HandAction> declaration = profile.ownDrawsPickWait ? ChooseValuedDeclaration(view, profile) : ChooseWaitingDiscard(view, rng, true, profile);
+        if (aim.PlaysForYaku() || DeclarationPays(view.rules, view.seatWind, view.roundWind, view.own.discardCount)) {
+            const Optional<HandAction> declaration = aim.PlaysForYaku()         ? ChooseRiichi(view, rng, profile)
+                                                     : profile.ownDrawsPickWait ? ChooseValuedDeclaration(view, profile)
+                                                                                : ChooseWaitingDiscard(view, rng, true, profile);
             if (declaration.has_value() && !Roll(rng, profile.skipDeclarationPercent)) {
                 if (profile.ownDrawsDeclareDepth > 0) {
                     if (const Optional<HandAction> later = ChooseLaterDiscard(view, profile)) {

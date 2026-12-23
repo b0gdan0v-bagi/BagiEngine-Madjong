@@ -60,7 +60,8 @@ namespace BECore::Mahjong {
      * tiles in a turn). `handWaits`: the advice is to pass a claim because the hand waits (not for lack of gain). `byPoints`: the advice
      * of a waiting hand offered a kong that keeps its wait was decided by points (`RateWaitingKong`). The pass of a waiting hand has the
      * numbers of the wait (`Waiting`), so it compares with a claim's row. `declaredForNothing`: the person declared where the advice
-     * keeps the wait undeclared (the rules need no declaration and it would add no double).
+     * keeps the wait undeclared (the rules need no declaration and it would add no double; never for a seat that plays for a
+     * yaku).
      */
     struct CoachNote {
         Seat seat = kNoSeat;

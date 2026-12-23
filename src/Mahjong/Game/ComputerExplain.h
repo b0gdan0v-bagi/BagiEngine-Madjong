@@ -37,8 +37,8 @@ namespace BECore::Mahjong {
      *
      * - `Discard`: `chosen` is the advised kind, `equalChoices` the number of other kinds with its shanten and acceptance (the keep
      *   value, and then chance, settles those), `alternatives` the next entries of `RateDiscards` that are not the advised kind.
-     * - `Declare` / `KeepWaiting`: the options are the discards `WaitingDiscards` lists, best first (the most unseen winning copies, then
-     *   the lowest keep value); `equalChoices` counts the others with the same copies; `waits` are the winning tiles of the 13 that stay.
+     * - `Declare` / `KeepWaiting`: the options are the discards `WaitingDiscards` lists, best first (the highest `WaitRank`, then the
+     *   lowest keep value); `equalChoices` counts the others of the same rank; `waits` are the winning tiles of the 13 that stay.
      *   A winning tile and its copies are counted as the profile's `waitsReachMinimum` says (`WaitReach.h`), in every option.
      * - `Kong`: `shantenBefore` and `kongAcceptanceBefore` are those of the best discard of the hand as it is, `kongShantenAfter` and
      *   `kongAcceptanceAfter` those of the hand without the kong (`RateKong`); `chosen.tile` is the kong's tile, the other numbers of

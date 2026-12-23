@@ -50,7 +50,7 @@ namespace BECore::Mahjong {
         if (view.own.concealed.size() % kTilesPerSet != kWaitingRemainder) {
             return entries;
         }
-        for (const Tile tile : WinningTilesReaching(view, view.own)) {
+        for (const Tile tile : WinningTilesReaching(view, view.own, {.yaku = PlaysForYaku(view, kNormalProfile)})) {
             entries.push_back({tile, UnseenCopies(view, tile)});
         }
         return entries;

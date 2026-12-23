@@ -180,19 +180,6 @@ namespace BECore::Mahjong {
             facts.suits = std::popcount(suits);
         }
 
-        /// The tile `indicator` points at: the next of its suit (1 after 9), of the winds (East, South, West, North) or of the
-        /// dragons (red, white, green), the first after the last. Invalid for an indicator that is no playable tile.
-        Tile DoraOf(Tile indicator) noexcept {
-            const auto nextOf = [indicator](int first, int count) { return Tile{static_cast<uint8_t>(first + (indicator.Id() - first + 1) % count)}; };
-            if (indicator.IsSuit()) {
-                return nextOf(indicator.Id() - indicator.Rank() + 1, kRanksPerSuit);
-            }
-            if (indicator.IsWind()) {
-                return nextOf(kFirstWindId, kWindCount);
-            }
-            return indicator.IsDragon() ? nextOf(kFirstDragonId, kDragonCount) : Tile{};
-        }
-
         int CountDora(const TileCounts& held, const DoraIndicators& indicators) noexcept {
             int count = 0;
             for (const Tile indicator : indicators) {
@@ -243,6 +230,17 @@ namespace BECore::Mahjong {
         }
 
     }  // namespace
+
+    Tile DoraOf(Tile indicator) noexcept {
+        const auto nextOf = [indicator](int first, int count) { return Tile{static_cast<uint8_t>(first + (indicator.Id() - first + 1) % count)}; };
+        if (indicator.IsSuit()) {
+            return nextOf(indicator.Id() - indicator.Rank() + 1, kRanksPerSuit);
+        }
+        if (indicator.IsWind()) {
+            return nextOf(kFirstWindId, kWindCount);
+        }
+        return indicator.IsDragon() ? nextOf(kFirstDragonId, kDragonCount) : Tile{};
+    }
 
     void FillScoreHandFacts(const ScoreInput& input, const ScoreRuleTable& table, ScoreHandFacts& hand) {
         hand.won = input.won;

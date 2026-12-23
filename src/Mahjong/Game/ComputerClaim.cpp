@@ -35,8 +35,8 @@ namespace BECore::Mahjong {
 
         /// Whether the hand has a tile whose win the rules accept (`WinningTilesReaching`). Where no minimum is asked the shanten has said
         /// all there is to say, so nothing is scored and the answer is yes.
-        bool HoldsLiveWait(const TableView& view) {
-            return !AsksMinimum(view.rules) || !WinningTilesReaching(view, view.own).empty();
+        bool HoldsLiveWait(const TableView& view, bool playsForYaku) {
+            return !AsksMinimum(view.rules) || !WinningTilesReaching(view, view.own, {.yaku = playsForYaku}).empty();
         }
 
         /// The acceptable claims no other acceptable claim beats (several when they are equal in every respect).
@@ -193,8 +193,12 @@ namespace BECore::Mahjong {
         }
         const LevelProfile profile = ProfileUnderRules(view, given);
         const int plan = ActiveHandPlan(view, profile);
-        const int shantenBefore = HandAim(view, profile).Distance(CountTiles(view.own.concealed), MeldCountOf(view));
-        if (shantenBefore <= kWaitingShanten && (!profile.waitsReachMinimum || HoldsLiveWait(view))) {
+        const HandAim aim(view, profile);
+        const int shantenBefore = aim.Distance(CountTiles(view.own.concealed), MeldCountOf(view));
+        // A seat that plays for a yaku may wait on one its routes do not aim at, so there the wait itself is asked, not the distance.
+        const bool waits =
+            aim.PlaysForYaku() && profile.waitsReachMinimum ? HoldsLiveWait(view, true) : shantenBefore <= kWaitingShanten && (!profile.waitsReachMinimum || HoldsLiveWait(view, aim.PlaysForYaku()));
+        if (waits) {
             if (profile.waitingKongByPoints && PlanAllowsClaim(view, plan)) {
                 if (const Optional<WaitingKong> kong = RateWaitingKong(view)) {
                     return kong->KongIsBetter() ? ClaimDecision{kong->kong, ClaimStep::WaitingKong} : ClaimDecision{HandAction::MakePass(), ClaimStep::WaitingPass};

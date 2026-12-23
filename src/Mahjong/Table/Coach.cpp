@@ -42,12 +42,12 @@ namespace BECore::Mahjong {
             return nullptr;
         }
 
-        /// The unseen winning copies of the 13 tiles that stay after the discard `taken`, when they wait (`WaitingDiscards` for its kind,
-        /// declaring or not), counted as the advice player counts them (`profile`).
-        Optional<int> WaitingCopiesOf(const TableView& before, const HandAction& taken, const LevelProfile& profile) {
-            for (const WaitingDiscard& discard : WaitingDiscards(before, taken.declareCalling, profile.readDanger, profile.waitsReachMinimum)) {
-                if (SameKind(discard.tile, taken.tile)) {
-                    return discard.copies;
+        /// The waiting discard of the kind of `tile`, when it leaves a wait (`WaitingDiscards`, declaring or not), judged as the advice
+        /// player judges it (`profile`).
+        Optional<WaitingDiscard> WaitingDiscardOf(const TableView& before, Tile tile, bool declaring, const LevelProfile& profile) {
+            for (const WaitingDiscard& discard : WaitingDiscards(before, declaring, profile.readDanger, profile.waitsReachMinimum, PlaysForYaku(before, profile))) {
+                if (SameKind(discard.tile, tile)) {
+                    return discard;
                 }
             }
             return std::nullopt;
@@ -76,14 +76,17 @@ namespace BECore::Mahjong {
                 case TurnStep::Declare:
                 case TurnStep::KeepWaiting: {
                     note.advisedSide = WaitingSide(turn.chosen.waitCopies);
-                    note.declaredForNothing = turn.step == TurnStep::KeepWaiting && taken.declareCalling;
+                    // Where the seat plays for a yaku the declaration is one, so it is never for nothing.
+                    note.declaredForNothing = turn.step == TurnStep::KeepWaiting && taken.declareCalling && !aim.PlaysForYaku();
                     if (taken.kind != ActionKind::Discard) {
                         return note;
                     }
-                    if (const Optional<int> copies = WaitingCopiesOf(before, taken, profile)) {
-                        note.takenSide = WaitingSide(*copies);
+                    if (const Optional<WaitingDiscard> wait = WaitingDiscardOf(before, taken.tile, taken.declareCalling, profile)) {
+                        note.takenSide = WaitingSide(wait->copies);
                         const bool declaring = turn.step == TurnStep::Declare;
-                        return taken.declareCalling == declaring && *copies == turn.chosen.waitCopies ? std::nullopt : Optional<CoachNote>(note);
+                        const Optional<WaitingDiscard> advised = WaitingDiscardOf(before, turn.action.tile, declaring, profile);
+                        const bool agrees = taken.declareCalling == declaring && advised.has_value() && WaitRank(*wait) == WaitRank(*advised);
+                        return agrees ? std::nullopt : Optional<CoachNote>(note);
                     }
                     if (const Optional<DiscardOption> option = rate(taken.tile)) {
                         note.takenSide = RatedSide(option->shanten, option->acceptance);

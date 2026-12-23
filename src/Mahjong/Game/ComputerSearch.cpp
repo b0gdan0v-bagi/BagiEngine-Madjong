@@ -80,7 +80,7 @@ namespace BECore::Mahjong {
                 }
                 const int shanten = aim.DistanceWithout(hand, counts, melds, action.tile.Id());
                 --counts[action.tile.Id()];
-                ranked.push_back({action, shanten, AcceptanceOf(view, counts, melds, aim), KeepValue(action.tile, values)});
+                ranked.push_back({action, shanten, AcceptanceOf(view, counts, melds, aim), KeepValue(view, action.tile, values, aim.PlaysForYaku())});
                 ++counts[action.tile.Id()];
                 best = eastl::min(best, shanten);
             }
