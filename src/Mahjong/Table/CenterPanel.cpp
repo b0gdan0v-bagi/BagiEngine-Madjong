@@ -6,17 +6,14 @@
 namespace BECore::Mahjong {
 
     int HandNumberInRound(const Match& match) {
-        const int handsPerRound = eastl::max(1, match.HandsTotal() / kRoundsPerMatch);
-        // The hand shown: the one in progress, the last one once the match is over (`HandsPlayed()` is then the total)
-        const int shown = eastl::clamp(match.HandsPlayed(), 0, eastl::max(0, match.HandsTotal() - 1));
-        return shown % handsPerRound + 1;
+        return match.HandsBeforeTableHand() % eastl::max(1, HandsPerRound(match.GetSettings())) + 1;
     }
 
     CenterPanelText MakeCenterPanel(const UIStrings& strings, const TableSession& session, const Match& match) {
         CenterPanelText panel;
         const HandModel& hand = match.Hand();
         const String number = Format("{}", HandNumberInRound(match));
-        const String roundWind = WindName(strings, match.RoundWind());
+        const String roundWind = WindName(strings, RoundWindOf(match.HandsBeforeTableHand(), match.GetSettings()));
         panel.round = Tr(strings, "panel.round", {{"wind", roundWind}, {"n", number}});
         const String wall = Format("{}", hand.GetWall().LiveCount());
         panel.wallText = Tr(strings, "panel.wall", {{"wall", wall}});

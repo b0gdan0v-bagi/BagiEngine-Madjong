@@ -6,6 +6,7 @@
 #include <Mahjong/Table/UiPalette.h>
 #include <gtest/gtest.h>
 #include <tests/HandTestSupport.h>
+#include <tests/RiichiTestSupport.h>
 #include <tests/SessionTestSupport.h>
 #include <tests/StringsTestSupport.h>
 
@@ -93,6 +94,43 @@ namespace BECore::Mahjong::Tests {
         }
         EXPECT_EQ(HandNumberInRound(table.match), 2);
         InEachLanguage([&](PoolString) { EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).round, RoundText(3, 2)); });
+    }
+
+    TEST(CenterPanelTest, ARoundOfRiichiHasFourHandsAndTheNumberCountsOnInTheExtraWind) {
+        for (const int length : {4, 8}) {
+            SessionTable table;
+            MahjongSettings settings = RiichiSettings();
+            settings.handsPerMatch = length;
+            ASSERT_TRUE(table.session.StartMatch(settings, kSessionSeed, kAllComputers).has_value());
+            // Nobody gets the target, so the match goes a wind further
+            for (int played = 0; played < length + 4; ++played) {
+                ASSERT_EQ(table.match.HandsPlayed(), played);
+                InEachLanguage(
+                    [&](PoolString) { EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).round, RoundText(played / 4, played % 4 + 1)) << length << " hands, hand " << played; });
+                ASSERT_NO_FATAL_FAILURE(table.Settle(ResultKind::Win, NextSeat(table.match.East())));
+            }
+            ASSERT_EQ(table.match.GetPhase(), MatchPhase::Finished);
+            const int last = length + 3;
+            EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).round, RoundText(last / 4, last % 4 + 1)) << length << " hands";
+        }
+    }
+
+    TEST(CenterPanelTest, AMatchThatEndsOnAHandEastKeptShowsThatHand) {
+        SessionTable table;
+        ASSERT_TRUE(table.session.StartMatch(RiichiSettings(), kSessionSeed, kAllComputers).has_value());
+        ASSERT_NO_FATAL_FAILURE(table.Settle(ResultKind::Win, NextSeat(table.match.East())));
+        const Seat east = table.match.East();
+        HandSettlement bankrupting;
+        bankrupting.kind = ResultKind::Win;
+        bankrupting.winner = east;
+        bankrupting.east = east;
+        bankrupting.roundWind = table.match.RoundWind();
+        const int all = table.match.Scores()[static_cast<size_t>(NextSeat(east))] + 100;
+        bankrupting.deltas[static_cast<size_t>(east)] = all;
+        bankrupting.deltas[static_cast<size_t>(NextSeat(east))] = -all;
+        ASSERT_TRUE(table.match.ApplySettlement(bankrupting).has_value());
+        ASSERT_EQ(table.match.GetPhase(), MatchPhase::Finished);
+        EXPECT_EQ(MakeCenterPanel(OwnWords(), table.session, table.match).round, RoundText(0, 2));
     }
 
     TEST(CenterPanelTest, ADrawnHandThatIsReplayedKeepsTheNumberAndAnEastWinMovesIt) {

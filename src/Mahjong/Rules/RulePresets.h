@@ -98,4 +98,8 @@ namespace BECore::Mahjong {
     /// still is the earlier preset's own. The other options stay. A caller that reads any of these beside the rules assigns it afterwards.
     void ApplyPreset(MahjongSettings& settings, const RulePreset& preset) noexcept;
 
+    /// `ApplyPreset` for a length the player asked for: a full or a short match stays one, in the hands of the new rules
+    /// (`MatchHandsOf`). A number of hands that is neither is left to `ApplyPreset`.
+    void ApplyPresetKeepingLength(MahjongSettings& settings, const RulePreset& preset) noexcept;
+
 }  // namespace BECore::Mahjong

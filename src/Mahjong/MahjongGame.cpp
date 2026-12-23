@@ -309,7 +309,6 @@ namespace BECore::Mahjong {
         SetTheme(PoolString::Intern(StringView(values->theme.c_str(), values->theme.size())));           // so does a theme
         SetHintsMode(values->hintsMode);
         _seats = values->seats;
-        _settings.handsPerMatch = values->handsPerMatch;
         _levels = values->levels;
         _animationSpeed = values->speed;
         _soundLevel = values->sound;
@@ -317,6 +316,8 @@ namespace BECore::Mahjong {
             LOG_WARNING("MahjongGame: the saved rules '{}' are no preset of this build: the classic is chosen", values->rules);
             ChooseRules(kClassicRulesName);
         }
+        // After the rules, whose numbers the choice gets; the slot names it by those of rules that bring none
+        _settings.handsPerMatch = MatchHandsOf(_settings.rules, values->handsPerMatch == kShortMatchHands ? MatchLength::Short : MatchLength::Full);
     }
 
     bool MahjongGame::ChooseRules(StringView name) {
@@ -324,7 +325,7 @@ namespace BECore::Mahjong {
         if (preset == nullptr) {
             return false;
         }
-        ApplyPreset(_settings, *preset);
+        ApplyPresetKeepingLength(_settings, *preset);
         _chosenRules = preset->name;
         return true;
     }
@@ -521,8 +522,8 @@ namespace BECore::Mahjong {
         // The panel shows the resumed match's own choices when it opens again (the prefs may be newer than the match)
         _seats = start.seats;
         _levels = start.levels;
-        if (start.settings.handsPerMatch == kFullMatchHands || start.settings.handsPerMatch == kShortMatchHands) {
-            _settings.handsPerMatch = start.settings.handsPerMatch;
+        if (const Optional<MatchLength> length = MatchLengthOf(start.settings.rules, start.settings.handsPerMatch)) {
+            _settings.handsPerMatch = MatchHandsOf(_settings.rules, *length);  // the settings stay under the player's own rules
         }
         return true;
     }
@@ -645,10 +646,9 @@ namespace BECore::Mahjong {
         WriteStatsSave();
         WriteMatchSave(atRest);
         WriteTutorialSave();
-        const int hands = _settings.handsPerMatch;
-        const bool handsAreAChoice = hands == kFullMatchHands || hands == kShortMatchHands;
-        const MahjongPrefsSave prefs = MakePrefs(_language.ToStringView(), HintsOn(), _seats, handsAreAChoice ? hands : _savedPrefs.hands, _levels, _animationSpeed, CoachOn(), _theme.ToStringView(),
-                                                 GetChosenRules(), _soundLevel);
+        const Optional<MatchLength> length = MatchLengthOf(_settings.rules, _settings.handsPerMatch);
+        const int hands = length ? DefaultHandsOf(*length) : _savedPrefs.hands;
+        const MahjongPrefsSave prefs = MakePrefs(_language.ToStringView(), HintsOn(), _seats, hands, _levels, _animationSpeed, CoachOn(), _theme.ToStringView(), GetChosenRules(), _soundLevel);
         if (!atRest) {
             if (!(prefs == _savedPrefs)) {
                 _savedPrefs = prefs;

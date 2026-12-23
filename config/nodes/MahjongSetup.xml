@@ -5,7 +5,8 @@
   kSmallControls in MahjongCanvasDensityTest), hidden here; MahjongHudComponent shows it exactly while
   MahjongGame::IsSetupOpen() && !IsHomeOpen(): the form that Set up match of the home screen (nodes/MahjongHome.xml) opens, whose close cross and Back lead back to it. Its Dim covers the whole window, bars and the New game
   button of HudMenu included. Each seat group carries action MahjongSetSeatN and the value person or computer; the row HandsRow
-  below them carries MahjongSetHands and the value 16 or 8. After the segments each seat row has the dropdown SeatLevelN (72 wide,
+  below them carries MahjongSetHands and the value 16 or 8, which name a full and a short match; the numbers its
+  segments show (setupHandsFull, setupHandsShort) are those of the chosen rules. After the segments each seat row has the dropdown SeatLevelN (72 wide,
   64 or 60 in the narrow variants; the options Seat<N>Level1 .. 8, action MahjongSetSeatLevelN, value the number, variable seatLevelN), which
   MahjongHudComponent shows exactly while that seat is a computer in the pending setup; a hidden element takes no room, so the
   segments of a person's seat keep the whole row. The row stays 64 high: the dropdown is in it, the plate does not grow. The open list of
@@ -447,13 +448,13 @@
                       <children>
                         <element type="UIElement" name="Hands16" flex="1" height="100%" fontSize="22" color="@neutral" selectedColor="@primary" cornerRadius="8" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" highlight="@highlight">
                           <components>
-                            <component type="UITextComponent" text="16" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UITextComponent" text="{setupHandsFull}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
                             <component type="UIInputClicker" action="MahjongSetHands" value="16"/>
                           </components>
                         </element>
                         <element type="UIElement" name="Hands8" flex="1" height="100%" fontSize="22" color="@neutral" selectedColor="@primary" cornerRadius="8" borderWidth="2" borderColor="@frameLight" gradientDirection="Vertical" gradientColor="@neutralDeep" highlight="@highlight">
                           <components>
-                            <component type="UITextComponent" text="8" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
+                            <component type="UITextComponent" text="{setupHandsShort}" align="Center" verticalAlign="Center" overflow="AutoFit" wrap="false" minFontSize="12"/>
                             <component type="UIInputClicker" action="MahjongSetHands" value="8"/>
                           </components>
                         </element>

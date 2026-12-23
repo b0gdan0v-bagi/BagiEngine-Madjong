@@ -43,6 +43,8 @@ namespace BECore::Mahjong {
             static constexpr auto panelRound = "panelRound"_intern;
             static constexpr auto panelWall = "panelWall"_intern;
             static constexpr auto handsChoice = "handsChoice"_intern;
+            static constexpr auto setupHandsFull = "setupHandsFull"_intern;
+            static constexpr auto setupHandsShort = "setupHandsShort"_intern;
             static constexpr auto setupRules = "setupRules"_intern;
             static constexpr auto setupRulesLine = "setupRulesLine"_intern;
             static constexpr auto language = "language"_intern;
@@ -92,7 +94,7 @@ namespace BECore::Mahjong {
         constexpr StringView kSetSeatPrefix = "MahjongSetSeat";
         constexpr StringView kSetSeatLevelPrefix = "MahjongSetSeatLevel";
         constexpr StringView kSetHandsAction = "MahjongSetHands";
-        // The values of the two `Hands` buttons of the scene file
+        // The values of the two `Hands` buttons of the scene file: the ids of the choice, whatever hands the rules make of it
         constexpr StringView kFullHandsId = "16";
         constexpr StringView kShortHandsId = "8";
         static_assert(kFullMatchHands == 16 && kShortMatchHands == 8, "the ids and the buttons `Hands16` / `Hands8` of the scene follow these numbers");
@@ -380,9 +382,19 @@ namespace BECore::Mahjong {
         }
     }
 
-    void MahjongHudComponent::PublishHandsChoice() const {
+    const RuleSet& MahjongHudComponent::PendingRuleSet(const MahjongGame& game) const noexcept {
+        const RulePreset* preset = FindRulePreset(_pendingRules.Empty() ? kClassicRulesName : _pendingRules.ToStringView());
+        return preset != nullptr ? preset->rules : game.GetSettings().rules;
+    }
+
+    void MahjongHudComponent::PublishHandsChoice(const MahjongGame& game) const {
+        const RuleSet& rules = PendingRuleSet(game);
+        UIVars& vars = CoreManager::GetUIVars();
         // A number the panel does not offer selects no segment
-        CoreManager::GetUIVars().Set(Ids::handsChoice, _pendingHands);
+        const Optional<MatchLength> length = MatchLengthOf(rules, _pendingHands);
+        vars.Set(Ids::handsChoice, length ? DefaultHandsOf(*length) : _pendingHands);
+        vars.Set(Ids::setupHandsFull, MatchHandsOf(rules, MatchLength::Full));
+        vars.Set(Ids::setupHandsShort, MatchHandsOf(rules, MatchLength::Short));
     }
 
     StringView MahjongHudComponent::PendingRules() const noexcept {
@@ -455,10 +467,12 @@ namespace BECore::Mahjong {
             _pending = game->GetSeats();
             _pendingLevels = game->GetLevels();
             PublishSeatKinds();
-            _pendingHands = game->GetSettings().handsPerMatch;
-            PublishHandsChoice();
-            // While the saved match is on offer the panel shows its rules, as it shows its seats and hands
+            // While the saved match is on offer the panel shows its rules, as it shows its seats and length
             _pendingRules = (game->CanContinue() ? game->GetLocalMatch().GetSettings() : game->GetSettings()).rulesName;
+            const MahjongSettings& kept = game->GetSettings();
+            const Optional<MatchLength> length = MatchLengthOf(kept.rules, kept.handsPerMatch);
+            _pendingHands = length ? MatchHandsOf(PendingRuleSet(*game), *length) : kept.handsPerMatch;
+            PublishHandsChoice(*game);
             PublishRulesChoice();
             PublishLanguage(*game);
         } else if (open && _setupRulesStrings != CoreManager::GetUIStrings().GetVersion()) {
@@ -1127,7 +1141,12 @@ namespace BECore::Mahjong {
         }
         if (action == kSetRulesAction) {
             if (const RulePreset* preset = FindRulePreset(event.value.ToStringView())) {
+                const Optional<MatchLength> length = MatchLengthOf(PendingRuleSet(*game), _pendingHands);
                 _pendingRules = preset->name;
+                if (length) {
+                    _pendingHands = MatchHandsOf(preset->rules, *length);
+                }
+                PublishHandsChoice(*game);
                 PublishRulesChoice();
             }
             return;
@@ -1142,11 +1161,11 @@ namespace BECore::Mahjong {
             const SeatLevels levelsBefore = game->GetLevels();
             const MahjongSettings settingsBefore = game->GetSettings();
             MahjongSettings settings = settingsBefore;
-            settings.handsPerMatch = _pendingHands;
             const RulePreset* rules = FindRulePreset(PendingRules());  // none for settings under a name no shipped preset has: they stay
             if (rules != nullptr) {
                 ApplyPreset(settings, *rules);
             }
+            settings.handsPerMatch = _pendingHands;  // after the preset, which brings the length of a full match
             game->SetSeats(_pending);
             game->SetLevels(_pendingLevels);
             game->SetSettings(settings);
@@ -1164,8 +1183,8 @@ namespace BECore::Mahjong {
             // Client text is never parsed into a number the panel does not offer
             const StringView value = event.value.ToStringView();
             if (value == kFullHandsId || value == kShortHandsId) {
-                _pendingHands = value == kFullHandsId ? kFullMatchHands : kShortMatchHands;
-                PublishHandsChoice();
+                _pendingHands = MatchHandsOf(PendingRuleSet(*game), value == kFullHandsId ? MatchLength::Full : MatchLength::Short);
+                PublishHandsChoice(*game);
             }
             return;
         }

@@ -396,4 +396,12 @@ namespace BECore::Mahjong {
         settings.rulesName = preset.name.ToStringView() == kClassicRulesName ? PoolString() : preset.name;
     }
 
+    void ApplyPresetKeepingLength(MahjongSettings& settings, const RulePreset& preset) noexcept {
+        const Optional<MatchLength> length = MatchLengthOf(settings.rules, settings.handsPerMatch);
+        ApplyPreset(settings, preset);
+        if (length) {
+            settings.handsPerMatch = MatchHandsOf(settings.rules, *length);
+        }
+    }
+
 }  // namespace BECore::Mahjong

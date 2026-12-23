@@ -144,6 +144,8 @@ namespace BECore::Mahjong {
         [[nodiscard]] int HandsTotal() const noexcept {
             return _settings.handsPerMatch;
         }
+        /// The counted hands before the one on the table: `HandsPlayed()`, and those before the last hand once the match is over.
+        [[nodiscard]] int HandsBeforeTableHand() const noexcept;
         /// Every hand settled so far, a replayed drawn hand too.
         [[nodiscard]] const Vector<HandSettlement>& History() const noexcept {
             return _history;

@@ -659,6 +659,23 @@ namespace BECore::Mahjong::Tests {
         EXPECT_TRUE(ResetText(*control, Format("{{\"seed\": {}}}", kMaxSeed)).has_value());
     }
 
+    TEST_F(MahjongGameControlTest, ResetTakesTheHandsOfTheRulesInForce) {
+        ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 4, \"seats\": \"CCCC\", \"rules\": \"riichi\", \"hands\": 4}"));
+        EXPECT_EQ(IntMember(State().View(), "handsTotal"), 4);
+
+        for (const char* refused : {"{\"hands\": 16}", "{\"rules\": \"classic\", \"hands\": 4}"}) {
+            const auto reset = ResetText(*control, refused);
+            ASSERT_FALSE(reset.has_value()) << refused;
+            EXPECT_EQ(ErrorCodeOf(reset.error()), "invalid_params") << refused;
+            EXPECT_EQ(game->GetSettings().handsPerMatch, 4) << refused;
+        }
+
+        ASSERT_NO_FATAL_FAILURE(Reset("{\"rules\": \"classic\"}"));
+        EXPECT_EQ(IntMember(State().View(), "handsTotal"), kShortMatchHands) << "a short match stays short";
+        ASSERT_NO_FATAL_FAILURE(Reset("{\"rules\": \"riichi\", \"hands\": 8}"));
+        EXPECT_EQ(IntMember(State().View(), "handsTotal"), 8);
+    }
+
     TEST_F(MahjongGameControlTest, ResetKeepsWhatItLeavesOutAndStoresWhatItSets) {
         ASSERT_NO_FATAL_FAILURE(Reset("{\"seed\": 4, \"seats\": \"CCCC\", \"hands\": 8, \"flowers\": true}"));
         EXPECT_EQ(game->GetSeats(), (SeatSetup{SeatKind::Computer, SeatKind::Computer, SeatKind::Computer, SeatKind::Computer}));

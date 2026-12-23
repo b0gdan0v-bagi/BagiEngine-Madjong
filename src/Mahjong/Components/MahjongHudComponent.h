@@ -60,7 +60,8 @@ namespace BECore::Mahjong {
      * levels, hands and rules and their variables; `MahjongStart` gives them to the game (of the settings: `handsPerMatch` and what the preset says) and begins
      * a match from a random seed (`StartRandomMatch`); a start the game refuses leaves the panel open and everything as it was. A person's
      * seat keeps its pending level for when it turns computer again. `SetupClose` and Escape apply no pending choice and begin no match.
-     * The pending rule preset is that of the saved match while `CanContinue()`, else that of the game's settings. `MahjongSetRules` takes
+     * The pending rule preset is that of the saved match while `CanContinue()`, else that of the game's settings. The pending hands are a
+     * full or a short match of it (`MatchHandsOf`), and `MahjongSetRules` keeps which of the two. It takes
      * the name of a shipped preset only; `MahjongStart` puts it into the settings (`ApplyPreset`) and, once the match began, makes it the
      * player's choice (`MahjongGame::ChooseRules`). `MahjongSetupRules` opens the rules screen over the panel on the pending preset. The cross and Escape go back to Home.
      * `MahjongContinue` is ignored while the panel is closed or `CanContinue()` is false. The language action is accepted only while
@@ -201,7 +202,9 @@ namespace BECore::Mahjong {
         void PublishSeatKinds();
         /// `SeatLevel<n>` is shown exactly for the pending computer seats.
         void PublishSeatLevels();
-        void PublishHandsChoice() const;
+        /// The rules of the preset the panel shows, those of the game's settings for a name no shipped preset has.
+        [[nodiscard]] const RuleSet& PendingRuleSet(const MahjongGame& game) const noexcept;
+        void PublishHandsChoice(const MahjongGame& game) const;
         /// `setupRules` and `setupRulesLine`, in the current language.
         void PublishRulesChoice();
         /// What `MahjongSetupRules` does: the rules screen over the panel, on the pending preset.

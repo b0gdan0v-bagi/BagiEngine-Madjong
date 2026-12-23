@@ -97,13 +97,13 @@ namespace BECore::Mahjong {
         return {};
     }
 
-    std::expected<void, ControlError> ReadHandsOption(JsonView object, StringView key, StringView path, int& hands) {
+    std::expected<void, ControlError> ReadHandsOption(JsonView object, StringView key, StringView path, const RuleSet& rules, int& hands) {
         if (!Has(object, key)) {
             return {};
         }
         const Optional<int64_t> number = GetParamInt(object, key);
-        if (!number || (*number != kShortMatchHands && *number != kFullMatchHands)) {
-            return InvalidParams(Format("'{}' has to be {} or {}", path, kShortMatchHands, kFullMatchHands));
+        if (!number || !MatchLengthOf(rules, *number)) {
+            return InvalidParams(Format("'{}' has to be {} or {}", path, MatchHandsOf(rules, MatchLength::Short), MatchHandsOf(rules, MatchLength::Full)));
         }
         hands = static_cast<int>(*number);
         return {};
@@ -130,7 +130,7 @@ namespace BECore::Mahjong {
         if (preset == nullptr) {
             return InvalidParams(Format("'{}' has to be the name of a rule preset: {}", path, ShippedRulePresetNames()));
         }
-        ApplyPreset(settings, *preset);
+        ApplyPresetKeepingLength(settings, *preset);
         return {};
     }
 

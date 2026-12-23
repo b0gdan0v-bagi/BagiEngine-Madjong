@@ -26,14 +26,15 @@ namespace BECore::Mahjong {
     /// `level`: one integer of the levels (`LevelOf`).
     [[nodiscard]] std::expected<void, ControlError> ReadLevelOption(JsonView object, ComputerLevel& level);
 
-    /// The number of hands of the match, `kShortMatchHands` or `kFullMatchHands`, under `key`; `path` names the member in the error.
-    [[nodiscard]] std::expected<void, ControlError> ReadHandsOption(JsonView object, StringView key, StringView path, int& hands);
+    /// The number of hands of the match under `key`, that of a short or a full match of `rules` (`MatchHandsOf`), so the rules are read
+    /// first; `path` names the member in the error.
+    [[nodiscard]] std::expected<void, ControlError> ReadHandsOption(JsonView object, StringView key, StringView path, const RuleSet& rules, int& hands);
 
     /// A boolean rule, `true` or `false`, under `key`; `path` names the member in the error.
     [[nodiscard]] std::expected<void, ControlError> ReadBoolOption(JsonView object, StringView key, StringView path, bool& value);
 
-    /// The name of a shipped rule preset (`Rules/RulePresets.h`) under `key`, whose rules and name are put into `settings`; `path` names
-    /// the member in the error, which lists the names.
+    /// The name of a shipped rule preset (`Rules/RulePresets.h`) under `key`, whose rules and name are put into `settings`, a full or a
+    /// short match staying one (`ApplyPresetKeepingLength`); `path` names the member in the error, which lists the names.
     [[nodiscard]] std::expected<void, ControlError> ReadRulesOption(JsonView object, StringView key, StringView path, MahjongSettings& settings);
 
     /// `flowers` under `key`, read after the rules: false is refused when the rules of `settings` play with the flower and season tiles.

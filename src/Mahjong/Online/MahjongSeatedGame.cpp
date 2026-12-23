@@ -81,10 +81,6 @@ namespace BECore::Mahjong {
     }
 
     std::expected<void, ControlError> MahjongSeatedGame::Start(uint64_t seed, JsonView options) {
-        int handsPerMatch = kFullMatchHands;
-        if (const std::expected<void, ControlError> read = ReadHandsOption(options, kHandsOptionKey, kHandsOptionKey, handsPerMatch); !read) {
-            return read;
-        }
         ComputerLevel level = kDefaultLevel;
         if (const std::expected<void, ControlError> read = ReadLevelOption(options, level); !read) {
             return read;
@@ -105,6 +101,10 @@ namespace BECore::Mahjong {
         if (!IsPlayedInRooms(RulesNameOf(settings))) {
             return InvalidParams(Format("'{}': a room does not play the rules preset '{}'", kRulesOptionKey, RulesNameOf(settings)));
         }
+        // After the rules, which say how many hands a match of each length has
+        if (const std::expected<void, ControlError> read = ReadHandsOption(options, kHandsOptionKey, kHandsOptionKey, settings.rules, settings.handsPerMatch); !read) {
+            return read;
+        }
         // The lobby has shown this number to everyone as the rules of the room: one that names other rules must not be played
         if (FindParam(options, kRulesCodeKey)) {
             const Optional<int64_t> code = GetParamInt(options, kRulesCodeKey);
@@ -115,7 +115,6 @@ namespace BECore::Mahjong {
         }
 
         // Every option is read and checked: from here on a failure of the match leaves the previous one in place.
-        settings.handsPerMatch = handsPerMatch;
         Match match;
         const uint32_t matchSeed = FoldSeed(seed);
         // The settings are playable, so a refusal here is a fault of the server and not of the client's options.

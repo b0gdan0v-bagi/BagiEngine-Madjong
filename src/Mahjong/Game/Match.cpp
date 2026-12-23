@@ -254,6 +254,15 @@ namespace BECore::Mahjong {
         return {};
     }
 
+    int Match::HandsBeforeTableHand() const noexcept {
+        if (_phase != MatchPhase::Finished) {
+            return _progress.handsPlayed;
+        }
+        // The last hand moved the count unless its East kept the deal, which only `dealerRepeats` leaves uncounted
+        const bool uncounted = _settings.rules.dealerRepeats && _progress.east == _hand.East();
+        return eastl::max(0, uncounted ? _progress.handsPlayed : _progress.handsPlayed - 1);
+    }
+
     void Match::ShowRemote(const MahjongSettings& settings, MatchPhase phase, int handsPlayed, Seat east, const SeatScores& scores, HandModel hand) {
         Match next;
         next._settings = settings;

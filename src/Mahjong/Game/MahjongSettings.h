@@ -4,9 +4,35 @@
 
 namespace BECore::Mahjong {
 
-    /// Hands in a full match and in a short one (a match is played over `handsPerMatch` hands).
+    /// Hands in a full match and in a short one under rules that bring no length (a match is played over `handsPerMatch` hands).
     inline constexpr int kFullMatchHands = 16;
     inline constexpr int kShortMatchHands = 8;
+    /// The length of a match as a player asks for it; its number of hands is the rules' (`MatchHandsOf`).
+    CORE_ENUM(MatchLength, uint8_t, Full, Short);
+
+    /// The hands of a match of that length under rules that bring none: the numbers the prefs and the `Setup` form name the choice by.
+    [[nodiscard]] constexpr int DefaultHandsOf(MatchLength length) noexcept {
+        return length == MatchLength::Short ? kShortMatchHands : kFullMatchHands;
+    }
+
+    /// The hands of a match of that length under `rules`: of rules that bring a length (`RuleSet::handsPerMatch`), that or half of it.
+    [[nodiscard]] constexpr int MatchHandsOf(const RuleSet& rules, MatchLength length) noexcept {
+        if (rules.handsPerMatch <= 0) {
+            return DefaultHandsOf(length);
+        }
+        return length == MatchLength::Short ? rules.handsPerMatch / 2 : rules.handsPerMatch;
+    }
+
+    /// The length `hands` stands for under `rules`; none for another number.
+    [[nodiscard]] inline Optional<MatchLength> MatchLengthOf(const RuleSet& rules, int64_t hands) noexcept {
+        for (const MatchLength length : {MatchLength::Full, MatchLength::Short}) {
+            if (MatchHandsOf(rules, length) == hands) {
+                return length;
+            }
+        }
+        return {};
+    }
+
     /// The rounds of a match, one per wind: the round wind of the hand number `n` is `Wind(n / HandsPerRound(settings))` (`Match.h`).
     inline constexpr int kRoundsPerMatch = 4;
     /// The default limit of a hand in points.

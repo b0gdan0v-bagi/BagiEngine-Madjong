@@ -48,7 +48,7 @@ The scoring, the payments and the conditions of a win and of claims are read fro
 
 ## The limit of a hand
 
-`limit` of a preset is the `MahjongSettings::limit` it brings, for rules whose numbers make no sense under the default one; 0 brings none. `ApplyPreset` sets it, and rules without one give the default back only while the setting still is the earlier preset's own; `startingScore` and `handsPerMatch` go the same way, but a length the earlier preset brought never stays. Whoever reads one beside the rules (a log, `set_state`, `reset`) reads it after them, so it wins. A reader of a view, which holds no limit, takes the preset's (`AssumedLimit`, `../Game/ComputerView.h`).
+`limit` of a preset is the `MahjongSettings::limit` it brings, for rules whose numbers make no sense under the default one; 0 brings none. `ApplyPreset` sets it, and rules without one give the default back only while the setting still is the earlier preset's own; `startingScore` and `handsPerMatch` go the same way, but a length the earlier preset brought never stays; where the player chose a full or a short match, `ApplyPresetKeepingLength` keeps that. Whoever reads one beside the rules (a log, `set_state`, `reset`) reads it after them, so it wins. A reader of a view, which holds no limit, takes the preset's (`AssumedLimit`, `../Game/ComputerView.h`).
 
 ## Seven pairs
 
