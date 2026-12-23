@@ -140,6 +140,15 @@
     <sprite name="Tile_Stack_navy" texturePath="assets/tiles/tiles.png">
       <srcRect x="480" y="640" w="96" h="96" />
     </sprite>
+    <sprite name="Tile_0p" texturePath="assets/tiles/tiles.png">
+      <srcRect x="0" y="768" w="96" h="128" />
+    </sprite>
+    <sprite name="Tile_0s" texturePath="assets/tiles/tiles.png">
+      <srcRect x="96" y="768" w="96" h="128" />
+    </sprite>
+    <sprite name="Tile_0m" texturePath="assets/tiles/tiles.png">
+      <srcRect x="192" y="768" w="96" h="128" />
+    </sprite>
     <sprite name="Atlas_White" texturePath="assets/tiles/tiles.png">
       <srcRect x="332" y="748" w="8" h="8" />
     </sprite>

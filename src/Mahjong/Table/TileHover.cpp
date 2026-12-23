@@ -43,7 +43,8 @@ namespace BECore::Mahjong {
                     return std::nullopt;
                 }
                 const Meld& meld = held.melds[slot.index];
-                return !meld.concealed || seatFaceUp ? Optional<Tile>(MeldTileAt(meld, slot.part)) : std::nullopt;
+                const MeldFaceList faces = MeldFaces(meld);
+                return (!meld.concealed || seatFaceUp) && InRange(slot.part, faces.size()) ? Optional<Tile>(faces[static_cast<size_t>(slot.part)]) : std::nullopt;
             }
             case SlotRole::BonusTile:
                 return InRange(slot.index, held.bonus.size()) ? Optional<Tile>(held.bonus[slot.index]) : std::nullopt;

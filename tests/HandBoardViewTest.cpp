@@ -45,6 +45,16 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(now.items[2].index, 2);
     }
 
+    TEST(HandBoardViewTest, ARedFiveHasItsOwnFaceAndTheKeyOfACopyOfTheFive) {
+        const BoardView view = ViewOf({T("5p"), T("0p"), T("0s"), T("0m")}, true);
+        ASSERT_EQ(view.items.size(), 4u);
+        EXPECT_EQ(view.items[0].face, "5p"_intern);
+        EXPECT_EQ(view.items[1].face, "0p"_intern);
+        EXPECT_EQ(view.items[2].face, "0s"_intern);
+        EXPECT_EQ(view.items[3].face, "0m"_intern);
+        EXPECT_EQ(view.items[1].key, view.items[0].key + 1);
+    }
+
     TEST(HandBoardViewTest, AFaceDownHandNamesNoTile) {
         const BoardView one = ViewOf({T("1p"), T("5p"), T("9s")}, false);
         const BoardView other = ViewOf({T("Ew"), T("Rd"), T("Rd")}, false);

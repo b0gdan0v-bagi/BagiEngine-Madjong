@@ -134,12 +134,18 @@ namespace BECore::Mahjong::Tests {
         Tile LongestTile(const UIStrings& strings, FunctionRef<bool(Tile)> candidate) {
             Tile longest;
             size_t most = 0;
-            for (uint8_t id = 0; id < kTileIdCount; ++id) {
-                const size_t length = candidate(Tile(id)) ? Utf8::CountCodePoints(TileName(strings, Tile(id))) : 0;
+            const auto consider = [&](Tile tile) {
+                const size_t length = candidate(tile) ? Utf8::CountCodePoints(TileName(strings, tile)) : 0;
                 if (length > most) {
                     most = length;
-                    longest = Tile(id);
+                    longest = tile;
                 }
+            };
+            for (uint8_t id = 0; id < kTileIdCount; ++id) {
+                consider(Tile(id));
+            }
+            for (const Tile red : {Tile::RedFive(TileSuit::Dots), Tile::RedFive(TileSuit::Bamboo), Tile::RedFive(TileSuit::Characters)}) {
+                consider(red);
             }
             return longest;
         }

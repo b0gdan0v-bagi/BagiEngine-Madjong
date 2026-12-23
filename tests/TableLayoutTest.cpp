@@ -1055,6 +1055,22 @@ namespace BECore::Mahjong::Tests {
 
     }  // namespace
 
+    TEST(TableLayoutTest, AChowThatClaimedARedFiveMarksItAsAPlainOne) {
+        Meld chow = MakeMeld(MeldKind::Chow);
+        chow.first = Tile::Suited(TileSuit::Dots, 4);
+        chow.from = 3;
+        chow.fromDiscard = true;
+        chow.claimed = Tile::RedFive(TileSuit::Dots);
+        chow.red = true;
+        TableInput input;
+        input.melds[0] = {chow};
+        const TableLayout layout = MakeTableLayout(input);
+        const Vector<Pair<int, Edge>> claimed = ClaimedTiles(layout, 0, 0);
+        ASSERT_EQ(claimed.size(), 1u);
+        EXPECT_EQ(claimed[0].first, 1);
+        EXPECT_EQ(claimed[0].second, ExpectedEdge(0, 3));
+    }
+
     TEST(TableLayoutTest, TheViewersHandStripOfTheWorstTableIsOneRowOf14Tiles) {
         for (Seat viewer = 0; viewer < kSeatCount; ++viewer) {
             const TableLayout layout = MakeTableLayout(WorstInput(viewer, kWorstPile, kNoSeat));

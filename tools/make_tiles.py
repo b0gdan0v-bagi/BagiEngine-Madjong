@@ -21,6 +21,8 @@ Atlas: COLUMNS x ROWS cells of CELL_W x CELL_H pixels, RGBA, transparent outside
 (0..8 dots, 9..17 bamboo, 18..26 characters, 27..30 winds, 31..33 dragons, 34..37 flowers, 38..41 seasons), cell 42 = the back,
 cell 43 = a wall stack seen from above (a STACK_SIZE square in the corner of its cell, the rest transparent). Every theme of the game
 has a back and a stack of its own colours (BACK_SETS): classic is cells 42 / 43, navy 44 / 45, cells 46 / 47 stay for a next theme.
+The last row holds the red fives from cell RED_FIVE_INDEX (dots, bamboo, characters; 0p 0s 0m): all their marks and the index are red
+on a rosy face, so that one is told from the plain five at the size of a discard.
 The free strip below the classic stack's square holds the white pad (WHITE_PAD_*), a solid opaque white square: the table draws its tile
 shadows by tinting the inner part of it (the sprite Atlas_White), so they share the texture of the tiles.
 """
@@ -35,12 +37,13 @@ from typing import Callable, NamedTuple, Optional
 CELL_W = 96
 CELL_H = 128
 COLUMNS = 8
-ROWS = 6
+ROWS = 7
 ATLAS_W = CELL_W * COLUMNS
 ATLAS_H = CELL_H * ROWS
 TILE_ID_COUNT = 42
 BACK_INDEX = TILE_ID_COUNT
 STACK_INDEX = BACK_INDEX + 1
+RED_FIVE_INDEX = 6 * COLUMNS  # the first cell of the seventh row, in the suit order of Tile.h
 STACK_SIZE = 96  # the stack is a square of this many pixels at the top left corner of its cell
 # The white pad, in pixels of the classic stack's cell, and the margin of it that is never sampled, so that linear filtering of the
 # sampled square reads white only. WhiteRect() of src/Mahjong/Table/TileAtlas.h is the sampled square.
@@ -83,6 +86,7 @@ BLUE: Color = (30, 74, 160)
 GREEN: Color = (28, 130, 62)
 DARK_GREEN: Color = (16, 84, 40)
 LIGHT_GREEN: Color = (120, 200, 120)
+RED_FACE: Color = (250, 208, 194)  # the face of a red five
 CLASSIC_BACK = BackColors((22, 120, 104), (88, 176, 156), (12, 80, 70), (44, 146, 126))
 NAVY_BACK = BackColors((26, 44, 92), (214, 178, 76), (14, 24, 56), (64, 92, 150))  # a deep navy face, a gold rim
 
@@ -92,7 +96,11 @@ BACK_SETS = [
     ("classic", CLASSIC_BACK, BACK_INDEX, STACK_INDEX),
     ("navy", NAVY_BACK, BACK_INDEX + 2, STACK_INDEX + 2),
 ]
-CELL_COUNT = TILE_ID_COUNT + 2 * len(BACK_SETS)
+SUIT_COUNT = 3
+# The cells that hold a picture, in the order of sprite_names(); those between the back sets and the red fives are spare.
+DRAWN_CELLS = [*range(TILE_ID_COUNT + 2 * len(BACK_SETS)), *range(RED_FIVE_INDEX, RED_FIVE_INDEX + SUIT_COUNT)]
+CELL_COUNT = RED_FIVE_INDEX + SUIT_COUNT
+assert TILE_ID_COUNT + 2 * len(BACK_SETS) <= RED_FIVE_INDEX and CELL_COUNT <= COLUMNS * ROWS
 
 # The corner index: a glyph of the 5x7 font at INDEX_PIXEL cell units per font pixel with its top left corner at (INDEX_X, INDEX_Y), and
 # below it a sign of INDEX_SIGN_HEIGHT units. The patterns are scaled by ART_SCALE toward the bottom right corner of the face so that they
@@ -350,9 +358,9 @@ def draw_body(canvas: Canvas, face: Color = FACE) -> None:
     canvas.line(BODY_FACE[0] + 7, BODY_FACE[1] + 1.5, BODY_FACE[2] - 7, BODY_FACE[1] + 1.5, 1.6, (255, 253, 244))
 
 
-def body_template() -> Canvas:
+def body_template(face: Color = FACE) -> Canvas:
     canvas = Canvas()
-    draw_body(canvas)
+    draw_body(canvas, face)
     return canvas
 
 
@@ -376,10 +384,10 @@ DOT_LAYOUTS: dict[int, list[tuple[float, float, float, Color]]] = {
 }
 
 
-def draw_dot(canvas: Canvas, x: float, y: float, radius: float, color: Color) -> None:
+def draw_dot(canvas: Canvas, x: float, y: float, radius: float, color: Color, face: Color = FACE) -> None:
     canvas.circle(x, y, radius + 1.2, INK)
     canvas.circle(x, y, radius, color)
-    canvas.ring(x, y, radius * 0.72, radius * 0.5, FACE)
+    canvas.ring(x, y, radius * 0.72, radius * 0.5, face)
     canvas.circle(x, y, radius * 0.34, color)
     if radius > 20:  # the one dot is a flower of rings
         canvas.ring(x, y, radius * 0.92, radius * 0.82, FACE)
@@ -456,15 +464,29 @@ def draw_bamboo(canvas: Canvas, rank: int) -> None:
 
 # ----- characters: a big red digit over a black mark of our own design -----
 
-def draw_characters(canvas: Canvas, rank: int) -> None:
+def draw_characters(canvas: Canvas, rank: int, mark: Color = INK) -> None:
     canvas.text(str(rank), CENTER_X, 40, 8.0, RED)
     # The mark: a heavy horizontal stroke, a vertical stroke through it, a hook and two dots. Not a real glyph.
-    canvas.line(26, 82, 70, 82, 7, INK)
-    canvas.line(CENTER_X, 74, CENTER_X, 108, 6, INK)
-    canvas.line(CENTER_X, 108, 38, 104, 5, INK)
-    canvas.circle(30, 98, 3.4, INK)
-    canvas.circle(66, 98, 3.4, INK)
-    canvas.line(60, 92, 72, 104, 4, INK)
+    canvas.line(26, 82, 70, 82, 7, mark)
+    canvas.line(CENTER_X, 74, CENTER_X, 108, 6, mark)
+    canvas.line(CENTER_X, 108, 38, 104, 5, mark)
+    canvas.circle(30, 98, 3.4, mark)
+    canvas.circle(66, 98, 3.4, mark)
+    canvas.line(60, 92, 72, 104, 4, mark)
+
+
+# ----- the red fives -----
+
+def draw_red_five(canvas: Canvas, suit: int) -> None:
+    """The pattern of the plain five of `suit` (0 dots, 1 bamboo, 2 characters) with every mark red."""
+    if suit == 0:
+        for x, y, radius, _color in DOT_LAYOUTS[5]:
+            draw_dot(canvas, x, y, radius, RED, RED_FACE)
+    elif suit == 1:
+        for x, y, length, _body, _band in bamboo_sticks(5):
+            draw_stick(canvas, x, y, length, RED, INK)
+    else:
+        draw_characters(canvas, 5, RED)
 
 
 # ----- winds, dragons -----
@@ -591,25 +613,25 @@ def index_glyph(canvas: Canvas, character: str, top: float, color: Color) -> Non
     canvas.glyph(character, INDEX_X, top, INDEX_PIXEL, color, INK if is_light(color) else None)
 
 
-def sign_ring(canvas: Canvas) -> None:
-    """The sign of the dots: a ring with an ivory hole."""
+def sign_ring(canvas: Canvas, color: Color = BLUE, hole: Color = FACE) -> None:
+    """The sign of the dots: a ring with a hole in the colour of the face."""
     cy = INDEX_SIGN_TOP + INDEX_SIGN_HEIGHT / 2
     radius = INDEX_SIGN_HEIGHT / 2
     canvas.circle(INDEX_CENTER_X, cy, radius + INDEX_OUTLINE, INK)
-    canvas.circle(INDEX_CENTER_X, cy, radius, BLUE)
-    canvas.circle(INDEX_CENTER_X, cy, radius * 0.42, FACE)
+    canvas.circle(INDEX_CENTER_X, cy, radius, color)
+    canvas.circle(INDEX_CENTER_X, cy, radius * 0.42, hole)
 
 
-def sign_stick(canvas: Canvas) -> None:
-    """The sign of the bamboo: a short green stick with a red band."""
+def sign_stick(canvas: Canvas, color: Color = GREEN, band: Color = RED) -> None:
+    """The sign of the bamboo: a short stick with a band."""
     top = INDEX_SIGN_TOP
     bottom = INDEX_SIGN_TOP + INDEX_SIGN_HEIGHT
     half = 4.6
     x = INDEX_CENTER_X
     canvas.rrect(x - half - INDEX_OUTLINE, top - INDEX_OUTLINE, x + half + INDEX_OUTLINE, bottom + INDEX_OUTLINE, half + 1.0, INK)
-    canvas.rrect(x - half, top, x + half, bottom, half, GREEN)
+    canvas.rrect(x - half, top, x + half, bottom, half, color)
     middle = (top + bottom) / 2
-    canvas.rect(x - half, middle - 2.0, x + half, middle + 2.0, RED)
+    canvas.rect(x - half, middle - 2.0, x + half, middle + 2.0, band)
 
 
 def sign_character(canvas: Canvas) -> None:
@@ -648,6 +670,16 @@ def draw_index(canvas: Canvas, tile_id: int) -> None:
         index_glyph(canvas, name[0], INDEX_SIGN_TOP, color)
 
 
+def draw_red_index(canvas: Canvas, suit: int) -> None:
+    index_glyph(canvas, "5", INDEX_Y, RED)
+    if suit == 0:
+        sign_ring(canvas, RED, RED_FACE)
+    elif suit == 1:
+        sign_stick(canvas, RED, INK)
+    else:
+        sign_character(canvas)
+
+
 def art_view() -> tuple[float, float, float]:
     """The view of the patterns: scaled toward the bottom right corner of the face, which leaves the top left corner free."""
     return (ART_SCALE, BODY_FACE[2] - ART_MARGIN[0] - ART_SCALE * ART_EXTENT[0],
@@ -664,6 +696,17 @@ def draw_face(tile_id: int, template: Canvas, with_index: bool = True) -> Canvas
     return canvas
 
 
+def draw_red_face(suit: int, template: Canvas, with_index: bool = True) -> Canvas:
+    """The face of a red five; `template` is the body with RED_FACE."""
+    canvas = template.copy()
+    canvas.set_view(*art_view())
+    draw_red_five(canvas, suit)
+    canvas.reset_view()
+    if with_index:
+        draw_red_index(canvas, suit)
+    return canvas
+
+
 def render_cells() -> list[bytearray]:
     template = body_template()
     cells = [draw_face(tile_id, template).downsample() for tile_id in range(TILE_ID_COUNT)]
@@ -676,6 +719,9 @@ def render_cells() -> list[bytearray]:
         draw_stack(stack, colors)
         cells.append(stack.downsample())
     paint_white_pad(cells[STACK_INDEX])
+    cells += [bytearray(CELL_W * CELL_H * 4) for _ in range(len(cells), RED_FIVE_INDEX)]
+    red_template = body_template(RED_FACE)
+    cells += [draw_red_face(suit, red_template).downsample() for suit in range(SUIT_COUNT)]
     return cells
 
 
@@ -736,11 +782,17 @@ def decode_png(data: bytes) -> list[bytes]:
 # ----- TextureLibrary.xml -----
 
 def sprite_names() -> list[str]:
-    """The names in cell order; the first set is `Tile_Back` / `Tile_Stack`, the others `Tile_Back_<theme>` / `Tile_Stack_<theme>`."""
+    """The names in the order of DRAWN_CELLS; the first set is `Tile_Back` / `Tile_Stack`, the others `Tile_Back_<theme>` /
+    `Tile_Stack_<theme>`."""
     names = [SPRITE_PREFIX + notation(tile_id) for tile_id in range(TILE_ID_COUNT)]
     for position, (theme, _colors, _back, _stack) in enumerate(BACK_SETS):
         names += [BACK_SPRITE, STACK_SPRITE] if position == 0 else [f"{BACK_SPRITE}_{theme}", f"{STACK_SPRITE}_{theme}"]
+    names += [f"{SPRITE_PREFIX}0{SUIT_LETTERS[suit]}" for suit in range(SUIT_COUNT)]
     return names
+
+
+def cell_names() -> dict[int, str]:
+    return dict(zip(DRAWN_CELLS, sprite_names(), strict=True))
 
 
 def stack_cells() -> list[int]:
@@ -758,7 +810,7 @@ def library_xml() -> str:
         "  <sprites>",
     ]
     entries = []
-    for index, name in enumerate(sprite_names()):
+    for index, name in cell_names().items():
         x, y = cell_origin(index)
         width, height = (STACK_SIZE, STACK_SIZE) if index in stack_cells() else (CELL_W, CELL_H)
         entries.append((name, TEXTURE_PATH, x, y, width, height))
@@ -788,13 +840,13 @@ def problems_of(rows: list[bytes]) -> list[str]:
     """What is wrong with an atlas: equal cells, a face that is not opaque in the middle, a tile or the stack that touches a corner of its
     cell, a stack that is not opaque inside its square or paints outside it (the white pad apart), a white pad that is not solid, stray pixels."""
     problems = []
-    cells = [cell_bytes(rows, index) for index in range(CELL_COUNT)]
-    names = sprite_names()
-    for first in range(CELL_COUNT):
-        for second in range(first + 1, CELL_COUNT):
+    names = cell_names()
+    cells = {index: cell_bytes(rows, index) for index in DRAWN_CELLS}
+    for position, first in enumerate(DRAWN_CELLS):
+        for second in DRAWN_CELLS[position + 1 :]:
             if cells[first] == cells[second]:
                 problems.append(f"{names[first]} and {names[second]} are the same picture")
-    for index in range(CELL_COUNT):
+    for index in DRAWN_CELLS:
         x0, y0 = cell_origin(index)
         middle = [alpha_at(rows, x0 + CELL_W // 2 + dx, y0 + CELL_H // 2 + dy) for dx in range(-2, 2) for dy in range(-2, 2)]
         if min(middle) != 255:
@@ -814,7 +866,7 @@ def problems_of(rows: list[bytes]) -> list[str]:
     x0, y0 = cell_origin(STACK_INDEX)
     if any(rows[y0 + y][(x0 + x) * 4 : (x0 + x + 1) * 4] != b"\xff" * 4 for y in range(CELL_H) for x in range(CELL_W) if in_white_pad(x, y)):
         problems.append("the white pad is not solid opaque white")
-    for index in range(CELL_COUNT, COLUMNS * ROWS):
+    for index in (index for index in range(COLUMNS * ROWS) if index not in names):
         if any(cell_bytes(rows, index)[3::4]):
             problems.append(f"the unused cell {index} is not transparent")
     return problems
@@ -831,12 +883,20 @@ def index_problems(rows: list[bytes]) -> list[str]:
     problems = []
     template = body_template()
     plain = box_of(template.downsample())
-    names = sprite_names()
+    names = cell_names()
     for tile_id in range(TILE_ID_COUNT):
         if box_of(cell_bytes(rows, tile_id)) == plain:
             problems.append(f"{names[tile_id]} has no index")
         if box_of(draw_face(tile_id, template, with_index=False).downsample()) != plain:
             problems.append(f"{names[tile_id]} has art under the index")
+    red_template = body_template(RED_FACE)
+    red_plain = box_of(red_template.downsample())
+    for suit in range(SUIT_COUNT):
+        cell = RED_FIVE_INDEX + suit
+        if box_of(cell_bytes(rows, cell)) == red_plain:
+            problems.append(f"{names[cell]} has no index")
+        if box_of(draw_red_face(suit, red_template, with_index=False).downsample()) != red_plain:
+            problems.append(f"{names[cell]} has art under the index")
     return problems
 
 
@@ -858,7 +918,7 @@ def check() -> int:
     for failure in failures:
         print("make_tiles: " + failure, file=sys.stderr)
     if not failures:
-        print(f"make_tiles: {CELL_COUNT} cells, {PNG_PATH.relative_to(ROOT)} and {XML_PATH.relative_to(ROOT)} are up to date")
+        print(f"make_tiles: {len(DRAWN_CELLS)} cells, {PNG_PATH.relative_to(ROOT)} and {XML_PATH.relative_to(ROOT)} are up to date")
     return 1 if failures else 0
 
 
@@ -873,7 +933,7 @@ def write() -> int:
     PNG_PATH.write_bytes(encode_png(rows))
     XML_PATH.write_text(library_xml(), encoding="utf-8", newline="\n")
     print(f"atlas {ATLAS_W}x{ATLAS_H}, {COLUMNS} columns x {ROWS} rows of cells {CELL_W}x{CELL_H}")
-    for index, name in enumerate(sprite_names()):
+    for index, name in cell_names().items():
         x, y = cell_origin(index)
         print(f"  cell {index:2d}  x={x:3d} y={y:3d}  {name}")
     print(f"wrote {PNG_PATH.relative_to(ROOT)} ({PNG_PATH.stat().st_size} bytes) and {XML_PATH.relative_to(ROOT)}")

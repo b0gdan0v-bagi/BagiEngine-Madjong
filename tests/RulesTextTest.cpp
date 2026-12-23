@@ -262,8 +262,13 @@ namespace BECore::Mahjong::Tests {
     TEST(RulesTextTest, TheLimitsOfAPageAreWhatThePlateHoldsOnlyInTheCombinationsThePagesUse) {
         RulesPage lines;
         lines.lines.resize(kRulesMaxLines);
-        lines.tileRows.resize(kRulesMaxTileRows);
+        lines.tileRows.resize(2);
         EXPECT_LE(PageHeight(lines), kRulesInnerHeight);
+
+        RulesPage rows;  // the tiles page of a set with red fives
+        rows.lines.resize(kRulesMaxLines - 1);
+        rows.tileRows.resize(kRulesMaxTileRows);
+        EXPECT_LE(PageHeight(rows), kRulesInnerHeight);
 
         RulesPage items;
         items.lines.resize(4);

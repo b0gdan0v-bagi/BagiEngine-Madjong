@@ -145,6 +145,33 @@ namespace BECore::Mahjong::Tests {
 
     // ----- no name over a back, off the tiles -----
 
+    TEST_F(MahjongTableHoverTest, ASetWithARedFiveDrawsItsFaceAndNamesIt) {
+        ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(SpecOf(kPlainHand, "9p"))));
+        FixedWallSpec spec = SpecOf("5p 1p 2p 9p 9m 9s Rd 3m 3m 6m 3s 6s 8s", "2s");
+        spec.hands[kSeat1] = "1m 4m 7m 1s 4s 7s 8m Ew Sw Ww Nw Gd Wd";
+        spec.hands[kSeat2] = "5p 5p 0p 1m 4m 7m 1s 4s Ew Sw Ww Nw Gd";
+        spec.hands[kSeat3] = "1m 4m 7m 1s 4s 7s 8m Ew Sw Ww Nw Gd Wd";
+        MahjongSettings settings;
+        settings.rules.redFives = true;
+        HandModel model;
+        ASSERT_TRUE(model.Begin(settings, MakeFixedWall(spec, false, kSeat0, WallShapeOf(settings.rules), true), MakeSeatWinds(kSeat0), Wind::East).has_value());
+        ASSERT_TRUE(model.Discard(kSeat0, T("5p")).has_value());
+        ASSERT_TRUE(model.Claim(kSeat2, ClaimKind::Pung, Tile{}, true).has_value());
+        while (model.GetPhase() == Phase::Claim) {
+            ASSERT_TRUE(model.Pass(model.PendingClaimSeats().front()).has_value());
+        }
+        Lay(model);
+        Draw();
+
+        const TileSlot slot = SlotWhere(SlotRole::MeldTile, kSeat2, 0, 2);
+        const Vector<DrawCall> calls = TileCalls();
+        const auto drawn = eastl::find_if(calls.begin(), calls.end(), [&slot](const DrawCall& call) { return SameBox(call.rect, slot.rect); });
+        ASSERT_NE(drawn, calls.end());
+        EXPECT_TRUE(SameSource(*drawn, SourceRect(T("0p"))));
+        PointAt(slot.rect);
+        EXPECT_EQ(PlateText(), NameOf("0p"));
+    }
+
     TEST_F(MahjongTableHoverTest, AnOpponentsConcealedTileShowsNothing) {
         ASSERT_NO_FATAL_FAILURE(StartWith(kDefaultSeatSetup, MakeModel(SpecOf(kPlainHand, "9p"))));
         for (Seat seat = kSeat1; seat < kSeatCount; ++seat) {
@@ -342,6 +369,9 @@ namespace BECore::Mahjong::Tests {
             Vector<String> candidates;
             for (uint8_t id = 0; id < kTileIdCount; ++id) {
                 candidates.push_back(TileName(CoreManager::GetUIStrings(), Tile{id}));
+            }
+            for (const Tile red : {Tile::RedFive(TileSuit::Dots), Tile::RedFive(TileSuit::Bamboo), Tile::RedFive(TileSuit::Characters)}) {
+                candidates.push_back(TileName(CoreManager::GetUIStrings(), red));
             }
             const String longest = LongestText(candidates);
             ASSERT_FALSE(longest.empty());

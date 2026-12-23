@@ -57,6 +57,18 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(back.rect.h, expectedBack.h);
     }
 
+    TEST_F(TileSpritesTest, EveryRedFiveHasASpriteOfItsOwnAfterTheSetsAndTheCellsOfANextOneStayFree) {
+        ASSERT_EQ(_sprites.size(), static_cast<size_t>(kDrawnCells));
+        const Array<Tile, kSuitCount> reds = {Tile::RedFive(TileSuit::Dots), Tile::RedFive(TileSuit::Bamboo), Tile::RedFive(TileSuit::Characters)};
+        for (size_t suit = 0; suit < reds.size(); ++suit) {
+            const LibrarySprite& sprite = _sprites[_sprites.size() - reds.size() + suit];
+            EXPECT_EQ(sprite.name, SpriteName(reds[suit])) << suit;
+            EXPECT_TRUE(SameRect(sprite.rect, SourceRect(reds[suit]))) << sprite.name.c_str();
+            EXPECT_TRUE(SameRect(sprite.rect, CellRect(kRedFiveCell + static_cast<int>(suit)))) << sprite.name.c_str();
+        }
+        EXPECT_GE(kRedFiveCell, kTileIdCount + 2 * kTileBackSetCount + 2) << "a theme added next needs a pair of cells";
+    }
+
     TEST_F(TileSpritesTest, EverySetHasItsBackAndItsStackWhereTheArithmeticSaysAndTheClassicOnesAreTheFirstCells) {
         ASSERT_EQ(_sprites.size(), static_cast<size_t>(kDrawnCells));
         EXPECT_EQ(kTileBackSets[0].backCell, kTileIdCount);
@@ -142,8 +154,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(SpriteName(*TryParse("F1")), String("Tile_F1"));
         EXPECT_EQ(SpriteName(*TryParse("T4")), String("Tile_T4"));
         EXPECT_EQ(SpriteName(Tile{}), String(kBackSpriteName));
-        // The library has no red five: a table that holds one names the plain five's sprite, never a missing one.
-        EXPECT_EQ(SpriteName(Tile::RedFive(TileSuit::Dots)), String("Tile_5p"));
+        EXPECT_EQ(SpriteName(Tile::RedFive(TileSuit::Dots)), String("Tile_0p"));
+        EXPECT_EQ(SpriteName(Tile::RedFive(TileSuit::Bamboo)), String("Tile_0s"));
+        EXPECT_EQ(SpriteName(Tile::RedFive(TileSuit::Characters)), String("Tile_0m"));
         for (size_t first = 0; first < _sprites.size(); ++first) {
             for (size_t second = first + 1; second < _sprites.size(); ++second) {
                 EXPECT_NE(_sprites[first].name, _sprites[second].name);
@@ -169,7 +182,7 @@ namespace BECore::Mahjong::Tests {
     TEST_F(TileSpritesTest, TheGridHoldsEveryCellAndTheAtlasSizeIsTheGrid) {
         EXPECT_EQ(kAtlasWidth, kAtlasColumns * kCellWidth);
         EXPECT_EQ(kAtlasHeight, kAtlasRows * kCellHeight);
-        EXPECT_EQ(kDrawnCells, kTileIdCount + 2 * kTileBackSetCount);
+        EXPECT_EQ(kDrawnCells, kTileIdCount + 2 * kTileBackSetCount + kSuitCount);
         EXPECT_EQ(SourceRect(Tile{0}).x, 0.0f);
         EXPECT_EQ(SourceRect(Tile{0}).y, 0.0f);
         // The first cell of the second row and the last drawn one

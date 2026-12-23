@@ -319,6 +319,9 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(RulesPageCount(HongKongSettings()), RulesPageCount(MahjongSettings{}));
         EXPECT_NE(RulesPagerText(strings, riichi, 0), RulesPagerText(strings, MahjongSettings{}, 0));
         EXPECT_EQ(FormatRulesPage(strings, plain, 0).lines.size() + 1, FormatRulesPage(strings, riichi, 0).lines.size());
+        const RulesPage tiles = FormatRulesPage(strings, riichi, 0);
+        EXPECT_EQ(FormatRulesPage(strings, plain, 0).tileRows.size() + 1, tiles.tileRows.size());
+        EXPECT_EQ(tiles.tileRows.back(), (Vector<Tile>{Tile::RedFive(TileSuit::Dots), Tile::RedFive(TileSuit::Bamboo), Tile::RedFive(TileSuit::Characters)}));
         EXPECT_FALSE(GiveSameRulesPages(riichi, plain));
     }
 

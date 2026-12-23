@@ -347,6 +347,24 @@ namespace BECore::Mahjong::Tests {
         }
     }
 
+    TEST(TileFlightsTest, AClaimedMeldTakesTheRedFiveFromItsOwnSlot) {
+        Scene before;
+        before.viewerHand = Tiles({"1p", "2p", "5p", "0p", "6p", "7s", "8s", "3m", "4m", "5m", "Ew", "Ew", "Rd"});
+        before.pile = {{3, T("4p")}};
+        Scene afterScene = before;
+        afterScene.viewerHand = Tiles({"1p", "2p", "5p", "7s", "8s", "3m", "4m", "5m", "Ew", "Ew", "Rd"});
+        afterScene.pile = {};
+        Meld chow = MakeMeld(MeldKind::Chow, "4p", false, 3, "4p");
+        chow.red = true;
+        afterScene.melds[0] = {chow};
+        const TableSnapshot beforeSnapshot = Snapshot(before);
+        const TableSnapshot after = Snapshot(afterScene);
+        const auto flights = PlanFlights(beforeSnapshot, after, {});
+        const TileFlight* five = FlightOf(flights, MeldPart(0, 0, 1));
+        ASSERT_NE(five, nullptr);
+        ExpectRect(five->from, SlotRectOf(beforeSnapshot, Hand(0, 3)));
+    }
+
     TEST(TileFlightsTest, TheViewersClaimTakesItsOtherTilesFromTheCopiesInItsHand) {
         Scene before;
         before.viewerHand = Tiles({"1p", "2p", "5p", "5p", "6s", "7s", "8s", "3m", "4m", "5m", "Ew", "Ew", "Rd"});

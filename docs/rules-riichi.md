@@ -2,7 +2,7 @@
 
 Japanese riichi, built over the classic: a hand scores **fu** and **han**, needs a **yaku** to win and is paid to the winner alone. The scoring is the file `config/rules/MahjongRulesRiichi.xml` and no C++ holds a number of it. How a preset file reads and what a formula may ask: `src/Mahjong/Rules/CLAUDE.md`, `docs/rules-in-data.md`.
 
-The preset is in the game: `Setup` offers it, the control `reset` and `set_state` take its name and a tool `--rules=riichi`. A full match is 8 hands (East and South) and a short one 4 (East, going on into South while nobody has the target). Rooms do not play it yet (`IsPlayedInRooms`), so it has no rating. The table does not show what is new here (dora, honba and the bets, furiten, an open concealed kong, the red fives): a red five looks like a five.
+The preset is in the game: `Setup` offers it, the control `reset` and `set_state` take its name and a tool `--rules=riichi`. A full match is 8 hands (East and South) and a short one 4 (East, going on into South while nobody has the target). Rooms do not play it yet (`IsPlayedInRooms`), so it has no rating. The table shows the red fives; it does not show the rest of what is new here (dora, honba and the bets, furiten, an open concealed kong).
 
 ## Sources
 
@@ -197,7 +197,7 @@ As built; the switches: `src/Mahjong/Rules/CLAUDE.md`, "The match", and `Match::
 
 ## What the preset does not have yet
 
-Of the screens only the rules pages and the end of a hand know riichi; the computer players do (`docs/bot-riichi.md`). The list below is what later work brings.
+Of the screens only the rules pages, the end of a hand and the faces of the red fives know riichi; the computer players do (`docs/bot-riichi.md`). The list below is what later work brings.
 
 - **The computer** aims at no yaku of all pungs, three suits, the straight or the outside hands, and weighs no han or fu against speed (`docs/bot-riichi.md`, "Not aimed at").
-- **Screens and online:** the art and the name of a red five, two buttons for one claim, the words of the table, the buttons of riichi and nine terminals, indicators, rooms and statistics.
+- **Screens and online:** two buttons for one claim, the words of the table, the buttons of riichi and nine terminals, indicators, rooms and statistics.

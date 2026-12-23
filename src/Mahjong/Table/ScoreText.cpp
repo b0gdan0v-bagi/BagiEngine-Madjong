@@ -178,7 +178,7 @@ namespace BECore::Mahjong {
         if (tile.IsSuit()) {
             const String rank = Format("{}", tile.Rank());
             const String suit = Tr(strings, Format("suit.{}", EnumUtils<TileSuit>::ToString(tile.Suit())).c_str());
-            return Tr(strings, "tile.suit", {{"rank", rank}, {"suit", suit}});
+            return Tr(strings, tile.IsRed() ? "tile.suit.red" : "tile.suit", {{"rank", rank}, {"suit", suit}});
         }
         if (tile.IsWind()) {
             return Tr(strings, "tile.wind", {{"wind", WindName(strings, static_cast<Wind>(tile.Id() - kFirstWindId))}});
@@ -252,9 +252,8 @@ namespace BECore::Mahjong {
         }
         tiles.reserve(kMaxWinningTiles);
         for (const Meld& meld : hand->melds) {
-            const int count = MeldTileCount(meld.kind);
-            for (int part = 0; part < count; ++part) {
-                if (const Tile tile = MeldTileAt(meld, part); tile.IsValid()) {
+            for (const Tile tile : MeldFaces(meld)) {
+                if (tile.IsValid()) {
                     tiles.push_back(tile);
                 }
             }

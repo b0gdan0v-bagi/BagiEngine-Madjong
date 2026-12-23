@@ -17,6 +17,7 @@
         <string key="suit.Bamboo" text="Bamboo"/>
         <string key="suit.Characters" text="Characters"/>
         <string key="tile.suit" text="{rank} {suit}"/>
+        <string key="tile.suit.red" text="Red {rank} {suit}"/>
         <string key="tile.wind" text="{wind} Wind"/>
         <string key="tile.dragon.Red" text="Red Dragon"/>
         <string key="tile.dragon.White" text="White Dragon"/>
@@ -726,6 +727,7 @@
         <string key="suit.Bamboo" text="Бамбук"/>
         <string key="suit.Characters" text="Знаки"/>
         <string key="tile.suit" text="{suit} {rank}"/>
+        <string key="tile.suit.red" text="{suit} {rank} (красная)"/>
         <string key="tile.wind" text="Ветер: {wind}"/>
         <string key="tile.dragon.Red" text="Красный дракон"/>
         <string key="tile.dragon.White" text="Белый дракон"/>

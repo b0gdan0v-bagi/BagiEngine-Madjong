@@ -23,7 +23,7 @@ namespace BECore::Mahjong {
     /// What one page may hold; the scene file has exactly that many elements (`MahjongRulesTest` compares).
     inline constexpr int kRulesMaxLines = 6;
     inline constexpr int kRulesMaxItems = 12;
-    inline constexpr int kRulesMaxTileRows = 2;
+    inline constexpr int kRulesMaxTileRows = 3;
     /// A whole winning hand, the longest row a page shows.
     inline constexpr int kRulesMaxRowTiles = kWinningHandTiles;
     /// The longest line of prose in code points, after the numbers and the words of the buttons are put in (two rows of text on the plate).

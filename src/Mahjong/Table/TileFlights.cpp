@@ -138,7 +138,7 @@ namespace BECore::Mahjong {
                     PlanClaimedTile(slot, meld);
                     return;
                 }
-                if (const TileSlot* from = HandSource(slot.seat, MeldTileAt(meld, slot.part))) {
+                if (const TileSlot* from = HandSource(slot.seat, MeldFaces(meld)[static_cast<size_t>(slot.part)])) {
                     Add(slot, *from);
                 }
             }

@@ -173,8 +173,8 @@ namespace BECore::Mahjong {
 
         using TileRows = Vector<Vector<Tile>>;
 
-        /// Page 1: one suit in rank order, then the honours.
-        TileRows TileRowsOfTiles(const MahjongSettings&) {
+        /// Page 1: one suit in rank order, then the honours, then the red fives of a set that has them.
+        TileRows TileRowsOfTiles(const MahjongSettings& settings) {
             Vector<Tile> suit;
             for (int rank = 1; rank <= kRanksPerSuit; ++rank) {
                 suit.push_back(Tile::Suited(TileSuit::Dots, rank));
@@ -186,7 +186,11 @@ namespace BECore::Mahjong {
             for (int dragon = 0; dragon < kDragonCount; ++dragon) {
                 honours.push_back(Tile::FromDragon(dragon));
             }
-            return {eastl::move(suit), eastl::move(honours)};
+            TileRows rows{eastl::move(suit), eastl::move(honours)};
+            if (settings.rules.redFives) {
+                rows.push_back({Tile::RedFive(TileSuit::Dots), Tile::RedFive(TileSuit::Bamboo), Tile::RedFive(TileSuit::Characters)});
+            }
+            return rows;
         }
 
         /// Page 2: a whole winning hand (`kWinningHandTiles`).

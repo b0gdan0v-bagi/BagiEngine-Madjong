@@ -34,6 +34,16 @@ namespace BECore::Mahjong {
                 }
                 return made;
             }();
+            static const Array<PoolString, kSuitCount> redFives = [] {
+                Array<PoolString, kSuitCount> made;
+                for (size_t suit = 0; suit < made.size(); ++suit) {
+                    made[suit] = PoolString::Intern(ToString(Tile::RedFive(static_cast<TileSuit>(suit + 1))));
+                }
+                return made;
+            }();
+            if (tile.IsRed()) {
+                return redFives[SuitIndex(tile.Suit())];
+            }
             return tile.IsValid() ? faces[tile.Id()] : PoolString{};
         }
 
