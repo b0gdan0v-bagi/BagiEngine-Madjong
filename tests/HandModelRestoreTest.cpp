@@ -51,7 +51,7 @@ namespace BECore::Mahjong::Tests {
                 AppendTiles(text, hand.concealed);
                 text += " melds";
                 for (const Meld& meld : hand.melds) {
-                    AppendFormat(text, " {}/{}/{}/{}/{}/{}", static_cast<int>(meld.kind), meld.concealed, ToString(meld.first), meld.from, meld.fromDiscard, ToString(meld.claimed));
+                    AppendFormat(text, " {}/{}/{}/{}/{}/{}/{}", static_cast<int>(meld.kind), meld.concealed, ToString(meld.first), meld.from, meld.fromDiscard, ToString(meld.claimed), meld.red);
                 }
                 text += " bonus";
                 AppendTiles(text, hand.bonus);
@@ -60,7 +60,8 @@ namespace BECore::Mahjong::Tests {
                 for (const uint8_t copies : hand.discardedKinds) {
                     AppendFormat(text, " {}", copies);
                 }
-                AppendFormat(text, " status {} claim {}/{}", static_cast<int>(state.claimStatus[seat]), static_cast<int>(state.claims[seat].kind), ToString(state.claims[seat].chowFirst));
+                AppendFormat(text, " status {} claim {}/{}/{}", static_cast<int>(state.claimStatus[seat]), static_cast<int>(state.claims[seat].kind), ToString(state.claims[seat].chowFirst),
+                             state.claims[seat].takesRed);
             }
             text += " | pile";
             for (const DiscardEntry& entry : state.discards) {

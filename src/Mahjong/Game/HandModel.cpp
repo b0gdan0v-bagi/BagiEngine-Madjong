@@ -253,6 +253,11 @@ namespace BECore::Mahjong {
             return free > (kind == MeldKind::Chow ? kTilesPerSet - 1 : 0);
         }
 
+        /// Whether `hand` holds the red five of `kind`, a suit five.
+        bool HoldsRedOf(const PlayerHand& hand, Tile kind) noexcept {
+            return kind.Rank() == Tile::kRedRank && hand.CountConcealed(Tile::RedFive(kind.Suit())) > 0;
+        }
+
         /// Every claim `seat` could make on `tile` in a window of the phase `window`: a discard of `from`, or the tile `from` adds to a
         /// kong (it can be robbed only to win).
         ClaimOptionList ClaimOptionsFor(const HandModel& model, Seat seat, Seat from, Tile tile, Phase window) {
@@ -275,16 +280,36 @@ namespace BECore::Mahjong {
             if (robbing || IsQuiet(model) || IsLocked(model, seat) || AbortOfDiscard(model).has_value()) {
                 return options;
             }
-            const int copies = hand.CountConcealed(tile);
+            const int copies = hand.CountKind(tile);
+            const bool holdsRed = HoldsRedOf(hand, tile);
             if (copies >= kPungTilesFromHand && LeavesADiscard(rules, hand, MeldKind::Pung, tile, tile)) {
-                options.push_back({ClaimKind::Pung, Tile{}});
+                if (holdsRed) {
+                    options.push_back({ClaimKind::Pung, Tile{}, true});
+                }
+                if (copies - (holdsRed ? 1 : 0) >= kPungTilesFromHand) {
+                    options.push_back({ClaimKind::Pung, Tile{}});
+                }
             }
             if (copies >= kKongTilesFromHand && HasKongLeft(model)) {
-                options.push_back({ClaimKind::Kong, Tile{}});
+                options.push_back({ClaimKind::Kong, Tile{}, holdsRed});
             }
             if (MayChow(rules, fromPrevious)) {
                 for (const Tile first : ChowStarts(hand, tile)) {
-                    if (LeavesADiscard(rules, hand, MeldKind::Chow, first, tile)) {
+                    if (!LeavesADiscard(rules, hand, MeldKind::Chow, first, tile)) {
+                        continue;
+                    }
+                    // The five the hand gives to the chow, invalid where it gives none
+                    Tile five;
+                    for (const Tile member : ChowTiles(first)) {
+                        if (member.Rank() == Tile::kRedRank && !SameKind(member, tile)) {
+                            five = member;
+                        }
+                    }
+                    const bool redFive = five.IsValid() && HoldsRedOf(hand, five);
+                    if (redFive) {
+                        options.push_back({ClaimKind::Chow, first, true});
+                    }
+                    if (!redFive || hand.CountConcealed(five) > 0) {
                         options.push_back({ClaimKind::Chow, first});
                     }
                 }
@@ -427,11 +452,16 @@ namespace BECore::Mahjong {
         }
 
         Array<int, kTileIdCount> counts{};
-        const auto add = [&counts](Tile tile, int copies = 1) {
+        Array<int, kSuitCount> reds{};
+        const auto addRed = [&reds](TileSuit suit) { ++reds[static_cast<size_t>(suit) - 1]; };
+        const auto add = [&counts, &addRed](Tile tile, int copies = 1) {
             if (!tile.IsValid()) {
                 return false;
             }
             counts[tile.Id()] += copies;
+            if (tile.IsRed()) {
+                addRed(tile.Suit());
+            }
             return true;
         };
         for (Seat seat = 0; seat < kSeatCount; ++seat) {
@@ -451,6 +481,12 @@ namespace BECore::Mahjong {
                 if (meld.concealed && meld.kind != MeldKind::Kong) {
                     return std::unexpected(Format("seat {} has a concealed meld that is no kong", seat));
                 }
+                if (meld.first.IsRed()) {
+                    return std::unexpected(Format("seat {} has a meld named by a red five, `first` is the plain tile", seat));
+                }
+                if (meld.claimed.IsRed() && !meld.red) {
+                    return std::unexpected(Format("seat {} claimed a red five that its meld does not hold", seat));
+                }
                 if (meld.kind == MeldKind::Chow) {
                     if (!HasChows(state.settings.rules)) {
                         return std::unexpected(Format("seat {} has a chow, which the rules do not allow", seat));
@@ -466,6 +502,14 @@ namespace BECore::Mahjong {
                         return std::unexpected(Format("seat {} has a pung or kong of a tile that is not playable (id {})", seat, meld.first.Id()));
                     }
                     add(meld.first, MeldTileCount(meld.kind));
+                }
+                if (meld.red) {
+                    const int rank = meld.first.Rank();
+                    const bool holdsFive = meld.first.IsSuit() && rank <= Tile::kRedRank && Tile::kRedRank < rank + (meld.kind == MeldKind::Chow ? kTilesPerSet : 1);
+                    if (!holdsFive) {
+                        return std::unexpected(Format("seat {} has a red five in a meld that holds no five", seat));
+                    }
+                    addRed(meld.first.Suit());
                 }
             }
             if (hand.melds.size() > static_cast<size_t>(kSetsInHand)) {
@@ -493,6 +537,13 @@ namespace BECore::Mahjong {
             }
             if (counts[id] < expected) {
                 return std::unexpected(Format("{} is missing: there are {} of {} copies", ToString(tile), counts[id], expected));
+            }
+        }
+        for (const TileSuit suit : {TileSuit::Dots, TileSuit::Bamboo, TileSuit::Characters}) {
+            const int held = reds[static_cast<size_t>(suit) - 1];
+            const int expected = state.settings.rules.redFives ? 1 : 0;
+            if (held != expected) {
+                return std::unexpected(Format("the red five {} is there {} times, not {}", ToString(Tile::RedFive(suit)), held, expected));
             }
         }
         const WallShape shape = WallShapeOf(state.settings.rules);
@@ -624,7 +675,7 @@ namespace BECore::Mahjong {
                 const PlayerHand& owner = state.hands[state.current];
                 const int held = owner.CountConcealed(state.pendingTile);
                 const bool added = held > 0 && FindPung(owner, state.pendingTile) != nullptr;
-                const bool concealed = state.settings.rules.orphansRobConcealedKong && held == kCopiesPerTile;
+                const bool concealed = state.settings.rules.orphansRobConcealedKong && !state.pendingTile.IsRed() && owner.CountKind(state.pendingTile) == kCopiesPerTile;
                 if (!added && !concealed) {
                     return std::unexpected(Format("seat {} is adding a tile to a kong but has no open pung of it and the fourth tile", state.current));
                 }
@@ -811,7 +862,8 @@ namespace BECore::Mahjong {
         if (const HandStatus turn = CheckOwnTurn(seat); !turn) {
             return turn;
         }
-        if (_hands[seat].CountConcealed(tile) < kCopiesPerTile || !MayDeclareKong(*this) || !LockAllowsKong(*this, tile)) {
+        // The kong takes all four copies, so its plain tile names it
+        if (tile.IsRed() || _hands[seat].CountKind(tile) < kCopiesPerTile || !MayDeclareKong(*this) || !LockAllowsKong(*this, tile)) {
             return std::unexpected(HandError::IllegalKong);
         }
         _barredDiscards.clear();
@@ -842,7 +894,7 @@ namespace BECore::Mahjong {
         return {};
     }
 
-    HandStatus HandModel::Claim(Seat seat, ClaimKind kind, Tile chowFirst) {
+    HandStatus HandModel::Claim(Seat seat, ClaimKind kind, Tile chowFirst, bool takesRed) {
         if (_displayOnly || (_phase != Phase::Claim && _phase != Phase::RobKong)) {
             return std::unexpected(HandError::WrongPhase);
         }
@@ -856,10 +908,10 @@ namespace BECore::Mahjong {
         if (_claimStatus[seat] != ClaimStatus::Waiting) {
             return std::unexpected(HandError::AlreadyDecided);
         }
-        const ClaimOption claim{kind, kind == ClaimKind::Chow ? chowFirst : Tile{}};
+        const ClaimOption claim{kind, kind == ClaimKind::Chow ? chowFirst : Tile{}, takesRed};
         const ClaimOptionList options = PendingClaimOptions(seat);
         if (eastl::find(options.begin(), options.end(), claim) == options.end()) {
-            if (kind != ClaimKind::Mahjong) {
+            if (kind != ClaimKind::Mahjong || takesRed) {
                 return std::unexpected(HandError::IllegalClaim);
             }
             const WinSource source = _phase == Phase::RobKong ? WinSource::RobbedKong : WinSource::Discard;
@@ -949,11 +1001,11 @@ namespace BECore::Mahjong {
             }
             for (size_t i = 0; i < hand.concealed.size(); ++i) {
                 const Tile tile = hand.concealed[i];
-                if (i > 0 && hand.concealed[i - 1] == tile) {
+                if (i > 0 && SameKind(hand.concealed[i - 1], tile)) {
                     continue;
                 }
-                if (mayKong && hand.CountConcealed(tile) == kCopiesPerTile && LockAllowsKong(*this, tile)) {
-                    actions.push_back(HandAction::MakeConcealedKong(tile));
+                if (mayKong && hand.CountKind(tile) == kCopiesPerTile && LockAllowsKong(*this, tile)) {
+                    actions.push_back(HandAction::MakeConcealedKong(tile.Plain()));
                 }
                 if (mayKong && !locked && FindPung(hand, tile) != nullptr && UpgradesWith(*this, tile)) {
                     actions.push_back(HandAction::MakeUpgradeKong(tile));
@@ -965,7 +1017,7 @@ namespace BECore::Mahjong {
         } else if (AwaitsClaim(seat)) {
             actions.reserve(kMostWindowActions);
             for (const ClaimOption& option : PendingClaimOptions(seat)) {
-                actions.push_back(HandAction::MakeClaim(option.kind, option.chowFirst));
+                actions.push_back(HandAction::MakeClaim(option.kind, option.chowFirst, option.takesRed));
             }
             actions.push_back(HandAction::MakePass());
         }
@@ -989,7 +1041,7 @@ namespace BECore::Mahjong {
             case ActionKind::UpgradeKong:
                 return UpgradeKong(seat, action.tile);
             case ActionKind::Claim:
-                return Claim(seat, action.claim, action.chowFirst);
+                return Claim(seat, action.claim, action.chowFirst, action.takesRed);
             case ActionKind::Pass:
                 return Pass(seat);
             case ActionKind::AbortDraw:
@@ -1196,19 +1248,28 @@ namespace BECore::Mahjong {
         // The callers guarantee the tiles: an open pung and the fourth tile, or all four (`Restore` refuses a window with neither).
         Meld* pung = FindPung(hand, tile);
         const bool concealed = pung == nullptr;
-        for (int copy = 0; copy < (concealed ? kCopiesPerTile : 1); ++copy) {
-            [[maybe_unused]] const bool removed = hand.RemoveConcealed(tile);
+        const auto take = [&hand](Tile face) {
+            [[maybe_unused]] const bool removed = hand.RemoveConcealed(face);
             ASSERT(removed, "CompleteKong: a tile of the kong is not in the hand");
-        }
+        };
         if (concealed) {
             Meld meld;
             meld.kind = MeldKind::Kong;
             meld.concealed = true;
-            meld.first = tile;
+            meld.first = tile.Plain();
+            meld.red = HoldsRedOf(hand, tile);
+            if (meld.red) {
+                take(Tile::RedFive(tile.Suit()));
+            }
+            for (int copy = meld.red ? 1 : 0; copy < kCopiesPerTile; ++copy) {
+                take(meld.first);
+            }
             hand.melds.push_back(meld);
             _moves.push_back({.kind = MoveKind::ConcealedKong, .seat = seat, .meld = static_cast<int>(hand.melds.size()) - 1});
         } else {
+            take(tile);
             pung->kind = MeldKind::Kong;
+            pung->red = pung->red || tile.IsRed();
         }
         OpenKongIndicator(concealed);
         Receive(seat, _wall.DrawLoose(), true);
@@ -1221,23 +1282,28 @@ namespace BECore::Mahjong {
         meld.from = from;
         meld.fromDiscard = true;
         meld.claimed = tile;
+        meld.red = tile.IsRed() || claim.takesRed;
+        const auto take = [&hand](Tile face) {
+            [[maybe_unused]] const bool removed = hand.RemoveConcealed(face);
+            ASSERT(removed, "ExposeClaim: a tile of the claim is not in the hand");
+        };
         if (claim.kind == ClaimKind::Chow) {
             meld.kind = MeldKind::Chow;
             meld.first = claim.chowFirst;
             for (const Tile member : ChowTiles(claim.chowFirst)) {
                 if (!SameKind(member, tile)) {
-                    // The plain copy when the hand holds one
-                    const bool removed = hand.RemoveConcealed(member) || hand.RemoveConcealed(Tile::RedFive(member.Suit()));
-                    ASSERT(removed, "ExposeClaim: a tile of the chow is not in the hand");
+                    take(claim.takesRed && member.Rank() == Tile::kRedRank ? Tile::RedFive(member.Suit()) : member);
                 }
             }
         } else {
             meld.kind = claim.kind == ClaimKind::Kong ? MeldKind::Kong : MeldKind::Pung;
-            meld.first = tile;
+            meld.first = tile.Plain();
             const int fromHand = claim.kind == ClaimKind::Kong ? kKongTilesFromHand : kPungTilesFromHand;
-            for (int copy = 0; copy < fromHand; ++copy) {
-                [[maybe_unused]] const bool removed = hand.RemoveConcealed(tile);
-                ASSERT(removed, "ExposeClaim: a copy of the claimed tile is not in the hand");
+            if (claim.takesRed) {
+                take(Tile::RedFive(tile.Suit()));
+            }
+            for (int copy = claim.takesRed ? 1 : 0; copy < fromHand; ++copy) {
+                take(meld.first);
             }
         }
         hand.melds.push_back(meld);

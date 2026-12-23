@@ -46,19 +46,22 @@ namespace BECore::Mahjong {
     CORE_ENUM(ClaimKind, uint8_t, Chow, Pung, Kong, Mahjong)
 
     /// One way a seat can claim the pending discard. `chowFirst` is the lowest tile of the sequence for a chow (a seat may have
-    /// several), invalid for the other kinds.
+    /// several), invalid for the other kinds; a plain tile. `takesRed`: the claim lays the red five **of the hand** into the meld. A
+    /// seat that holds the red five and enough plain copies has the claim both ways, the taking one first; where the claim needs the
+    /// red five, or takes every copy (a kong), it is listed once; a mahjong claim takes nothing.
     struct ClaimOption {
         /// `ClaimOption{}` stands for "no claim"; its kind is never read.
         ClaimKind kind = ClaimKind::Chow;
         Tile chowFirst;
+        bool takesRed = false;
 
         bool operator==(const ClaimOption&) const = default;
     };
 
     /// A tile can be the lowest, the middle or the highest of a chow.
     inline constexpr int kMostChowStarts = kTilesPerSet;
-    /// Mahjong, pung, kong and every chow.
-    inline constexpr int kMostClaimOptions = 3 + kMostChowStarts;
+    /// Mahjong, kong, and the pung and every chow both with and without the red five.
+    inline constexpr int kMostClaimOptions = 2 + 2 + 2 * kMostChowStarts;
     using ClaimOptionList = FixedVector<ClaimOption, kMostClaimOptions>;
 
     /// The kinds of action a seat can take (`HandAction`).
@@ -67,8 +70,8 @@ namespace BECore::Mahjong {
     /**
      * @brief One thing a seat can do, as data: the item of `HandModel::LegalActions` and the argument of `HandModel::Apply`.
      *
-     * Only the fields of `kind` count (`tile` and `declareCalling` for `Discard`, `tile` for the kongs, `claim` and `chowFirst` for
-     * `Claim`); `LegalActions` leaves the others empty, so two equal actions compare equal.
+     * Only the fields of `kind` count (`tile` and `declareCalling` for `Discard`, `tile` for the kongs, `claim`, `chowFirst` and
+     * `takesRed` for `Claim`); `LegalActions` leaves the others empty, so two equal actions compare equal.
      */
     struct HandAction {
         ActionKind kind = ActionKind::Pass;
@@ -76,6 +79,7 @@ namespace BECore::Mahjong {
         bool declareCalling = false;
         ClaimKind claim = ClaimKind::Chow;
         Tile chowFirst;
+        bool takesRed = false;
 
         bool operator==(const HandAction&) const = default;
 
@@ -91,8 +95,8 @@ namespace BECore::Mahjong {
         [[nodiscard]] static HandAction MakeUpgradeKong(Tile tile) {
             return {ActionKind::UpgradeKong, tile, false, ClaimKind::Chow, Tile{}};
         }
-        [[nodiscard]] static HandAction MakeClaim(ClaimKind claim, Tile chowFirst = Tile{}) {
-            return {ActionKind::Claim, Tile{}, false, claim, chowFirst};
+        [[nodiscard]] static HandAction MakeClaim(ClaimKind claim, Tile chowFirst = Tile{}, bool takesRed = false) {
+            return {ActionKind::Claim, Tile{}, false, claim, chowFirst, takesRed};
         }
         [[nodiscard]] static HandAction MakePass() {
             return {ActionKind::Pass, Tile{}, false, ClaimKind::Chow, Tile{}};
@@ -420,18 +424,20 @@ namespace BECore::Mahjong {
         /**
          * @brief A seat in the claim window (or in the robbing window) claims the pending tile.
          *
-         * `chowFirst` is the lowest tile of the chosen sequence (only for `ClaimKind::Chow`). The claim is stored and carried out when
-         * the window is decided (priority: `Game/CLAUDE.md`, "HandModel"). Errors, in this order: `WrongPhase`;
+         * `chowFirst` is the lowest tile of the chosen sequence (only for `ClaimKind::Chow`) and `takesRed` whether the meld takes the
+         * red five of the hand (`ClaimOption`): a combination `LegalClaims` does not list is `IllegalClaim`. The claim is stored and
+         * carried out when the window is decided (priority: `Game/CLAUDE.md`, "HandModel"). Errors, in this order: `WrongPhase`;
          * `NotYourTurn` (not a seat, the discarder or the kong's owner, or a seat that is not in the window because it has no legal
          * claim; this comes first for every kind of claim); `AlreadyDecided`; for a seat in the window, a mahjong claim it cannot make
          * is `NotCalling` where the rules do not let the seat win this way, `Furiten` where the tile completes the hand of a seat in
          * furiten, and `CannotWin` otherwise (shape or minimum score); `IllegalClaim` for any other claim the seat cannot make (in
          * `Phase::RobKong` that is every claim but mahjong).
          */
-        HandStatus Claim(Seat seat, ClaimKind kind, Tile chowFirst = Tile{});
+        HandStatus Claim(Seat seat, ClaimKind kind, Tile chowFirst = Tile{}, bool takesRed = false);
 
-        /// Everything `seat` can do now, in this order: the discards (each distinct tile, also with the calling-hand declaration where
-        /// `Discard` accepts it), `DeclareWin`, the kongs, `AbortDraw`; or, in a window, the `LegalClaims` plus `Pass`. Empty for a
+        /// Everything `seat` can do now, in this order: the discards (each distinct face, so a red five apart from a plain one, also
+        /// with the calling-hand declaration where `Discard` accepts it), `DeclareWin`, the kongs (a concealed one once, with the
+        /// plain tile; an added one with the face in the hand), `AbortDraw`; or, in a window, the `LegalClaims` plus `Pass`. Empty for a
         /// seat that is not to act and for a number that is no seat. The returned list is its one allocation and an empty answer makes
         /// none, except under a minimum score, where a winning shape is scored.
         [[nodiscard]] Vector<HandAction> LegalActions(Seat seat) const;

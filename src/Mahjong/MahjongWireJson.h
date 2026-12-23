@@ -29,7 +29,7 @@ namespace BECore::Mahjong {
      * empty is written as an explicit `null`, never left out, where a writer says so: a reader tells "no value" from "no member".
      */
 
-    /// A tile as text in the notation of `Tile.h` ("5p", "Ew", "F1"); `null` for an invalid tile.
+    /// A tile as text in the notation of `Tile.h` ("5p", "Ew", "F1", a red five "0p"); `null` for an invalid tile.
     void WriteTile(JsonWriter& writer, Tile tile);
 
     /// A seat as a number; `null` for `kNoSeat` (or any number that is no seat).
@@ -65,7 +65,8 @@ namespace BECore::Mahjong {
     /**
      * @brief Reads an action object from a client.
      *
-     * `invalid_params` for anything malformed (`declareCalling` absent is false). A well-formed action is not yet a legal one: the
+     * `invalid_params` for anything malformed (`declareCalling` absent is false, and so is a claim's `red`, which is written only
+     * when true: `HandAction::takesRed`). A well-formed action is not yet a legal one: the
      * adapter checks it against `LegalActions`. The fields a kind ignores are ignored, so the result equals what `LegalActions` lists.
      */
     [[nodiscard]] std::expected<ControlAction, ControlError> ActionFromJson(JsonView json);

@@ -156,8 +156,8 @@ namespace BECore::Mahjong::Tests {
     }
 
     /// The wall of `spec` (`BuildFixedWall`); each problem fails the test.
-    inline Wall MakeFixedWall(const FixedWallSpec& spec, bool flowers, Seat east = 0, WallShape shape = {}) {
-        FixedWallBuild build = BuildFixedWall(MakeFixedDeal(spec, east), flowers, shape);
+    inline Wall MakeFixedWall(const FixedWallSpec& spec, bool flowers, Seat east = 0, WallShape shape = {}, bool redFives = false) {
+        FixedWallBuild build = BuildFixedWall(MakeFixedDeal(spec, east), flowers, shape, redFives);
         for (const FixedDealProblem& problem : build.problems) {
             if (problem.member.empty()) {
                 ADD_FAILURE() << "FixedWallSpec: " << ToStd(problem.what);

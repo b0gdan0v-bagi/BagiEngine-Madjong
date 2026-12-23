@@ -1,5 +1,7 @@
 #include "MahjongStateJson.h"
 
+#include <Mahjong/Game/HandShape.h>
+
 namespace BECore::Mahjong {
 
     namespace {
@@ -20,18 +22,11 @@ namespace BECore::Mahjong {
             return NameOf(kWinSourceNames, source, "self_draw");
         }
 
-        /// The tiles of a meld as they lie: three in sequence for a chow, three or four equal ones.
+        /// The tiles of a meld as they lie: three in sequence for a chow, three or four of a kind.
         void WriteMeldTiles(JsonWriter& writer, const Meld& meld) {
             writer.BeginArray();
-            if (meld.kind == MeldKind::Chow) {
-                for (int offset = 0; offset < MeldTileCount(MeldKind::Chow); ++offset) {
-                    WriteTile(writer, Tile::Suited(meld.first.Suit(), meld.first.Rank() + offset));
-                }
-            } else {
-                const int count = MeldTileCount(meld.kind);
-                for (int index = 0; index < count; ++index) {
-                    WriteTile(writer, meld.first);
-                }
+            for (const Tile tile : MeldFaces(meld)) {
+                WriteTile(writer, tile);
             }
             writer.EndArray();
         }

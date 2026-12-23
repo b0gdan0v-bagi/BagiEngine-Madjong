@@ -163,6 +163,9 @@ namespace BECore::Mahjong {
                     writer.Key("first");
                     WriteTile(writer, action.chowFirst);
                 }
+                if (action.takesRed) {
+                    writer.Member("red", true);
+                }
                 writer.Member("type", kTypeClaim);
                 break;
             case ActionKind::Pass:
@@ -241,7 +244,15 @@ namespace BECore::Mahjong {
                 }
                 first = *tile;
             }
-            action.hand = HandAction::MakeClaim(*claim, first);
+            bool takesRed = false;
+            if (FindParam(json, "red").has_value()) {
+                const auto red = GetParamBool(json, "red");
+                if (!red) {
+                    return InvalidParams("'red' has to be true or false");
+                }
+                takesRed = *red;
+            }
+            action.hand = HandAction::MakeClaim(*claim, first, takesRed);
         } else {
             return InvalidParams(Format("unknown action type '{}'", name));
         }
