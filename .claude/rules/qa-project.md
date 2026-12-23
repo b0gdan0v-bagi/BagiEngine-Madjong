@@ -128,9 +128,9 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
 
 | Node | Scenes |
 |------|--------|
-| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all eighteen (the table is under every screen) |
+| `Table`, `SeatPlates`, `CenterPanel`, `TileHover`, `Hud`, `HudMenu`, `HintsButton` | all twenty-one (the table is under every screen) |
 | `Actions`, `ActionsCompact` | `claim-window` |
-| `HandOver`, `HandOverAction` | `score-table`, `burst-salute` |
+| `HandOver`, `HandOverAction` | `score-table`, `burst-salute`, `riichi-score`, `riichi-draw` |
 | `MatchOver` | `standings`, `burst-confetti` |
 | `Bursts` | `burst-win`, `burst-dragon`, `burst-kong`, `burst-salute`, `burst-confetti` |
 | `Home` | `home`, and `setup`, `setup-rules`, `online`, `online-host` (the backdrop behind their dim) |
@@ -171,7 +171,10 @@ For the architect (`**Shots:**`), the `todo-loop` conductor and the reviewer (`e
     "burst-dragon": "the sparks on the kong of a red dragon a person has just claimed",
     "burst-kong": "the small sparks on a concealed kong the person has just declared",
     "burst-confetti": "the confetti over the standings after a person won the last hand of the match",
-    "burst-salute": "the salute over the score table of a limit hand a person has just won"
+    "burst-salute": "the salute over the score table of a limit hand a person has just won",
+    "riichi-table": "the table after the deal of a riichi match, the person's seat at the bottom",
+    "riichi-score": "the score table of a declared riichi hand won on a discard: yaku lines in han, then han, fu and points",
+    "riichi-draw": "the screen after a drawn hand under riichi, waiting seats marked and paid"
   },
   "sizes": ["1920x1080", "720x1280"],
   "defaultSize": "1920x1080"
