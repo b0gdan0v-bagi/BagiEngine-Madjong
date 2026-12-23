@@ -43,7 +43,9 @@ namespace BECore::Mahjong {
               CommonHand, MixedOrphans, NineGates, FourConcealedPungs, FlowerSet, NoBonus,
               // kinds of riichi: fu, then yaku, dora and limit hands
               ClosedRon, WaitFu, OpenNoFu, Riichi, DoubleRiichi, Ippatsu, ConcealedSelfDraw, Pinfu, AllSimples, TwinChows, DoubleTwinChows, LastDiscard, SevenPairs, ThreeSuitChows, ThreeSuitPungs,
-              FullStraight, OutsideHand, TerminalOutsideHand, ThreeConcealedPungs, ThreeKongs, Dora, UraDora, HeavenlyHand, EarthlyHand)
+              FullStraight, OutsideHand, TerminalOutsideHand, ThreeConcealedPungs, ThreeKongs, Dora, UraDora, HeavenlyHand, EarthlyHand,
+              // the red fives a hand holds: a dora line, appended so that no kind above moves
+              RedDora)
 
     /// What a seat's hand is scored from. Scoring is a pure function of this, so a test builds a hand from notation, no `HandModel`.
     struct ScoreInput {
@@ -148,7 +150,7 @@ namespace BECore::Mahjong {
 
     /// Whether the doubles of a line of this kind are dora: no yaku, so `TotalsOf` is told of them apart.
     [[nodiscard]] constexpr bool IsDoraLine(ScoreKind kind) noexcept {
-        return kind == ScoreKind::Dora || kind == ScoreKind::UraDora;
+        return kind == ScoreKind::Dora || kind == ScoreKind::UraDora || kind == ScoreKind::RedDora;
     }
 
     /// The totals of `rules`' score table for these points and doubles under the setting `limit`, clamped as `ScoreBreakdown` says;

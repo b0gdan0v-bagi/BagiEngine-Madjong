@@ -101,6 +101,7 @@
         <string key="score.kind.ThreeKongs" text="Three kongs"/>
         <string key="score.kind.Dora" text="Dora"/>
         <string key="score.kind.UraDora" text="Ura dora"/>
+        <string key="score.kind.RedDora" text="Red dora"/>
         <string key="score.kind.HeavenlyHand" text="Heavenly hand"/>
         <string key="score.kind.EarthlyHand" text="Earthly hand"/>
         <string key="handover.win.selfDraw" text="{winner} wins by self-draw"/>
@@ -703,6 +704,7 @@
         <string key="score.kind.ThreeKongs" text="Три конга"/>
         <string key="score.kind.Dora" text="Дора"/>
         <string key="score.kind.UraDora" text="Ура-дора"/>
+        <string key="score.kind.RedDora" text="Красная дора"/>
         <string key="score.kind.HeavenlyHand" text="Небесная рука"/>
         <string key="score.kind.EarthlyHand" text="Земная рука"/>
         <string key="handover.win.selfDraw" text="{winner} побеждает, взяв кость из стены"/>

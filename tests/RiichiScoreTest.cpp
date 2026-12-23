@@ -98,6 +98,29 @@ namespace BECore::Mahjong::Tests {
         EXPECT_GT(declared.score, 0);
     }
 
+    TEST(RiichiScoreTest, ARedFiveIsADora) {
+        ScoreInput input = Hand("1p 2p 3p 0p 6p 7p 2s 3s 4s 7m 8m 9m 9s 9s", "6p");
+        const ScoreBreakdown alone = ScoreSeat(input);
+        EXPECT_EQ(LineDoubles(alone, ScoreKind::RedDora), 1);
+        EXPECT_EQ(alone.score, 0);
+        EXPECT_FALSE(ReachesMinimum(input.rules, alone));
+
+        const ScoreBreakdown riichi = Declared(input);
+        EXPECT_EQ(riichi.doubles, 2);
+        EXPECT_EQ(riichi.score, Base(riichi.points, 2, 1));
+
+        // The indicator's dora on the same tile is a line of its own.
+        input.doraIndicators = {T("4p")};
+        const ScoreBreakdown both = Declared(input);
+        EXPECT_EQ(LineDoubles(both, ScoreKind::Dora), 1);
+        EXPECT_EQ(LineDoubles(both, ScoreKind::RedDora), 1);
+        EXPECT_EQ(both.doubles, 3);
+
+        const ScoreBreakdown yakuman = Scored("Rd Rd Rd Wd Wd Wd Gd Gd Gd 0p 6p 7p 9s 9s", "9s");
+        EXPECT_TRUE(yakuman.limitHand == ScoreKind::BigThreeDragons);
+        EXPECT_EQ(CountLines(yakuman, ScoreKind::RedDora), 0);
+    }
+
     TEST(RiichiScoreTest, TheDeclarationAndItsBonuses) {
         ScoreInput input = Hand(kFourChows, "6p");
         const ScoreBreakdown riichi = Declared(input);

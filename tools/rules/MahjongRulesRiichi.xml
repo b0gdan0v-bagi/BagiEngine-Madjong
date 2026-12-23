@@ -62,8 +62,9 @@
       <line kind="LastDiscard" before="RobbedKong" tile="winning" when="hand.lastDiscard" doubles="1" />
       <line kind="ObviouslyLast" off="true" />
       <line kind="CallingFirstHand" off="true" />
-      <!-- The kinds Dora and UraDora are no yaku: the totals give a hand that has nothing else no score. -->
+      <!-- The dora lines are no yaku: the totals give a hand that has nothing else no score. -->
       <line kind="Dora" doubles="hand.dora" />
+      <line kind="RedDora" doubles="hand.redDora" />
       <line kind="UraDora" when="hand.callingDeclared &amp;&amp; hand.openMelds == 0" doubles="hand.uraDora" />
     </circumstances>
     <!--

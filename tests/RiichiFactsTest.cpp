@@ -127,6 +127,24 @@ namespace BECore::Mahjong::Tests {
         EXPECT_EQ(facts.uraDora, 3);
     }
 
+    TEST(RiichiFactsTest, TheRedFivesHeldAreCountedWhereverTheyLie) {
+        Meld chow = OpenChow(T("4s"));
+        chow.red = true;
+        Meld kong = ConcealedKong(T("5m"));
+        kong.red = true;
+        ScoreInput input = MakeInput("0p 5p 1s 2s 3s Ew Ew", {chow, kong});
+        EXPECT_EQ(Facts(input).redDora, 3);
+        EXPECT_EQ(Facts(MakeInput("5p 5p 1s 2s 3s Ew Ew", {OpenChow(T("4s")), ConcealedKong(T("5m"))})).redDora, 0);
+
+        // A red indicator points at the six, and the red five an indicator points at counts both times.
+        input.doraIndicators = {T("4p")};
+        input.uraIndicators = {T("0s")};
+        const ScoreHandFacts facts = Facts(input);
+        EXPECT_EQ(facts.dora, 2);
+        EXPECT_EQ(facts.uraDora, 1);
+        EXPECT_EQ(facts.redDora, 3);
+    }
+
     // ----- what the moves say -----
 
     TEST(RiichiFactsTest, TheDealersFirstDrawAndASeatsFirstDrawAreTheFirstTurn) {

@@ -125,6 +125,8 @@ namespace BECore::Mahjong {
         /// The held tiles the indicators point at, counted once per indicator
         BE_REFLECT_FIELD int32_t dora = 0;
         BE_REFLECT_FIELD int32_t uraDora = 0;
+        /// The red fives the seat holds, concealed and in its melds; one an indicator points at counts in `dora` too
+        BE_REFLECT_FIELD int32_t redDora = 0;
         /// Every tile of the seat's hand and melds, no bonus tile
         BE_REFLECT_FIELD SmallVector<ScoreTileFacts, kScoreHeldTiles> held;
         BE_REFLECT_FIELD SmallVector<ScoreReadingFacts, kScoreInlineReadings> readings;

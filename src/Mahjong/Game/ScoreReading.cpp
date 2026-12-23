@@ -203,6 +203,12 @@ namespace BECore::Mahjong {
             return count;
         }
 
+        int CountRedFives(const PlayerHand& hand) noexcept {
+            const auto concealed = eastl::count_if(hand.concealed.begin(), hand.concealed.end(), [](Tile tile) { return tile.IsRed(); });
+            const auto melded = eastl::count_if(hand.melds.begin(), hand.melds.end(), [](const Meld& meld) { return meld.red; });
+            return static_cast<int>(concealed + melded);
+        }
+
         /// The held tiles, a kong's four included, and the dora among them.
         void AddHeldTiles(const ScoreInput& input, ScoreHandFacts& facts) {
             TileCounts held = CountTiles(input.hand.concealed);
@@ -215,6 +221,7 @@ namespace BECore::Mahjong {
             }
             facts.dora = CountDora(held, input.doraIndicators);
             facts.uraDora = CountDora(held, input.uraIndicators);
+            facts.redDora = CountRedFives(input.hand);
         }
 
         void AddMeldAndBonusCounts(const PlayerHand& hand, ScoreHandFacts& facts) noexcept {
