@@ -141,7 +141,7 @@ Run **only on the owner's command**. Preset `macos-debug` (tests through `macos-
 python3 engine/tools/alltests/alltests.py --repo . --base main --preset macos-debug --area mahjong
 ```
 
-`--dry-run` still builds and runs everything, it only writes nothing back. The QA entries stay off (no `-DMAHJONG_QA_TESTS=ON`). More: `engine/tools/alltests/CLAUDE.md`.
+`--dry-run` still builds and runs everything, it only writes nothing back. On macOS a full run also builds and tests `macos-profile` (`macos-profile-all`), so `MahjongTableAllocTest` runs in it, and is green only when both are; a result recorded before engine 1.42.7 has no profile part and does not count for a deploy. The QA entries stay off (no `-DMAHJONG_QA_TESTS=ON`). More: `engine/tools/alltests/CLAUDE.md`.
 
 ## Art generation (`artgen`)
 

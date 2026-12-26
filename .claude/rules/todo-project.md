@@ -32,6 +32,7 @@ For the `todo-*` skills and agents (terms: `todo-loop`, "Areas and the repositor
 - **Recorded runs:** `runlog.py` is cmake's and ctest's own command, output and exit code, and records the run in the store (`engine/tools/runlog/CLAUDE.md`; it never fails or waits), so the game's slow targets, cache misses and flaky tests show in `todo.py runs report slowest|flaky|failures --repo BagiEngine-Madjong`. Every build and `ctest` of this section goes through it.
 - **Engine entry:** the game build and the engine's own (the engine's file, same section: `python3 tools/runlog/runlog.py`), run from `engine/`; `BagiEngineTests` is not a game target. Each build has its own baseline.
 - **Baseline** (yes): `python3 engine/CI/scripts/baseline_cache.py get --root <R> --preset <p> --out <file>` (`<R>` `.` or `engine`); on a miss (exit 1) build, `ctest` into a log, the failing names into `<file>` (the engine's file), `python3 engine/CI/scripts/baseline_cache.py put --root <R> --preset <p> --file <file>`. The game key ignores `engine/`: `get` only while `git diff --quiet HEAD` exits 0 at the root, else build it (`put` refuses).
+- **Targeted tests (a `quick` run):** no full `ctest`. For C++ build the one test executable that covers the change (`MahjongTests` what ships, `MahjongToolsTests` the tools: `tests/CLAUDE.md`) and run its suites from `build/<p>`: `bin/<exe> --gtest_filter='<Suite>*'`. For a Python tool its own test file, `python3 tests/<tool>_test.py` (needs no build). For docs and rules only, the doc checks of "Checks of a change".
 - **The reviewer:** all of the above, both rounds, and again for the entry's `<R>` after a merge whose base moved. **Report of a run:** the `build` skill, then `build/<p>/bin/BagiMahjong` (`run`).
 
 ## Checks of a change
@@ -92,7 +93,7 @@ On for an entry of the area `engine` when `engine/tools/changelog/changelog.py` 
 
 - Allowlist `- <area>: <id prefix>, <id prefix>` (`*` = all). Examples: `- engine: *`, `- mahjong: mahjong-`.
 - `Daily cap` (dollars) mandatory, `Review limit` optional (at most 3). Examples: `- Daily cap: $20`, `- Review limit: 2`.
-- Two parked entries in a row stop it until the owner clears `~/.claude/todo/auto-pick.json`. No classifier cases recorded here yet.
+- Two parked entries in a row stop it until the owner deletes `auto-pick.json` of the folder `python3 engine/tools/todo/worker.py state` prints. No classifier cases recorded here yet.
 
 **Stays the owner's, never automatic:** the merge into a base branch, `git push`, licences, product decisions, a change of a public format or protocol the entry does not ask for, anything that goes against the text of an entry.
 
@@ -109,4 +110,4 @@ The vendored code of the engine: `engine/src/Modules/EABase/`, `dr_libs/`, `fmt/
 - `needs platform`: checkable only on a platform, device or browser this machine lacks.
 - `needs engine change`: a **game** entry needing an `engine/` change that no merged or eligible engine entry covers (never for an engine entry).
 - A `deep` level: scoring, the hand model, the computer player, the control protocol, an engine core change.
-- Example answer lines: `{"area": "mahjong", "id": "mahjong-layouts", "verdict": "eligible", "size": "M", "level": "normal", "touches": ["config/nodes/MahjongHud.xml", "src/Mahjong/Components/MahjongHudComponent.cpp"], "reason": "one line"}`, `{"area": "mahjong", "id": "mahjong-hints", "verdict": "skip", "size": null, "reason": "needs engine change: it waits for the in-game UI of the engine"}`.
+- Example answer lines: `{"area": "mahjong", "id": "mahjong-layouts", "verdict": "eligible", "size": "M", "level": "normal", "pipeline": "standard", "touches": ["config/nodes/MahjongHud.xml", "src/Mahjong/Components/MahjongHudComponent.cpp"], "reason": "one line"}`, `{"area": "mahjong", "id": "mahjong-hints", "verdict": "skip", "size": null, "reason": "needs engine change: it waits for the in-game UI of the engine"}`.
